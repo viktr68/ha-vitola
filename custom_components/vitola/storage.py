@@ -74,6 +74,7 @@ class VitolaStore(Store[dict[str, Any]]):
                     humidor.setdefault("compartments", {})
                 for holding in data["holdings"].values():
                     holding.setdefault("compartment", None)
+            # 1.2 -> 1.3: the imports collection, added by the setdefault above.
         return data
 
 

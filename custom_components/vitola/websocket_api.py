@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
+from . import importer
 from .manager import Change, VitolaError, VitolaManager
 
 _PLACEMENT = vol.Schema(
@@ -65,6 +66,11 @@ def async_register(hass: HomeAssistant) -> None:
         ws_log_review,
         ws_conditions,
         ws_settings,
+        ws_import_start,
+        ws_import_preview,
+        ws_import_commit,
+        ws_import_cancel,
+        ws_import_undo,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -145,6 +151,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "places": list(data["places"].values()),
             "reviews": list(data["reviews"].values()),
             "photos": list(data["photos"].values()),
+            "imports": list(data["imports"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -387,3 +394,84 @@ async def ws_conditions(hass, connection, msg, manager: VitolaManager) -> None:
 @_with_manager
 def ws_settings(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], manager.update_settings(msg["values"]))
+
+
+# ----- import (SPEC §8a) -------------------------------------------------------
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/import/start"})
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_start(hass, connection, msg, manager: VitolaManager) -> None:
+    """Open a staging folder; the files go to /api/vitola/import/<session>."""
+    session = await hass.async_add_executor_job(importer.start_session, manager)
+    connection.send_result(msg["id"], {"session": session})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/import/preview", vol.Required("session"): str}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_preview(hass, connection, msg, manager: VitolaManager) -> None:
+    """What the uploaded backup would make. Writes nothing."""
+    preview = await importer.async_preview(hass, manager, msg["session"])
+    connection.send_result(msg["id"], preview)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import/commit",
+        vol.Required("session"): str,
+        vol.Optional("currency"): vol.Any(None, str),
+        vol.Required("boxes"): {
+            str: {
+                vol.Optional("humidor_id"): vol.Any(None, str),
+                vol.Optional("shelf"): vol.Any(None, str),
+                vol.Optional("name"): vol.Any(None, str),
+            }
+        },
+        vol.Required("cigars"): {
+            str: {
+                vol.Optional("cigar_id"): vol.Any(None, str),
+                vol.Optional("brand"): vol.Any(None, str),
+                vol.Optional("line"): vol.Any(None, str),
+                vol.Optional("vitola_name"): vol.Any(None, str),
+                vol.Optional("shape"): vol.Any(None, str),
+            }
+        },
+        vol.Required("stock"): [str],
+        vol.Required("smokes"): [str],
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_commit(hass, connection, msg, manager: VitolaManager) -> None:
+    """Write the import, all or nothing."""
+    choices = {k: msg[k] for k in ("currency", "boxes", "cigars", "stock", "smokes") if k in msg}
+    entry = await importer.async_commit(
+        hass, manager, msg["session"], choices, connection.user.id
+    )
+    connection.send_result(msg["id"], entry)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/import/cancel", vol.Required("session"): str}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_cancel(hass, connection, msg, manager: VitolaManager) -> None:
+    """Throw the uploaded files away."""
+    importer.staging_dir(manager, msg["session"])  # checks the id
+    await hass.async_add_executor_job(importer.remove_session, manager, msg["session"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/import/undo", vol.Required("import_id"): str}
+)
+@callback
+@_with_manager
+def ws_import_undo(hass, connection, msg, manager: VitolaManager) -> None:
+    """Remove what an import made, unless it has been used since."""
+    connection.send_result(msg["id"], importer.undo(manager, msg["import_id"]))

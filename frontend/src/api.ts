@@ -11,6 +11,7 @@ export interface Hass {
   config: {
     unit_system: { length: string; temperature: string; wind_speed?: string };
     currency: string;
+    time_zone?: string;
   };
   locale: { language: string };
   language: string;
@@ -222,6 +223,7 @@ export interface VitolaData {
   places: Place[];
   reviews: Review[];
   photos: Photo[];
+  imports: ImportEntry[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
@@ -234,6 +236,78 @@ export interface Placement {
   compartment: string | null;
   quantity: number;
 }
+
+/** One import, kept so it can be undone (SPEC §8a). */
+export interface ImportEntry {
+  id: string;
+  source: string;
+  created_at: string;
+  created_by: string | null;
+  undone_at: string | null;
+  counts: {
+    humidors: number;
+    cigars: number;
+    purchases: number;
+    sticks: number;
+    reviews: number;
+    photos: number;
+    photos_skipped: number;
+    fields_filled: number;
+  };
+}
+
+export interface ImportPreview {
+  source: string;
+  boxes: { key: string; name: string; size: number | null; match: string | null }[];
+  cigars: {
+    key: string;
+    name: string;
+    brand: string;
+    line: string;
+    match: string | null;
+    shape: string | null;
+    vitola_name: string;
+    length_mm: number | null;
+    ring_gauge: number | null;
+    strength: string | null;
+    has_photo: boolean;
+  }[];
+  stock: {
+    key: string;
+    cigar: string;
+    name: string;
+    quantity: number;
+    added_on: string | null;
+    price: number | null;
+    box: string | null;
+    box_code: string;
+    box_date: string | null;
+    comments: string;
+    has_photo: boolean;
+  }[];
+  smokes: {
+    key: string;
+    cigar: string;
+    name: string;
+    smoked_at: string | null;
+    smoked_on: string | null;
+    score: number | null;
+    review: string;
+    photos: number;
+  }[];
+}
+
+export interface ImportChoices {
+  currency: string | null;
+  boxes: Record<string, { humidor_id: string | null; shelf: string | null; name?: string }>;
+  cigars: Record<string, { cigar_id?: string; brand?: string; line?: string; vitola_name?: string; shape?: string | null }>;
+  stock: string[];
+  smokes: string[];
+}
+
+export type ExportKind = "zip" | "zip-no-photos" | "stock.csv" | "journal.csv";
+
+const PIECE = 8 * 1024 * 1024; // HA refuses requests over 16 MB
 
 export type RecordType = "humidor" | "place" | "store" | "cigar" | "purchase" | "review" | "photo";
 
@@ -290,6 +364,43 @@ export const api = {
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
+  importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
+  importPreview: (hass: Hass, session: string) =>
+    hass.callWS<ImportPreview>({ type: "vitola/import/preview", session }),
+  importCommit: (hass: Hass, session: string, choices: ImportChoices) =>
+    hass.callWS<ImportEntry>({ type: "vitola/import/commit", session, ...choices }),
+  importCancel: (hass: Hass, session: string) =>
+    hass.callWS<void>({ type: "vitola/import/cancel", session }),
+  importUndo: (hass: Hass, import_id: string) =>
+    hass.callWS<ImportEntry>({ type: "vitola/import/undo", import_id }),
+  /** Send one file to an import's staging folder, in pieces. */
+  async importFile(hass: Hass, session: string, file: File, progress: (sent: number) => void): Promise<void> {
+    for (let offset = 0; offset < file.size || offset === 0; offset += PIECE) {
+      const piece = file.slice(offset, offset + PIECE);
+      const url = `/api/vitola/import/${session}?name=${encodeURIComponent(file.name)}&offset=${offset}`;
+      const resp = await hass.fetchWithAuth(url, { method: "POST", body: piece });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(body.message || resp.statusText);
+      }
+      progress(Math.min(offset + PIECE, file.size));
+      if (file.size === 0) break;
+    }
+  },
+  /** Download an export through a short-lived signed link. */
+  async download(hass: Hass, kind: ExportKind): Promise<void> {
+    const { path } = await hass.callWS<{ path: string }>({
+      type: "auth/sign_path",
+      path: `/api/vitola/export/${kind}`,
+      expires: 60,
+    });
+    const a = document.createElement("a");
+    a.href = path;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  },
   async upload(hass: Hass, file: Blob, kind: string, name = "photo.jpg"): Promise<Photo> {
     const form = new FormData();
     form.append("file", file, name);

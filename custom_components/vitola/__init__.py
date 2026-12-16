@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import photos, services, websocket_api
+from . import export, importer, photos, services, websocket_api
 from .const import (
     DOMAIN,
     PANEL_COMPONENT,
@@ -54,6 +54,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     services.async_register(hass)
     hass.http.register_view(photos.PhotoUploadView())
     hass.http.register_view(photos.PhotoView())
+    hass.http.register_view(export.ExportView())
+    hass.http.register_view(importer.ImportUploadView())
     await hass.http.async_register_static_paths(
         [StaticPathConfig(PANEL_STATIC_URL, str(FRONTEND_DIR), cache_headers=False)]
     )
@@ -81,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
 
     _remove_stale_devices(hass, entry, manager)
     manager.remove_orphan_photos()
+    await hass.async_add_executor_job(importer.remove_old_sessions, importer.staging_root(manager))
     entry.async_on_unload(manager.async_add_listener(_device_sync(hass, entry, manager)))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

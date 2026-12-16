@@ -2,6 +2,13 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.4.0
+
+- **Export.** Settings → Export: everything as one zip (`vitola.json` plus photos, or without photos), or stock and journal as CSV files for spreadsheets.
+- **Import from My Humidor.** Settings → Import → From My Humidor: pick the files of a My Humidor backup (or a zip of them), check a preview (which humidor each box goes to, brand and line for each cigar name, which rows to bring), then import all at once. Rows that look already in Vitola start unticked. Existing humidors and cigars are never overwritten; only their empty fields are filled.
+- **Undo an import** from Settings, as long as nothing it added has been used or changed since.
+- Storage 1.3: a new `imports` list (migrated automatically).
+
 ## 0.3.2
 
 - **Cigar photos.** A cigar's form (also when a new cigar is made in Add purchase or Log review) takes a band photo and any number of other photos. The cigar page shows them; the band, else the first photo, is the cigar's thumbnail in humidor lists and on journal rows that have no photo of their own.

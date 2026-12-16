@@ -8,6 +8,7 @@ import "./cigar-form";
 import "./cigar-view";
 import "./humidor-form";
 import "./humidors-view";
+import "./import-view";
 import "./journal-view";
 import "./place-form";
 import "./purchase-form";
@@ -100,6 +101,8 @@ class VitolaPanel extends LitElement {
         return "Vitola";
       case "settings":
         return "Settings";
+      case "import":
+        return "Import from My Humidor";
       case "place-form":
         return route.id ? "Edit place" : "Add place";
       case "review": {
@@ -177,6 +180,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-cigar-form .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-form>`;
       case "journal":
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
+      case "import":
+        return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
       case "settings":
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
