@@ -323,3 +323,14 @@ def _place(manager: VitolaManager, ids, **spot):
         {"cigar_id": ids["cigar"], "quantity": 1},
         [{"humidor_id": ids["cabinet"], "quantity": 1, **spot}],
     )
+
+
+def test_cigar_box_pressed_and_cap(manager: VitolaManager) -> None:
+    plain = manager.create("cigars", {"brand": "Plain"})
+    assert (plain["box_pressed"], plain["cap"], plain["shape"]) == (False, None, None)
+    pressed = manager.create(
+        "cigars", {"brand": "Sweet", "shape": "pyramid", "box_pressed": True, "cap": "sweet_tip"}
+    )
+    assert (pressed["box_pressed"], pressed["cap"]) == (True, "sweet_tip")
+    with pytest.raises(VitolaError):
+        manager.create("cigars", {"brand": "Odd", "cap": "dipped"})

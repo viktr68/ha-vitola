@@ -61,7 +61,8 @@ export class VitolaCigarView extends LitElement {
       .sort((a, b) => (b.received_on ?? b.created_at).localeCompare(a.received_on ?? a.created_at));
     const specs: [string, string][] = (
       [
-        ["Shape", label(cigar.shape)],
+        ["Shape", [label(cigar.shape), cigar.box_pressed ? "box-pressed" : ""].filter(Boolean).join(", ")],
+        ["Cap", label(cigar.cap)],
         ["Size", sizeText(this.hass, cigar)],
         ["Wrapper", cigar.wrapper],
         ["Binder", cigar.binder],
