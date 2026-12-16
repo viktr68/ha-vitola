@@ -6,6 +6,7 @@ import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
 import "./cigar-form";
 import "./cigar-view";
+import "./climate-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
@@ -98,6 +99,8 @@ class VitolaPanel extends LitElement {
         return route.id ? "Edit humidor" : "Add humidor";
       case "cigar-form":
         return "Edit cigar";
+      case "climate":
+        return "Climate";
       case "journal":
       case "stats":
         return "Vitola";
@@ -181,6 +184,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-humidor-form .hass=${this.hass} .index=${index} .humidorId=${route.id}></vitola-humidor-form>`;
       case "cigar-form":
         return html`<vitola-cigar-form .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-form>`;
+      case "climate":
+        return html`<vitola-climate-view .hass=${this.hass} .index=${index} .humidorId=${route.id}></vitola-climate-view>`;
       case "journal":
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
       case "stats":

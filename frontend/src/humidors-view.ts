@@ -1,8 +1,9 @@
 // Screen 1: one card per humidor with live climate, count and what's on each shelf and compartment.
 
 import { define } from "./define";
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
+import { cardLine, climateApi } from "./climate-api";
 import { label } from "./format";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
@@ -10,9 +11,27 @@ import "./photos";
 import { shared } from "./styles";
 
 export class VitolaHumidorsView extends LitElement {
-  static properties = { hass: { attribute: false }, index: { attribute: false } };
+  static properties = { hass: { attribute: false }, index: { attribute: false }, _climate: { state: true } };
   hass!: Hass;
   index!: Index;
+  /** The 7-day stability line per humidor, keyed by what it depends on (SPEC §5a). */
+  _climate = new Map<string, { key: string; line: string }>();
+
+  protected willUpdate(changed: PropertyValues) {
+    if (!changed.has("index")) return;
+    for (const h of this.index.data.humidors) {
+      if (h.archived || !h.humidity_entity) continue;
+      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max].join("|");
+      if (this._climate.get(h.id)?.key === key) continue;
+      this._climate.set(h.id, { key, line: "" });
+      climateApi
+        .history(this.hass, h.id, "7d", false)
+        .then((c) => {
+          this._climate = new Map(this._climate).set(h.id, { key, line: cardLine(c) });
+        })
+        .catch(() => undefined); // the line is a nice-to-have
+    }
+  }
 
   render() {
     const humidors = this.index.data.humidors.filter((h) => !h.archived);
@@ -55,6 +74,12 @@ export class VitolaHumidorsView extends LitElement {
           <span class="muted">sticks</span>
         </div>
       </div>
+      ${h.humidity_entity || h.temperature_entity
+        ? html`<div class="row climate">
+            <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
+            <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>Climate</button>
+          </div>`
+        : nothing}
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
           ${h.shelves.length ? html`<h3>${shelf.name || "No shelf"}</h3>` : nothing}
@@ -121,6 +146,10 @@ export class VitolaHumidorsView extends LitElement {
     css`
       .summary {
         margin: 0 4px 8px;
+      }
+      .climate {
+        margin: 0 0 4px;
+        min-height: 32px;
       }
       .stats {
         display: flex;

@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
@@ -75,6 +76,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_read_link,
         ws_link_image,
         ws_stats,
+        ws_climate_history,
+        ws_climate_purchases,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -545,3 +548,34 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         connection.user.id,
     )
     connection.send_result(msg["id"], photo)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/climate/history",
+        vol.Required("humidor_id"): str,
+        vol.Optional("period", default="7d"): vol.In(list(climate.PERIODS)),
+        vol.Optional("series", default=True): bool,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_climate_history(hass, connection, msg, manager: VitolaManager) -> None:
+    """A humidor's humidity and temperature over a period, with stability figures (SPEC §5a)."""
+    result = await climate.async_humidor_history(
+        hass, manager, msg["humidor_id"], msg["period"], series=msg["series"]
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/climate/purchases",
+        vol.Required("cigar_id"): str,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) -> None:
+    """The climate each of a cigar's purchases rested in (SPEC §5a)."""
+    connection.send_result(msg["id"], await climate.async_cigar_purchases(hass, manager, msg["cigar_id"]))
