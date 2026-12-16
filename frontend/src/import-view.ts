@@ -5,6 +5,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type ImportChoices, type ImportEntry, type ImportPreview, type Index } from "./api";
 import { SHAPES } from "./cigar-fields";
+import { goalText } from "./aging";
 import { cigarName, dateText, errorText, label, lengthText, money } from "./format";
 import { navigate } from "./nav";
 import { shared } from "./styles";
@@ -322,7 +323,7 @@ export class VitolaImportView extends LitElement {
           const box = p.boxes.find((b) => b.key === r.box);
           return this.tickRow(r.key, reason, r.quantity < 1, html`
             <span class="grow">${r.name}</span>
-            <span class="muted">${r.quantity} · ${box?.name ?? "—"}${r.added_on ? ` · ${dateText(this.hass, r.added_on)}` : ""}${r.price ? ` · ${money(this.hass, r.price, this._currency || null)}` : ""}${r.has_photo ? " · photo" : ""}</span>
+            <span class="muted">${r.quantity} · ${box?.name ?? "—"}${r.added_on ? ` · ${dateText(this.hass, r.added_on)}` : ""}${r.price ? ` · ${money(this.hass, r.price, this._currency || null)}` : ""}${r.aging_goal_months ? ` · rest goal ${goalText(r.aging_goal_months, "months")}` : ""}${r.has_photo ? " · photo" : ""}</span>
           `);
         })}
       </div>

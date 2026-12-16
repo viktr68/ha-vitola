@@ -190,4 +190,42 @@ export const shared = css`
     color: var(--primary-color);
     border-bottom-color: var(--primary-color);
   }
+  /* Aging goals (SPEC §4a): a number and a unit in one field, and the state badge. */
+  .fields .goal {
+    grid-column: span 2; /* room for "months" next to the number at phone width */
+  }
+  .goal-row {
+    display: flex;
+    gap: 6px;
+  }
+  .goal-row input {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .goal-row select {
+    flex: 1.4 1 0;
+    min-width: 0;
+  }
+  .aging {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    padding: 1px 7px;
+    border-radius: 9px;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: 1px solid currentColor;
+  }
+  .aging.fresh {
+    color: var(--info-color, #039be5);
+  }
+  .aging.resting {
+    color: var(--warning-color, #ffa600);
+  }
+  .aging.ready {
+    color: var(--text-primary-color, #fff);
+    background: var(--success-color, #43a047);
+    border-color: var(--success-color, #43a047);
+  }
 `;

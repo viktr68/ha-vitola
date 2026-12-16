@@ -17,16 +17,67 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 - **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed.
 - **Purchases**, a whole order at a time: the store, order number and dates once, then each cigar in it. Paste the product link and the store fills in; pick or add the cigar; box, packs or singles; price per stick; put the sticks on one or more shelves, or mark some given away (bought two packs and handed one to a friend).
-- **Where every stick is**: smoke one, move some, give some away (and to whom), or fix a count after a hand count. For each purchase, sticks in humidors + smoked + given away always equals what you bought.
+- **Where every stick is**: smoke one, move some, give some away (and to whom), or fix a count after a hand count. For each purchase, sticks in humidors + smoked + given away + written off always equals what you bought.
+- **Stock count**: stand at the humidor with your phone and go shelf by shelf, ticking what is right and correcting what is not. Nothing changes until you review the differences and say what happened to each (smoked without a review, given away, moved, lost). The latest count can be undone.
+- **Climate history**: each humidor's humidity and temperature over a day, a week, a month or a year, how much of the time it stayed in range, and the average climate each purchase has rested in. Read from the history Home Assistant already keeps for the sensors you linked.
+- **Aging goals**: give a purchase a rest goal (or a default on the cigar, or one in Settings for rest after shipping) and it shows as fresh, resting or ready, with the date it is ready. The Humidors screen can show only what is ready to smoke; `sensor.vitola_ready_to_smoke` counts it, and the activity event fires `ready_to_smoke` once when a goal is reached.
+- **What should I smoke?**: a picker on the Humidors screen suggests sticks from your stock by the time you have, strength, humidor, readiness and your past scores, says why and where each one is, and opens Log a smoke from a suggestion. `vitola.suggest_smoke` returns the same suggestions to automations and voice.
 - **Journal**: smoke a stick and review it in one go, or review one you had somewhere else. Where and when, indoor or outdoor, drink, cut and light, construction, flavors by third from a flavor wheel (plus your own tags), score, would buy again, favorites and photos from the phone camera.
+- **Live smoke**: tap Start smoke on a stick and a timer runs while it burns, on any device and through a restart. Mark the second and final thirds, note flavors as you go, add photos, then Finish: it is saved to the journal with the conditions averaged over the whole smoke, and the review opens for the rest. Cancel puts the stick back.
 - **Conditions filled in for you**: for smokes at home, the temperature and humidity of the room, or outdoors the weather entity's temperature, humidity, wind, gusts and dew point, read for the time the smoke started (from history, so a review written the next day still gets them). Away from home, outdoors, the weather for that hour from [Open-Meteo](https://open-meteo.com/) if you turn it on. Plus how humid the humidor was over the 7 days before.
+- **Smoking with others**: log an evening once (place, time, conditions) with everyone's stick. Household members add their own reviews from their own phones; guests are remembered names, a stick you give them leaves stock as given away, and their verdict can be jotted without counting in any average. The journal shows the evening as one entry with everyone side by side, and the cigar page shows each person's average.
+- **Stats** with graphs: your collection by brand, country, wrapper, strength and shape; smokes and scores per month; your most-used flavors; spend and best value; how long your stock has rested. Worked out from your own records, at purchase price, with currencies kept apart.
 - **Scores** on a 100-point, 10-point or 5-star scale; switching converts every score.
-- **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, and an activity event for automations (purchase added, stick smoked, review logged, low stock).
+- **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, the wishlist count, an activity event for automations (purchase added, stick smoked, review logged, low stock, smoke started, smoke finished, added to wishlist, tag scanned, gathering logged), and a "smoking" sensor that is on while a smoke is going (for lights, a fan or do-not-disturb).
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
+- **Wishlist** of cigars to try or buy again, shared by the household: a note, priority and link per cigar, your average score and current stock beside it. "Buy" opens Add purchase already filled in, and saving the purchase ticks it off.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
+- **Notifications and a calendar**: four ready-made automation blueprints (humidity alert, humidification due, low stock, ready to smoke) and `calendar.vitola` with ready dates and humidification due dates; see [Notifications](#notifications).
+- **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, and a short "smoke one" list. See [Dashboard cards](#dashboard-cards).
+- **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
+- **Labels and tags**: print QR labels for humidors, shelves and boxes, or link Home Assistant's NFC tags to them; scanning one opens that place in Vitola (see below).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
-- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
+- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`.
+- **Ask Assist** about your humidor, by voice or text (see below).
+
+## Dashboard cards
+
+Vitola adds four cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there.
+
+- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf.
+- **Vitola last review**: the newest review (or the last few, yours or everyone's) with the cigar, score, date, place and the first line of the summary. Tap one to open it.
+- **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
+- **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately or by name, each with a **Smoke** button that opens Log a smoke for that stick.
+
+```yaml
+type: custom:vitola-last-review-card
+count: 3
+only_mine: true
+```
+
+```yaml
+type: custom:vitola-pick-card
+minutes: 75
+strength: [medium, medium_full]
+ready_only: true
+```
+
+```yaml
+type: custom:vitola-smoke-card
+rows: 5
+sort: recent
+```
+
+## Scan a band
+
+When you add a new cigar (on Add purchase, or when logging a smoke of a cigar that isn't in Vitola yet), **Scan band** lets you take or pick a photo of the band. Home Assistant's AI Task reads it and Vitola fills in the brand, line, vitola name, wrapper and country it could read, each marked "from scan" for you to check and change. If the cigar is already in your collection, Vitola offers it instead of making a duplicate. Nothing is saved until you save, and the photo becomes the cigar's band photo either way.
+
+- **It needs an AI Task entity you set up yourself**, one that accepts images, from an AI integration in Home Assistant (Settings → Devices & services). Vitola ships no AI of its own. Without one, the button doesn't show; Settings → Band scan says what is missing and lets you pick which entity to use (default: the one Home Assistant prefers, under Settings → System → AI).
+- **What is sent where:** only when you press Scan band, the band photo (resized, without any location or other metadata) goes to that AI service, which may be a cloud service. Vitola itself sends it nowhere.
+- It reads only what is printed on the band, so size, strength and blend are left for you. A band it can't read just says so and leaves the form as it was.
+- `vitola.scan_band` does the same for automations: give it a Vitola `photo_id` or a `media_content_id` (such as a camera snapshot) and it returns the suggestions and any matching cigars, saving nothing.
+
 
 ## Install
 
@@ -45,15 +96,86 @@ A **Vitola** entry appears in the sidebar.
 
 Requires Home Assistant 2026.11 or newer.
 
+## Notifications
+
+Four automation blueprints send a notification to your phone (through the Home Assistant app) or any other notifier, with no YAML to write. Select a button to import one into your Home Assistant, then create an automation from it: pick the humidors (where it applies) and where to send it. Each has optional quiet hours: a message due then waits until they end. When you add a humidor later, add it to your humidity and humidification automations too.
+
+| Blueprint | Tells you when | Needs | Import |
+|---|---|---|---|
+| Humidity alert | A humidor's humidity has been outside its target range for the time set on the humidor. Says the reading and the range; optionally again when it is back in range, and every N minutes while it stays out. | A humidity sensor linked to the humidor. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fhumidity_alert.yaml) |
+| Humidification due | The Boveda packs or beads reach an age you pick (default 60 days). Once, not every day; again after you mark them changed. | The humidification kind and "Last changed" date set on the humidor. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fhumidification_due.yaml) |
+| Low stock | A cigar falls to its low-stock mark; names it and how many are left. | A low-stock mark on the cigar. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Flow_stock.yaml) |
+| Ready to smoke | A purchase reaches its aging goal; names the cigar, the sticks and where they are. Optionally only for some humidors. | An aging goal on the purchase (or a default one). | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fready_to_smoke.yaml) |
+
+Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes.
+
+**Calendar:** `calendar.vitola` shows the day each purchase is ready to smoke and the day each humidor's humidification is due (set "Change every" on the humidor; 60 days by default). Turn on "Show smokes on the Vitola calendar" in Vitola's settings to add your smokes and their scores too.
+
+## Ask Assist
+
+Vitola works with your own Assist setup. It adds intents to Home Assistant; your conversation agent does the talking. Vitola itself makes no AI calls and sends nothing anywhere. English only for now.
+
+You can ask:
+
+- "How many cigars do I have?", "How many Padróns do I have?", "What's in the cabinet?"
+- "Where are my Hemingways?" (humidor, shelf, compartment and how many)
+- "How is the cabinet doing?", "How are my humidors?" (humidity and temperature against the target range, and days since the humidification was changed)
+- "What did I smoke last?", "When did I last smoke a Padrón 1964?" (with your score)
+- "What's running low?" (cigars at or under their low-stock level)
+- "I'm smoking a Padrón Exclusivo from the desk" takes one stick out of stock, like the `vitola.smoke` action. If the name fits more than one cigar, or the cigar is in more than one place, it changes nothing and tells you the choices.
+
+Names are matched ignoring case, accents and punctuation, on brand, line and vitola name, and plurals are fine. Vitola never guesses a near-miss: a name it doesn't know gets "I found no cigar called …". "What did I smoke" uses the Home Assistant user you are signed in as; from a voice satellite, where there is no user, it uses everyone's reviews and says whose smoke it was. Nothing is deleted, bought or moved by voice.
+
+**With an AI agent** (OpenAI, Anthropic, Google, Ollama and others), allow it to control Home Assistant with **Assist**: Vitola's intents are offered to it as tools. Nothing else to set up.
+
+**With the built-in Home Assistant agent**, add the sentences: copy [`docs/assist/en/vitola.yaml`](docs/assist/en/vitola.yaml) to `custom_sentences/en/vitola.yaml` in your config folder and restart Home Assistant. (Integrations from the Marketplace can't add sentences to the built-in agent themselves.) Edit the file to add your own ways of asking.
+
+## Labels and tags
+
+Stick a QR label or an NFC tag on a humidor, a shelf or a box of cigars; scanning it opens that place in Vitola: the humidor, the shelf, or the box with **Log a smoke from this box** one tap away. Scanning only opens a page. It never changes your stock.
+
+**Print labels.** Open **Labels** on a humidor's card (or **Settings → Labels and tags**), tick what to label, pick a size (40×25, 60×35 or 90×50 mm) and press **Print**. Your browser's print dialog opens with a sheet of labels, black on white, with dashed lines to cut along. Printing works best from a computer's browser. Tap any label to see it large, save it as a picture or copy its link.
+
+**What a code opens** is your choice:
+
+- **Home Assistant app** (default): a `homeassistant://navigate/vitola/…` link. Opens in the Home Assistant app on iPhone and Android, at home or away, wherever the app is set up. A phone without the app can't open it.
+- **Web address**: the address you have Vitola open on, or Home Assistant's internal or external URL. Opens in any phone's camera or browser, but only where that address works (an internal address only at home).
+
+**A label holds no secret.** The code is only an address and a page path: no password, no token. Opening it still asks for your Home Assistant login if the phone isn't signed in, then opens the page. If what a label points at is gone (a deleted humidor, a renamed shelf, a box smoked down), it opens on a short note with a way onward.
+
+**NFC tags.** Vitola uses Home Assistant's own tags:
+
+1. Write a tag with the Home Assistant app: **Settings → Tags → Add tag → Write** (an NFC-capable phone; on iPhone an XS/XR or newer).
+2. In Vitola's **Labels and tags**, link that tag to a humidor, shelf, cigar or box.
+3. When the tag is scanned, Vitola fires **Tag scanned** on its Activity event (`event.vitola_activity`, with the target and the page's path), so you can automate on it.
+
+A tag scan doesn't open a page by itself. On **iPhone**, the phone shows a notification; tapping it opens the Home Assistant app, which records the scan. On **Android**, the app records the scan right away. So, unless you turn it off per tag, Vitola then sends the phone that scanned it a notification, **Open … in Vitola**; tap it and the page opens. This uses the companion app's notification link and that phone's `notify.mobile_app_…` action. Scans from anything that isn't a companion-app phone only fire the event.
+
+Prefer the page to open straight away, with no event? Write a label's link (**Copy link** in the large view) onto a tag with any NFC writer app instead. The phone then opens the link itself, the way it opens any link on a tag. How that looks differs by phone and isn't something Home Assistant documents; on iPhone a web link shows up as a notification to tap.
+
+Vitola works without Home Assistant's tag integration; then the tag part of the screen is hidden.
+
 ## Your data
 
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
 - Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
-- Exports are only served to signed-in users. Files uploaded for an import are kept in `/config/vitola/import` only until the import is saved or cancelled (and deleted after a day if it never finishes).
-- Vitola contacts no outside service on its own. Two exceptions, both your choice:
+- Exports are only served to signed-in users. Files uploaded for an import or a restore are kept in `/config/vitola/import` only until it is saved or cancelled (an import's are deleted after a day if it never finishes; a restore's at the next start).
+- Guests' names (people you smoked with who have no Home Assistant account) are names only. They stay in Vitola's own data and your exports; they never go into entity states or attributes, events, logs or any outside request. Settings → Guests can rename, merge or forget a name.
+- Vitola contacts no outside service on its own. Two exceptions, both your choice (and band scan, which hands a band photo to the AI service you set up in Home Assistant, only when you press it):
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- QR labels are made on your own device; nothing is sent anywhere to make them.
 - When using your phone's location arrives, it will be off until you turn it on.
+
+## Moving to a new Home Assistant, or starting over
+
+1. On the old box: Vitola → Settings → Export → **Everything with photos**. You get one zip.
+2. On the new box: install Vitola from the Marketplace and add it under Settings → Devices & services. Don't add anything in Vitola yet: restore only goes into an empty Vitola.
+3. Vitola → Settings → **Restore from a Vitola zip**, pick the zip. Vitola checks all of it and shows what it holds before anything is saved; press **Restore** and everything goes in at once, with the same ids, so links, NFC tags and automations that name a humidor or cigar keep working. If the zip is damaged or from a newer Vitola, nothing is saved and you're told why (update Vitola first for a newer one).
+
+Sensors and the weather entity are kept as they were; the preview lists the ones this Home Assistant doesn't have, so you can pick the right ones afterwards. Reviews by users of the old box can be made yours in the preview. A smoke that was still going when you exported comes back as a finished review.
+
+Home Assistant's own backups also cover Vitola (`.storage/vitola.data` and `/config/vitola`): restoring a full Home Assistant backup brings Vitola back too, without any of this.
 
 ## Development
 
@@ -66,8 +188,10 @@ python3 -m venv .venv
 The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (the Marketplace installs straight from the repo):
 
 ```bash
-cd frontend && npm ci && npm run build
+cd frontend && npm ci && npm run build && npm test
 ```
+
+`npm test` checks the panel's QR encoder against codes made by the Python `qrcode` library (`frontend/test/make_qr_fixtures.py` makes the fixtures).
 
 CI runs the HACS action, hassfest, the tests and a check that the committed panel bundle matches the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
 

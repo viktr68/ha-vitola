@@ -22,6 +22,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
 from .const import COLLECTIONS, DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from . import aging, gatherings
 from .manager import VitolaManager
 
 EXPORT_URL = "/api/vitola/export/{kind}"
@@ -74,13 +75,14 @@ STOCK_COLUMNS = [
     "humidor", "shelf", "compartment", "sticks", "brand", "line", "vitola_name", "shape",
     "box_pressed", "cap", "length_mm", "ring_gauge", "wrapper", "strength", "store", "packaging", "bought",
     "price_total", "price_per_stick", "currency", "received_on", "into_humidor_on",
-    "box_code", "box_date", "notes",
+    "box_code", "box_date", "notes", "aging_goal", "aging_goal_unit", "ready_on", "aging_state",
 ]
 
 
 def stock_csv(manager: VitolaManager) -> bytes:
     """One row per holding: where sticks are, with their cigar and purchase."""
     data = manager.data
+    today = manager.today()
     rows = []
     for holding in data["holdings"].values():
         purchase = data["purchases"][holding["purchase_id"]]
@@ -112,6 +114,10 @@ def stock_csv(manager: VitolaManager) -> bytes:
                 "box_code": purchase.get("box_code") or "",
                 "box_date": purchase.get("box_date") or "",
                 "notes": purchase.get("notes") or "",
+                "aging_goal": purchase.get("aging_goal") or "",
+                "aging_goal_unit": purchase.get("aging_goal_unit") if purchase.get("aging_goal") else "",
+                "ready_on": (ready.isoformat() if (ready := aging.ready_on(purchase)) else ""),
+                "aging_state": aging.state(purchase, today) or "",
             }
         )
     rows.sort(key=lambda r: (r["humidor"], r["shelf"], r["brand"], r["line"]))
@@ -121,12 +127,16 @@ def stock_csv(manager: VitolaManager) -> bytes:
 JOURNAL_COLUMNS = [
     "smoked_at", "brand", "line", "vitola_name", "score", "score_scale", "place", "setting",
     "duration_min", "pairing_drink", "would_buy_again", "favorite", "first_third",
-    "second_third", "final_third", "flavors", "summary",
+    "second_third", "final_third", "flavors", "summary", "smoked_by", "gathering", "with",
 ]
 
 
-def journal_csv(manager: VitolaManager) -> bytes:
-    """One row per review, score on the user's scale, time in HA's time zone."""
+def journal_csv(manager: VitolaManager, names: dict[str, str] | None = None) -> bytes:
+    """One row per review, score on the user's scale, time in HA's time zone.
+
+    `names` maps HA user ids to names, for who smoked it and who else was there.
+    """
+    names = names or {}
     data = manager.data
     scale = int(manager.settings["score_scale"])
     rows = []
@@ -157,9 +167,31 @@ def journal_csv(manager: VitolaManager) -> bytes:
                 "final_third": (thirds.get("final") or {}).get("notes", ""),
                 "flavors": ", ".join(flavors),
                 "summary": review.get("summary") or "",
+                **_with(manager, review, names),
             }
         )
     return _csv(rows, JOURNAL_COLUMNS)
+
+
+def _with(manager: VitolaManager, review: dict[str, Any], names: dict[str, str]) -> dict[str, str]:
+    """Who smoked it, its gathering, and the others there (SPEC §4c)."""
+    out = {"smoked_by": names.get(review.get("smoked_by") or "", ""), "gathering": "", "with": ""}
+    gathering = manager.data["gatherings"].get(review.get("gathering_id") or "")
+    if gathering is None:
+        return out
+    place = manager.data["places"].get(gathering["place_id"] or "", {})
+    out["gathering"] = gathering["title"] or " ".join(
+        p for p in (_local(gathering["started_at"])[:10], place.get("name", "")) if p
+    )
+    others = []
+    for line in gathering["people"]:
+        if line.get("user_id"):
+            if line["user_id"] != review.get("smoked_by"):
+                others.append(names.get(line["user_id"], ""))
+        else:
+            others.append(gatherings.guest_name(manager, line.get("guest_id")) or "Guest")
+    out["with"] = ", ".join(dict.fromkeys(o for o in others if o))
+    return out
 
 
 def _temp_file() -> str:
@@ -185,7 +217,11 @@ class ExportView(HomeAssistantView):
         stamp = dt_util.now().strftime("%Y-%m-%d")
 
         if kind.endswith(".csv"):
-            body = stock_csv(manager) if kind == "stock.csv" else journal_csv(manager)
+            if kind == "stock.csv":
+                body = stock_csv(manager)
+            else:
+                users = await hass.auth.async_get_users()
+                body = journal_csv(manager, {u.id: u.name or "" for u in users})
             name = f"vitola-{kind.removesuffix('.csv')}-{stamp}.csv"
             return web.Response(
                 body=body,

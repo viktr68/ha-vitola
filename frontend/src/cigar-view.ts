@@ -1,15 +1,20 @@
 // Screen 2: one cigar — specs, where its sticks are (with actions), reviews, purchases.
 
 import { define } from "./define";
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
-import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
+import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
+import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
+import { cigarName, dateText, errorText, label, money, scoreText, sizeText } from "./format";
+import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
+import "./cigar-people";
 import "./photos";
+import "./wishlist-toggle";
 import { shared } from "./styles";
 
-type Action = "move" | "give" | "count";
+type Action = "start" | "move" | "give" | "count";
 
 export class VitolaCigarView extends LitElement {
   static properties = {
@@ -23,6 +28,8 @@ export class VitolaCigarView extends LitElement {
     _giveTo: { state: true },
     _confirmSmoke: { state: true },
     _smoked: { state: true },
+    _rested: { state: true },
+    _startPlace: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -36,7 +43,49 @@ export class VitolaCigarView extends LitElement {
   _confirmSmoke: string | null = null;
   /** The stick just taken out with "Smoke one", so it can still get a review. */
   _smoked: { purchaseId: string; humidorId: string } | null = null;
+  /** Where a live smoke started here will be. */
+  _startPlace = "";
   private _confirmTimer?: number;
+  /** The climate each purchase rested in (SPEC §5a), from long-term statistics. */
+  _rested: PurchaseClimate[] = [];
+  private _restedKey = "";
+
+  protected willUpdate(changed: PropertyValues) {
+    if (!changed.has("index") && !changed.has("cigarId")) return;
+    // Ask again only when something the answer depends on changed.
+    const purchases = this.index.data.purchases.filter((p) => p.cigar_id === this.cigarId);
+    const ids = new Set(purchases.map((p) => p.id));
+    const key = JSON.stringify([
+      this.cigarId,
+      purchases.map((p) => [p.id, p.into_humidor_on, p.received_on]),
+      this.index.data.holdings.filter((h) => ids.has(h.purchase_id)).map((h) => h.humidor_id),
+      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity]),
+    ]);
+    if (key === this._restedKey) return;
+    this._restedKey = key;
+    const cigarId = this.cigarId;
+    climateApi
+      .purchases(this.hass, cigarId)
+      .then((r) => {
+        if (cigarId === this.cigarId) this._rested = r.purchases;
+      })
+      .catch(() => (this._rested = [])); // a nice-to-have; the page works without it
+  }
+
+  private renderRested(purchaseId: string) {
+    return this._rested
+      .filter((r) => r.purchase_id === purchaseId)
+      .map((r) => {
+        const values = [r.humidity, r.temperature].filter((v) => v && v.status === "ok" && v.average != null);
+        if (!values.length) return nothing;
+        const humidor = this.index.humidors.get(r.humidor_id);
+        const from = values.map((v) => v!.data_from!).sort().pop()!;
+        return html`<div class="muted rested">
+          Rested in ${humidor?.name ?? "a humidor"} at ${values.map((v) => valueText(v!.average, v!.unit)).join(" and ")} on
+          average${startsLate(from, r.since, 24) ? ` since ${shortDate(this.hass, from)}, when its history starts` : ""}
+        </div>`;
+      });
+  }
 
   private async run(fn: () => Promise<unknown>) {
     this._busy = true;
@@ -53,9 +102,11 @@ export class VitolaCigarView extends LitElement {
 
   render() {
     const cigar = this.index.cigars.get(this.cigarId);
-    if (!cigar) return html`<div class="card">This cigar was deleted.</div>`;
+    if (!cigar) return goneCard(this, "This cigar was deleted", "It is no longer in Vitola, so this link points nowhere now.");
     const holdings = this.index.holdingsOf(cigar.id);
     const stock = holdings.reduce((n, h) => n + h.quantity, 0);
+    const inStock = new Set(holdings.map((h) => h.purchase_id));
+    const state = bestState([...inStock].map((id) => agingState(this.index.purchases.get(id)!)));
     const purchases = this.index.data.purchases
       .filter((p) => p.cigar_id === cigar.id)
       .sort((a, b) => (b.received_on ?? b.created_at).localeCompare(a.received_on ?? a.created_at));
@@ -83,6 +134,7 @@ export class VitolaCigarView extends LitElement {
             <span class="muted">${stock} in stock${cigar.low_stock_threshold != null && stock <= cigar.low_stock_threshold
               ? html` · <span class="bad">low</span>`
               : nothing}</span>
+            ${agingBadge(state)}
           </div>
           <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>Edit</button>
         </div>
@@ -93,6 +145,7 @@ export class VitolaCigarView extends LitElement {
         ${cigar.photo_ids.length
           ? html`<vitola-photos class="gallery" .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-photos>`
           : nothing}
+        <vitola-wishlist-toggle class="wish" .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-wishlist-toggle>
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
@@ -114,6 +167,7 @@ export class VitolaCigarView extends LitElement {
       </div>
 
       ${this.renderReviews(cigar.id)}
+      <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
 
       <div class="card">
         <h3>Purchases</h3>
@@ -124,6 +178,7 @@ export class VitolaCigarView extends LitElement {
             <div class="row">
               <span class="grow">
                 ${p.quantity} × ${label(p.packaging)}${store ? html` · ${store.name}` : nothing}
+                ${inStock.has(p.id) ? agingBadge(agingState(p)) : nothing}
               </span>
               <span>${money(this.hass, p.price_total, p.currency)}</span>
             </div>
@@ -132,10 +187,13 @@ export class VitolaCigarView extends LitElement {
               ${each != null ? html` · ${money(this.hass, each, p.currency)} each` : nothing}
               ${p.smoked_count ? html` · ${p.smoked_count} smoked` : nothing}
               ${p.given_away_count ? html` · ${givenText(p)}` : nothing}
+              ${p.written_off_count ? html` · ${p.written_off_count} written off` : nothing}
               ${p.order_id ? html` · ${orderText(this.index, p)}` : nothing}
               ${p.box_code ? html` · box ${p.box_code}` : nothing}
+              ${p.aging_goal ? html` · rest goal ${goalText(p.aging_goal, p.aging_goal_unit)}` : nothing}
               ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">link</a>` : nothing}
             </div>
+            ${this.renderRested(p.id)}
             <div class="actions small">
               <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>Edit</button>
               <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
@@ -161,21 +219,23 @@ export class VitolaCigarView extends LitElement {
       <div class="row">
         <div class="grow">
           <div>${humidor?.name ?? "?"}${h.shelf ? html` · ${spotText(h.shelf, h.compartment)}` : nothing}</div>
-          <div class="muted">${restingText(purchase)}</div>
+          <div class="muted">${agingBadge(agingState(purchase))} ${agingText(this.hass, purchase)}</div>
         </div>
         <span class="count">${h.quantity}</span>
       </div>
       <div class="row wrap buttons">
-        <button class="primary" ?disabled=${this._busy} @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>
+        <button class="primary" ?disabled=${this._busy} @click=${() => this.toggle(h, "start")}>Start smoke</button>
+        <button ?disabled=${this._busy} @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>
           Smoke and review
         </button>
-        <button ?disabled=${this._busy} @click=${() => this.smoke(h)}>
+        <button class="smoke-one" ?disabled=${this._busy} @click=${() => this.smoke(h)}>
           ${this._confirmSmoke === h.id ? "Confirm" : "Smoke one"}
         </button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>Move</button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>Give away</button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>Fix count</button>
       </div>
+      ${open === "start" ? this.renderStart(h) : nothing}
       ${open === "move" ? this.renderMove(h) : nothing}
       ${open === "give" ? this.renderGive(h) : nothing}
       ${open === "count" ? this.renderCount(h) : nothing}
@@ -205,6 +265,7 @@ export class VitolaCigarView extends LitElement {
         <h3 class="grow">
           Reviews${average != null ? html` <span class="muted normal">· average ${scoreText(settings, average)}</span>` : nothing}
         </h3>
+        ${reviews.length ? html`<button class="link" @click=${() => navigate(this, { view: "share", cigarId })}>Share</button>` : nothing}
         <button class="link" @click=${() => navigate(this, { view: "review-form", cigarId })}>Log one</button>
       </div>
       ${reviews.length
@@ -213,7 +274,7 @@ export class VitolaCigarView extends LitElement {
               <div class="grow">
                 <div>${r.favorite ? html`<span class="star">★</span> ` : nothing}${dateText(this.hass, r.started_at.slice(0, 10))}${r.place_id
                   ? html` · ${this.index.places.get(r.place_id)?.name ?? ""}`
-                  : nothing}</div>
+                  : nothing}${r.smoked_by ? html` · <vitola-user-name .hass=${this.hass} .userId=${r.smoked_by}></vitola-user-name>` : nothing}</div>
                 ${r.summary ? html`<div class="muted clip">${r.summary}</div>` : nothing}
               </div>
               ${r.score != null ? html`<span class="score">${scoreText(settings, r.score)}</span>` : nothing}
@@ -253,6 +314,41 @@ export class VitolaCigarView extends LitElement {
         : { humidorId: h.humidor_id, shelf: h.shelf ?? "", compartment: h.compartment ?? "" };
     this._moveTo = { ...target, quantity: action === "give" ? 1 : h.quantity };
     this._giveTo = "";
+    this._startPlace = this.index.defaultPlace(this.hass.user?.id)?.id ?? "";
+  }
+
+  /** A live smoke (SPEC §9d): where, then Start. The stick leaves stock now. */
+  private renderStart(h: Holding) {
+    const going = this.index.sessionsFor(this.hass.user?.id).find((s) => s.smoked_by === this.hass.user?.id);
+    if (going) {
+      return html`<div class="drawer row">
+        <span class="grow">You have a smoke going: ${cigarName(this.index.cigars.get(going.cigar_id))}.</span>
+        <button class="primary" @click=${() => navigate(this, { view: "smoke", id: going.id })}>Open it</button>
+      </div>`;
+    }
+    return html`<div class="drawer fields">
+      <label class="field">
+        Where
+        <select @change=${(e: Event) => (this._startPlace = (e.target as HTMLSelectElement).value)}>
+          <option value="" ?selected=${!this._startPlace}>Not set</option>
+          ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._startPlace}>${p.name}</option>`)}
+        </select>
+      </label>
+      <p class="muted wide">The timer starts now and one stick comes out of stock. Cancel puts it back.</p>
+      <div class="actions wide">
+        <button
+          class="primary"
+          ?disabled=${this._busy}
+          @click=${() =>
+            this.run(async () => {
+              const session = await api.smokeStart(this.hass, { holding_id: h.id, place_id: this._startPlace || null });
+              navigate(this, { view: "smoke", id: session.id });
+            })}
+        >
+          Start
+        </button>
+      </div>
+    </div>`;
   }
 
   private renderMove(h: Holding) {
@@ -384,7 +480,8 @@ export class VitolaCigarView extends LitElement {
         height: 64px;
         flex: none;
       }
-      .gallery {
+      .gallery,
+      .wish {
         display: block;
         margin-top: 12px;
       }
@@ -428,7 +525,7 @@ export class VitolaCigarView extends LitElement {
         margin-top: 8px;
       }
       /* "Smoke one" and "Confirm" keep one width, so the second tap lands. */
-      .buttons button:nth-child(2) {
+      .buttons .smoke-one {
         min-width: 112px;
       }
       .drawer {

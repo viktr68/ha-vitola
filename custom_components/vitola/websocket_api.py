@@ -13,10 +13,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader
+from . import bandscan, importer, linkreader, services, sessions, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -74,8 +75,23 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_undo,
         ws_read_link,
         ws_link_image,
+        ws_stats,
+        ws_climate_history,
+        ws_climate_purchases,
+        ws_suggest,
+        ws_smoke_start,
+        ws_smoke_update,
+        ws_smoke_mark,
+        ws_smoke_finish,
+        ws_smoke_cancel,
+        ws_band_scan_status,
+        ws_scan_band,
     ):
         websocket_api.async_register_command(hass, handler)
+    websocket_wishlist.async_register(hass)
+    websocket_stockcount.async_register(hass)
+    websocket_gatherings.async_register(hass)
+    websocket_restore.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -155,11 +171,38 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "reviews": list(data["reviews"].values()),
             "photos": list(data["photos"].values()),
             "imports": list(data["imports"].values()),
+            "sessions": sessions.running(manager),
+            "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
+            "wishlist": list(data["wishlist"].values()),
+            "counts": list(data["counts"].values()),
+            "gatherings": list(data["gatherings"].values()),
+            "guests": list(data["guests"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
             "currency": hass.config.currency,
         },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stats",
+        vol.Optional("period", default="12m"): vol.In(stats.PERIODS),
+    }
+)
+@callback
+@_with_manager
+def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
+    """Figures for the Stats screen (SPEC §9b)."""
+    connection.send_result(
+        msg["id"],
+        stats.compute(
+            manager.data,
+            period=msg["period"],
+            score_scale=int(manager.settings["score_scale"]),
+            default_currency=hass.config.currency,
+        ),
     )
 
 
@@ -340,7 +383,14 @@ async def ws_log_review(hass, connection, msg, manager: VitolaManager) -> None:
     """Log a smoke; with a holding the stick is taken out of stock."""
     values = dict(msg["review"])
     if msg["fill_conditions"] and not values.get("conditions"):
-        values["conditions"] = await _conditions_for(hass, manager, values, msg.get("holding_id"))
+        if values.get("gathering_id"):
+            # Joining a gathering: its conditions, plus this stick's humidor (SPEC §4c).
+            holding = manager.data["holdings"].get(msg.get("holding_id") or "")
+            values["conditions"] = await gatherings.async_review_conditions(
+                hass, manager, values["gathering_id"], holding["humidor_id"] if holding else values.get("humidor_id")
+            )
+        else:
+            values["conditions"] = await _conditions_for(hass, manager, values, msg.get("holding_id"))
     review = manager.log_review(
         values,
         holding_id=msg.get("holding_id"),
@@ -359,6 +409,10 @@ async def _conditions_for(
     humidor_id = values.get("humidor_id")
     if holding_id and holding_id in manager.data["holdings"]:
         humidor_id = manager.data["holdings"][holding_id]["humidor_id"]
+    try:
+        duration = int(values.get("duration_min") or 0) or None
+    except (TypeError, ValueError):
+        duration = None
     return await async_conditions(
         hass,
         manager,
@@ -366,6 +420,7 @@ async def _conditions_for(
         started_at=dt_util.as_utc(started),
         humidor_id=humidor_id,
         setting=values.get("setting"),
+        duration_min=duration,
     )
 
 
@@ -377,6 +432,8 @@ async def _conditions_for(
         vol.Optional("humidor_id"): vol.Any(None, str),
         vol.Optional("holding_id"): vol.Any(None, str),
         vol.Optional("setting"): vol.Any(None, str),
+        # With a duration: averaged over the whole smoke (SPEC §5).
+        vol.Optional("duration_min"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=600))),
     }
 )
 @websocket_api.async_response
@@ -523,3 +580,170 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         connection.user.id,
     )
     connection.send_result(msg["id"], photo)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/climate/history",
+        vol.Required("humidor_id"): str,
+        vol.Optional("period", default="7d"): vol.In(list(climate.PERIODS)),
+        vol.Optional("series", default=True): bool,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_climate_history(hass, connection, msg, manager: VitolaManager) -> None:
+    """A humidor's humidity and temperature over a period, with stability figures (SPEC §5a)."""
+    result = await climate.async_humidor_history(
+        hass, manager, msg["humidor_id"], msg["period"], series=msg["series"]
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/climate/purchases",
+        vol.Required("cigar_id"): str,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) -> None:
+    """The climate each of a cigar's purchases rested in (SPEC §5a)."""
+    connection.send_result(msg["id"], await climate.async_cigar_purchases(hass, manager, msg["cigar_id"]))
+
+
+# ----- what should I smoke? (SPEC §9c) ------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/suggest", **services.SUGGEST_FIELDS}
+)
+@callback
+@_with_manager
+def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
+    """Suggestions from what is in stock now, for the picker's answers. Reads only."""
+    values = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    connection.send_result(msg["id"], services.suggest(manager, values))
+
+
+# ----- live smoke sessions (SPEC §9d) ---------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/smoke/start",
+        vol.Optional("holding_id"): vol.Any(None, str),
+        vol.Optional("cigar_id"): vol.Any(None, str),
+        vol.Optional("new_cigar"): dict,
+        vol.Optional("place_id"): vol.Any(None, str),
+        vol.Optional("setting"): vol.Any(None, str),
+        vol.Optional("started_at"): vol.Any(None, str),
+    }
+)
+@callback
+@_with_manager
+def ws_smoke_start(hass, connection, msg, manager: VitolaManager) -> None:
+    """Light one; a stick from a holding leaves stock now."""
+    user_id = connection.user.id
+    cigar_id = msg.get("cigar_id")
+    if msg.get("new_cigar") is not None and not msg.get("holding_id"):
+        sessions.check_free(manager, user_id)
+        if msg.get("place_id"):
+            manager.get("places", msg["place_id"])
+        cigar_id = manager.create("cigars", msg["new_cigar"], user_id)["id"]
+    session = sessions.start(
+        manager,
+        holding_id=msg.get("holding_id"),
+        cigar_id=cigar_id,
+        place_id=msg.get("place_id"),
+        setting=msg.get("setting"),
+        started_at=msg.get("started_at"),
+        user_id=user_id,
+    )
+    connection.send_result(msg["id"], session)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/smoke/update",
+        vol.Required("session_id"): str,
+        vol.Required("values"): dict,
+    }
+)
+@callback
+@_with_manager
+def ws_smoke_update(hass, connection, msg, manager: VitolaManager) -> None:
+    """Change the place, start time, thirds or photos while it burns."""
+    connection.send_result(msg["id"], sessions.update(manager, msg["session_id"], msg["values"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/smoke/mark",
+        vol.Required("session_id"): str,
+        vol.Required("third"): vol.In(["second", "final"]),
+    }
+)
+@callback
+@_with_manager
+def ws_smoke_mark(hass, connection, msg, manager: VitolaManager) -> None:
+    """The second or final third starts now."""
+    connection.send_result(msg["id"], sessions.mark(manager, msg["session_id"], msg["third"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/smoke/finish",
+        vol.Required("session_id"): str,
+        vol.Optional("duration_min"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=600))),
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_smoke_finish(hass, connection, msg, manager: VitolaManager) -> None:
+    """Save it as a review now; the panel opens the review form on it."""
+    review = await sessions.async_finish(
+        hass, manager, msg["session_id"], duration_min=msg.get("duration_min")
+    )
+    connection.send_result(msg["id"], review)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/smoke/cancel", vol.Required("session_id"): str}
+)
+@callback
+@_with_manager
+def ws_smoke_cancel(hass, connection, msg, manager: VitolaManager) -> None:
+    """Never lit after all: the stick goes back."""
+    connection.send_result(msg["id"], sessions.cancel(manager, msg["session_id"]))
+# At the end: it imports _with_manager from this module.
+from . import websocket_wishlist  # noqa: E402
+
+
+# ----- band scan (SPEC §8) ------------------------------------------------------------
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/band_scan_status"})
+@callback
+@_with_manager
+def ws_band_scan_status(hass, connection, msg, manager: VitolaManager) -> None:
+    """Whether to show Scan band, and which AI Task entity it would use."""
+    connection.send_result(msg["id"], bandscan.status(hass, manager))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/scan_band", vol.Required("photo_id"): str}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
+    """Ask AI Task to read an uploaded band photo. Saves nothing."""
+    result = await bandscan.async_scan(hass, manager, photo_id=msg["photo_id"])
+    connection.send_result(msg["id"], result)
+
+from . import websocket_stockcount  # noqa: E402  (imports this module's helpers)
+
+# Last: it imports the helpers above.
+from . import gatherings, websocket_gatherings  # noqa: E402
+from . import websocket_restore  # noqa: E402

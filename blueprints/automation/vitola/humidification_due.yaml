@@ -1,0 +1,98 @@
+blueprint:
+  name: Vitola - humidification due
+  description: >
+    Sends a notification once when a humidor's Boveda packs or beads reach the
+    age you pick. It fires again only after you change them (set "Last changed"
+    on the humidor in Vitola) and they reach that age again.
+  domain: automation
+  author: Vitola
+  source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/humidification_due.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    humidors:
+      name: Humidors
+      description: The humidification age of each humidor to watch. Pick every one you want covered.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: vitola
+              domain: sensor
+              device_class: duration
+    days:
+      name: Change after
+      description: Notify when the packs or beads are this many days old.
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 730
+          unit_of_measurement: days
+          mode: box
+    notify_entities:
+      name: Notify
+      description: Where to send it, such as your phone from the Home Assistant app.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: notify
+    quiet:
+      name: Quiet hours
+      icon: mdi:sleep
+      collapsed: true
+      input:
+        quiet_enabled:
+          name: Use quiet hours
+          description: A message due in quiet hours waits until they end.
+          default: false
+          selector:
+            boolean:
+        quiet_start:
+          name: Quiet from
+          default: "22:00:00"
+          selector:
+            time:
+        quiet_end:
+          name: Quiet until
+          default: "07:00:00"
+          selector:
+            time:
+
+mode: parallel
+max: 20
+
+triggers:
+  # The age is a whole number of days; counting it one up makes "above N - 1",
+  # i.e. it fires on the day the age reaches N, once per crossing.
+  - trigger: numeric_state
+    entity_id: !input humidors
+    value_template: "{{ state.state | float(-1) + 1 }}"
+    above: !input days
+
+variables:
+  quiet_enabled: !input quiet_enabled
+  entity: "{{ trigger.entity_id }}"
+  humidor: >-
+    {{ state_attr(entity, 'humidor') or device_attr(device_id(entity), 'name') or entity }}
+
+actions:
+  - alias: Wait for the end of quiet hours
+    if:
+      - condition: template
+        value_template: "{{ quiet_enabled }}"
+      - condition: time
+        after: !input quiet_start
+        before: !input quiet_end
+    then:
+      - wait_for_trigger:
+          - trigger: time
+            at: !input quiet_end
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_entities
+    data:
+      title: Vitola
+      message: >-
+        {{ humidor }}: the humidification is {{ states(entity) | int(0) }} days old. Time to change it.

@@ -24,7 +24,7 @@ export const label = (value: string | null | undefined): string =>
   value ? value.replace(/_/g, " ").replace(/^\w/, (ch) => ch.toUpperCase()) : "";
 
 export function restingSince(p: Purchase): string {
-  return p.into_humidor_on || p.received_on || p.created_at.slice(0, 10);
+  return p.into_humidor_on || p.received_on || p.ordered_on || p.created_at.slice(0, 10);
 }
 
 /** "resting 14 months", "resting 3 weeks", "resting 2 days" */

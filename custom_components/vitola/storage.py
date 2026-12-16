@@ -11,6 +11,12 @@ from homeassistant.util import dt as dt_util
 
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 
+# The minor version that added stock counts (SPEC §4b). Other features may take
+# the same number on their branches; renumber here when merging.
+STOCK_COUNT_MINOR = 4
+# The step that added gatherings (SPEC §4c). Part of the single 1.3 -> 1.4 step.
+GATHERINGS_MINOR = 4
+
 SAVE_DELAY = 2  # seconds; batches bursts of edits into one write
 
 
@@ -48,6 +54,39 @@ def empty_data() -> dict[str, Any]:
     return data
 
 
+def migrate_stock_count(data: dict[str, Any]) -> None:
+    """Add write-offs to every purchase; `counts` comes from the setdefault (SPEC §4b)."""
+    for purchase in data["purchases"].values():
+        purchase.setdefault("written_off_count", 0)
+        purchase.setdefault("written_off", [])
+
+
+def repair_purchase_photos(data: dict[str, Any]) -> None:
+    """Before 0.8.0 a new purchase's receipt and box photos were never attached
+    to it, so the clean-up of unattached uploads deleted them a day later and
+    left the link. Attach the ones still there; clear the links to the rest."""
+    photos = data.get("photos", {})
+    for purchase in data["purchases"].values():
+        kept = []
+        for photo_id in [purchase.get("receipt_photo_id"), *purchase.get("box_photo_ids", [])]:
+            photo = photos.get(photo_id) if photo_id else None
+            if photo is not None and photo.get("parent_id") in (None, purchase["id"]):
+                photo["parent_collection"], photo["parent_id"] = "purchases", purchase["id"]
+                kept.append(photo_id)
+        if purchase.get("receipt_photo_id") not in kept:
+            purchase["receipt_photo_id"] = None
+        purchase["box_photo_ids"] = [p for p in purchase.get("box_photo_ids", []) if p in kept]
+
+
+def migrate_gatherings(data: dict[str, Any]) -> None:
+    """1.3 -> 1.4: gatherings and guests (collections, added by the setdefault
+    in the migration), and every review gets an empty `gathering_id`."""
+    data.setdefault("gatherings", {})
+    data.setdefault("guests", {})
+    for review in data["reviews"].values():
+        review.setdefault("gathering_id", None)
+
+
 class VitolaStore(Store[dict[str, Any]]):
     """Store with Vitola's migrations.
 
@@ -75,6 +114,28 @@ class VitolaStore(Store[dict[str, Any]]):
                 for holding in data["holdings"].values():
                     holding.setdefault("compartment", None)
             # 1.2 -> 1.3: the imports collection, added by the setdefault above.
+            if old_minor_version < 4:
+                # 1.3 -> 1.4 (Vitola 0.8.0), one step for everything 0.8.0 adds.
+                # Aging goals (SPEC §4a). No purchase had a goal, so
+                # none has been told it is ready.
+                for cigar in data["cigars"].values():
+                    cigar.setdefault("aging_goal", None)
+                    cigar.setdefault("aging_goal_unit", "months")
+                for purchase in data["purchases"].values():
+                    purchase.setdefault("aging_goal", None)
+                    purchase.setdefault("aging_goal_unit", "months")
+                    purchase.setdefault("ready_notified", False)
+                # Live smoke sessions (SPEC §9d; collection added above) and
+                # the review's `live` field (third marks, auto-closed).
+                for review in data["reviews"].values():
+                    review.setdefault("live", None)
+                # The wishlist collection (SPEC §9e) is added by the setdefault above.
+            if old_minor_version < STOCK_COUNT_MINOR:
+                migrate_stock_count(data)
+            if old_minor_version < GATHERINGS_MINOR:
+                migrate_gatherings(data)
+            if old_minor_version < 4:
+                repair_purchase_photos(data)
         return data
 
 

@@ -1,5 +1,9 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import type { WishlistEntry } from "./wishlist-api";
+import type { StockCount } from "./count-api";
+import type { Gathering, Guest } from "./gathering-api";
+
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -12,7 +16,12 @@ export interface Hass {
     unit_system: { length: string; temperature: string; wind_speed?: string };
     currency: string;
     time_zone?: string;
+    components?: string[];
+    internal_url?: string | null;
+    external_url?: string | null;
   };
+  /** The address the frontend was loaded from (labels, SPEC §9f). */
+  auth?: { data?: { hassUrl?: string } };
   locale: { language: string };
   language: string;
   user?: { id: string; name: string };
@@ -43,6 +52,8 @@ export interface Humidor extends Base {
   out_of_range_minutes: number;
   humidification: string;
   humidification_changed_on: string | null;
+  /** Change the packs or beads every N days; the calendar shows the next change. */
+  humidification_interval_days: number;
   notes: string;
   archived: boolean;
 }
@@ -77,6 +88,9 @@ export interface Cigar extends Base {
   notes: string;
   tags: string[];
   low_stock_threshold: number | null;
+  /** Default rest goal for new purchases of this cigar (SPEC §4a). */
+  aging_goal: number | null;
+  aging_goal_unit: "days" | "weeks" | "months";
   /** The band; doubles as the cigar's logo and thumbnail. */
   band_photo_id: string | null;
   photo_ids: string[];
@@ -107,7 +121,15 @@ export interface Purchase extends Base {
   smoked_count: number;
   given_away_count: number;
   given_away: { quantity: number; to: string; on: string }[];
+  /** Lost, damaged or unknown, from a stock count (SPEC §4b). */
+  written_off_count: number;
+  written_off: { quantity: number; reason: string; on: string; count_id?: string }[];
   order_id: string | null;
+  /** Rest goal (SPEC §4a); null is none. */
+  aging_goal: number | null;
+  aging_goal_unit: "days" | "weeks" | "months";
+  /** Set once "ready to smoke" was announced; managed by the integration. */
+  ready_notified: boolean;
 }
 
 /** One cigar of an order: the purchase, where its sticks go, and any given away. */
@@ -195,6 +217,27 @@ export interface Review extends Base {
   conditions: Record<string, Condition>;
   photo_ids: string[];
   tags: string[];
+  /** Set when it came from a live session (SPEC §9d). */
+  live?: { second_at: string | null; final_at: string | null; auto_closed: boolean } | null;
+  /** The gathering (smoking with others) it was part of. */
+  gathering_id: string | null;
+}
+
+/** A smoke still burning (SPEC §9d); one per user, kept on the server. */
+export interface Session extends Base {
+  smoked_by: string | null;
+  cigar_id: string;
+  from_stock: boolean;
+  purchase_id: string | null;
+  humidor_id: string | null;
+  shelf: string | null;
+  compartment: string | null;
+  place_id: string | null;
+  setting: string | null;
+  started_at: string;
+  thirds_at: { second: string | null; final: string | null };
+  thirds: Record<ThirdName, Third>;
+  photo_ids: string[];
 }
 
 export interface Photo {
@@ -217,6 +260,41 @@ export interface Settings {
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
   custom_flavors: string[];
+  /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
+  default_aging_goal: number | null;
+  default_aging_goal_unit: "days" | "weeks" | "months";
+  /** Smokes on calendar.vitola (off by default). */
+  calendar_smokes: boolean;
+  /** HA tag id -> what it opens (SPEC §9f); written only by vitola/tag_link. */
+  tag_links?: Record<string, TagLink>;
+  /** Band scan (SPEC §8): show the button; null entity = Home Assistant's default. */
+  band_scan?: boolean;
+  band_scan_entity?: string | null;
+}
+
+export interface TagLink {
+  target: "humidor" | "shelf" | "cigar" | "box";
+  humidor_id?: string;
+  shelf?: string;
+  cigar_id?: string;
+  purchase_id?: string;
+  open_on_phone?: boolean;
+}
+
+export interface BandScanStatus {
+  available: boolean;
+  enabled: boolean;
+  entity_id: string | null;
+  reason: "" | "no_ai_task" | "no_entity" | "entity_missing" | "pick_entity";
+  entities: { entity_id: string; name: string }[];
+}
+
+/** What a band scan suggests. Untrusted text from a model: show it as text only. */
+export interface BandScanResult {
+  entity_id: string;
+  photo_id: string | null;
+  suggestions: Partial<Record<"brand" | "line" | "vitola_name" | "wrapper" | "country_of_origin" | "shape", string>>;
+  matches: { cigar_id: string; label: string; exact: boolean }[];
 }
 
 export interface VitolaData {
@@ -229,6 +307,13 @@ export interface VitolaData {
   reviews: Review[];
   photos: Photo[];
   imports: ImportEntry[];
+  sessions: Session[];
+  /** Minutes after which Vitola closes a session left running. */
+  session_limit_min: number;
+  wishlist?: WishlistEntry[];
+  counts: StockCount[];
+  gatherings?: Gathering[];
+  guests?: Guest[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
@@ -288,6 +373,8 @@ export interface ImportPreview {
     box_code: string;
     box_date: string | null;
     comments: string;
+    /** My Humidor's agingGoalMonths; null is none. */
+    aging_goal_months: number | null;
     has_photo: boolean;
   }[];
   smokes: {
@@ -323,6 +410,64 @@ export interface LinkSuggestion {
   currency: string | null;
   image_url: string;
   facts: { url: string; domain: string | null; site_name: string; product_name: string; brand: string; sku: string };
+}
+
+export type StatsPeriod = "12m" | "year" | "all";
+export type StatsGroup = "brand" | "country" | "wrapper" | "strength" | "shape";
+
+/** What `vitola/stats` returns (SPEC §9b). Scores are on the user's scale; money is per currency. */
+export interface Stats {
+  period: StatsPeriod;
+  start: string | null;
+  end: string;
+  bucket: "month" | "year";
+  buckets: string[];
+  score_scale: number;
+  empty: boolean;
+  collection: {
+    sticks: number;
+    cigars: number;
+    value: { currency: string; amount: number; sticks: number }[];
+    unpriced_sticks: number;
+    by: Record<StatsGroup, { key: string; sticks: number; value: Record<string, number> }[]>;
+  };
+  smoking: {
+    smokes: number;
+    scored: number;
+    average_score: number | null;
+    from_stock: number;
+    elsewhere: number;
+    series: { key: string; smokes: number; average_score: number | null }[];
+    places: { key: string; label: string; smokes: number }[];
+    settings: { key: string; smokes: number }[];
+    pairings: { key: string; label: string; smokes: number }[];
+  };
+  taste: {
+    reviews_with_flavors: number;
+    flavors: { key: string; label: string; reviews: number }[];
+    score_by: Record<"brand" | "wrapper" | "strength", { key: string; average_score: number | null; smokes: number }[]>;
+  };
+  money: {
+    currencies: string[];
+    series: Record<string, number[]>;
+    per_currency: { currency: string; spent: number; sticks: number; per_stick: number | null }[];
+    unpriced_purchases: number;
+    best_value: {
+      cigar_id: string;
+      currency: string;
+      price_per_stick: number;
+      average_score: number | null;
+      smokes: number;
+      value: number | null;
+    }[];
+  };
+  aging: {
+    stock: { label: string; min_days: number; max_days: number | null; sticks: number }[];
+    median_days: number | null;
+    oldest_days: number | null;
+    score_by_rest: { label: string; average_score: number | null; smokes: number }[];
+    points: { days: number; score: number; cigar_id: string }[];
+  };
 }
 
 export type ExportKind = "zip" | "zip-no-photos" | "stock.csv" | "journal.csv";
@@ -380,12 +525,41 @@ export const api = {
   ) => hass.callWS<Review>({ type: "vitola/log_review", review, ...opts }),
   conditions: (
     hass: Hass,
-    q: { place_id: string | null; started_at: string; humidor_id?: string | null; holding_id?: string | null; setting?: string | null },
+    q: {
+      place_id: string | null;
+      started_at: string;
+      humidor_id?: string | null;
+      holding_id?: string | null;
+      setting?: string | null;
+      duration_min?: number | null;
+    },
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
+  smokeStart: (
+    hass: Hass,
+    q: {
+      holding_id?: string;
+      cigar_id?: string;
+      new_cigar?: Record<string, unknown>;
+      place_id?: string | null;
+      setting?: string | null;
+    },
+  ) => hass.callWS<Session>({ type: "vitola/smoke/start", ...q }),
+  smokeUpdate: (hass: Hass, session_id: string, values: Record<string, unknown>) =>
+    hass.callWS<Session>({ type: "vitola/smoke/update", session_id, values }),
+  smokeMark: (hass: Hass, session_id: string, third: "second" | "final") =>
+    hass.callWS<Session>({ type: "vitola/smoke/mark", session_id, third }),
+  smokeFinish: (hass: Hass, session_id: string, duration_min?: number) =>
+    hass.callWS<Review>({ type: "vitola/smoke/finish", session_id, ...(duration_min != null ? { duration_min } : {}) }),
+  smokeCancel: (hass: Hass, session_id: string) => hass.callWS<void>({ type: "vitola/smoke/cancel", session_id }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
+  stats: (hass: Hass, period: StatsPeriod) => hass.callWS<Stats>({ type: "vitola/stats", period }),
+  tagLink: (hass: Hass, tag_id: string, target: Omit<TagLink, "open_on_phone"> | null, open_on_phone = true) =>
+    hass.callWS<Record<string, TagLink>>({ type: "vitola/tag_link", tag_id, target, open_on_phone }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
   linkImage: (hass: Hass, url: string) => hass.callWS<Photo>({ type: "vitola/link_image", url }),
+  bandScanStatus: (hass: Hass) => hass.callWS<BandScanStatus>({ type: "vitola/band_scan_status" }),
+  scanBand: (hass: Hass, photo_id: string) => hass.callWS<BandScanResult>({ type: "vitola/scan_band", photo_id }),
   importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
   importPreview: (hass: Hass, session: string) =>
     hass.callWS<ImportPreview>({ type: "vitola/import/preview", session }),
@@ -496,5 +670,20 @@ export class Index {
 
   stock(cigarId: string): number {
     return this.holdingsOf(cigarId).reduce((n, h) => n + h.quantity, 0);
+  }
+
+  /** Smokes going that this user can see and finish: their own, and any started without a user. */
+  sessionsFor(userId: string | undefined): Session[] {
+    return (this.data.sessions ?? []).filter((s) => s.smoked_by == null || s.smoked_by === userId);
+  }
+
+  /** The home place this user smoked at last, else anyone's, else the first home place. */
+  defaultPlace(userId: string | undefined): Place | undefined {
+    const homes = this.data.places.filter((p) => p.is_home);
+    const home = (r: Review) => homes.find((p) => p.id === r.place_id);
+    const reviews = this.reviewsOf();
+    const mine = reviews.find((r) => r.smoked_by === userId && home(r));
+    const any = reviews.find((r) => home(r));
+    return (mine && home(mine)) || (any && home(any)) || homes.find((p) => p.setting === "indoor") || homes[0];
   }
 }

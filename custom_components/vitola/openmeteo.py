@@ -132,45 +132,122 @@ def _read(body: dict[str, Any], when: datetime, units: tuple[str, str, str, str]
     return out
 
 
-async def async_weather(
-    hass: HomeAssistant, latitude: float, longitude: float, when: datetime
-) -> dict[str, dict[str, Any]]:
-    """Hourly weather at a place nearest `when` (UTC); {} when unknown or unreachable."""
-    now = dt_util.utcnow()
-    if when > now + timedelta(minutes=30):
-        return {}
-    when = dt_util.as_utc(when)
-    lat, lon = round(float(latitude), 2), round(float(longitude), 2)
-    units = _units(hass)
-    hour = when.replace(minute=0, second=0, microsecond=0) + (timedelta(hours=1) if when.minute >= 30 else timedelta())
-    key = (lat, lon, hour, units[0])
-    if (hit := _cache.get(key)) and time.monotonic() - hit[0] < CACHE_FOR:
-        return {k: dict(v) for k, v in hit[1].items()}
+def _hour(when: datetime) -> datetime:
+    """The hour nearest `when`."""
+    return when.replace(minute=0, second=0, microsecond=0) + (
+        timedelta(hours=1) if when.minute >= 30 else timedelta()
+    )
 
-    day = hour.date().isoformat()
+
+async def _fetch(
+    hass: HomeAssistant, lat: float, lon: float, first: datetime, last: datetime, units: tuple[str, str, str, str]
+) -> dict[str, Any] | None:
+    """One request for the hourly values of the days from `first` to `last`; None on any failure."""
     params = {
         "latitude": f"{lat:.2f}",
         "longitude": f"{lon:.2f}",
         "hourly": ",".join(_HOURLY),
-        "start_date": day,
-        "end_date": day,
+        "start_date": first.date().isoformat(),
+        "end_date": last.date().isoformat(),
         "timezone": "GMT",
         "temperature_unit": units[0],
         "wind_speed_unit": units[1],
     }
-    url = ARCHIVE_URL if now - when > ARCHIVE_AFTER else FORECAST_URL
+    url = ARCHIVE_URL if dt_util.utcnow() - last > ARCHIVE_AFTER else FORECAST_URL
     try:
         async with async_get_clientsession(hass).get(url, params=params, timeout=TIMEOUT) as resp:
             if resp.status != 200:
-                _LOGGER.debug("Open-Meteo answered %s for %s", resp.status, day)
-                return {}
+                _LOGGER.debug("Open-Meteo answered %s for %s", resp.status, params["start_date"])
+                return None
             body = await resp.json(content_type=None)
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
         _LOGGER.debug("Open-Meteo could not be reached: %s", err)
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def _cached(key: tuple[Any, ...]) -> dict[str, dict[str, Any]] | None:
+    if (hit := _cache.get(key)) and time.monotonic() - hit[0] < CACHE_FOR:
+        return {k: dict(v) for k, v in hit[1].items()}
+    return None
+
+
+async def async_weather(
+    hass: HomeAssistant, latitude: float, longitude: float, when: datetime
+) -> dict[str, dict[str, Any]]:
+    """Hourly weather at a place nearest `when` (UTC); {} when unknown or unreachable."""
+    if when > dt_util.utcnow() + timedelta(minutes=30):
         return {}
-    if not isinstance(body, dict):
+    when = dt_util.as_utc(when)
+    lat, lon = round(float(latitude), 2), round(float(longitude), 2)
+    units = _units(hass)
+    hour = _hour(when)
+    key = (lat, lon, hour, units[0])
+    if (hit := _cached(key)) is not None:
+        return hit
+    body = await _fetch(hass, lat, lon, hour, hour, units)
+    if body is None:
         return {}
     found = _read(body, hour, units)
     if found:
         _cache[key] = (time.monotonic(), found)
     return {k: dict(v) for k, v in found.items()}
+
+
+async def async_weather_range(
+    hass: HomeAssistant, latitude: float, longitude: float, start: datetime, end: datetime
+) -> dict[str, dict[str, Any]]:
+    """Weather over a smoke: the average of the hourly values from `start` to `end`.
+
+    Numbers come with their min and max; the condition is the most frequent one.
+    One request, like a single reading; {} when unknown or unreachable.
+    """
+    if start > dt_util.utcnow() + timedelta(minutes=30):
+        return {}
+    first, last = _hour(dt_util.as_utc(start)), _hour(dt_util.as_utc(end))
+    lat, lon = round(float(latitude), 2), round(float(longitude), 2)
+    units = _units(hass)
+    key = (lat, lon, first, last, units[0])
+    if (hit := _cached(key)) is not None:
+        return hit
+    body = await _fetch(hass, lat, lon, first, last, units)
+    if body is None:
+        return {}
+    hourly = body.get("hourly") or {}
+    rows = []
+    for i, raw in enumerate(hourly.get("time") or []):
+        at = dt_util.parse_datetime(raw)
+        if at is not None and first <= (at if at.tzinfo else at.replace(tzinfo=dt_util.UTC)) <= last:
+            rows.append(i)
+    if not rows:
+        return {}
+
+    def column(field: str) -> list[Any]:
+        values = hourly.get(field) or []
+        return [values[i] if i < len(values) else None for i in rows]
+
+    out: dict[str, dict[str, Any]] = {}
+    for name, field, unit in (
+        ("temperature", "temperature_2m", units[2]),
+        ("humidity", "relative_humidity_2m", "%"),
+        ("dew_point", "dew_point_2m", units[2]),
+        ("wind_speed", "wind_speed_10m", units[3]),
+        ("wind_gust", "wind_gusts_10m", units[3]),
+    ):
+        numbers = [float(v) for v in column(field) if isinstance(v, (int, float))]
+        if numbers:
+            out[name] = {
+                "value": round(sum(numbers) / len(numbers), 1),
+                "min": round(min(numbers), 1),
+                "max": round(max(numbers), 1),
+                "unit": unit,
+                "source": SOURCE,
+            }
+    conditions = [
+        c for c in map(condition_for, column("weather_code"), column("is_day")) if c is not None
+    ]
+    if conditions:
+        out["condition"] = {"value": max(dict.fromkeys(conditions), key=conditions.count), "unit": None, "source": SOURCE}
+    if out:
+        _cache[key] = (time.monotonic(), out)
+    return {k: dict(v) for k, v in out.items()}

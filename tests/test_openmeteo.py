@@ -209,3 +209,27 @@ def test_condition_codes() -> None:
     assert openmeteo.condition_for(95, 1) == "lightning-rainy"
     assert openmeteo.condition_for(None, 1) is None
     assert openmeteo.condition_for(42, 1) is None
+
+
+async def test_averaged_over_the_smoke(
+    hass: HomeAssistant, loaded_entry, aioclient_mock, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(NOW)
+    manager = loaded_entry.runtime_data.manager
+    manager.update_settings({"online_weather": True})
+    place = await _away(manager)
+    smoke = datetime(2026, 12, 1, 14, 10, tzinfo=dt_util.UTC)
+    aioclient_mock.get(openmeteo.ARCHIVE_URL, json=_hourly("2026-12-01"))
+
+    found = await async_conditions(
+        hass, manager, place_id=place["id"], started_at=smoke, duration_min=110
+    )
+    # 14:10 to 16:00: the hours 14, 15 and 16, in one request.
+    assert aioclient_mock.call_count == 1
+    assert found["temperature"] == {"value": 25.0, "min": 24.0, "max": 26.0, "unit": "°C", "source": "open-meteo"}
+    assert found["wind_gust"]["max"] == 30.0
+    assert found["condition"]["value"] == "partlycloudy"
+
+    # Asked again: from memory, nothing sent.
+    await async_conditions(hass, manager, place_id=place["id"], started_at=smoke, duration_min=110)
+    assert aioclient_mock.call_count == 1

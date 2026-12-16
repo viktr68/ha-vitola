@@ -1,0 +1,172 @@
+// A humidor's climate history (SPEC §5a): humidity and temperature graphs over a
+// chosen period, with the stability figure in plain words.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing, type PropertyValues } from "lit";
+import type { Hass, Index } from "./api";
+import {
+  CLIMATE_PERIODS,
+  PERIOD_LABEL,
+  climateApi,
+  sensorProblem,
+  stabilityText,
+  type ClimatePeriod,
+  type HumidorClimate,
+  type SensorClimate,
+} from "./climate-api";
+import "./climate-graph";
+import { dateText, errorText } from "./format";
+import { navigate } from "./nav";
+import { segmented } from "./segmented";
+import { shared } from "./styles";
+
+export class VitolaClimateView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    humidorId: { attribute: false },
+    _period: { state: true },
+    _climate: { state: true },
+    _error: { state: true },
+    _loading: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  humidorId!: string;
+  _period: ClimatePeriod = "7d";
+  _climate: HumidorClimate | null = null;
+  _error = "";
+  _loading = false;
+  private _loadedKey = "";
+  private _request = 0;
+
+  protected willUpdate(changed: PropertyValues) {
+    // Reload when the period, the humidor or its sensors and target change; not on every state update.
+    const h = this.index?.humidors.get(this.humidorId);
+    const key = h
+      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on].join("|")
+      : "";
+    if (key && key !== this._loadedKey && (changed.has("index") || changed.has("_period") || changed.has("humidorId"))) {
+      this._loadedKey = key;
+      this.load();
+    }
+  }
+
+  private async load() {
+    const request = ++this._request;
+    this._loading = true;
+    this._error = "";
+    try {
+      const climate = await climateApi.history(this.hass, this.humidorId, this._period);
+      if (request === this._request) this._climate = climate;
+    } catch (err) {
+      if (request === this._request) this._error = errorText(err);
+    } finally {
+      if (request === this._request) this._loading = false;
+    }
+  }
+
+  render() {
+    const humidor = this.index.humidors.get(this.humidorId);
+    if (!humidor) return html`<div class="card">This humidor was deleted.</div>`;
+    const climate = this._climate?.period === this._period && this._climate.humidor_id === humidor.id ? this._climate : null;
+    return html`
+      <div class="card">
+        <div class="row">
+          <h2 class="grow">${humidor.name}</h2>
+          <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>Edit</button>
+        </div>
+        ${segmented(CLIMATE_PERIODS, this._period, (p) => p && (this._period = p), {
+          clearable: false,
+          label: (p) => PERIOD_LABEL[p],
+        })}
+        ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+        ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? "Loading…" : ""}</p>`}
+      </div>
+    `;
+  }
+
+  private renderClimate(climate: HumidorClimate) {
+    if (climate.status === "no_sensor") {
+      return html`<p class="muted">
+        Link a humidity or temperature sensor to this humidor to see its history.
+      </p>`;
+    }
+    if (climate.status === "no_recorder") {
+      return html`<p class="muted">
+        Home Assistant's recorder is not running, so there is no history to show. The live readings on the
+        humidor's card still work.
+      </p>`;
+    }
+    const changed = climate.humidification_changed_on;
+    return html`
+      ${climate.humidity ? this.renderSensor(climate, climate.humidity, "humidity") : nothing}
+      ${climate.temperature ? this.renderSensor(climate, climate.temperature, "temperature") : nothing}
+      ${changed
+        ? html`<p class="muted small">
+            Humidification last changed ${dateText(this.hass, changed)}${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
+              ? " (the dashed line)"
+              : ""}.
+          </p>`
+        : nothing}
+      ${[climate.humidity, climate.temperature].some((s) => s?.source === "statistics" && s.figures)
+        ? html`<p class="muted small">
+            ${climate.period === "1y" ? "Daily" : "Hourly"} averages from Home Assistant's long-term statistics; the
+            shaded area is the lowest to highest reading. Time in range counts hours whose average was in range.
+          </p>`
+        : nothing}
+    `;
+  }
+
+  private renderSensor(climate: HumidorClimate, sensor: SensorClimate, kind: "humidity" | "temperature") {
+    const title = kind === "humidity" ? "Humidity" : "Temperature";
+    if (!sensor.figures || !sensor.points?.length) {
+      return html`<h3>${title}</h3>
+        <p class="muted">${sensorProblem(sensor, climate.period) || `No history for ${sensor.entity_id} in this period yet.`}</p>`;
+    }
+    return html`
+      <h3>${title}</h3>
+      <vitola-climate-graph
+        .points=${sensor.points}
+        .period=${climate.period}
+        .start=${climate.start}
+        .end=${climate.end}
+        .unit=${sensor.unit}
+        .band=${kind === "humidity" ? climate.target : null}
+        .marker=${kind === "humidity" ? climate.humidification_changed_on : null}
+        .locale=${this.hass.locale?.language || this.hass.language}
+        .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
+        .label=${kind === "humidity"
+          ? `Target ${climate.target.min}–${climate.target.max}% shaded. Tap for a reading.`
+          : "Tap for a reading."}
+      ></vitola-climate-graph>
+      <p class="figure">${stabilityText(this.hass, climate, sensor, kind)}</p>
+    `;
+  }
+
+  static styles = [
+    shared,
+    css`
+      .segmented {
+        margin: 12px 0 4px;
+      }
+      .segmented {
+        flex-wrap: nowrap;
+      }
+      .segmented button {
+        flex: 1;
+        min-height: 40px;
+        padding: 6px 4px;
+        white-space: nowrap;
+      }
+      .figure {
+        margin: 8px 0 4px;
+        line-height: 1.45;
+      }
+      .small {
+        font-size: 13px;
+      }
+    `,
+  ];
+}
+define("vitola-climate-view", VitolaClimateView);

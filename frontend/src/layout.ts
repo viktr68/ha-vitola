@@ -1,6 +1,7 @@
 // What sits where in one humidor: shelves, their compartments, and the cigars on each.
 // Shared by the panel's humidor cards and the dashboard card, so both read the same.
 
+import { agingState, bestState, type AgingState } from "./aging";
 import type { Humidor, Index } from "./api";
 import { cigarName } from "./format";
 import { compartmentsOf } from "./spot";
@@ -9,6 +10,8 @@ export interface ShelfLine {
   cigarId: string;
   name: string;
   count: number;
+  /** Best aging state among the line's purchases (SPEC §4a); null when none has a goal. */
+  aging: AgingState | null;
 }
 
 export interface ShelfLayout {
@@ -34,8 +37,10 @@ export function humidorLayout(index: Index, h: Humidor): ShelfLayout[] {
     if (!cigar) continue;
     const shelf = shelves.get(holding.shelf ?? "") ?? shelves.get("")!;
     const spot = shelf.get(holding.compartment ?? "") ?? shelf.get("")!;
-    const line = spot.get(cigar.id) ?? { cigarId: cigar.id, name: cigarName(cigar), count: 0 };
+    const line = spot.get(cigar.id) ?? { cigarId: cigar.id, name: cigarName(cigar), count: 0, aging: null };
     line.count += holding.quantity;
+    const purchase = index.purchases.get(holding.purchase_id);
+    line.aging = bestState([line.aging, purchase ? agingState(purchase) : null]);
     spot.set(cigar.id, line);
   }
   return [...shelves.entries()]

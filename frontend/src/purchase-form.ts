@@ -7,7 +7,8 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type LinkSuggestion, type OrderLine, type Placement } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
-import { cigarName, domainOf, errorText, label, money, today } from "./format";
+import { addGoal, defaultGoal, goalField, goalText, goalValues } from "./aging";
+import { cigarName, dateText, domainOf, errorText, label, money, today } from "./format";
 import { back, navigate } from "./nav";
 import { spotSelect } from "./spot";
 import { shared } from "./styles";
@@ -58,6 +59,10 @@ interface Line {
   box_date: string;
   gifted_by: string;
   notes: string;
+  /** Rest goal (SPEC §4a): filled from the cigar's default, else Settings', until typed. */
+  aging_goal: string;
+  aging_goal_unit: string;
+  goalTyped: boolean;
   places: Place[];
   /** Fill from link: reading, what it found, and which suggestions are ticked. */
   link?: LinkState;
@@ -82,6 +87,7 @@ export class VitolaPurchaseForm extends LitElement {
     index: { attribute: false },
     cigarId: { attribute: false },
     humidorId: { attribute: false },
+    wishlistId: { attribute: false },
     _order: { state: true },
     _lines: { state: true },
     _error: { state: true },
@@ -91,6 +97,8 @@ export class VitolaPurchaseForm extends LitElement {
   index!: Index;
   cigarId?: string;
   humidorId?: string;
+  /** "Buy" on a wishlist entry: its cigar and link start the first line. */
+  wishlistId?: string;
   _order!: OrderForm;
   _lines: Line[] = [];
   _error = "";
@@ -110,18 +118,29 @@ export class VitolaPurchaseForm extends LitElement {
       received_on: today(),
       into_humidor_on: today(),
     };
-    this._lines = [this.newLine(this.cigarId ?? "")];
+    const wish = this.wishlistId ? this.index.data.wishlist?.find((e) => e.id === this.wishlistId) : undefined;
+    this._lines = [{ ...this.newLine(wish?.cigar_id ?? this.cigarId ?? ""), product_url: wish?.product_url ?? "" }];
   }
 
   private defaultHumidor(): string {
     return this.humidorId ?? this.index.data.humidors.find((h) => !h.archived)?.id ?? "";
   }
 
+  /** The goal a line gets from its cigar (or the new cigar's fields), else Settings. */
+  private lineGoal(line: Pick<Line, "cigar" | "newCigar">): { aging_goal: string; aging_goal_unit: string } {
+    const cigar = line.cigar === NEW ? line.newCigar : this.index.cigars.get(line.cigar);
+    const goal = defaultGoal(cigar, this.index.data.settings);
+    return { aging_goal: goal.aging_goal ? String(goal.aging_goal) : "", aging_goal_unit: goal.aging_goal_unit };
+  }
+
   private newLine(cigar = ""): Line {
+    const picked = cigar || (this.index.data.cigars.length ? "" : NEW);
     return {
+      ...this.lineGoal({ cigar: picked, newCigar: {} }),
+      goalTyped: false,
       key: nextKey++,
       product_url: "",
-      cigar: cigar || (this.index.data.cigars.length ? "" : NEW),
+      cigar: picked,
       newCigar: {},
       packaging: "box",
       packs: "1",
@@ -147,6 +166,9 @@ export class VitolaPurchaseForm extends LitElement {
     this._lines = this._lines.map((line, j) => {
       if (j !== i) return line;
       let next = { ...line, ...change };
+      if (("cigar" in change || "newCigar" in change) && !next.goalTyped) {
+        next = { ...next, ...this.lineGoal(next) };
+      }
       // Packs × sticks per pack fills the stick count until it is typed.
       if (("packs" in change || "pack_size" in change || "packaging" in change) && !next.quantityTyped) {
         const size = int(next.pack_size);
@@ -466,8 +488,10 @@ export class VitolaPurchaseForm extends LitElement {
         </div>
         ${line.cigar === NEW
           ? html`<vitola-cigar-fields
+              scan
               .hass=${this.hass}
               .values=${line.newCigar}
+              @use-cigar=${(e: CustomEvent<string>) => this.setLine(i, { cigar: e.detail })}
               @change=${(e: Event) => this.setLine(i, { newCigar: (e.target as any).values })}
             ></vitola-cigar-fields>`
           : nothing}
@@ -496,10 +520,14 @@ export class VitolaPurchaseForm extends LitElement {
           ${line.packaging === "box"
             ? html`${this.lineInput(i, "box_code", "Box code")} ${this.lineInput(i, "box_date", "Box date", "date")}`
             : nothing}
+          ${goalField("Rest goal", { amount: line.aging_goal, unit: line.aging_goal_unit }, (amount, unit) =>
+            this.setLine(i, { aging_goal: amount, aging_goal_unit: unit, goalTyped: true }),
+          )}
         </div>
         ${!isNaN(price) && quantity
           ? html`<div class="muted">${money(this.hass, price / quantity, this._order.currency)} per stick</div>`
           : nothing}
+        ${this.readyHint(line)}
 
         <h4>Put them in</h4>
         ${line.places.map((p, k) => this.renderPlace(i, k, p, line.places.length))}
@@ -513,6 +541,19 @@ export class VitolaPurchaseForm extends LitElement {
         ${this.lineInput(i, "notes", "Notes", "text", { class: "wide" })}
       </div>
     `;
+  }
+
+  /** "Ready to smoke on Jul 1 (6 months)" for the goal on a line. */
+  private readyHint(line: Line) {
+    const goal = goalValues(line.aging_goal, line.aging_goal_unit);
+    const o = this._order;
+    const start = o.into_humidor_on || o.received_on || o.ordered_on || today();
+    if (!goal.aging_goal) return nothing;
+    const ready = addGoal(new Date(start + "T00:00:00"), goal.aging_goal, goal.aging_goal_unit);
+    const iso = `${ready.getFullYear()}-${String(ready.getMonth() + 1).padStart(2, "0")}-${String(ready.getDate()).padStart(2, "0")}`;
+    return html`<div class="muted">
+      Ready to smoke on ${dateText(this.hass, iso)} (${goalText(goal.aging_goal, goal.aging_goal_unit)})
+    </div>`;
   }
 
   private renderPlace(i: number, k: number, p: Place, count: number) {
@@ -595,6 +636,7 @@ export class VitolaPurchaseForm extends LitElement {
         box_date: line.packaging === "box" ? line.box_date || null : null,
         gifted_by: line.packaging === "gift" ? line.gifted_by : "",
         notes: line.notes,
+        ...goalValues(line.aging_goal, line.aging_goal_unit),
       },
       placements,
       ...(line.cigar === NEW ? { new_cigar: line.newCigar as Record<string, unknown> } : {}),

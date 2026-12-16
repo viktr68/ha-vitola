@@ -31,7 +31,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import myhumidor
+from . import aging, myhumidor
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate
 from .models import (
     CREATE_SCHEMAS,
@@ -236,6 +236,7 @@ def build_preview(manager: VitolaManager, backup: myhumidor.Backup) -> dict[str,
                 "box_code": row.box_code,
                 "box_date": row.box_date,
                 "comments": row.comments,
+                "aging_goal_months": row.aging_goal_months,
                 "has_photo": row.photo is not None,
             }
             for row in backup.stock
@@ -487,6 +488,8 @@ def _build(
             "box_code": row.box_code,
             "box_date": row.box_date,
             "notes": row.comments,
+            "aging_goal": row.aging_goal_months,
+            "aging_goal_unit": "months",
         }
         try:
             clean = _validate(CREATE_SCHEMAS["purchases"], values)
@@ -494,6 +497,8 @@ def _build(
             raise VitolaError("invalid", f"{row.name}: {err}") from err
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= {k: (list(v) if isinstance(v, list) else v) for k, v in PURCHASE_MANAGED.items()}
+        # A goal already reached in the file is not news: no event for it later.
+        purchase["ready_notified"] = aging.is_ready(purchase, manager.today())
         _stamp(purchase, user_id, import_id)
         plan.purchases.append(purchase)
         box = row.box_key or ""
@@ -693,7 +698,7 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
         purchase = data["purchases"].get(purchase_id)
         if purchase is None:
             continue
-        if purchase["smoked_count"] or purchase["given_away_count"]:
+        if purchase["smoked_count"] or purchase["given_away_count"] or purchase.get("written_off_count"):
             problems.append(f"sticks of {label('purchases', purchase)} were smoked or given away")
             continue
         now = {h["id"] for h in data["holdings"].values() if h["purchase_id"] == purchase_id}
@@ -704,6 +709,16 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             r["cigar_id"] == cigar_id and r["id"] not in ours["reviews"] for r in data["reviews"].values()
         ):
             problems.append(f"{manager.cigar_label(cigar_id)} has purchases or reviews added since")
+        if any(e["cigar_id"] == cigar_id for e in data.get("wishlist", {}).values()):
+            problems.append(f"{manager.cigar_label(cigar_id)} is on the wishlist")
+        if any(s["cigar_id"] == cigar_id for s in data.get("sessions", {}).values()):
+            problems.append(f"a smoke of {manager.cigar_label(cigar_id)} is still going")
+        if any(
+            line.get("cigar_id") == cigar_id
+            for g in data.get("gatherings", {}).values()
+            for line in g["people"]
+        ):
+            problems.append(f"a guest smoked {manager.cigar_label(cigar_id)} at a gathering")
     for humidor_id in records["humidors"]:
         if any(h["humidor_id"] == humidor_id and h["id"] not in ours["holdings"] for h in data["holdings"].values()):
             problems.append(f"{data['humidors'].get(humidor_id, {}).get('name', humidor_id)} holds sticks added since")

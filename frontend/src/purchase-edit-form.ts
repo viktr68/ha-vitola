@@ -5,6 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Purchase } from "./api";
+import { agingBadge, agingState, agingText, goalField, goalValues } from "./aging";
 import { cigarName, errorText, label, money } from "./format";
 import { back } from "./nav";
 import { shared } from "./styles";
@@ -32,6 +33,8 @@ interface Form {
   box_date: string;
   gifted_by: string;
   notes: string;
+  aging_goal: string;
+  aging_goal_unit: string;
 }
 
 const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
@@ -74,6 +77,8 @@ export class VitolaPurchaseEditForm extends LitElement {
       box_date: str(p.box_date),
       gifted_by: p.gifted_by,
       notes: p.notes,
+      aging_goal: str(p.aging_goal),
+      aging_goal_unit: p.aging_goal_unit || "months",
     };
   }
 
@@ -138,7 +143,11 @@ export class VitolaPurchaseEditForm extends LitElement {
           ${this.input("product_url", "Product link", "url", { class: "wide", placeholder: "https://…", inputmode: "url" })}
           ${this.input("ordered_on", "Ordered", "date")} ${this.input("received_on", "Received", "date")}
           ${this.input("into_humidor_on", "Into humidor", "date")}
+          ${goalField("Rest goal", { amount: f.aging_goal, unit: f.aging_goal_unit }, (amount, unit) => {
+            this._f = { ...this._f!, aging_goal: amount, aging_goal_unit: unit };
+          })}
         </div>
+        <div class="muted">${agingBadge(agingState(this.preview(p, f)))} ${agingText(this.hass, this.preview(p, f))}</div>
       </div>
 
       <div class="card">
@@ -172,6 +181,18 @@ export class VitolaPurchaseEditForm extends LitElement {
     `;
   }
 
+  /** The purchase as it would be saved, for the rest line. */
+  private preview(p: Purchase, f: Form): Purchase {
+    return {
+      ...p,
+      ordered_on: f.ordered_on || null,
+      received_on: f.received_on || null,
+      into_humidor_on: f.into_humidor_on || null,
+      box_date: f.packaging === "box" ? f.box_date || null : null,
+      ...goalValues(f.aging_goal, f.aging_goal_unit),
+    };
+  }
+
   private save = async () => {
     const f = this._f!;
     this._error = "";
@@ -191,6 +212,7 @@ export class VitolaPurchaseEditForm extends LitElement {
       box_date: f.packaging === "box" ? f.box_date || null : null,
       gifted_by: f.packaging === "gift" ? f.gifted_by : "",
       notes: f.notes,
+      ...goalValues(f.aging_goal, f.aging_goal_unit),
     };
 
     this._busy = true;
