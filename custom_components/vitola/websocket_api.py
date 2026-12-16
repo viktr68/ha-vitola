@@ -76,6 +76,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_link_image,
     ):
         websocket_api.async_register_command(hass, handler)
+    websocket_wishlist.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -155,6 +156,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "reviews": list(data["reviews"].values()),
             "photos": list(data["photos"].values()),
             "imports": list(data["imports"].values()),
+            "wishlist": list(data["wishlist"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -523,3 +525,7 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         connection.user.id,
     )
     connection.send_result(msg["id"], photo)
+
+
+# At the end: it imports _with_manager from this module.
+from . import websocket_wishlist  # noqa: E402

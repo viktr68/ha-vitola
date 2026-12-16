@@ -15,6 +15,7 @@ from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
 from .models import BUY_AGAIN, PACKAGING, SETTINGS
+from .services_wishlist import WISHLIST_ACTIONS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
     {
@@ -169,6 +170,7 @@ def async_register(hass: HomeAssistant) -> None:
         ("move", _move, MOVE_SCHEMA),
         ("smoke", _smoke, SMOKE_SCHEMA),
         ("log_review", _log_review, LOG_REVIEW_SCHEMA),
+        *WISHLIST_ACTIONS,
     ):
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL

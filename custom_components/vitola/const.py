@@ -10,7 +10,7 @@ NAME: Final = "Vitola"
 # Storage: one JSON file at .storage/vitola.data (SPEC §3).
 STORAGE_KEY: Final = "vitola.data"
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 3
+STORAGE_MINOR_VERSION: Final = 4
 
 # Record collections kept in the store (SPEC §4). Each is a dict keyed by UUID.
 COLLECTIONS: Final = (
@@ -23,6 +23,7 @@ COLLECTIONS: Final = (
     "reviews",
     "photos",
     "imports",  # one entry per import, so it can be undone (SPEC §8a)
+    "wishlist",  # cigars to try or buy again (SPEC §4, §9c)
 )
 
 # Sidebar panel (SPEC §2, §9).

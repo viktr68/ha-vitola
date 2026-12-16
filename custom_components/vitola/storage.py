@@ -75,6 +75,7 @@ class VitolaStore(Store[dict[str, Any]]):
                 for holding in data["holdings"].values():
                     holding.setdefault("compartment", None)
             # 1.2 -> 1.3: the imports collection, added by the setdefault above.
+            # 1.3 -> 1.4: the wishlist collection, added by the setdefault above.
         return data
 
 

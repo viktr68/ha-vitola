@@ -71,6 +71,7 @@ _SINGULAR = {
     "reviews": "review",
     "photos": "photo",
     "imports": "import",
+    "wishlist": "wishlist entry",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -145,6 +146,7 @@ class VitolaManager:
         self._listeners: list[Callable[[Change], None]] = []
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._fill_defaults()
+        wishlist.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -272,6 +274,9 @@ class VitolaManager:
             raise VitolaError("in_use", "Delete this cigar's purchases first")
         if collection == "cigars" and self.reviews_of(record_id):
             raise VitolaError("in_use", "Delete this cigar's reviews first")
+        if collection == "cigars":
+            wishlist.check_cigar_delete(self, record_id)
+            wishlist.drop_cigar(self, record_id)
         if collection == "places":
             used = sum(1 for r in self.data["reviews"].values() if r["place_id"] == record_id)
             if used:
@@ -648,6 +653,7 @@ class VitolaManager:
                 place.get("compartment"),
             )
         self._changed(Change("created", "purchases", purchase["id"]))
+        wishlist.mark_bought(self, purchase)
         self._fire(
             EVENT_PURCHASE_ADDED,
             {
@@ -937,3 +943,7 @@ class VitolaManager:
             for pid, p in self.data["purchases"].items()
             if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] != p["quantity"]
         ]
+
+
+# At the end: wishlist imports this module, and is only used at call time.
+from . import wishlist  # noqa: E402

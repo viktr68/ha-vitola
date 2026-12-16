@@ -3,10 +3,12 @@
 export type Route =
   | { view: "humidors" }
   | { view: "journal" }
+  | { view: "wishlist" }
+  | { view: "wishlist-add" }
   | { view: "settings" }
   | { view: "import" }
   | { view: "cigar"; id: string }
-  | { view: "purchase"; cigarId?: string; humidorId?: string }
+  | { view: "purchase"; cigarId?: string; humidorId?: string; wishlistId?: string }
   | { view: "purchase-edit"; id: string }
   | { view: "humidor-form"; id?: string }
   | { view: "cigar-form"; id: string }
@@ -33,6 +35,7 @@ export function toPath(route: Route): string {
     case "cigar":
       return `/cigar/${route.id}`;
     case "purchase":
+      if (route.wishlistId) return `/purchase/wishlist/${route.wishlistId}`;
       if (route.cigarId) return `/purchase/cigar/${route.cigarId}`;
       if (route.humidorId) return `/purchase/humidor/${route.humidorId}`;
       return "/purchase";
@@ -44,6 +47,10 @@ export function toPath(route: Route): string {
       return `/cigar/${route.id}/edit`;
     case "journal":
       return "/journal";
+    case "wishlist":
+      return "/wishlist";
+    case "wishlist-add":
+      return "/wishlist/add";
     case "settings":
       return "/settings";
     case "import":
@@ -69,11 +76,13 @@ export function fromPath(path: string): Route {
   }
   if (parts[0] === "purchase") {
     if (parts[1] === "cigar" && parts[2]) return { view: "purchase", cigarId: parts[2] };
+    if (parts[1] === "wishlist" && parts[2]) return { view: "purchase", wishlistId: parts[2] };
     if (parts[1] === "humidor" && parts[2]) return { view: "purchase", humidorId: parts[2] };
     if (parts[1] && parts[2] === "edit") return { view: "purchase-edit", id: parts[1] };
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };
+  if (parts[0] === "wishlist") return parts[1] === "add" ? { view: "wishlist-add" } : { view: "wishlist" };
   if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };

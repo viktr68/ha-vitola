@@ -6,6 +6,7 @@ import { api, THIRDS, type Hass, type Index, type Review } from "./api";
 import { CONDITION_LABELS, cigarName, conditionText, dateTimeText, errorText, label, scoreText } from "./format";
 import { navigate } from "./nav";
 import "./photos";
+import "./wishlist-toggle";
 import { shared } from "./styles";
 
 const DRAW = ["Tight", "Firm", "Just right", "Easy", "Loose"];
@@ -73,6 +74,9 @@ export class VitolaReviewView extends LitElement {
           ${r.tags.map((t) => html`<span class="chip">${t}</span>`)}
         </div>
         ${r.summary ? html`<p class="summary">${r.summary}</p>` : nothing}
+        ${r.would_buy_again === "yes"
+          ? html`<vitola-wishlist-toggle class="wish" offer .hass=${this.hass} .index=${this.index} .cigarId=${r.cigar_id}></vitola-wishlist-toggle>`
+          : nothing}
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
@@ -166,6 +170,12 @@ export class VitolaReviewView extends LitElement {
       }
       .tags {
         margin-top: 8px;
+      }
+      .wish {
+        display: block;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider-color);
       }
       .fav {
         color: var(--primary-text-color);

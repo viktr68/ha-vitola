@@ -164,3 +164,39 @@ log_review:
       selector:
         text:
           multiline: true
+add_to_wishlist:
+  fields:
+    cigar_id:
+      required: true
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    priority:
+      selector:
+        select:
+          translation_key: wishlist_priority
+          options:
+            - low
+            - normal
+            - high
+    product_url:
+      selector:
+        text:
+          type: url
+    quantity:
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+remove_from_wishlist:
+  fields:
+    cigar_id:
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:

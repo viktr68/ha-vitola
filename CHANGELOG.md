@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Wishlist.** A Wishlist tab for cigars the household wants to try or buy again: each with a note, priority, link and how many you'd like, plus your own average score and how many are in stock. Add from a cigar's page, from a review you'd buy again, or on the tab (an existing cigar or a new one; Fill from link works there too). "Buy" opens Add purchase with the cigar and link filled in, and saving it ticks the entry off into "Bought", where it can be put back or deleted. New: `sensor.vitola_wishlist`, a `wishlist_added` activity event, and the actions `vitola.add_to_wishlist` and `vitola.remove_from_wishlist`. Imports never tick entries off.
+- Storage 1.4: a new `wishlist` list (migrated automatically).
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import VitolaConfigEntry
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
+from .sensor_wishlist import WishlistSensor
 
 
 async def async_setup_entry(
@@ -26,6 +27,7 @@ async def async_setup_entry(
             TotalSticksSensor(manager, entry),
             DistinctCigarsSensor(manager, entry),
             LastReviewSensor(manager, entry),
+            WishlistSensor(manager, entry),
         ]
     )
     add_per_humidor(

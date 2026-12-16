@@ -82,6 +82,7 @@ export class VitolaPurchaseForm extends LitElement {
     index: { attribute: false },
     cigarId: { attribute: false },
     humidorId: { attribute: false },
+    wishlistId: { attribute: false },
     _order: { state: true },
     _lines: { state: true },
     _error: { state: true },
@@ -91,6 +92,8 @@ export class VitolaPurchaseForm extends LitElement {
   index!: Index;
   cigarId?: string;
   humidorId?: string;
+  /** "Buy" on a wishlist entry: its cigar and link start the first line. */
+  wishlistId?: string;
   _order!: OrderForm;
   _lines: Line[] = [];
   _error = "";
@@ -110,7 +113,8 @@ export class VitolaPurchaseForm extends LitElement {
       received_on: today(),
       into_humidor_on: today(),
     };
-    this._lines = [this.newLine(this.cigarId ?? "")];
+    const wish = this.wishlistId ? this.index.data.wishlist?.find((e) => e.id === this.wishlistId) : undefined;
+    this._lines = [{ ...this.newLine(wish?.cigar_id ?? this.cigarId ?? ""), product_url: wish?.product_url ?? "" }];
   }
 
   private defaultHumidor(): string {

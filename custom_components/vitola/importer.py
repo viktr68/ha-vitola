@@ -704,6 +704,8 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             r["cigar_id"] == cigar_id and r["id"] not in ours["reviews"] for r in data["reviews"].values()
         ):
             problems.append(f"{manager.cigar_label(cigar_id)} has purchases or reviews added since")
+        if any(e["cigar_id"] == cigar_id for e in data.get("wishlist", {}).values()):
+            problems.append(f"{manager.cigar_label(cigar_id)} is on the wishlist")
     for humidor_id in records["humidors"]:
         if any(h["humidor_id"] == humidor_id and h["id"] not in ours["holdings"] for h in data["holdings"].values()):
             problems.append(f"{data['humidors'].get(humidor_id, {}).get('name', humidor_id)} holds sticks added since")
