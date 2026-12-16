@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import export, importer, photos, services, sessions, tags, websocket_api
+from . import export, importer, photos, restore, services, sessions, tags, websocket_api
 from .const import (
     CARD_FILENAME,
     DOMAIN,
@@ -87,6 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
     _remove_stale_devices(hass, entry, manager)
     manager.remove_orphan_photos()
     await hass.async_add_executor_job(importer.remove_old_sessions, importer.staging_root(manager))
+    await hass.async_add_executor_job(restore.remove_leftovers, importer.staging_root(manager))
     entry.async_on_unload(manager.async_add_listener(_device_sync(hass, entry, manager)))
     # Close smokes left running too long, including any that ran out during a restart.
     entry.async_on_unload(sessions.SessionWatch(hass, manager).async_start())

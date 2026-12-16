@@ -156,13 +156,23 @@ Vitola works without Home Assistant's tag integration; then the tag part of the 
 
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
 - Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
-- Exports are only served to signed-in users. Files uploaded for an import are kept in `/config/vitola/import` only until the import is saved or cancelled (and deleted after a day if it never finishes).
+- Exports are only served to signed-in users. Files uploaded for an import or a restore are kept in `/config/vitola/import` only until it is saved or cancelled (an import's are deleted after a day if it never finishes; a restore's at the next start).
 - Guests' names (people you smoked with who have no Home Assistant account) are names only. They stay in Vitola's own data and your exports; they never go into entity states or attributes, events, logs or any outside request. Settings → Guests can rename, merge or forget a name.
 - Vitola contacts no outside service on its own. Two exceptions, both your choice (and band scan, which hands a band photo to the AI service you set up in Home Assistant, only when you press it):
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - QR labels are made on your own device; nothing is sent anywhere to make them.
 - When using your phone's location arrives, it will be off until you turn it on.
+
+## Moving to a new Home Assistant, or starting over
+
+1. On the old box: Vitola → Settings → Export → **Everything with photos**. You get one zip.
+2. On the new box: install Vitola from the Marketplace and add it under Settings → Devices & services. Don't add anything in Vitola yet: restore only goes into an empty Vitola.
+3. Vitola → Settings → **Restore from a Vitola zip**, pick the zip. Vitola checks all of it and shows what it holds before anything is saved; press **Restore** and everything goes in at once, with the same ids, so links, NFC tags and automations that name a humidor or cigar keep working. If the zip is damaged or from a newer Vitola, nothing is saved and you're told why (update Vitola first for a newer one).
+
+Sensors and the weather entity are kept as they were; the preview lists the ones this Home Assistant doesn't have, so you can pick the right ones afterwards. Reviews by users of the old box can be made yours in the preview. A smoke that was still going when you exported comes back as a finished review.
+
+Home Assistant's own backups also cover Vitola (`.storage/vitola.data` and `/config/vitola`): restoring a full Home Assistant backup brings Vitola back too, without any of this.
 
 ## Development
 

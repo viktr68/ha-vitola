@@ -8,6 +8,7 @@ import { goalField, goalValues } from "./aging";
 import { entitySelect } from "./entities";
 import { dateTimeText, errorText, label } from "./format";
 import { navigate } from "./nav";
+import "./restore-card";
 import { segmented } from "./segmented";
 import "./guest-list";
 import { shared } from "./styles";
@@ -202,6 +203,8 @@ export class VitolaSettingsView extends LitElement {
           <button @click=${() => navigate(this, { view: "print" })}>Print list</button>
         </div>
       </div>
+
+      <vitola-restore-card .hass=${this.hass} .index=${this.index}></vitola-restore-card>
 
       ${this.renderImports()}
 
