@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: draft v0.3, 2026-12-15. Owner: Erik. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up.
+Status: draft v0.4, 2026-12-16. Owner: Erik. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan is set aside for now.
 
 ---
 
@@ -24,7 +24,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 
 ## 2. Distribution
 
-- **Marketplace type: Integration** (one repo, one install). The integration ships its own frontend and registers a **sidebar panel** ("Vitola"), the same pattern Alarmo uses. A dashboard **card** for "what's in this humidor" comes later in the same bundle if the panel alone isn't enough.
+- **Marketplace type: Integration** (one repo, one install). The integration ships its own frontend and registers a **sidebar panel** ("Vitola"), the same pattern Alarmo uses. A dashboard **card** for "what's in this humidor" ships in the same integration (§9a).
 - Domain: `vitola`. Repo: `ha-vitola` (public GitHub, personal account; the catalog PR must come from a personal account).
 - Catalog requirements, built in from the first commit:
   - `hacs.json` (`name`, `homeassistant` minimum version) and `README.md` in the root; GitHub description, topics, issues on.
@@ -138,9 +138,35 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 8. Band scan and lookup
 
-- **Band scan (v3):** photograph the band → `ai_task.generate_data` with the photo attached and a fixed `structure` → pre-fills brand, line, vitola name, wrapper and country in the new-cigar form. The user confirms; nothing is saved from AI output unconfirmed. The band photo becomes the cigar's logo. Requires an AI Task entity; hidden when none exists.
+- **Band scan (v3; set aside for now, 2026-12-16):** photograph the band → `ai_task.generate_data` with the photo attached and a fixed `structure` → pre-fills brand, line, vitola name, wrapper and country in the new-cigar form. The user confirms; nothing is saved from AI output unconfirmed. The band photo becomes the cigar's logo. Requires an AI Task entity; hidden when none exists.
 - **Lookup provider (later, optional):** a pluggable interface (`async_search(query) -> list[CigarCandidate]`), **off by default**, for a source the user has rights to. No provider ships enabled. No scraping of retailer pages in the public build.
-- **From a product link:** a manual "fill from link" button may read the page's public metadata (title, `og:image`) on the user's click. Open question Q5 whether this ships at all.
+- **Lookup provider (decided 2026-12-16):** in scope, built last, and only once a named source exists that has an API and terms allowing it. Without one the interface ships nothing anyone can see.
+- **Fill from link (decided 2026-12-16, Q5):** a "Fill from link" button next to the product link on a purchase line. Nothing is fetched until the user clicks it.
+  - The server fetches the page (websocket `vitola/read_link`; the browser cannot, because of CORS): one GET, `http`/`https` only, no private, loopback or link-local addresses (checked after DNS, again after each redirect, at most 3), 10 s timeout, 2 MB cap, no cookies, a plain `Vitola (Home Assistant)` user agent. Only that one page; no links followed, nothing crawled, nothing stored but what the user keeps.
+  - It reads only public metadata: `<title>`, Open Graph (`og:title`, `og:site_name`, `og:image`) and schema.org `Product` JSON-LD (`name`, `brand`, `sku`, `offers.price`, `offers.priceCurrency`).
+  - It fills suggestions, marked as such: store name, price and currency for the line, and a brand/line guess for the cigar picker (matched to an existing cigar when one fits). The image is offered as a cigar photo and downloaded only if the user ticks it, then goes through the normal photo pipeline. Nothing is saved until the user saves the purchase.
+  - Many stores block automated requests. Then it says it couldn't read the page and the form stays as it was. No retries, no workarounds.
+  - Shown even with the outside-lookup switches off, because it acts only on a click and says it fetches the page.
+
+---
+
+## 8a. Export and import (decided 2026-12-16, Q6)
+
+- **Export:** Settings → Export makes one zip: `vitola.json` (every record, with `schema_version`) and `photos/` (originals and thumbnails). Also offered without photos, and as two flat CSV files for spreadsheets (stock: one row per holding; journal: one row per review). Downloaded through an auth-required view with a signed path, never from `www/`.
+- **Restore from a Vitola zip:** into an install with no records only (moving boxes, or starting over). Checked in full before anything is written; migrated if its schema is older; all or nothing. Merging into existing data is later, if asked for.
+- **Import from another app (CSV):** upload a CSV, map its columns to Vitola fields (brand, line, vitola name, shape, length, ring, wrapper, strength, quantity, price, currency, bought on, store, notes; for a journal file also date, score and notes), pick the humidor and shelf the sticks go to, see a preview of what will be made (new cigars, purchases, holdings, reviews), then write it all or nothing. Rows that match an existing cigar (same brand, line and vitola name) reuse it. Scores are scaled into 0–100 from the scale the file uses.
+- **Presets for other apps** are built from real export files, never guessed. Cigarino: no sample yet, so the manual CSV mapping covers it.
+- **My Humidor (iPhone) backup, read from a real backup 2026-12-16.** It is JSON, not CSV, version `"2.0"`: one `humidor-backup-metadata-<ts>.json` (`version`, `timestamp`, `includeImages`, `totalItems` and `chunks` per type) plus `humidor-backup-<type>-chunk-<n>-<ts>.json` files for the types `boxes`, `humidor` and `cigars`. Each chunk is `{metadata: {version, timestamp, itemType, chunkIndex, totalChunks, includesImages}, data: [...]}`. Photos sit inside the rows as base64 in `imageData` (a list, in step with the JSON-encoded file-name list in `image`; JPEG, WebP or GIF; one photo can be ~2 MB of text, so a backup with photos runs to tens of MB). Rows without a photo have `image: "[]"` and no `imageData`. The user picks all the files at once (or a zip of them). Vitola checks the metadata's counts against what it found and refuses an incomplete set.
+  - `boxes` (`id`, `name`, `size`, `image`) are humidors: each box is its own climate, even when two are built into one piece of furniture. My Humidor has no shelves, so in the preview the user sends each box either to an existing Vitola humidor (and, if they want, one of its shelves) or to a new humidor (`name`, `capacity = size`, no shelves). Sticks with no shelf picked sit in the humidor outside any shelf and can be moved later.
+  - `humidor` rows are stock: `cigarName`, `quantity`, `dateAdded`, `price`, `cigarLength`, `boxCode`, `boxDate`, `comments`, `humidorId` (a box `id`, as a string), `strength`, `agingGoalMonths`, `image`/`imageData`. Each row becomes one purchase (no store, `packaging: single`, `quantity` = the row's count, `price_total = price × quantity`, the currency the user picks once since the file has none, `received_on` and `into_humidor_on` = `dateAdded`, box code and date, comments into notes) and one holding in the box's humidor/shelf. The count is what is left now; the file does not say how many were bought. The photo becomes a cigar photo.
+  - `cigars` rows are smokes (reviews): `cigarName`, `dateSmoked`, `overallRating` plus `drawRating`, `appearanceRating`, `burnRating`, `aromaRating`, `tasteRating` (1–5 in half steps), `review`, `cigarLength`, `formType` (`basic`; the detailed form also fills `blend`, `visualNotes`, `coldDraw`, `firstThird`, `secondThird`, `lastThird`, `smokingDuration`, `construction`, `purchaseLocation`, `strength`), `image`/`imageData`. Each row becomes a review not taken from stock: `started_at = dateSmoked`, `score = overallRating × 20`, `review` into the summary, the thirds into the per-third notes, `smokingDuration` into `duration_min` when it is a number. The five sub-ratings go into the notes as text, because Vitola's draw is tight-to-loose, not a grade. The photo becomes a smoke photo. No place is set.
+  - **Cigars** are made from the distinct `cigarName` values across both files, and the same name is one cigar. The name is one free-text string, so the preview shows a brand/line split for each name and the user corrects it: the guess is a known multi-word brand at the start (My Father, Drew Estate, Arturo Fuente, Rocky Patel, Perdomo, Oliva…) or else the first word. Names that match an existing Vitola cigar reuse it. `cigarLength` is a slug (`robusto`, `toro`, `churchill`, `gordo` map to the same shape; `double_toro` → `gordo` with "Double Toro" as the vitola name) or free text: then shape `other`, the text as the vitola name, and a `6.2"x44`-style size read into length and ring. When the text names more than one shape, the last wins ("Corona (Lonsdale)" is a lonsdale).
+  - **Nothing already in Vitola is overwritten or removed** (this holds for every import, CSV too). An import adds records, and on records that already exist (a humidor a box is sent to, a cigar a name matches) it fills only fields that are empty: a humidor's capacity; a cigar's shape, length, ring, vitola name, strength; a cigar photo only when the cigar has none. A field that has a value keeps it, even when the file says something else. Shelves, compartments, sensors and targets are never touched. The preview lists each field it will fill.
+  - **Duplicates are caught before writing.** People moving over have often already typed some of the same things into Vitola. The preview has a tick box per row, and rows that look already there start unticked, with the reason shown: a review of the same cigar smoked on the same day as an existing review; a stock row for a cigar that already has sticks in Vitola. The user can tick them back on. Nothing is written until they press Import.
+  - **Undo:** every record an import makes carries its `import_id`. "Undo import" in Settings removes exactly those records and their photos and empties the fields it filled on existing records (only where they still hold the imported value), all or nothing, and is refused if any of them has since been used or changed (sticks smoked, given away or moved, any imported record edited, a purchase or review added to an imported cigar or humidor), saying which.
+  - An import fires no `event.vitola_activity` events (a backup of 30 purchases is not 30 new purchases).
+  - Test fixtures are synthetic files with this layout, never a real backup (real ones hold people's photos and notes).
+- Large zips go up in chunks (HA caps a request at 16 MB).
 
 ---
 
@@ -152,6 +178,10 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
+
+### 9a. Humidor card
+
+`custom:vitola-humidor-card`, a small separate JS file the integration registers for every dashboard (`frontend.add_extra_js_url`) and lists in the card picker. Options: humidor, show shelves (default on), show humidity and temperature (default on). It shows the humidor's name, live humidity and temperature (red when out of range), stick count, and per shelf (and compartment) the cigars with their counts and thumbnails. Tapping a cigar opens the Vitola panel on its page. Read-only; it uses the panel's websocket commands, so any HA user can see it. The card editor has a humidor picker.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
@@ -166,6 +196,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | 2 Journal | Places, reviews, thirds, flavor wheel, conditions (home sources), photo upload/serving | Erik logs three real smokes from the phone, photos included. *Built in 0.2.0. 2026-12-15: three reviews with phone photos logged (0.3.1, HEIC fix included); they are past smokes (Sep–Nov 2025), older than HA's history, so conditions stayed empty. Still to see: one smoke logged on the day, with conditions filled in.* |
 | 3 Outside data | Compartments inside shelves (0.3.0), Open-Meteo, person-location prefill, band scan via AI Task | An away-from-home outdoor review fills its weather correctly |
 | 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only; translations later, §6) | `hacs/default` PR open. *Done 2026-12-15: 0.3.0 released, installed through the Marketplace on Erik's box, catalog PR [hacs/default#16511](https://github.com/hacs/default/pull/16511) open (review takes months).* |
+| 5 Next features (decided 2026-12-16) | In this order: export/import (§8a; first, because it also protects people's data), fill from link (§8), humidor card (§9a), lookup provider (§8, only once a source is named). Band scan is set aside for now (decided 2026-12-16). Still open from Phase 3: Open-Meteo and person-location prefill. | Each ships as its own release. Erik moves a real collection in through a CSV and gets the same counts back out in an export; a store link fills a purchase line; the card shows on his dashboard |
 
 
 ---
@@ -176,7 +207,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 - **Q2** Who can edit: every HA user, or admins only with others read-only? Reviews are per user either way.
 - **Q3** Units default: US (inches, °F) with metric switch — or follow HA's unit system?
 - **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them (default 100), so averages stay simple and switching loses nothing. Erik to confirm the default.
-- **Q5** Ship "fill from link" at all, given store terms vary?
-- **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users.
+- **Q5** Ship "fill from link" at all, given store terms vary? *Decided 2026-12-16: yes, try it, on the user's click only, public metadata only (§8).*
+- **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users. *Decided 2026-12-16: next, first of Phase 5 (§8a). My Humidor's backup format is mapped from a real backup; Cigarino still needs a sample.*
 - **Q7** Trademark check on "Vitola" (USPTO) before the first public release. *Checked 2026-12-15 (web search, not legal advice): one pending US application, serial 99928254, "VITOLA SMOKE, SHARE, CONNECT" (VDV Entertainment, LLC, filed 2026-07-08), covering API software and online social networking in the field of cigars. Not registered; not yet examined. "Vitola" itself is a common cigar term. Decided: keep the name Vitola.*
 - **Q8** GitHub owner for the public repo: personal account or an org? *Decided: Erik's personal account (the catalog PR must come from it).*

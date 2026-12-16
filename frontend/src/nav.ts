@@ -4,6 +4,7 @@ export type Route =
   | { view: "humidors" }
   | { view: "journal" }
   | { view: "settings" }
+  | { view: "import" }
   | { view: "cigar"; id: string }
   | { view: "purchase"; cigarId?: string; humidorId?: string }
   | { view: "purchase-edit"; id: string }
@@ -45,6 +46,8 @@ export function toPath(route: Route): string {
       return "/journal";
     case "settings":
       return "/settings";
+    case "import":
+      return "/settings/import";
     case "place-form":
       return route.id ? `/place/${route.id}` : "/place/new";
     case "review":
@@ -71,7 +74,7 @@ export function fromPath(path: string): Route {
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };
-  if (parts[0] === "settings") return { view: "settings" };
+  if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };
   }

@@ -2,9 +2,9 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import { api, type Hass, type Index, type Settings } from "./api";
+import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
 import { entitySelect } from "./entities";
-import { errorText, label } from "./format";
+import { dateTimeText, errorText, label } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -46,6 +46,48 @@ export class VitolaSettingsView extends LitElement {
     this.save({ custom_flavors: [...mine, tag] });
   };
 
+  private async download(kind: ExportKind) {
+    this._error = "";
+    try {
+      await api.download(this.hass, kind);
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  }
+
+  private async undo(id: string) {
+    if (!confirm("Remove everything this import added?")) return;
+    this._error = "";
+    try {
+      await api.importUndo(this.hass, id);
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  }
+
+  private renderImports() {
+    const imports = [...(this.index.data.imports ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return html`<div class="card">
+      <div class="row">
+        <h3 class="grow">Import</h3>
+        <button class="link" @click=${() => navigate(this, { view: "import" })}>From My Humidor</button>
+      </div>
+      <p class="muted">Adds cigars, stock and reviews from a My Humidor backup. Nothing already in Vitola is overwritten.</p>
+      ${imports.map((i) => {
+        const c = i.counts;
+        return html`<div class="line static">
+          <span class="grow">
+            ${dateTimeText(this.hass, i.created_at)}
+            <span class="muted">· ${c.cigars} cigars, ${c.sticks} sticks, ${c.reviews} reviews</span>
+          </span>
+          ${i.undone_at
+            ? html`<span class="muted">Undone</span>`
+            : html`<button class="link danger" @click=${() => this.undo(i.id)}>Undo</button>`}
+        </div>`;
+      })}
+    </div>`;
+  }
+
   render() {
     const s = this.index.settings;
     return html`
@@ -83,6 +125,19 @@ export class VitolaSettingsView extends LitElement {
       </div>
 
       <div class="card">
+        <h3>Export</h3>
+        <p class="muted">Everything as one zip (to keep or move to another Home Assistant), or as spreadsheets.</p>
+        <div class="row wrap">
+          <button @click=${() => this.download("zip")}>Everything with photos</button>
+          <button @click=${() => this.download("zip-no-photos")}>Without photos</button>
+          <button @click=${() => this.download("stock.csv")}>Stock (CSV)</button>
+          <button @click=${() => this.download("journal.csv")}>Journal (CSV)</button>
+        </div>
+      </div>
+
+      ${this.renderImports()}
+
+      <div class="card">
         <h3>Your flavors</h3>
         <p class="muted">Added to the flavor wheel under "Yours".</p>
         <div class="row wrap chips">
@@ -113,6 +168,9 @@ export class VitolaSettingsView extends LitElement {
         padding: 10px 0;
         border-bottom: 1px solid var(--divider-color);
         cursor: pointer;
+      }
+      .line.static {
+        cursor: default;
       }
       .line:last-child {
         border-bottom: none;

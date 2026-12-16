@@ -70,6 +70,7 @@ _SINGULAR = {
     "holdings": "holding",
     "reviews": "review",
     "photos": "photo",
+    "imports": "import",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -110,6 +111,7 @@ _MANAGED_KEYS = {
     "given_away_count",
     "given_away",
     "order_id",
+    "import_id",
 }
 
 

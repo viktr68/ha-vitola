@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from custom_components.vitola.const import PANEL_URL_PATH
+
+MANIFEST = json.loads(
+    (Path(__file__).parents[1] / "custom_components/vitola/manifest.json").read_text()
+)
 
 
 async def test_setup_registers_panel(hass: HomeAssistant, loaded_entry) -> None:
@@ -37,7 +44,7 @@ async def test_ws_info(hass: HomeAssistant, hass_ws_client, loaded_entry) -> Non
     await client.send_json_auto_id({"type": "vitola/info"})
     msg = await client.receive_json()
     assert msg["success"]
-    assert msg["result"]["version"] == "0.3.2"
+    assert msg["result"]["version"] == MANIFEST["version"]
     assert msg["result"]["counts"]["places"] == 2
     assert msg["result"]["counts"]["cigars"] == 0
 
