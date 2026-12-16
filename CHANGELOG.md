@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.3.2
 
 - **Cigar photos.** A cigar's form (also when a new cigar is made in Add purchase or Log review) takes a band photo and any number of other photos. The cigar page shows them; the band, else the first photo, is the cigar's thumbnail in humidor lists and on journal rows that have no photo of their own.
 - A new cigar made with a review or an order has its photos checked before anything is saved, so a bad photo no longer leaves half an order behind.
