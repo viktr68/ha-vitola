@@ -23,6 +23,7 @@ COLLECTIONS: Final = (
     "reviews",
     "photos",
     "imports",  # one entry per import, so it can be undone (SPEC §8a)
+    "sessions",  # live smoke sessions still burning, one per user (SPEC §9d)
 )
 
 # Sidebar panel (SPEC §2, §9).

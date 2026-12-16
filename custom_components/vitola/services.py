@@ -11,6 +11,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import sessions
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
@@ -132,6 +133,31 @@ def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
         limit=values.get("limit", picker.DEFAULT_LIMIT),
         offset=values.get("offset", 0),
     )
+START_SMOKE_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("holding_id"): cv.string,
+            vol.Optional("cigar_id"): cv.string,
+            # Take the stick from stock: the cigar's longest-resting holding (in humidor_id if given).
+            vol.Optional("from_stock", default=True): cv.boolean,
+            vol.Optional("humidor_id"): cv.string,
+            vol.Optional("place_id"): cv.string,
+            vol.Optional("setting"): vol.In(SETTINGS),
+        }
+    ),
+    cv.has_at_least_one_key("holding_id", "cigar_id"),
+)
+
+FINISH_SMOKE_SCHEMA = vol.Schema(
+    {
+        vol.Optional("session_id"): cv.string,
+        vol.Optional("duration_min"): vol.All(vol.Coerce(int), vol.Range(min=0, max=600)),
+        vol.Optional("score"): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+        vol.Optional("summary"): cv.string,
+    }
+)
+
+CANCEL_SMOKE_SCHEMA = vol.Schema({vol.Optional("session_id"): cv.string})
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager:
@@ -215,6 +241,46 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
 
 def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return suggest(manager, dict(call.data))
+def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    holding_id = call.data.get("holding_id")
+    cigar_id = call.data.get("cigar_id")
+    if holding_id is None and call.data["from_stock"]:
+        sessions.check_free(manager, call.context.user_id)
+        holding_id = manager.pick_holding(cigar_id, call.data.get("humidor_id"))
+    session = sessions.start(
+        manager,
+        holding_id=holding_id,
+        cigar_id=cigar_id,
+        place_id=call.data.get("place_id"),
+        setting=call.data.get("setting"),
+        user_id=call.context.user_id,
+    )
+    return sessions.summary(manager, session)
+
+
+async def _finish_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    extra: dict[str, Any] = {}
+    if "score" in call.data:
+        extra["score"] = manager.score_from_scale(call.data["score"])
+    if "summary" in call.data:
+        extra["summary"] = call.data["summary"]
+    review = await sessions.async_finish(
+        manager.hass,
+        manager,
+        session["id"],
+        duration_min=call.data.get("duration_min"),
+        extra=extra,
+    )
+    return manager.review_summary(review) | {
+        "duration_min": review["duration_min"],
+        "conditions": review["conditions"],
+    }
+
+
+def _cancel_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    return sessions.cancel(manager, session["id"])
 
 
 @callback
@@ -225,6 +291,9 @@ def async_register(hass: HomeAssistant) -> None:
         ("move", _move, MOVE_SCHEMA),
         ("smoke", _smoke, SMOKE_SCHEMA),
         ("log_review", _log_review, LOG_REVIEW_SCHEMA),
+        ("start_smoke", _start_smoke, START_SMOKE_SCHEMA),
+        ("finish_smoke", _finish_smoke, FINISH_SMOKE_SCHEMA),
+        ("cancel_smoke", _cancel_smoke, CANCEL_SMOKE_SCHEMA),
     ):
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL

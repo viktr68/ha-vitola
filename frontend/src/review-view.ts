@@ -76,6 +76,12 @@ export class VitolaReviewView extends LitElement {
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${r.live?.auto_closed && r.duration_min == null
+        ? html`<div class="card">This smoke was left running, so Vitola closed it. <a href="#" @click=${(e: Event) => {
+            e.preventDefault();
+            navigate(this, { view: "review-form", id: r.id });
+          }}>Add how long it lasted</a>.</div>`
+        : nothing}
 
       ${r.photo_ids.length
         ? html`<div class="card"><vitola-photos .hass=${this.hass} .photoIds=${r.photo_ids}></vitola-photos></div>`
@@ -86,8 +92,9 @@ export class VitolaReviewView extends LitElement {
             ${THIRDS.filter((t) => this.hasThird(r, t)).map((t) => {
               const third = r.thirds[t];
               const sb = [third.strength ? `strength ${STRENGTH[third.strength - 1].toLowerCase()}` : "", third.body ? `body ${BODY[third.body - 1].toLowerCase()}` : ""];
+              const from = t === "second" ? r.live?.second_at : t === "final" ? r.live?.final_at : null;
               return html`<div class="third">
-                <h3>${label(t)} third</h3>
+                <h3>${label(t)} third${from ? html` <span class="since">· from ${new Date(from).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" })}</span>` : nothing}</h3>
                 <div class="flavors">
                   ${[...third.flavors]
                     .sort((a, b) => b.intensity - a.intensity)
@@ -149,6 +156,11 @@ export class VitolaReviewView extends LitElement {
   static styles = [
     shared,
     css`
+      .since {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 400;
+      }
       .top {
         align-items: flex-start;
       }

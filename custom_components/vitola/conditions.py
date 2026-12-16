@@ -10,6 +10,9 @@ the user has turned on "Weather away from home" (openmeteo.py).
 Values are read for `started_at`, not for when the review is saved. Recent
 times use the live state; older ones read the recorder. Without the recorder
 only the live state is available, so older times stay empty.
+
+With a duration, numbers are the time-weighted average over the whole smoke,
+with their min and max; the weather condition is the one in effect longest.
 """
 
 from __future__ import annotations
@@ -168,6 +171,14 @@ def _away_weather(manager: VitolaManager, place: dict[str, Any], setting: str | 
     )
 
 
+def smoke_window(started_at: datetime, duration_min: int | None) -> datetime | None:
+    """When a smoke of `duration_min` ended, cut off at now; None for a single reading."""
+    if not duration_min or duration_min <= 0:
+        return None
+    end = min(started_at + timedelta(minutes=duration_min), dt_util.utcnow())
+    return end if end > started_at else None
+
+
 async def async_conditions(
     hass: HomeAssistant,
     manager: VitolaManager,
@@ -176,9 +187,14 @@ async def async_conditions(
     started_at: datetime,
     humidor_id: str | None = None,
     setting: str | None = None,
+    duration_min: int | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Everything Vitola can fill in for a smoke at `place_id` at `started_at`."""
+    """Everything Vitola can fill in for a smoke at `place_id` at `started_at`.
+
+    With `duration_min`, over the whole smoke rather than at its start.
+    """
     out: dict[str, dict[str, Any]] = {}
+    ended_at = smoke_window(started_at, duration_min)
     place = manager.data["places"].get(place_id or "")
     if place is not None and place["is_home"]:
         setting = setting or place["setting"]
@@ -194,9 +210,19 @@ async def async_conditions(
         for key, entity_id in sensors.items():
             if entity_id and (value := _from_sensor(states.get(entity_id))):
                 out[key] = value
+        if ended_at is not None:
+            try:
+                out |= await _home_over_smoke(hass, sensors, weather_entity, started_at, ended_at)
+            except Exception:  # noqa: BLE001 - history is a nice-to-have; keep the single reading
+                _LOGGER.exception("Could not read history over the smoke")
     elif place is not None and _away_weather(manager, place, setting):
         try:
-            out |= await openmeteo.async_weather(hass, place["latitude"], place["longitude"], started_at)
+            if ended_at is not None:
+                out |= await openmeteo.async_weather_range(
+                    hass, place["latitude"], place["longitude"], started_at, ended_at
+                )
+            else:
+                out |= await openmeteo.async_weather(hass, place["latitude"], place["longitude"], started_at)
         except Exception:  # noqa: BLE001 - outside weather is a nice-to-have; never block a review
             _LOGGER.exception("Could not read Open-Meteo for %s", place["name"])
 
@@ -209,4 +235,87 @@ async def async_conditions(
             average = None
         if average:
             out["humidor_humidity_7d"] = average
+    return out
+
+
+# ----- over the whole smoke (SPEC §5, §9d) ---------------------------------------
+
+
+def spread(points: list[tuple[datetime, float]], start: datetime, end: datetime) -> dict[str, float] | None:
+    """Time-weighted average, min and max of values that each hold until the next one."""
+    points = sorted((max(at, start), value) for at, value in points if at < end)
+    if not points:
+        return None
+    weighted = total = 0.0
+    for (at, value), (next_at, _) in zip(points, [*points[1:], (end, 0.0)]):
+        seconds = max((next_at - at).total_seconds(), 0.0)
+        weighted += value * seconds
+        total += seconds
+    values = [v for _, v in points]
+    average = weighted / total if total else values[-1]
+    return {"value": round(average, 1), "min": min(values), "max": max(values)}
+
+
+def _longest(points: list[tuple[datetime, str]], start: datetime, end: datetime) -> str | None:
+    """The value in effect for the longest time between start and end."""
+    points = sorted((max(at, start), value) for at, value in points if at < end)
+    held: dict[str, float] = {}
+    for (at, value), (next_at, _) in zip(points, [*points[1:], (end, "")]):
+        held[value] = held.get(value, 0.0) + max((next_at - at).total_seconds(), 0.0)
+    return max(held, key=lambda v: held[v]) if held else None
+
+
+async def _states_during(
+    hass: HomeAssistant, entity_ids: list[str], start: datetime, end: datetime
+) -> dict[str, list[State]]:
+    """Every state of each entity from `start` (the one in effect then) to `end`."""
+    entity_ids = [e for e in dict.fromkeys(entity_ids) if e]
+    if not entity_ids or not _recorder_loaded(hass):
+        return {}
+
+    from homeassistant.components.recorder import get_instance, history  # noqa: PLC0415
+
+    found = await get_instance(hass).async_add_executor_job(
+        lambda: history.get_significant_states(
+            hass,
+            start,
+            end,
+            entity_ids,
+            include_start_time_state=True,
+            significant_changes_only=False,
+        )
+    )
+    return {e: [s for s in states if isinstance(s, State)] for e, states in found.items()}
+
+
+async def _home_over_smoke(
+    hass: HomeAssistant,
+    sensors: dict[str, str | None],
+    weather_entity: str | None,
+    start: datetime,
+    end: datetime,
+) -> dict[str, dict[str, Any]]:
+    """Averages over the smoke from the recorder; keys it has no history for are left out."""
+    found = await _states_during(hass, [*sensors.values(), weather_entity], start, end)
+    out: dict[str, dict[str, Any]] = {}
+    if weather_entity and (states := [s for s in found.get(weather_entity, []) if _usable(s)]):
+        for key, attribute, unit_attribute in _WEATHER_VALUES:
+            if sensors.get(key):
+                continue  # the place's own sensor wins, as for a single reading
+            points = [
+                (s.last_updated, value)
+                for s in states
+                if (value := _number(s.attributes.get(attribute))) is not None
+            ]
+            if found_spread := spread(points, start, end):
+                unit = states[-1].attributes.get(unit_attribute) if unit_attribute else "%"
+                out[key] = found_spread | {"unit": unit, "source": weather_entity}
+        if condition := _longest([(s.last_updated, s.state) for s in states], start, end):
+            out["condition"] = {"value": condition, "unit": None, "source": weather_entity}
+    for key, entity_id in sensors.items():
+        states = [s for s in found.get(entity_id or "", []) if _usable(s)]
+        points = [(s.last_updated, value) for s in states if (value := _number(s.state)) is not None]
+        if entity_id and (found_spread := spread(points, start, end)):
+            unit = states[-1].attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+            out[key] = found_spread | {"unit": unit, "source": entity_id}
     return out

@@ -205,6 +205,25 @@ export interface Review extends Base {
   conditions: Record<string, Condition>;
   photo_ids: string[];
   tags: string[];
+  /** Set when it came from a live session (SPEC §9d). */
+  live?: { second_at: string | null; final_at: string | null; auto_closed: boolean } | null;
+}
+
+/** A smoke still burning (SPEC §9d); one per user, kept on the server. */
+export interface Session extends Base {
+  smoked_by: string | null;
+  cigar_id: string;
+  from_stock: boolean;
+  purchase_id: string | null;
+  humidor_id: string | null;
+  shelf: string | null;
+  compartment: string | null;
+  place_id: string | null;
+  setting: string | null;
+  started_at: string;
+  thirds_at: { second: string | null; final: string | null };
+  thirds: Record<ThirdName, Third>;
+  photo_ids: string[];
 }
 
 export interface Photo {
@@ -244,6 +263,9 @@ export interface VitolaData {
   reviews: Review[];
   photos: Photo[];
   imports: ImportEntry[];
+  sessions: Session[];
+  /** Minutes after which Vitola closes a session left running. */
+  session_limit_min: number;
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
@@ -455,8 +477,32 @@ export const api = {
   ) => hass.callWS<Review>({ type: "vitola/log_review", review, ...opts }),
   conditions: (
     hass: Hass,
-    q: { place_id: string | null; started_at: string; humidor_id?: string | null; holding_id?: string | null; setting?: string | null },
+    q: {
+      place_id: string | null;
+      started_at: string;
+      humidor_id?: string | null;
+      holding_id?: string | null;
+      setting?: string | null;
+      duration_min?: number | null;
+    },
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
+  smokeStart: (
+    hass: Hass,
+    q: {
+      holding_id?: string;
+      cigar_id?: string;
+      new_cigar?: Record<string, unknown>;
+      place_id?: string | null;
+      setting?: string | null;
+    },
+  ) => hass.callWS<Session>({ type: "vitola/smoke/start", ...q }),
+  smokeUpdate: (hass: Hass, session_id: string, values: Record<string, unknown>) =>
+    hass.callWS<Session>({ type: "vitola/smoke/update", session_id, values }),
+  smokeMark: (hass: Hass, session_id: string, third: "second" | "final") =>
+    hass.callWS<Session>({ type: "vitola/smoke/mark", session_id, third }),
+  smokeFinish: (hass: Hass, session_id: string, duration_min?: number) =>
+    hass.callWS<Review>({ type: "vitola/smoke/finish", session_id, ...(duration_min != null ? { duration_min } : {}) }),
+  smokeCancel: (hass: Hass, session_id: string) => hass.callWS<void>({ type: "vitola/smoke/cancel", session_id }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
   stats: (hass: Hass, period: StatsPeriod) => hass.callWS<Stats>({ type: "vitola/stats", period }),
@@ -572,5 +618,20 @@ export class Index {
 
   stock(cigarId: string): number {
     return this.holdingsOf(cigarId).reduce((n, h) => n + h.quantity, 0);
+  }
+
+  /** Smokes going that this user can see and finish: their own, and any started without a user. */
+  sessionsFor(userId: string | undefined): Session[] {
+    return (this.data.sessions ?? []).filter((s) => s.smoked_by == null || s.smoked_by === userId);
+  }
+
+  /** The home place this user smoked at last, else anyone's, else the first home place. */
+  defaultPlace(userId: string | undefined): Place | undefined {
+    const homes = this.data.places.filter((p) => p.is_home);
+    const home = (r: Review) => homes.find((p) => p.id === r.place_id);
+    const reviews = this.reviewsOf();
+    const mine = reviews.find((r) => r.smoked_by === userId && home(r));
+    const any = reviews.find((r) => home(r));
+    return (mine && home(mine)) || (any && home(any)) || homes.find((p) => p.setting === "indoor") || homes[0];
   }
 }

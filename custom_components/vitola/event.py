@@ -1,4 +1,4 @@
-"""event.vitola_activity: purchases, smokes, reviews, low stock and ready to smoke (SPEC §6)."""
+"""event.vitola_activity: purchases, smokes, reviews, low stock, ready to smoke and live smokes (SPEC §6)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from .manager import (
     EVENT_REVIEW_LOGGED,
     EVENT_STICK_SMOKED,
 )
+from .sessions import EVENT_SMOKE_FINISHED, EVENT_SMOKE_STARTED
 
 
 async def async_setup_entry(
@@ -39,6 +40,8 @@ class VitolaEvent(EventEntity):
         EVENT_REVIEW_LOGGED,
         EVENT_LOW_STOCK,
         EVENT_READY_TO_SMOKE,
+        EVENT_SMOKE_STARTED,
+        EVENT_SMOKE_FINISHED,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:

@@ -76,6 +76,7 @@ _SINGULAR = {
     "reviews": "review",
     "photos": "photo",
     "imports": "import",
+    "sessions": "smoke session",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -273,6 +274,9 @@ class VitolaManager:
     def delete(self, collection: str, record_id: str) -> None:
         """Delete a record, refusing when sticks or purchases depend on it."""
         record = self.get(collection, record_id)
+        ref = {"cigars": "cigar_id", "places": "place_id", "purchases": "purchase_id"}.get(collection)
+        if ref and any(s[ref] == record_id for s in self.data["sessions"].values()):
+            raise VitolaError("in_use", "A smoke of it is still going; finish or cancel it first")
         if collection == "humidors" and self.holdings_in(record_id):
             raise VitolaError("in_use", "Move or smoke the sticks in it first")
         if collection == "cigars" and any(

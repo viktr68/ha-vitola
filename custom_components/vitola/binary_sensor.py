@@ -3,6 +3,8 @@
 On when the linked humidity sensor has been outside the humidor's target
 range for `out_of_range_minutes`; off as soon as it is back in range.
 Unavailable when no humidity sensor is linked or it has no reading.
+
+Plus binary_sensor.vitola_smoking: on while any live smoke session runs (SPEC §9d).
 """
 
 from __future__ import annotations
@@ -17,8 +19,9 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.util import dt as dt_util
 
 from . import VitolaConfigEntry
-from .entity import HumidorEntity, add_per_humidor
+from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .manager import Change
+from .sessions import running, summary
 
 
 async def async_setup_entry(
@@ -33,6 +36,40 @@ async def async_setup_entry(
         async_add_entities,
         lambda hid: [HumidityAlertSensor(manager, entry, hid, "humidity_alert")],
     )
+    async_add_entities([SmokingSensor(entry)])
+
+
+class SmokingSensor(VitolaEntity, BinarySensorEntity):
+    """On while a smoke is going; the latest one's cigar, place and start as attributes."""
+
+    _attr_translation_key = "smoking"
+
+    def __init__(self, entry: VitolaConfigEntry) -> None:
+        super().__init__(entry.runtime_data.manager)
+        self._attr_unique_id = f"{entry.entry_id}_smoking"
+        self._attr_device_info = collection_device(entry)
+
+    @callback
+    def _handle_change(self, change: Change) -> None:
+        # Sessions, and the places and cigars they name.
+        if change.collection in ("sessions", "places", "cigars"):
+            super()._handle_change(change)
+
+    @callback
+    def _refresh(self) -> None:
+        sessions = [summary(self.manager, s) for s in running(self.manager)]
+        self._attr_is_on = bool(sessions)
+        latest = sessions[-1] if sessions else {}
+        self._attr_extra_state_attributes = {
+            "cigar": latest.get("cigar"),
+            "cigar_id": latest.get("cigar_id"),
+            "place": latest.get("place"),
+            "setting": latest.get("setting"),
+            "started_at": latest.get("started_at"),
+            "smoked_by": latest.get("smoked_by"),
+            "session_id": latest.get("session_id"),
+            "sessions": sessions,
+        }
 
 
 class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):

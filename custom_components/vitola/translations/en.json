@@ -41,6 +41,9 @@
     "binary_sensor": {
       "humidity_alert": {
         "name": "Humidity alert"
+      },
+      "smoking": {
+        "name": "Smoking"
       }
     },
     "event": {
@@ -53,7 +56,9 @@
               "stick_smoked": "Stick smoked",
               "low_stock": "Low stock",
               "review_logged": "Review logged",
-              "ready_to_smoke": "Ready to smoke"
+              "ready_to_smoke": "Ready to smoke",
+              "smoke_started": "Smoke started",
+              "smoke_finished": "Smoke finished"
             }
           }
         }
@@ -323,6 +328,68 @@
         "offset": {
           "name": "Skip",
           "description": "Skip this many, to see the next ones."
+        }
+      }
+    },
+    "start_smoke": {
+      "name": "Start a smoke",
+      "description": "Starts a live smoke session now. A stick from stock leaves stock at once; one session per user.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar lit. Not needed with a holding."
+        },
+        "holding_id": {
+          "name": "Holding ID",
+          "description": "The exact sticks it comes from."
+        },
+        "from_stock": {
+          "name": "Take from stock",
+          "description": "Take the stick from stock (the one that has rested longest). Off for a cigar not from your humidors."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Only take from this humidor."
+        },
+        "place_id": {
+          "name": "Place ID",
+          "description": "Where it is smoked. Defaults to the home place you smoked at last."
+        },
+        "setting": {
+          "name": "Setting",
+          "description": "Indoor or outdoor. Defaults to the place's."
+        }
+      }
+    },
+    "finish_smoke": {
+      "name": "Finish a smoke",
+      "description": "Ends a live smoke session and saves it as a review, with conditions averaged over the smoke.",
+      "fields": {
+        "session_id": {
+          "name": "Session ID",
+          "description": "Which smoke. Defaults to yours, or the only one going."
+        },
+        "duration_min": {
+          "name": "Duration",
+          "description": "How long it lasted, in minutes. Defaults to the time since it was lit."
+        },
+        "score": {
+          "name": "Score",
+          "description": "On the score scale set in Vitola's settings."
+        },
+        "summary": {
+          "name": "Summary",
+          "description": "A few words about it."
+        }
+      }
+    },
+    "cancel_smoke": {
+      "name": "Cancel a smoke",
+      "description": "Drops a live smoke session and puts the stick back in stock.",
+      "fields": {
+        "session_id": {
+          "name": "Session ID",
+          "description": "Which smoke. Defaults to yours, or the only one going."
         }
       }
     }

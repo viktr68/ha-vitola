@@ -15,6 +15,7 @@ export type Route =
   | { view: "place-form"; id?: string }
   | { view: "review"; id: string }
   | { view: "pick" }
+  | { view: "smoke"; id: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -61,6 +62,8 @@ export function toPath(route: Route): string {
       return `/review/${route.id}`;
     case "pick":
       return "/pick";
+    case "smoke":
+      return `/smoke/${route.id}`;
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
       if (route.holdingId) return `/review/new/holding/${route.holdingId}`;
@@ -85,6 +88,7 @@ export function fromPath(path: string): Route {
   if (parts[0] === "journal") return { view: "journal" };
   if (parts[0] === "stats") return { view: "stats" };
   if (parts[0] === "pick") return { view: "pick" };
+  if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };
   if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };

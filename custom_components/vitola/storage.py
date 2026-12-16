@@ -76,7 +76,8 @@ class VitolaStore(Store[dict[str, Any]]):
                     holding.setdefault("compartment", None)
             # 1.2 -> 1.3: the imports collection, added by the setdefault above.
             if old_minor_version < 4:
-                # 1.3 -> 1.4: aging goals (SPEC §4a). No purchase had a goal, so
+                # 1.3 -> 1.4 (Vitola 0.8.0), one step for everything 0.8.0 adds.
+                # Aging goals (SPEC §4a). No purchase had a goal, so
                 # none has been told it is ready.
                 for cigar in data["cigars"].values():
                     cigar.setdefault("aging_goal", None)
@@ -85,6 +86,10 @@ class VitolaStore(Store[dict[str, Any]]):
                     purchase.setdefault("aging_goal", None)
                     purchase.setdefault("aging_goal_unit", "months")
                     purchase.setdefault("ready_notified", False)
+                # Live smoke sessions (SPEC §9d; collection added above) and
+                # the review's `live` field (third marks, auto-closed).
+                for review in data["reviews"].values():
+                    review.setdefault("live", None)
         return data
 
 

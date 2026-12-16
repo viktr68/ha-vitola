@@ -19,6 +19,7 @@ import "./review-form";
 import "./review-view";
 import "./settings-view";
 import "./stats-view";
+import "./smoke-view";
 import { cigarName, errorText } from "./format";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -44,6 +45,8 @@ class VitolaPanel extends LitElement {
 
   private _unsub?: Promise<() => void>;
   private _reloadTimer?: number;
+  /** Records a screen was opened for before the data that has them arrived. */
+  private _awaited = new Map<string, number>();
 
   connectedCallback() {
     super.connectedCallback();
@@ -119,6 +122,10 @@ class VitolaPanel extends LitElement {
         return route.id ? "Edit review" : "Log a smoke";
       case "pick":
         return "What should I smoke?";
+      case "smoke": {
+        const session = this._index?.data.sessions.find((s) => s.id === route.id);
+        return session ? cigarName(this._index?.cigars.get(session.cigar_id)) : "Smoke";
+      }
     }
   }
 
@@ -148,10 +155,21 @@ class VitolaPanel extends LitElement {
         : nothing}
       <main>
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+        ${this.renderSmokeBar(route)}
         ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">Loading…</p>`}
       </main>
       ${this.renderFab(route)}
     `;
+  }
+
+  /** Smokes going, on every screen but their own (SPEC §9d). */
+  private renderSmokeBar(route: Route) {
+    const index = this._index;
+    if (!index) return nothing;
+    const sessions = index.sessionsFor(this.hass.user?.id).filter((s) => route.view !== "smoke" || s.id !== route.id);
+    return sessions.length
+      ? html`<vitola-smoke-bar .hass=${this.hass} .index=${index} .sessions=${sessions}></vitola-smoke-bar>`
+      : nothing;
   }
 
   private renderFab(route: Route) {
@@ -167,7 +185,33 @@ class VitolaPanel extends LitElement {
     return nothing;
   }
 
+  /**
+   * True while a record just made elsewhere (a smoke just started or finished) is
+   * not in the data yet: its screen shows "Loading…" for a moment instead of "gone".
+   */
+  private arriving(key: string, present: boolean): boolean {
+    if (present) {
+      this._awaited.delete(key);
+      return false;
+    }
+    const since = this._awaited.get(key) ?? Date.now();
+    if (!this._awaited.has(key)) {
+      this._awaited.set(key, since);
+      window.setTimeout(() => this.requestUpdate(), 3000);
+    }
+    return Date.now() - since < 3000;
+  }
+
   private renderView(route: Route, index: Index) {
+    const loading = html`<p class="muted">Loading…</p>`;
+    if (route.view === "smoke" && this.arriving(`s:${route.id}`, index.data.sessions.some((s) => s.id === route.id))) {
+      return loading;
+    }
+    if (route.view === "review-form" && route.id) {
+      const present = index.reviews.has(route.id);
+      if (this.arriving(`r:${route.id}`, present)) return loading;
+      if (!present) return html`<div class="card">This review was deleted.</div>`;
+    }
     switch (route.view) {
       case "humidors":
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
@@ -203,6 +247,11 @@ class VitolaPanel extends LitElement {
         return html`<vitola-pick-view .hass=${this.hass} .index=${index}></vitola-pick-view>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
+      case "smoke":
+        return keyed(
+          route.id,
+          html`<vitola-smoke-view .hass=${this.hass} .index=${index} .sessionId=${route.id}></vitola-smoke-view>`,
+        );
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(
