@@ -1,0 +1,424 @@
+"""Record definitions and validation (SPEC §4).
+
+Each record type is a dict of field -> (validator, default). From that we build
+a create schema (missing fields get defaults) and an update schema (every
+field optional, no defaults). Fields not listed here are managed by the
+integration itself (ids, timestamps, counts) and cannot be set by callers.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from copy import deepcopy
+from datetime import date, datetime
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
+
+REQUIRED = object()  # marker: no default, must be given on create
+
+
+def _date_str(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, date):
+        return value.isoformat()
+    return cv.date(value).isoformat()
+
+
+def _optional(validator: Callable[[Any], Any]) -> Callable[[Any], Any]:
+    """Allow None (and empty string) as "not set"."""
+
+    def check(value: Any) -> Any:
+        if value in (None, ""):
+            return None
+        return validator(value)
+
+    return check
+
+
+def _str_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    return [str(v).strip() for v in cv.ensure_list(value) if str(v).strip()]
+
+
+def _compartments(value: Any) -> dict[str, list[str]]:
+    """Compartments per shelf: {shelf: [names]}; shelves with none are left out."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise vol.Invalid("expected a mapping of shelf to compartment names")
+    result: dict[str, list[str]] = {}
+    for shelf, names in value.items():
+        clean = _str_list(names)
+        if clean:
+            result[str(shelf).strip()] = clean
+    return result
+
+
+def _text(value: Any) -> str:
+    return "" if value is None else str(value).strip()
+
+
+def _name(value: Any) -> str:
+    text = _text(value)
+    if not text:
+        raise vol.Invalid("must not be empty")
+    return text
+
+
+_entity = _optional(cv.entity_id)
+_pos_int = _optional(vol.All(vol.Coerce(int), vol.Range(min=1)))
+_non_neg_float = _optional(vol.All(vol.Coerce(float), vol.Range(min=0)))
+_percent = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
+_id = _optional(cv.string)
+
+HUMIDOR_TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"]
+HUMIDIFICATION = [
+    "none",
+    "boveda_62",
+    "boveda_65",
+    "boveda_69",
+    "boveda_72",
+    "beads",
+    "active",
+]
+STORE_KINDS = ["online", "brick_and_mortar", "duty_free", "private"]
+SHAPES = [
+    "robusto",
+    "toro",
+    "corona",
+    "petit_corona",
+    "corona_gorda",
+    "churchill",
+    "double_corona",
+    "lancero",
+    "lonsdale",
+    "panatela",
+    "gordo",
+    "rothschild",
+    "belicoso",
+    "torpedo",
+    "perfecto",
+    "figurado",
+    "culebra",
+    "other",
+]
+STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"]
+PACKAGING = ["single", "pack", "box", "sampler", "gift"]
+
+Fields = dict[str, tuple[Callable[[Any], Any], Any]]
+
+HUMIDOR_FIELDS: Fields = {
+    "name": (_name, REQUIRED),
+    "type": (vol.In(HUMIDOR_TYPES), "cabinet"),
+    "capacity": (_pos_int, None),
+    "shelves": (_str_list, []),
+    "compartments": (_compartments, {}),
+    "humidity_entity": (_entity, None),
+    "temperature_entity": (_entity, None),
+    "target_humidity_min": (_percent, 65.0),
+    "target_humidity_max": (_percent, 72.0),
+    "out_of_range_minutes": (vol.All(vol.Coerce(int), vol.Range(min=0)), 30),
+    "humidification": (vol.In(HUMIDIFICATION), "none"),
+    "humidification_changed_on": (_date_str, None),
+    "photo_ids": (_str_list, []),
+    "notes": (_text, ""),
+    "archived": (cv.boolean, False),
+}
+
+STORE_FIELDS: Fields = {
+    "name": (_name, REQUIRED),
+    "kind": (vol.In(STORE_KINDS), "online"),
+    "website": (_optional(cv.string), None),
+    "location": (_text, ""),
+    "notes": (_text, ""),
+}
+
+CIGAR_FIELDS: Fields = {
+    "brand": (_name, REQUIRED),
+    "line": (_text, ""),
+    "vitola_name": (_text, ""),
+    "shape": (_optional(vol.In(SHAPES)), None),
+    "length_mm": (_non_neg_float, None),
+    "ring_gauge": (_pos_int, None),
+    "wrapper": (_text, ""),
+    "binder": (_text, ""),
+    "filler": (_str_list, []),
+    "country_of_origin": (_text, ""),
+    "factory": (_text, ""),
+    "strength": (_optional(vol.In(STRENGTHS)), None),
+    "limited_edition": (cv.boolean, False),
+    "limited_edition_text": (_text, ""),
+    "msrp": (_non_neg_float, None),
+    "band_photo_id": (_id, None),
+    "photo_ids": (_str_list, []),
+    "notes": (_text, ""),
+    "tags": (_str_list, []),
+    "low_stock_threshold": (
+        _optional(vol.All(vol.Coerce(int), vol.Range(min=0))),
+        None,
+    ),
+}
+
+PURCHASE_FIELDS: Fields = {
+    "cigar_id": (cv.string, REQUIRED),
+    "store_id": (_id, None),
+    "product_url": (_optional(cv.url), None),
+    "order_number": (_text, ""),
+    "packaging": (vol.In(PACKAGING), "single"),
+    "pack_size": (_pos_int, None),
+    "box_code": (_text, ""),
+    "box_date": (_date_str, None),
+    "quantity": (vol.All(vol.Coerce(int), vol.Range(min=1)), REQUIRED),
+    "price_total": (_non_neg_float, None),
+    "currency": (_optional(cv.string), None),
+    "ordered_on": (_date_str, None),
+    "received_on": (_date_str, None),
+    "into_humidor_on": (_date_str, None),
+    "receipt_photo_id": (_id, None),
+    "box_photo_ids": (_str_list, []),
+    "gifted_by": (_text, ""),
+    "notes": (_text, ""),
+}
+
+# Managed by the integration; filled on load for older records.
+# `given_away` logs each give-away ({quantity, to, on}); `order_id` groups the
+# purchases saved together as one order.
+PURCHASE_MANAGED = {
+    "smoked_count": 0,
+    "given_away_count": 0,
+    "given_away": [],
+    "order_id": None,
+}
+
+# ----- journal (phase 2) ------------------------------------------------------
+
+SETTINGS = ["indoor", "outdoor", "covered_outdoor"]
+CUTS = ["straight", "v_cut", "punch", "none"]
+LIGHTS = ["torch", "soft_flame", "cedar", "matches"]
+BURNS = ["even", "some_correction", "canoe", "tunnel"]
+ASH_FIRMNESS = ["flaky", "medium", "firm"]
+BUY_AGAIN = ["yes", "maybe", "no"]
+THIRDS = ("first", "second", "final")
+
+# Conditions during a smoke (SPEC §5). Each is {value, unit, source}; source is
+# the entity it came from, or "manual".
+CONDITION_KEYS = [
+    "temperature",
+    "humidity",
+    "dew_point",
+    "wind_speed",
+    "wind_gust",
+    "condition",
+    "pm25",
+    "humidor_humidity_7d",
+]
+
+_scale_1_5 = _optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=5)))
+
+
+def _datetime_str(value: Any) -> str | None:
+    """Any date-time in, UTC ISO string out (SPEC §4: times stored in UTC)."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        parsed = dt_util.parse_datetime(str(value))
+        if parsed is None:
+            raise vol.Invalid(f"not a date and time: {value}")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
+    return dt_util.as_utc(parsed).isoformat()
+
+
+_FLAVOR = vol.Schema(
+    {
+        vol.Required("tag"): _name,
+        vol.Optional("intensity", default=2): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
+    }
+)
+
+_THIRD = vol.Schema(
+    {
+        vol.Optional("flavors", default=list): [_FLAVOR],
+        vol.Optional("strength", default=None): _scale_1_5,
+        vol.Optional("body", default=None): _scale_1_5,
+        vol.Optional("notes", default=""): _text,
+    }
+)
+
+
+def _thirds(value: Any) -> dict[str, Any]:
+    value = value or {}
+    if not isinstance(value, dict):
+        raise vol.Invalid("thirds must be an object")
+    unknown = set(value) - set(THIRDS)
+    if unknown:
+        raise vol.Invalid(f"unknown third {', '.join(sorted(unknown))}")
+    out = {}
+    for third in THIRDS:
+        clean = _THIRD(value.get(third) or {})
+        # One entry per tag; the last one wins.
+        clean["flavors"] = list({f["tag"]: f for f in clean["flavors"]}.values())
+        out[third] = clean
+    return out
+
+
+def empty_thirds() -> dict[str, Any]:
+    return _thirds({})
+
+
+_CONDITION = vol.Schema(
+    {
+        vol.Required("value"): vol.Any(None, vol.Coerce(float), cv.string),
+        vol.Optional("unit", default=None): vol.Any(None, cv.string),
+        vol.Optional("source", default="manual"): vol.Any(None, cv.string),
+        vol.Optional("min"): vol.Any(None, vol.Coerce(float)),
+        vol.Optional("max"): vol.Any(None, vol.Coerce(float)),
+    }
+)
+
+
+def _conditions(value: Any) -> dict[str, Any]:
+    value = value or {}
+    if not isinstance(value, dict):
+        raise vol.Invalid("conditions must be an object")
+    out = {}
+    for key, item in value.items():
+        if key not in CONDITION_KEYS:
+            raise vol.Invalid(f"unknown condition {key}")
+        if item is None:
+            continue
+        clean = _CONDITION(item)
+        if clean["value"] in (None, ""):
+            continue
+        out[key] = clean
+    return out
+
+
+def _score(value: Any) -> float | None:
+    """Scores are kept on 0-100 whatever scale the user enters them on (Q4)."""
+    if value in (None, ""):
+        return None
+    return round(vol.All(vol.Coerce(float), vol.Range(min=0, max=100))(value), 1)
+
+
+PLACE_FIELDS: Fields = {
+    "name": (_name, REQUIRED),
+    "setting": (vol.In(SETTINGS), "indoor"),
+    "is_home": (cv.boolean, False),
+    "latitude": (_optional(cv.latitude), None),
+    "longitude": (_optional(cv.longitude), None),
+    "temperature_entity": (_entity, None),
+    "humidity_entity": (_entity, None),
+    "pm25_entity": (_entity, None),
+    "notes": (_text, ""),
+}
+
+REVIEW_FIELDS: Fields = {
+    "cigar_id": (cv.string, REQUIRED),
+    "purchase_id": (_id, None),
+    "humidor_id": (_id, None),
+    "smoked_by": (_id, None),
+    "started_at": (_datetime_str, None),
+    "duration_min": (_optional(vol.All(vol.Coerce(int), vol.Range(min=0, max=600))), None),
+    "place_id": (_id, None),
+    "setting": (_optional(vol.In(SETTINGS)), None),
+    "occasion": (_text, ""),
+    "pairing_drink": (_text, ""),
+    "pairing_notes": (_text, ""),
+    "cut": (_optional(vol.In(CUTS)), None),
+    "light": (_optional(vol.In(LIGHTS)), None),
+    # Construction
+    "draw": (_scale_1_5, None),  # 1 tight .. 5 loose; 3 is just right
+    "burn": (_optional(vol.In(BURNS)), None),
+    "ash_color": (_text, ""),
+    "ash_firmness": (_optional(vol.In(ASH_FIRMNESS)), None),
+    "ash_hold": (_text, ""),
+    "wrapper_condition": (_text, ""),
+    # By third, then overall
+    "thirds": (_thirds, None),  # filled with empty_thirds() on create
+    "aroma": (_text, ""),
+    "retrohale": (_text, ""),
+    "finish": (_text, ""),
+    "score": (_score, None),
+    "would_buy_again": (_optional(vol.In(BUY_AGAIN)), None),
+    "favorite": (cv.boolean, False),
+    "summary": (_text, ""),
+    "conditions": (_conditions, None),  # filled with {} on create
+    "photo_ids": (_str_list, []),
+    "tags": (_str_list, []),
+}
+
+PHOTO_KINDS = ["cigar", "band", "box", "receipt", "smoke", "humidor", "place"]
+
+# Only the caption can be changed after upload.
+PHOTO_FIELDS: Fields = {
+    "caption": (_text, ""),
+}
+
+# Photo references per record type: list fields and single fields.
+PHOTO_LIST_FIELDS = {
+    "humidors": ("photo_ids",),
+    "cigars": ("photo_ids",),
+    "purchases": ("box_photo_ids",),
+    "reviews": ("photo_ids",),
+}
+PHOTO_SINGLE_FIELDS = {
+    "cigars": ("band_photo_id",),
+    "purchases": ("receipt_photo_id",),
+}
+
+# Collection-wide settings (SPEC §9, screen 6).
+SCORE_SCALES = ["100", "10", "5"]
+SETTINGS_FIELDS: Fields = {
+    "score_scale": (vol.In(SCORE_SCALES), "100"),
+    "weather_entity": (_optional(cv.entity_id), None),
+    "custom_flavors": (_str_list, []),
+}
+
+FIELDS_BY_COLLECTION: dict[str, Fields] = {
+    "humidors": HUMIDOR_FIELDS,
+    "places": PLACE_FIELDS,
+    "stores": STORE_FIELDS,
+    "cigars": CIGAR_FIELDS,
+    "purchases": PURCHASE_FIELDS,
+    "reviews": REVIEW_FIELDS,
+    "photos": PHOTO_FIELDS,
+}
+
+
+def create_schema(fields: Fields) -> vol.Schema:
+    """Schema for a new record: required fields must be present."""
+    schema: dict[Any, Any] = {}
+    for key, (validator, default) in fields.items():
+        if default is REQUIRED:
+            schema[vol.Required(key)] = validator
+        else:
+            schema[vol.Optional(key)] = validator
+    return vol.Schema(schema)
+
+
+def update_schema(fields: Fields) -> vol.Schema:
+    """Schema for a change: any subset of fields."""
+    return vol.Schema({vol.Optional(key): v for key, (v, _) in fields.items()})
+
+
+def defaults(fields: Fields) -> dict[str, Any]:
+    """Default values for every optional field."""
+    return {
+        key: deepcopy(default)
+        for key, (_, default) in fields.items()
+        if default is not REQUIRED
+    }
+
+
+CREATE_SCHEMAS = {name: create_schema(f) for name, f in FIELDS_BY_COLLECTION.items()}
+SETTINGS_SCHEMA = update_schema(SETTINGS_FIELDS)
+UPDATE_SCHEMAS = {name: update_schema(f) for name, f in FIELDS_BY_COLLECTION.items()}

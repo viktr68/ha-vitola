@@ -1,0 +1,32 @@
+# Changelog
+
+Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
+
+## 0.3.0
+
+First public release.
+
+- **Compartments inside shelves.** A shelf can be split into named compartments (Upper → Left, Right). Sticks go on a shelf or into one of its compartments; a shelf or compartment that holds sticks cannot be removed.
+- The per-humidor `sticks` sensor gains a per-compartment breakdown (`{shelf: {compartment: count}}`).
+- `vitola.add_purchase` and `vitola.move` take a `compartment`.
+- Screenshots and install instructions in the README.
+
+## 0.2.1
+
+- Add purchase takes a whole order: store, order number, dates and currency once, then one line per cigar, saved all or nothing.
+- Sticks can be marked given away (and to whom) when the purchase is added, or later from a humidor.
+
+## 0.2.0 — the journal
+
+- Reviews: smoke and review from a humidor, review a stick already smoked, or log a cigar that was never in stock.
+- Flavors by third from a flavor wheel, construction, pairing, score (100, 10 or 5-star scale), would buy again, favorites, photos.
+- Conditions at the time of the smoke from Home Assistant: room sensors, the weather entity outdoors, and the humidor's humidity over the 7 days before.
+- Photos stored outside `www/`, served only to signed-in users, saved without EXIF.
+- `sensor.vitola_last_review`, the `review_logged` event and the `vitola.log_review` action.
+
+## 0.1.0 — the organizer
+
+- Humidors, stores, cigars, purchases and where every stick is (humidor, shelf).
+- Move, smoke, give away and fix a count; each purchase's sticks always add up.
+- Entities per humidor (sticks, humidity alert, humidification age) and for the collection (total sticks, distinct cigars, activity event, low stock).
+- Actions `vitola.add_purchase`, `vitola.move`, `vitola.smoke`.

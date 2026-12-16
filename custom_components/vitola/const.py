@@ -1,0 +1,33 @@
+"""Constants for Vitola."""
+
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final = "vitola"
+NAME: Final = "Vitola"
+
+# Storage: one JSON file at .storage/vitola.data (SPEC §3).
+STORAGE_KEY: Final = "vitola.data"
+STORAGE_VERSION: Final = 1
+STORAGE_MINOR_VERSION: Final = 2
+
+# Record collections kept in the store (SPEC §4). Each is a dict keyed by UUID.
+COLLECTIONS: Final = (
+    "humidors",
+    "places",
+    "stores",
+    "cigars",
+    "purchases",
+    "holdings",
+    "reviews",
+    "photos",
+)
+
+# Sidebar panel (SPEC §2, §9).
+PANEL_URL_PATH: Final = "vitola"
+PANEL_TITLE: Final = "Vitola"
+PANEL_ICON: Final = "mdi:cigar"
+PANEL_COMPONENT: Final = "vitola-panel"
+PANEL_STATIC_URL: Final = "/vitola_static"
+PANEL_FILENAME: Final = "vitola-panel.js"

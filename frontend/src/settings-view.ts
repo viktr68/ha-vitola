@@ -1,0 +1,134 @@
+// Screen 6: settings — score scale, weather entity, your own flavor tags, places.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import { api, type Hass, type Index, type Settings } from "./api";
+import { entitySelect } from "./entities";
+import { errorText, label } from "./format";
+import { navigate } from "./nav";
+import { segmented } from "./segmented";
+import { shared } from "./styles";
+
+const SCALES = ["100", "10", "5"] as const;
+const SCALE_LABELS: Record<string, string> = { "100": "100 points", "10": "10 points", "5": "5 stars" };
+
+export class VitolaSettingsView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    _flavor: { state: true },
+    _error: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  _flavor = "";
+  _error = "";
+
+  private async save(values: Partial<Settings>) {
+    this._error = "";
+    try {
+      await api.settings(this.hass, values);
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  }
+
+  private addFlavor = (e: Event) => {
+    e.preventDefault();
+    const tag = this._flavor.trim().toLowerCase();
+    const mine = this.index.settings.custom_flavors;
+    const builtIn = Object.values(this.index.data.flavor_wheel).flat();
+    if (!tag || mine.includes(tag) || builtIn.includes(tag)) {
+      this._flavor = "";
+      return;
+    }
+    this._flavor = "";
+    this.save({ custom_flavors: [...mine, tag] });
+  };
+
+  render() {
+    const s = this.index.settings;
+    return html`
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+
+      <div class="card">
+        <h3>Score</h3>
+        ${segmented(SCALES, s.score_scale, (x) => x && this.save({ score_scale: x }), {
+          clearable: false,
+          label: (x) => SCALE_LABELS[x],
+        })}
+        <p class="muted">Changing the scale converts every score; nothing is lost.</p>
+      </div>
+
+      <div class="card">
+        <h3>Weather at home</h3>
+        <div class="fields">
+          ${entitySelect(this.hass, "Weather entity", s.weather_entity, (id) => id.startsWith("weather."), (x) => this.save({ weather_entity: x }))}
+        </div>
+        <p class="muted">Used for outdoor smokes at home: temperature, humidity, wind, gusts and the weather at the time.</p>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h3 class="grow">Places</h3>
+          <button class="link" @click=${() => navigate(this, { view: "place-form" })}>Add place</button>
+        </div>
+        ${this.index.data.places.map((p) => {
+          const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity].filter(Boolean).length;
+          return html`<div class="line" @click=${() => navigate(this, { view: "place-form", id: p.id })}>
+            <span class="grow">${p.name}</span>
+            <span class="muted">${label(p.setting)}${p.is_home ? (linked ? ` · ${linked} sensor${linked > 1 ? "s" : ""}` : " · home") : " · away"}</span>
+          </div>`;
+        })}
+      </div>
+
+      <div class="card">
+        <h3>Your flavors</h3>
+        <p class="muted">Added to the flavor wheel under "Yours".</p>
+        <div class="row wrap chips">
+          ${s.custom_flavors.map(
+            (tag) => html`<span class="chip">${tag}
+              <button class="link x" aria-label=${`Remove ${tag}`} @click=${() => this.save({ custom_flavors: s.custom_flavors.filter((t) => t !== tag) })}>✕</button>
+            </span>`,
+          )}
+        </div>
+        <form class="row" @submit=${this.addFlavor}>
+          <input class="grow" .value=${this._flavor} placeholder="e.g. barnyard" @input=${(e: InputEvent) => (this._flavor = (e.target as HTMLInputElement).value)} />
+          <button type="submit">Add</button>
+        </form>
+      </div>
+    `;
+  }
+
+  static styles = [
+    shared,
+    css`
+      h3 {
+        margin-top: 0;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--divider-color);
+        cursor: pointer;
+      }
+      .line:last-child {
+        border-bottom: none;
+      }
+      .chips {
+        margin-bottom: 10px;
+      }
+      .chip {
+        font-size: 14px;
+        padding: 2px 4px 2px 10px;
+      }
+      .x {
+        padding: 0 4px;
+        color: var(--secondary-text-color);
+      }
+    `,
+  ];
+}
+define("vitola-settings-view", VitolaSettingsView);

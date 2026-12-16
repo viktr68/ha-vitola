@@ -1,0 +1,17 @@
+{
+  "name": "vitola-panel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/vitola-panel.ts --bundle --format=esm --minify --target=es2022 --outfile=../custom_components/vitola/frontend/vitola-panel.js",
+    "watch": "esbuild src/vitola-panel.ts --bundle --format=esm --target=es2022 --outfile=../custom_components/vitola/frontend/vitola-panel.js --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

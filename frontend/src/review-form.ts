@@ -1,0 +1,748 @@
+// Screen 4: smoke / review. Pick the stick (or a cigar not from the humidors), where and
+// when, conditions fill in, thirds, score, photos. Saving takes the stick out of stock.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import {
+  api,
+  THIRDS,
+  type Condition,
+  type Hass,
+  type Index,
+  type Review,
+  type Third,
+  type ThirdName,
+} from "./api";
+import type { CigarValues } from "./cigar-fields";
+import "./cigar-fields";
+import {
+  CONDITION_LABELS,
+  cigarName,
+  conditionText,
+  errorText,
+  fromLocalInput,
+  label,
+  scoreFromScale,
+  scoreToScale,
+  toLocalInput,
+} from "./format";
+import { back, navigate, type ReviewFormRoute } from "./nav";
+import "./photos";
+import { segmented } from "./segmented";
+import { spotText } from "./spot";
+import { shared } from "./styles";
+
+const SETTINGS = ["indoor", "outdoor", "covered_outdoor"] as const;
+const CUTS = ["straight", "v_cut", "punch", "none"] as const;
+const LIGHTS = ["torch", "soft_flame", "cedar", "matches"] as const;
+const BURNS = ["even", "some_correction", "canoe", "tunnel"] as const;
+const FIRMNESS = ["flaky", "medium", "firm"] as const;
+const BUY_AGAIN = ["yes", "maybe", "no"] as const;
+const ONE_TO_FIVE = [1, 2, 3, 4, 5] as const;
+const DRAW = ["Tight", "Firm", "Right", "Easy", "Loose"];
+const STRENGTH = ["Mild", "Mild–med", "Medium", "Med–full", "Full"];
+const BODY = ["Light", "Light–med", "Medium", "Med–full", "Full"];
+const DRINKS = ["Coffee", "Espresso", "Whisky", "Bourbon", "Rum", "Cognac", "Port", "Beer", "Wine", "Tea", "Water", "Soda"];
+const NEW = "new";
+
+type Values = Omit<Review, "id" | "created_at" | "updated_at" | "created_by" | "smoked_by" | "started_at">;
+
+const blankThird = (): Third => ({ flavors: [], strength: null, body: null, notes: "" });
+
+const blank = (): Values => ({
+  cigar_id: "",
+  purchase_id: null,
+  humidor_id: null,
+  duration_min: null,
+  place_id: null,
+  setting: null,
+  occasion: "",
+  pairing_drink: "",
+  pairing_notes: "",
+  cut: null,
+  light: null,
+  draw: null,
+  burn: null,
+  ash_color: "",
+  ash_firmness: null,
+  ash_hold: "",
+  wrapper_condition: "",
+  thirds: { first: blankThird(), second: blankThird(), final: blankThird() },
+  aroma: "",
+  retrohale: "",
+  finish: "",
+  score: null,
+  would_buy_again: null,
+  favorite: false,
+  summary: "",
+  conditions: {},
+  photo_ids: [],
+  tags: [],
+});
+
+export class VitolaReviewForm extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    route: { attribute: false },
+    _v: { state: true },
+    _source: { state: true },
+    _newCigar: { state: true },
+    _started: { state: true },
+    _score: { state: true },
+    _third: { state: true },
+    _fetching: { state: true },
+    _error: { state: true },
+    _busy: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  route!: ReviewFormRoute;
+  _v!: Values;
+  /** For a new review with no fixed stick: "h:<holding>", "c:<cigar>", NEW or "". */
+  _source = "";
+  _newCigar: CigarValues = {};
+  _started = "";
+  /** The score on the user's scale, as typed. */
+  _score: number | null = null;
+  _third: ThirdName = "first";
+  _fetching = false;
+  _error = "";
+  _busy = false;
+
+  /** Conditions were filled from HA at least once (else the server fills them on save). */
+  private _fetched = false;
+  /** The stored score and how it was shown, so an untouched score is saved unchanged
+   * (93 shows as 4.7 stars; converting 4.7 back would save 94). */
+  private _stored: { score: number | null; shown: number | null } = { score: null, shown: null };
+  /** Conditions the user typed; a refill leaves them alone. */
+  private _edited = new Set<string>();
+  private _fetchTimer?: number;
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._v) return;
+    const existing = this.route.id ? this.index.reviews.get(this.route.id) : undefined;
+    if (existing) {
+      const { id, created_at, updated_at, created_by, smoked_by, started_at, ...rest } = existing;
+      this._v = structuredClone({ ...blank(), ...rest });
+      this._started = toLocalInput(started_at);
+      this._score = scoreToScale(this.index.settings, existing.score);
+      this._stored = { score: existing.score, shown: this._score };
+      this._edited = new Set(Object.keys(existing.conditions));
+      this._fetched = true;
+      return;
+    }
+    this._v = blank();
+    this._started = toLocalInput(null);
+    // Where the last smoke was is the best guess for this one.
+    const last = this.index.reviewsOf()[0];
+    const place = (last?.place_id && this.index.places.get(last.place_id)) || this.index.data.places[0];
+    if (place) this._v = { ...this._v, place_id: place.id, setting: place.setting };
+    if (this.route.purchaseId) {
+      const purchase = this.index.purchases.get(this.route.purchaseId);
+      if (purchase) {
+        this._v = { ...this._v, cigar_id: purchase.cigar_id, purchase_id: purchase.id, humidor_id: this.route.humidorId ?? null };
+      }
+    } else if (this.route.cigarId) {
+      this._v = { ...this._v, cigar_id: this.route.cigarId };
+    } else if (!this.route.holdingId && !this.index.data.holdings.length) {
+      this._source = this.index.data.cigars.length ? "" : NEW;
+    }
+    this.fetchConditions();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearTimeout(this._fetchTimer);
+  }
+
+  private get editing(): boolean {
+    return Boolean(this.route.id);
+  }
+
+  private get holdingId(): string | undefined {
+    if (this.route.holdingId) return this.route.holdingId;
+    return this._source.startsWith("h:") ? this._source.slice(2) : undefined;
+  }
+
+  private get cigarId(): string | undefined {
+    const holding = this.holdingId ? this.index.holdings.get(this.holdingId) : undefined;
+    if (holding) return this.index.purchases.get(holding.purchase_id)?.cigar_id;
+    if (this._source.startsWith("c:")) return this._source.slice(2);
+    return this._v.cigar_id || undefined;
+  }
+
+  private set<K extends keyof Values>(key: K, value: Values[K]) {
+    this._v = { ...this._v, [key]: value };
+  }
+
+  private setThird(name: ThirdName, change: Partial<Third>) {
+    this._v = { ...this._v, thirds: { ...this._v.thirds, [name]: { ...this._v.thirds[name], ...change } } };
+  }
+
+  // ----- conditions ---------------------------------------------------------
+
+  /** Refill conditions shortly after where / when / which stick changes. */
+  private fetchConditions(delay = 300) {
+    window.clearTimeout(this._fetchTimer);
+    this._fetchTimer = window.setTimeout(() => this.doFetch(), delay);
+  }
+
+  private async doFetch() {
+    if (!this._started) return;
+    this._fetching = true;
+    try {
+      const found = await api.conditions(this.hass, {
+        place_id: this._v.place_id,
+        started_at: fromLocalInput(this._started),
+        holding_id: this.holdingId ?? null,
+        humidor_id: this._v.humidor_id,
+        setting: this._v.setting,
+      });
+      const next: Record<string, Condition> = {};
+      for (const [key, c] of Object.entries(this._v.conditions)) if (this._edited.has(key)) next[key] = c;
+      for (const [key, c] of Object.entries(found)) if (!this._edited.has(key)) next[key] = c;
+      this.set("conditions", next);
+      this._fetched = true;
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._fetching = false;
+    }
+  }
+
+  private conditionKeys(): string[] {
+    const outdoor = this._v.setting && this._v.setting !== "indoor";
+    const keys = ["temperature", "humidity", ...(outdoor ? ["wind_speed", "condition"] : [])];
+    for (const key of Object.keys(CONDITION_LABELS)) {
+      if (this._v.conditions[key] && !keys.includes(key)) keys.push(key);
+    }
+    return keys;
+  }
+
+  private defaultUnit(key: string): string | null {
+    const units = this.hass.config.unit_system;
+    if (key === "temperature" || key === "dew_point") return units.temperature;
+    if (key === "humidity" || key === "humidor_humidity_7d") return "%";
+    if (key === "wind_speed" || key === "wind_gust") return units.wind_speed ?? null;
+    if (key === "pm25") return "µg/m³";
+    return null;
+  }
+
+  private editCondition(key: string, raw: string) {
+    const conditions = { ...this._v.conditions };
+    this._edited.add(key);
+    if (raw.trim() === "") {
+      delete conditions[key];
+    } else {
+      const value = key === "condition" ? raw : Number(raw);
+      if (key !== "condition" && Number.isNaN(value)) return;
+      conditions[key] = { value, unit: conditions[key]?.unit ?? this.defaultUnit(key), source: "manual" };
+    }
+    this.set("conditions", conditions);
+  }
+
+  // ----- render ---------------------------------------------------------------
+
+  render() {
+    const v = this._v;
+    const place = v.place_id ? this.index.places.get(v.place_id) : undefined;
+    const settings = this.index.settings;
+    const scale = Number(settings.score_scale);
+    return html`
+      ${this.renderStick()}
+
+      <div class="card">
+        <h3>When and where</h3>
+        <div class="fields">
+          <label class="field started">
+            Started
+            <input
+              type="datetime-local"
+              .value=${this._started}
+              @change=${(e: Event) => {
+                this._started = (e.target as HTMLInputElement).value;
+                this.fetchConditions();
+              }}
+            />
+          </label>
+          <label class="field">
+            Minutes
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              placeholder="75"
+              .value=${v.duration_min == null ? "" : String(v.duration_min)}
+              @input=${(e: InputEvent) => {
+                const raw = (e.target as HTMLInputElement).value;
+                this.set("duration_min", raw === "" ? null : parseInt(raw, 10));
+              }}
+            />
+          </label>
+          <label class="field wide">
+            Place
+            <select
+              @change=${(e: Event) => {
+                const id = (e.target as HTMLSelectElement).value || null;
+                if (id === "__new__") return navigate(this, { view: "place-form" });
+                this._v = { ...this._v, place_id: id, setting: id ? this.index.places.get(id)!.setting : this._v.setting };
+                this.fetchConditions();
+              }}
+            >
+              <option value="" ?selected=${!v.place_id}>Not set</option>
+              ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === v.place_id}>${p.name}</option>`)}
+              <option value="__new__">New place…</option>
+            </select>
+          </label>
+        </div>
+        ${segmented(SETTINGS, v.setting as (typeof SETTINGS)[number] | null, (s) => {
+          this.set("setting", s);
+          this.fetchConditions();
+        })}
+        <div class="fields spaced">
+          <label class="field wide">
+            Occasion
+            <input .value=${v.occasion} placeholder="After dinner" @input=${(e: InputEvent) => this.set("occasion", (e.target as HTMLInputElement).value)} />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h3 class="grow">Conditions</h3>
+          ${this._fetching ? html`<span class="muted">Reading…</span>` : html`<button class="link" @click=${() => {
+            this._edited.clear();
+            this.fetchConditions(0);
+          }}>Fill from Home Assistant</button>`}
+        </div>
+        <div class="fields">
+          ${this.conditionKeys().map((key) => {
+            const c = v.conditions[key];
+            return html`<label class="field">
+              ${CONDITION_LABELS[key]}${c?.unit && key !== "condition" ? html` (${c.unit})` : nothing}
+              <input
+                type=${key === "condition" ? "text" : "number"}
+                inputmode=${key === "condition" ? "text" : "decimal"}
+                step="any"
+                .value=${c?.value == null ? "" : String(c.value)}
+                @change=${(e: Event) => this.editCondition(key, (e.target as HTMLInputElement).value)}
+              />
+              ${c?.source && c.source !== "manual"
+                ? html`<span class="source">${key === "humidor_humidity_7d" ? conditionText(key, c) + " · " : ""}${this.hass.states[c.source]?.attributes.friendly_name ?? c.source}</span>`
+                : nothing}
+            </label>`;
+          })}
+        </div>
+        ${this.conditionsNote(place)}
+      </div>
+
+      <div class="card">
+        <h3>By third</h3>
+        <div class="tabs" role="tablist">
+          ${THIRDS.map(
+            (t) => html`<button role="tab" aria-selected=${this._third === t ? "true" : "false"} @click=${() => (this._third = t)}>
+              ${label(t)}${v.thirds[t].flavors.length ? html` <span class="chip">${v.thirds[t].flavors.length}</span>` : nothing}
+            </button>`,
+          )}
+        </div>
+        ${this.renderThird(this._third)}
+      </div>
+
+      <div class="card">
+        <h3>Overall</h3>
+        <div class="score-row">
+          <input
+            type="range"
+            min="0"
+            max=${scale}
+            step=${scale === 100 ? 1 : 0.5}
+            .value=${String(this._score ?? (scale * 0.8))}
+            class=${this._score == null ? "unset" : ""}
+            @input=${(e: InputEvent) => (this._score = Number((e.target as HTMLInputElement).value))}
+          />
+          <input
+            class="score-box"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max=${scale}
+            step=${scale === 100 ? 1 : 0.5}
+            placeholder="–"
+            .value=${this._score == null ? "" : String(this._score)}
+            @input=${(e: InputEvent) => {
+              const raw = (e.target as HTMLInputElement).value;
+              this._score = raw === "" ? null : Number(raw);
+            }}
+          />
+          <span class="muted">/ ${scale}</span>
+        </div>
+        <div class="field-label">Would buy again</div>
+        ${segmented(BUY_AGAIN, v.would_buy_again as (typeof BUY_AGAIN)[number] | null, (x) => this.set("would_buy_again", x))}
+        <label class="check">
+          <input type="checkbox" .checked=${v.favorite} @change=${(e: Event) => this.set("favorite", (e.target as HTMLInputElement).checked)} />
+          Favorite
+        </label>
+        <div class="fields">
+          ${this.text("aroma", "Aroma")} ${this.text("retrohale", "Retrohale")} ${this.text("finish", "Finish")}
+          <label class="field wide">
+            Summary
+            <textarea .value=${v.summary} @input=${(e: InputEvent) => this.set("summary", (e.target as HTMLTextAreaElement).value)}></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Photos</h3>
+        <vitola-photos
+          .hass=${this.hass}
+          .photoIds=${v.photo_ids}
+          kind="smoke"
+          editable
+          @photos-changed=${(e: CustomEvent<string[]>) => this.set("photo_ids", e.detail)}
+        ></vitola-photos>
+      </div>
+
+      <details class="card">
+        <summary><h3>Pairing and prep</h3></summary>
+        <div class="fields">
+          <label class="field">
+            Drink
+            <input list="drinks" .value=${v.pairing_drink} @input=${(e: InputEvent) => this.set("pairing_drink", (e.target as HTMLInputElement).value)} />
+            <datalist id="drinks">${DRINKS.map((d) => html`<option value=${d}></option>`)}</datalist>
+          </label>
+          ${this.text("pairing_notes", "Pairing notes")}
+        </div>
+        <div class="field-label">Cut</div>
+        ${segmented(CUTS, v.cut as (typeof CUTS)[number] | null, (x) => this.set("cut", x), { label: (c) => (c === "v_cut" ? "V-cut" : label(c)) })}
+        <div class="field-label">Light</div>
+        ${segmented(LIGHTS, v.light as (typeof LIGHTS)[number] | null, (x) => this.set("light", x))}
+      </details>
+
+      <details class="card">
+        <summary><h3>Construction</h3></summary>
+        <div class="field-label">Draw</div>
+        ${segmented(ONE_TO_FIVE, v.draw as (typeof ONE_TO_FIVE)[number] | null, (x) => this.set("draw", x), { label: (n) => DRAW[n - 1] })}
+        <div class="field-label">Burn</div>
+        ${segmented(BURNS, v.burn as (typeof BURNS)[number] | null, (x) => this.set("burn", x))}
+        <div class="field-label">Ash</div>
+        ${segmented(FIRMNESS, v.ash_firmness as (typeof FIRMNESS)[number] | null, (x) => this.set("ash_firmness", x))}
+        <div class="fields spaced">
+          ${this.text("ash_color", "Ash color", "Light grey")} ${this.text("ash_hold", "Ash held", "1 inch")}
+          ${this.text("wrapper_condition", "Wrapper", "Oily, no cracks")}
+        </div>
+      </details>
+
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      <div class="actions">
+        ${this.editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteReview}>Delete</button><span class="grow"></span>` : nothing}
+        <button @click=${() => back(this)}>Cancel</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${this.saveLabel()}</button>
+      </div>
+    `;
+  }
+
+  private saveLabel(): string {
+    if (this.editing) return "Save";
+    return this.holdingId ? "Save and take from stock" : "Save review";
+  }
+
+  private renderStick() {
+    if (this.editing || this.route.purchaseId || this.route.cigarId) {
+      const cigar = this.index.cigars.get(this._v.cigar_id);
+      return html`<div class="card">
+        <h2>${cigarName(cigar)}</h2>
+        ${this.route.purchaseId ? html`<span class="muted">Already taken out of stock.</span>` : nothing}
+        ${this.route.cigarId ? html`<span class="muted">Not from your humidors; stock is not changed.</span>` : nothing}
+      </div>`;
+    }
+    if (this.route.holdingId) {
+      const holding = this.index.holdings.get(this.route.holdingId);
+      if (!holding) return html`<div class="card error-box">Those sticks are gone. Go back and pick another.</div>`;
+      return html`<div class="card">
+        <h2>${cigarName(this.index.cigarOf(holding))}</h2>
+        <span class="muted">${this.holdingText(holding.id, false)} · one stick comes out of stock when you save.</span>
+      </div>`;
+    }
+    const holdings = [...this.index.data.holdings].sort((a, b) =>
+      cigarName(this.index.cigarOf(a)).localeCompare(cigarName(this.index.cigarOf(b))),
+    );
+    const cigars = [...this.index.data.cigars].sort((a, b) => cigarName(a).localeCompare(cigarName(b)));
+    return html`<div class="card">
+      <h3>What are you smoking?</h3>
+      <label class="field">
+        <select
+          @change=${(e: Event) => {
+            this._source = (e.target as HTMLSelectElement).value;
+            this.fetchConditions();
+          }}
+        >
+          <option value="" ?selected=${!this._source} disabled>Pick a cigar</option>
+          ${holdings.length
+            ? html`<optgroup label="From my humidors">
+                ${holdings.map((h) => html`<option value=${"h:" + h.id} ?selected=${this._source === "h:" + h.id}>${this.holdingText(h.id, true)}</option>`)}
+              </optgroup>`
+            : nothing}
+          <optgroup label="Not from my humidors">
+            ${cigars.map((c) => html`<option value=${"c:" + c.id} ?selected=${this._source === "c:" + c.id}>${cigarName(c)}</option>`)}
+            <option value=${NEW} ?selected=${this._source === NEW}>New cigar…</option>
+          </optgroup>
+        </select>
+      </label>
+      ${this.holdingId ? html`<span class="muted">One stick comes out of stock when you save.</span>` : nothing}
+      ${this._source.startsWith("c:") ? html`<span class="muted">Stock is not changed.</span>` : nothing}
+      ${this._source === NEW
+        ? html`<vitola-cigar-fields
+            .hass=${this.hass}
+            .values=${this._newCigar}
+            @change=${(e: Event) => (this._newCigar = (e.target as any).values)}
+          ></vitola-cigar-fields>`
+        : nothing}
+    </div>`;
+  }
+
+  private holdingText(holdingId: string, withCigar: boolean): string {
+    const h = this.index.holdings.get(holdingId)!;
+    const humidor = this.index.humidors.get(h.humidor_id);
+    const where = [humidor?.name, spotText(h.shelf, h.compartment)].filter(Boolean).join(" · ");
+    return withCigar ? `${cigarName(this.index.cigarOf(h))} — ${where} (${h.quantity})` : where;
+  }
+
+  private conditionsNote(place: ReturnType<Index["places"]["get"]>) {
+    if (!place) return html`<p class="muted">Pick a place to fill these from Home Assistant.</p>`;
+    if (!place.is_home) {
+      return html`<p class="muted">Away from home nothing is filled in yet; type what you know.</p>`;
+    }
+    const outdoor = this._v.setting && this._v.setting !== "indoor";
+    const hints = [];
+    if (!place.temperature_entity && !place.humidity_entity && !(outdoor && this.index.settings.weather_entity)) {
+      hints.push(html`Link sensors to ${place.name}${outdoor ? html`, or pick a weather entity in settings,` : nothing} to fill these in.`);
+    }
+    if (!this.index.data.recorder) hints.push(html` The recorder is off, so only a smoke happening now can be filled.`);
+    return hints.length ? html`<p class="muted">${hints}</p>` : nothing;
+  }
+
+  private renderThird(name: ThirdName) {
+    const third = this._v.thirds[name];
+    const intensity = new Map(third.flavors.map((f) => [f.tag, f.intensity]));
+    const cycle = (tag: string) => {
+      const next = ((intensity.get(tag) ?? 0) + 1) % 4;
+      const flavors = third.flavors.filter((f) => f.tag !== tag);
+      if (next) flavors.push({ tag, intensity: next });
+      this.setThird(name, { flavors });
+    };
+    return html`
+      <p class="muted hint">Tap a flavor once, twice or three times for how strong it is.</p>
+      ${this.index.flavorGroups.map(
+        ([group, tags]) => html`<div class="group">
+          <span class="group-name">${group === "mine" ? "Yours" : label(group.split("_").join(" / "))}</span>
+          <div class="flavors">
+            ${tags.map((tag) => {
+              const n = intensity.get(tag) ?? 0;
+              return html`<button class="flavor level-${n}" aria-pressed=${n ? "true" : "false"} @click=${() => cycle(tag)}>
+                ${tag}${n ? html`<span class="dots">${"•".repeat(n)}</span>` : nothing}
+              </button>`;
+            })}
+          </div>
+        </div>`,
+      )}
+      <div class="field-label">Strength</div>
+      ${segmented(ONE_TO_FIVE, third.strength as (typeof ONE_TO_FIVE)[number] | null, (x) => this.setThird(name, { strength: x }), { label: (n) => STRENGTH[n - 1] })}
+      <div class="field-label">Body</div>
+      ${segmented(ONE_TO_FIVE, third.body as (typeof ONE_TO_FIVE)[number] | null, (x) => this.setThird(name, { body: x }), { label: (n) => BODY[n - 1] })}
+      <label class="field spaced">
+        Notes
+        <textarea .value=${third.notes} @input=${(e: InputEvent) => this.setThird(name, { notes: (e.target as HTMLTextAreaElement).value })}></textarea>
+      </label>
+    `;
+  }
+
+  private text(key: "aroma" | "retrohale" | "finish" | "pairing_notes" | "ash_color" | "ash_hold" | "wrapper_condition", title: string, placeholder = "") {
+    return html`<label class="field">
+      ${title}
+      <input .value=${this._v[key]} placeholder=${placeholder} @input=${(e: InputEvent) => this.set(key, (e.target as HTMLInputElement).value)} />
+    </label>`;
+  }
+
+  // ----- save ---------------------------------------------------------------------
+
+  private save = async () => {
+    this._error = "";
+    const scale = Number(this.index.settings.score_scale);
+    if (this._score != null && (this._score < 0 || this._score > scale)) {
+      return void (this._error = `The score goes from 0 to ${scale}.`);
+    }
+    if (!this.editing && !this.cigarId && this._source !== NEW) return void (this._error = "Pick what you're smoking.");
+    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._error = "The new cigar needs a brand.");
+    if (!this._started) return void (this._error = "When did you light it?");
+
+    const { cigar_id, purchase_id, humidor_id, ...rest } = this._v;
+    const values: Record<string, unknown> = {
+      ...rest,
+      started_at: fromLocalInput(this._started),
+      score:
+        this.editing && this._score === this._stored.shown
+          ? this._stored.score
+          : scoreFromScale(this.index.settings, this._score),
+    };
+    this._busy = true;
+    try {
+      let saved: Review;
+      if (this.editing) {
+        saved = await api.update<Review>(this.hass, "review", this.route.id!, values);
+      } else {
+        const holdingId = this.holdingId;
+        if (!holdingId && this._source !== NEW) {
+          Object.assign(values, { cigar_id: this.cigarId, purchase_id, humidor_id });
+        }
+        saved = await api.logReview(this.hass, values, {
+          holding_id: holdingId,
+          new_cigar: this._source === NEW ? (this._newCigar as Record<string, unknown>) : undefined,
+          fill_conditions: !this._fetched,
+        });
+      }
+      // Replace the form in history so Back from the review skips it.
+      navigate(this, { view: "review", id: saved.id }, true);
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
+
+  private deleteReview = async () => {
+    if (!this.route.id || !confirm("Delete this review and its photos? The stick stays smoked.")) return;
+    this._busy = true;
+    try {
+      await api.remove(this.hass, "review", this.route.id);
+      navigate(this, { view: "journal" }, true);
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
+
+  static styles = [
+    shared,
+    css`
+      h3 {
+        margin-top: 0;
+      }
+      .spaced {
+        margin-top: 12px;
+      }
+      .started {
+        grid-column: span 2;
+      }
+      @media (max-width: 450px) {
+        .started {
+          grid-column: 1 / -1;
+        }
+      }
+      .field-label {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+        margin: 14px 0 6px;
+      }
+      .source {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hint {
+        margin-top: 0;
+      }
+      .group {
+        margin-bottom: 10px;
+      }
+      .group-name {
+        display: block;
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        margin-bottom: 4px;
+      }
+      .flavors {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .flavor {
+        color: var(--primary-text-color);
+        padding: 4px 12px;
+        min-height: 32px;
+        font-weight: 400;
+      }
+      .flavor.level-1 {
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.2);
+        border-color: var(--primary-color);
+      }
+      .flavor.level-2 {
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.45);
+        border-color: var(--primary-color);
+      }
+      .flavor.level-3 {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      .dots {
+        margin-left: 4px;
+        letter-spacing: -1px;
+      }
+      .score-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .score-row input[type="range"] {
+        flex: 1;
+        padding: 0;
+        border: none;
+        background: none;
+        accent-color: var(--primary-color);
+      }
+      .score-row input.unset {
+        opacity: 0.4;
+      }
+      .score-box {
+        width: 80px;
+        font-size: 22px;
+        text-align: center;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 12px;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+      }
+      details summary {
+        list-style: none;
+        cursor: pointer;
+      }
+      details summary::-webkit-details-marker {
+        display: none;
+      }
+      details summary h3::after {
+        content: " ▸";
+      }
+      details[open] summary h3::after {
+        content: " ▾";
+      }
+      details:not([open]) summary h3 {
+        margin-bottom: 0;
+      }
+      .actions .grow {
+        flex: 1;
+      }
+    `,
+  ];
+}
+define("vitola-review-form", VitolaReviewForm);

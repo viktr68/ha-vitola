@@ -1,0 +1,135 @@
+import type { Cigar, Condition, Hass, Purchase, Settings } from "./api";
+
+export const cigarName = (c: Cigar | undefined): string =>
+  c ? [c.brand, c.line, c.vitola_name].filter(Boolean).join(" ") : "Unknown cigar";
+
+export const usesInches = (hass: Hass): boolean => hass.config.unit_system.length === "mi";
+
+export function lengthText(hass: Hass, mm: number | null): string {
+  if (mm == null) return "";
+  return usesInches(hass) ? `${round(mm / 25.4, 2)}″` : `${round(mm, 0)} mm`;
+}
+
+export function sizeText(hass: Hass, c: Cigar): string {
+  const parts = [lengthText(hass, c.length_mm), c.ring_gauge ? `${c.ring_gauge} ring` : ""];
+  return parts.filter(Boolean).join(" × ");
+}
+
+export const round = (n: number, places: number): number => {
+  const f = 10 ** places;
+  return Math.round(n * f) / f;
+};
+
+export const label = (value: string | null | undefined): string =>
+  value ? value.replace(/_/g, " ").replace(/^\w/, (ch) => ch.toUpperCase()) : "";
+
+export function restingSince(p: Purchase): string {
+  return p.into_humidor_on || p.received_on || p.created_at.slice(0, 10);
+}
+
+/** "resting 14 months", "resting 3 weeks", "resting 2 days" */
+export function restingText(p: Purchase): string {
+  const since = new Date(restingSince(p) + "T00:00:00");
+  const days = Math.max(0, Math.floor((Date.now() - since.getTime()) / 86_400_000));
+  if (days >= 365 * 2) return `resting ${Math.floor(days / 365)} years`;
+  if (days >= 60) return `resting ${Math.floor(days / 30.44)} months`;
+  if (days >= 14) return `resting ${Math.floor(days / 7)} weeks`;
+  if (days === 0) return "resting since today";
+  return days === 1 ? "resting 1 day" : `resting ${days} days`;
+}
+
+export function money(hass: Hass, amount: number | null, currency: string | null): string {
+  if (amount == null) return "";
+  try {
+    return new Intl.NumberFormat(hass.locale?.language || hass.language, {
+      style: "currency",
+      currency: currency || hass.config.currency || "USD",
+    }).format(amount);
+  } catch {
+    return `${amount} ${currency ?? ""}`.trim();
+  }
+}
+
+export function dateText(hass: Hass, iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso + "T00:00:00").toLocaleDateString(hass.locale?.language || hass.language, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export const today = (): string => {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+export const domainOf = (url: string): string | null => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase() || null;
+  } catch {
+    return null;
+  }
+};
+
+export function errorText(err: unknown): string {
+  if (err && typeof err === "object" && "message" in err) return String((err as any).message);
+  return String(err);
+}
+
+/** A 0-100 score on the user's scale: "92", "9.2", "4.5 ★". */
+export function scoreText(settings: Settings, score: number | null | undefined): string {
+  if (score == null) return "";
+  const scale = Number(settings.score_scale);
+  const value = round((score * scale) / 100, scale === 100 ? 0 : 1);
+  return scale === 5 ? `${value} ★` : String(value);
+}
+
+export const scoreToScale = (settings: Settings, score: number | null): number | null =>
+  score == null ? null : round((score * Number(settings.score_scale)) / 100, 1);
+
+export const scoreFromScale = (settings: Settings, value: number | null): number | null =>
+  value == null ? null : (value * 100) / Number(settings.score_scale);
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** ISO (UTC) -> value for <input type="datetime-local"> in the browser's time zone. */
+export function toLocalInput(iso: string | null): string {
+  const d = iso ? new Date(iso) : new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** <input type="datetime-local"> value -> ISO with time zone. */
+export const fromLocalInput = (value: string): string => new Date(value).toISOString();
+
+export function dateTimeText(hass: Hass, iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(hass.locale?.language || hass.language, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export const CONDITION_LABELS: Record<string, string> = {
+  temperature: "Temperature",
+  humidity: "Humidity",
+  dew_point: "Dew point",
+  wind_speed: "Wind",
+  wind_gust: "Gusts",
+  condition: "Weather",
+  pm25: "PM2.5",
+  humidor_humidity_7d: "Humidor, 7 days before",
+};
+
+export function conditionText(key: string, c: Condition): string {
+  if (c.value == null || c.value === "") return "";
+  if (key === "condition") return label(String(c.value).replace(/-/g, "_"));
+  const unit = c.unit ? (c.unit === "%" || c.unit.startsWith("°") ? c.unit : ` ${c.unit}`) : "";
+  let text = `${c.value}${unit}`;
+  if (c.min != null && c.max != null && c.min !== c.max) text += ` (${c.min}–${c.max})`;
+  return text;
+}

@@ -1,0 +1,359 @@
+// Types for Vitola's records and the websocket calls the panel makes.
+
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, any>;
+}
+
+export interface Hass {
+  states: Record<string, HassEntity>;
+  config: {
+    unit_system: { length: string; temperature: string; wind_speed?: string };
+    currency: string;
+  };
+  locale: { language: string };
+  language: string;
+  user?: { id: string; name: string };
+  callWS<T>(msg: Record<string, unknown>): Promise<T>;
+  fetchWithAuth(path: string, init?: RequestInit): Promise<Response>;
+  connection: {
+    subscribeMessage<T>(cb: (msg: T) => void, msg: Record<string, unknown>): Promise<() => void>;
+  };
+}
+
+interface Base {
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Humidor extends Base {
+  name: string;
+  type: string;
+  capacity: number | null;
+  shelves: string[];
+  /** Compartments per shelf; shelves with none are left out. */
+  compartments: Record<string, string[]>;
+  humidity_entity: string | null;
+  temperature_entity: string | null;
+  target_humidity_min: number;
+  target_humidity_max: number;
+  out_of_range_minutes: number;
+  humidification: string;
+  humidification_changed_on: string | null;
+  notes: string;
+  archived: boolean;
+}
+
+export interface Store extends Base {
+  name: string;
+  kind: string;
+  website: string | null;
+  location: string;
+  notes: string;
+}
+
+export interface Cigar extends Base {
+  brand: string;
+  line: string;
+  vitola_name: string;
+  shape: string | null;
+  length_mm: number | null;
+  ring_gauge: number | null;
+  wrapper: string;
+  binder: string;
+  filler: string[];
+  country_of_origin: string;
+  factory: string;
+  strength: string | null;
+  limited_edition: boolean;
+  limited_edition_text: string;
+  msrp: number | null;
+  notes: string;
+  tags: string[];
+  low_stock_threshold: number | null;
+}
+
+export interface Purchase extends Base {
+  cigar_id: string;
+  store_id: string | null;
+  product_url: string | null;
+  order_number: string;
+  packaging: string;
+  pack_size: number | null;
+  box_code: string;
+  box_date: string | null;
+  quantity: number;
+  price_total: number | null;
+  currency: string | null;
+  ordered_on: string | null;
+  received_on: string | null;
+  into_humidor_on: string | null;
+  gifted_by: string;
+  notes: string;
+  smoked_count: number;
+  given_away_count: number;
+  given_away: { quantity: number; to: string; on: string }[];
+  order_id: string | null;
+}
+
+/** One cigar of an order: the purchase, where its sticks go, and any given away. */
+export interface OrderLine {
+  purchase: Record<string, unknown>;
+  placements: Placement[];
+  new_cigar?: Record<string, unknown>;
+  given_away?: { quantity: number; to: string };
+}
+
+export interface Holding {
+  id: string;
+  purchase_id: string;
+  humidor_id: string;
+  shelf: string | null;
+  compartment?: string | null;
+  quantity: number;
+}
+
+export interface Place extends Base {
+  name: string;
+  setting: string;
+  is_home: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  temperature_entity: string | null;
+  humidity_entity: string | null;
+  pm25_entity: string | null;
+  notes: string;
+}
+
+export interface Flavor {
+  tag: string;
+  intensity: number;
+}
+
+export interface Third {
+  flavors: Flavor[];
+  strength: number | null;
+  body: number | null;
+  notes: string;
+}
+
+export type ThirdName = "first" | "second" | "final";
+export const THIRDS: ThirdName[] = ["first", "second", "final"];
+
+export interface Condition {
+  value: number | string | null;
+  unit: string | null;
+  source: string | null;
+  min?: number;
+  max?: number;
+}
+
+export interface Review extends Base {
+  created_by: string | null;
+  cigar_id: string;
+  purchase_id: string | null;
+  humidor_id: string | null;
+  smoked_by: string | null;
+  started_at: string;
+  duration_min: number | null;
+  place_id: string | null;
+  setting: string | null;
+  occasion: string;
+  pairing_drink: string;
+  pairing_notes: string;
+  cut: string | null;
+  light: string | null;
+  draw: number | null;
+  burn: string | null;
+  ash_color: string;
+  ash_firmness: string | null;
+  ash_hold: string;
+  wrapper_condition: string;
+  thirds: Record<ThirdName, Third>;
+  aroma: string;
+  retrohale: string;
+  finish: string;
+  /** Always 0-100; shown on the user's scale. */
+  score: number | null;
+  would_buy_again: string | null;
+  favorite: boolean;
+  summary: string;
+  conditions: Record<string, Condition>;
+  photo_ids: string[];
+  tags: string[];
+}
+
+export interface Photo {
+  id: string;
+  file: string;
+  thumb: string;
+  taken_at: string | null;
+  caption: string;
+  kind: string | null;
+  width: number;
+  height: number;
+  parent_collection: string | null;
+  parent_id: string | null;
+  created_at: string;
+}
+
+export interface Settings {
+  score_scale: "100" | "10" | "5";
+  weather_entity: string | null;
+  custom_flavors: string[];
+}
+
+export interface VitolaData {
+  humidors: Humidor[];
+  stores: Store[];
+  cigars: Cigar[];
+  purchases: Purchase[];
+  holdings: Holding[];
+  places: Place[];
+  reviews: Review[];
+  photos: Photo[];
+  settings: Settings;
+  flavor_wheel: Record<string, string[]>;
+  recorder: boolean;
+  currency: string;
+}
+
+export interface Placement {
+  humidor_id: string;
+  shelf: string | null;
+  compartment: string | null;
+  quantity: number;
+}
+
+export type RecordType = "humidor" | "place" | "store" | "cigar" | "purchase" | "review" | "photo";
+
+export const api = {
+  data: (hass: Hass) => hass.callWS<VitolaData>({ type: "vitola/data" }),
+  subscribe: (hass: Hass, cb: () => void) =>
+    hass.connection.subscribeMessage(cb, { type: "vitola/subscribe" }),
+  create: <T>(hass: Hass, record_type: RecordType, values: Record<string, unknown>) =>
+    hass.callWS<T>({ type: "vitola/create", record_type, values }),
+  update: <T>(hass: Hass, record_type: RecordType, record_id: string, values: Record<string, unknown>) =>
+    hass.callWS<T>({ type: "vitola/update", record_type, record_id, values }),
+  remove: (hass: Hass, record_type: RecordType, record_id: string) =>
+    hass.callWS<void>({ type: "vitola/delete", record_type, record_id }),
+  addPurchase: (
+    hass: Hass,
+    purchase: Record<string, unknown>,
+    placements: Placement[],
+    new_cigar?: Record<string, unknown>,
+  ) =>
+    hass.callWS<Purchase>({
+      type: "vitola/add_purchase",
+      purchase,
+      placements,
+      ...(new_cigar ? { new_cigar } : {}),
+    }),
+  addOrder: (hass: Hass, lines: OrderLine[]) =>
+    hass.callWS<{ purchases: Purchase[] }>({ type: "vitola/add_order", lines }),
+  move: (
+    hass: Hass,
+    holding_id: string,
+    humidor_id: string,
+    shelf: string | null,
+    compartment: string | null,
+    quantity: number,
+  ) => hass.callWS<Holding>({ type: "vitola/move", holding_id, humidor_id, shelf, compartment, quantity }),
+  takeOut: (hass: Hass, holding_id: string, quantity: number, reason: "smoked" | "given_away", to?: string) =>
+    hass.callWS<{ remaining: number }>({
+      type: "vitola/remove",
+      holding_id,
+      quantity,
+      reason,
+      ...(to ? { to } : {}),
+    }),
+  adjust: (hass: Hass, holding_id: string, quantity: number) =>
+    hass.callWS({ type: "vitola/adjust", holding_id, quantity }),
+  logReview: (
+    hass: Hass,
+    review: Record<string, unknown>,
+    opts: { holding_id?: string; new_cigar?: Record<string, unknown>; fill_conditions?: boolean } = {},
+  ) => hass.callWS<Review>({ type: "vitola/log_review", review, ...opts }),
+  conditions: (
+    hass: Hass,
+    q: { place_id: string | null; started_at: string; humidor_id?: string | null; holding_id?: string | null; setting?: string | null },
+  ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
+  settings: (hass: Hass, values: Partial<Settings>) =>
+    hass.callWS<Settings>({ type: "vitola/settings", values }),
+  async upload(hass: Hass, file: Blob, kind: string, name = "photo.jpg"): Promise<Photo> {
+    const form = new FormData();
+    form.append("file", file, name);
+    form.append("kind", kind);
+    const resp = await hass.fetchWithAuth("/api/vitola/photos", { method: "POST", body: form });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.message || (resp.status === 413 ? "The photo is too large" : resp.statusText));
+    }
+    return resp.json();
+  },
+};
+
+/** Lookups built once per data load. */
+export class Index {
+  readonly humidors = new Map<string, Humidor>();
+  readonly stores = new Map<string, Store>();
+  readonly cigars = new Map<string, Cigar>();
+  readonly purchases = new Map<string, Purchase>();
+  readonly places = new Map<string, Place>();
+  readonly reviews = new Map<string, Review>();
+  readonly photos = new Map<string, Photo>();
+  readonly holdings = new Map<string, Holding>();
+
+  constructor(readonly data: VitolaData) {
+    data.humidors.forEach((h) => this.humidors.set(h.id, h));
+    data.stores.forEach((s) => this.stores.set(s.id, s));
+    data.cigars.forEach((c) => this.cigars.set(c.id, c));
+    data.purchases.forEach((p) => this.purchases.set(p.id, p));
+    data.places.forEach((p) => this.places.set(p.id, p));
+    data.reviews.forEach((r) => this.reviews.set(r.id, r));
+    data.photos.forEach((p) => this.photos.set(p.id, p));
+    data.holdings.forEach((h) => this.holdings.set(h.id, h));
+  }
+
+  get settings(): Settings {
+    return this.data.settings;
+  }
+
+  /** Newest first. */
+  reviewsOf(cigarId?: string): Review[] {
+    return this.data.reviews
+      .filter((r) => !cigarId || r.cigar_id === cigarId)
+      .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  }
+
+  averageScore(reviews: Review[]): number | null {
+    const scored = reviews.filter((r) => r.score != null);
+    return scored.length ? scored.reduce((n, r) => n + (r.score ?? 0), 0) / scored.length : null;
+  }
+
+  /** The built-in wheel plus the user's own tags. */
+  get flavorGroups(): [string, string[]][] {
+    const groups = Object.entries(this.data.flavor_wheel);
+    const mine = this.settings.custom_flavors;
+    return mine.length ? [...groups, ["mine", mine]] : groups;
+  }
+
+  cigarOf(holding: Holding): Cigar | undefined {
+    const p = this.purchases.get(holding.purchase_id);
+    return p ? this.cigars.get(p.cigar_id) : undefined;
+  }
+
+  holdingsIn(humidorId: string): Holding[] {
+    return this.data.holdings.filter((h) => h.humidor_id === humidorId);
+  }
+
+  holdingsOf(cigarId: string): Holding[] {
+    return this.data.holdings.filter((h) => this.cigarOf(h)?.id === cigarId);
+  }
+
+  stock(cigarId: string): number {
+    return this.holdingsOf(cigarId).reduce((n, h) => n + h.quantity, 0);
+  }
+}

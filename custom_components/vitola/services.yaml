@@ -1,0 +1,166 @@
+add_purchase:
+  fields:
+    cigar_id:
+      required: true
+      selector:
+        text:
+    quantity:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+    humidor_id:
+      required: true
+      selector:
+        text:
+    shelf:
+      selector:
+        text:
+    compartment:
+      selector:
+        text:
+    store_id:
+      selector:
+        text:
+    product_url:
+      selector:
+        text:
+          type: url
+    packaging:
+      selector:
+        select:
+          translation_key: packaging
+          options:
+            - single
+            - pack
+            - box
+            - sampler
+            - gift
+    pack_size:
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+    price_total:
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    currency:
+      selector:
+        text:
+    ordered_on:
+      selector:
+        date:
+    received_on:
+      selector:
+        date:
+    into_humidor_on:
+      selector:
+        date:
+    notes:
+      selector:
+        text:
+          multiline: true
+
+move:
+  fields:
+    holding_id:
+      required: true
+      selector:
+        text:
+    humidor_id:
+      required: true
+      selector:
+        text:
+    shelf:
+      selector:
+        text:
+    compartment:
+      selector:
+        text:
+    quantity:
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+
+smoke:
+  fields:
+    holding_id:
+      selector:
+        text:
+    cigar_id:
+      selector:
+        text:
+    humidor_id:
+      selector:
+        text:
+
+log_review:
+  fields:
+    cigar_id:
+      selector:
+        text:
+    holding_id:
+      selector:
+        text:
+    from_stock:
+      default: false
+      selector:
+        boolean:
+    humidor_id:
+      selector:
+        text:
+    place_id:
+      selector:
+        text:
+    setting:
+      selector:
+        select:
+          translation_key: setting
+          options:
+            - indoor
+            - outdoor
+            - covered_outdoor
+    started_at:
+      selector:
+        datetime:
+    duration_min:
+      selector:
+        number:
+          min: 0
+          max: 600
+          unit_of_measurement: min
+          mode: box
+    score:
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+    would_buy_again:
+      selector:
+        select:
+          translation_key: would_buy_again
+          options:
+            - "yes"
+            - maybe
+            - "no"
+    pairing_drink:
+      selector:
+        text:
+    occasion:
+      selector:
+        text:
+    summary:
+      selector:
+        text:
+          multiline: true
