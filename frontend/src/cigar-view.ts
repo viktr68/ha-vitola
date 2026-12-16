@@ -9,6 +9,7 @@ import { cigarName, dateText, errorText, label, money, scoreText, sizeText } fro
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./photos";
+import "./wishlist-toggle";
 import { shared } from "./styles";
 
 type Action = "start" | "move" | "give" | "count";
@@ -142,6 +143,7 @@ export class VitolaCigarView extends LitElement {
         ${cigar.photo_ids.length
           ? html`<vitola-photos class="gallery" .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-photos>`
           : nothing}
+        <vitola-wishlist-toggle class="wish" .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-wishlist-toggle>
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
@@ -473,7 +475,8 @@ export class VitolaCigarView extends LitElement {
         height: 64px;
         flex: none;
       }
-      .gallery {
+      .gallery,
+      .wish {
         display: block;
         margin-top: 12px;
       }

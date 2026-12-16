@@ -36,6 +36,10 @@
       "ready_to_smoke": {
         "name": "Ready to smoke",
         "unit_of_measurement": "purchases"
+      },
+      "wishlist": {
+        "name": "Wishlist",
+        "unit_of_measurement": "cigars"
       }
     },
     "binary_sensor": {
@@ -58,7 +62,8 @@
               "review_logged": "Review logged",
               "ready_to_smoke": "Ready to smoke",
               "smoke_started": "Smoke started",
-              "smoke_finished": "Smoke finished"
+              "smoke_finished": "Smoke finished",
+              "wishlist_added": "Added to wishlist"
             }
           }
         }
@@ -109,6 +114,13 @@
       "options": {
         "liked": "Something I know I like",
         "new": "Something I haven't tried"
+      }
+    },
+    "wishlist_priority": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
       }
     }
   },
@@ -390,6 +402,46 @@
         "session_id": {
           "name": "Session ID",
           "description": "Which smoke. Defaults to yours, or the only one going."
+        }
+      }
+    },
+    "add_to_wishlist": {
+      "name": "Add to wishlist",
+      "description": "Puts a cigar on the household wishlist. A cigar already on it keeps its one entry; the given fields change it.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar to try or buy again."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Why, or who recommended it."
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Low, normal or high. Defaults to normal."
+        },
+        "product_url": {
+          "name": "Product link",
+          "description": "Where to buy it; Add purchase fills it in."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many sticks you'd like."
+        }
+      }
+    },
+    "remove_from_wishlist": {
+      "name": "Remove from wishlist",
+      "description": "Takes a cigar off the wishlist. Give the cigar, or the entry.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "Remove this cigar's entry."
+        },
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Remove this entry (also a bought one)."
         }
       }
     }

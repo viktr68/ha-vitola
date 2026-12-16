@@ -86,6 +86,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_smoke_cancel,
     ):
         websocket_api.async_register_command(hass, handler)
+    websocket_wishlist.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -167,6 +168,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "imports": list(data["imports"].values()),
             "sessions": sessions.running(manager),
             "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
+            "wishlist": list(data["wishlist"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -700,3 +702,5 @@ async def ws_smoke_finish(hass, connection, msg, manager: VitolaManager) -> None
 def ws_smoke_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     """Never lit after all: the stick goes back."""
     connection.send_result(msg["id"], sessions.cancel(manager, msg["session_id"]))
+# At the end: it imports _with_manager from this module.
+from . import websocket_wishlist  # noqa: E402

@@ -18,6 +18,7 @@ from .manager import VitolaError, VitolaManager
 from . import picker
 from .aging import GOAL_UNITS
 from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
+from .services_wishlist import WISHLIST_ACTIONS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
     {
@@ -294,6 +295,7 @@ def async_register(hass: HomeAssistant) -> None:
         ("start_smoke", _start_smoke, START_SMOKE_SCHEMA),
         ("finish_smoke", _finish_smoke, FINISH_SMOKE_SCHEMA),
         ("cancel_smoke", _cancel_smoke, CANCEL_SMOKE_SCHEMA),
+        *WISHLIST_ACTIONS,
     ):
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL

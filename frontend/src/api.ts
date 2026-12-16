@@ -1,5 +1,7 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import type { WishlistEntry } from "./wishlist-api";
+
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -266,6 +268,7 @@ export interface VitolaData {
   sessions: Session[];
   /** Minutes after which Vitola closes a session left running. */
   session_limit_min: number;
+  wishlist?: WishlistEntry[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;

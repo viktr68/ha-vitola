@@ -90,6 +90,7 @@ class VitolaStore(Store[dict[str, Any]]):
                 # the review's `live` field (third marks, auto-closed).
                 for review in data["reviews"].values():
                     review.setdefault("live", None)
+                # The wishlist collection (SPEC §9e) is added by the setdefault above.
         return data
 
 

@@ -20,6 +20,8 @@ import "./review-view";
 import "./settings-view";
 import "./stats-view";
 import "./smoke-view";
+import "./wishlist-view";
+import "./wishlist-add";
 import { cigarName, errorText } from "./format";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -107,7 +109,10 @@ class VitolaPanel extends LitElement {
         return "Climate";
       case "journal":
       case "stats":
+      case "wishlist":
         return "Vitola";
+      case "wishlist-add":
+        return "Add to wishlist";
       case "settings":
         return "Settings";
       case "import":
@@ -131,7 +136,8 @@ class VitolaPanel extends LitElement {
 
   render() {
     const route = this.current;
-    const home = route.view === "humidors" || route.view === "journal" || route.view === "stats";
+    const home =
+      route.view === "humidors" || route.view === "journal" || route.view === "wishlist" || route.view === "stats";
     return html`
       <header>
         ${home
@@ -150,6 +156,7 @@ class VitolaPanel extends LitElement {
         ? html`<nav class="tabs" role="tablist">
             <button role="tab" aria-selected=${route.view === "humidors" ? "true" : "false"} @click=${() => navigate(this, { view: "humidors" }, true)}>Humidors</button>
             <button role="tab" aria-selected=${route.view === "journal" ? "true" : "false"} @click=${() => navigate(this, { view: "journal" }, true)}>Journal</button>
+            <button role="tab" aria-selected=${route.view === "wishlist" ? "true" : "false"} @click=${() => navigate(this, { view: "wishlist" }, true)}>Wishlist</button>
             <button role="tab" aria-selected=${route.view === "stats" ? "true" : "false"} @click=${() => navigate(this, { view: "stats" }, true)}>Stats</button>
           </nav>`
         : nothing}
@@ -181,6 +188,9 @@ class VitolaPanel extends LitElement {
     }
     if (route.view === "journal" && index.data.reviews.length) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} Log a smoke</button>`;
+    }
+    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on)) {
+      return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} Add a cigar</button>`;
     }
     return nothing;
   }
@@ -224,6 +234,7 @@ class VitolaPanel extends LitElement {
           .index=${index}
           .cigarId=${route.cigarId}
           .humidorId=${route.humidorId}
+          .wishlistId=${route.wishlistId}
         ></vitola-purchase-form>`;
       case "purchase-edit":
         return html`<vitola-purchase-edit-form .hass=${this.hass} .index=${index} .purchaseId=${route.id}></vitola-purchase-edit-form>`;
@@ -237,6 +248,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
       case "stats":
         return html`<vitola-stats-view .hass=${this.hass} .index=${index}></vitola-stats-view>`;
+      case "wishlist":
+        return html`<vitola-wishlist-view .hass=${this.hass} .index=${index}></vitola-wishlist-view>`;
+      case "wishlist-add":
+        return html`<vitola-wishlist-add .hass=${this.hass} .index=${index}></vitola-wishlist-add>`;
       case "import":
         return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
       case "settings":

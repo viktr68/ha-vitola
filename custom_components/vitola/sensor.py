@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 from . import VitolaConfigEntry, climate
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .humidification import due_on, interval_days
+from .sensor_wishlist import WishlistSensor
 
 
 async def async_setup_entry(
@@ -28,6 +29,7 @@ async def async_setup_entry(
             DistinctCigarsSensor(manager, entry),
             LastReviewSensor(manager, entry),
             ReadyToSmokeSensor(manager, entry),
+            WishlistSensor(manager, entry),
         ]
     )
     add_per_humidor(

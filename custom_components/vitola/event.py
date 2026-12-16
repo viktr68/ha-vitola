@@ -18,6 +18,7 @@ from .manager import (
     EVENT_STICK_SMOKED,
 )
 from .sessions import EVENT_SMOKE_FINISHED, EVENT_SMOKE_STARTED
+from .wishlist import EVENT_WISHLIST_ADDED
 
 
 async def async_setup_entry(
@@ -42,6 +43,7 @@ class VitolaEvent(EventEntity):
         EVENT_READY_TO_SMOKE,
         EVENT_SMOKE_STARTED,
         EVENT_SMOKE_FINISHED,
+        EVENT_WISHLIST_ADDED,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:

@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: draft v0.4, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan is set aside for now.
+Status: draft v0.4, 2026-12-16 (wishlist added, §4 and §9e). Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan is set aside for now.
 
 ---
 
@@ -46,7 +46,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 | Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | |
 | Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola (Q2). |
-| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.suggest_smoke` (§9c), `vitola.scan_band`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke` (§9d) — return response data | So automations, scripts and voice can drive it. |
+| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.suggest_smoke` (§9e), `vitola.scan_band`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke` (§9d) — return response data | So automations, scripts and voice can drive it. |
 | Assist intents | `VitolaCountSticks`, `VitolaWhereIs`, `VitolaHumidorStatus`, `VitolaLastSmoke`, `VitolaLowStock`, `VitolaSmoke` (`intent.py`), offered to LLM agents as `vitola__*` tools (`llm.py`) | See §6b. No AI calls from Vitola. |
 | Entities | See §6 | |
 | Frontend | TypeScript + Lit, built to **one JS file** served from the integration folder and registered with `panel_custom` | Uses HA's own `ha-*` components where they're public enough; follows the user's theme. |
@@ -95,6 +95,15 @@ A purchase can be split across humidors. **Count in a humidor = sum of its holdi
 ### Smoke session (live, §9d)
 A smoke still burning, one per HA user at a time. Kept in the store (collection `sessions`), not in the browser, so it survives closing the app, a restart and a second device.
 `smoked_by`, `cigar_id`, `from_stock` + `purchase_id`, `humidor_id`, `shelf`, `compartment` (where the stick came from, so a cancel can put it back), `place_id`, `setting`, `started_at`, `thirds_at` (`{second, final}`, the times they were marked), `thirds` (as on a review), `photo_ids`. Finishing turns it into a review and deletes it. Schema 1.4 adds the collection and the review's `live` field.
+
+### Wishlist entry
+A cigar someone wants to try or buy again (§9e). It points at a Cigar record (the kind, which can exist with no stock at all) and adds:
+`cigar_id` (required), `note` (why, who recommended it), `priority` (low / normal / high; default normal), `product_url` (optional), `quantity` (optional target number of sticks). `added_at` / `added_by` are the record's `created_at` / `created_by` (HA user). Managed: `bought_on` (date) and `purchase_id`, set when a purchase ticks it off.
+- **One shared list for the household**, each entry showing who added it. Stock, purchases and humidors are already shared by everyone in the house, and the wishlist is what the house buys next; a per-user list would split the one shopping list in two. Reviews stay per user, so "your average" on the list is the viewer's own.
+- At most one **active** entry (no `bought_on`) per cigar. Adding a cigar that is already on the list changes the existing entry instead.
+- **Bought:** when a purchase of a cigar with an active entry is saved, by any route (the panel, `vitola.add_purchase`), the entry gets `bought_on` (the purchase's ordered or received date, else today) and `purchase_id`, and leaves the active list. It is kept, so it isn't lost: the user can put it back on the list or delete it. Buying fewer sticks than the target quantity still ticks it off. An import (§8a) never ticks entries off.
+- **Deleting a cigar** with an active entry is refused ("take it off the wishlist first"), like a cigar with purchases or reviews. Bought entries go with the cigar. An import cannot be undone while a cigar it made is on the wishlist.
+- No prices, stores or availability are tracked (non-goals, §1); the link is only kept to open it and to fill Add purchase.
 
 ### Photo
 `id`, `file`, `thumb`, `taken_at` (EXIF or upload time), `caption`, `kind` (cigar / band / box / receipt / smoke / humidor / place), attached to exactly one parent record.
@@ -163,8 +172,9 @@ Per humidor (one device per humidor):
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d).
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`.
 - `binary_sensor.vitola_smoking` — on while any live smoke session runs; attributes: cigar, place, setting, started_at, smoked_by of the latest one, and `sessions` (all running ones).
+- `sensor.vitola_wishlist` — number of active wishlist entries; attribute `entries` (cigar, cigar id, priority, note, quantity, link, added at, in stock), kept out of the recorder's history.
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
 - `calendar.vitola` — ready dates, humidification due dates and (opt-in) smokes (§6a).
 - Aging goals (§4a): `event.vitola_activity` also fires `ready_to_smoke` (purchase, cigar, sticks left, ready date) once when a purchase with sticks left reaches its goal. Checked at startup and just after midnight, so a restart catches up. Never twice for the same goal: setting, changing or importing a goal that is already reached marks it as told without firing; moving the goal later arms it again. `sensor.vitola_ready_to_smoke`: state = number of purchases that are ready and have sticks left; attributes `sticks` (their total) and `purchases` (cigar, sticks, ready date, humidors; not recorded in history).
@@ -238,7 +248,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 8a. Export and import (decided 2026-12-16, Q6)
 
-- **Export:** Settings → Export makes one zip: `vitola.json` (every record, with `schema_version`) and `photos/` (originals and thumbnails). Also offered without photos, and as two flat CSV files for spreadsheets (stock: one row per holding; journal: one row per review). Downloaded through an auth-required view with a signed path, never from `www/`.
+- **Export:** Settings → Export makes one zip: `vitola.json` (every record, with `schema_version`; wishlist entries included, bought ones too) and `photos/` (originals and thumbnails). Also offered without photos, and as two flat CSV files for spreadsheets (stock: one row per holding; journal: one row per review). Downloaded through an auth-required view with a signed path, never from `www/`.
 - **Restore from a Vitola zip:** into an install with no records only (moving boxes, or starting over). Checked in full before anything is written; migrated if its schema is older; all or nothing. Merging into existing data is later, if asked for.
 - **Import from another app (CSV):** upload a CSV, map its columns to Vitola fields (brand, line, vitola name, shape, length, ring, wrapper, strength, quantity, price, currency, bought on, store, notes; for a journal file also date, score and notes), pick the humidor and shelf the sticks go to, see a preview of what will be made (new cigars, purchases, holdings, reviews), then write it all or nothing. Rows that match an existing cigar (same brand, line and vitola name) reuse it. Scores are scaled into 0–100 from the scale the file uses.
 - **Presets for other apps** are built from real export files, never guessed. Cigarino: no sample yet, so the manual CSV mapping covers it.
@@ -250,7 +260,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
   - **Nothing already in Vitola is overwritten or removed** (this holds for every import, CSV too). An import adds records, and on records that already exist (a humidor a box is sent to, a cigar a name matches) it fills only fields that are empty: a humidor's capacity; a cigar's shape, length, ring, vitola name, strength; a cigar photo only when the cigar has none. A field that has a value keeps it, even when the file says something else. Shelves, compartments, sensors and targets are never touched. The preview lists each field it will fill.
   - **Duplicates are caught before writing.** People moving over have often already typed some of the same things into Vitola. The preview has a tick box per row, and rows that look already there start unticked, with the reason shown: a review of the same cigar smoked on the same day as an existing review; a stock row for a cigar that already has sticks in Vitola. The user can tick them back on. Nothing is written until they press Import.
   - **Undo:** every record an import makes carries its `import_id`. "Undo import" in Settings removes exactly those records and their photos and empties the fields it filled on existing records (only where they still hold the imported value), all or nothing, and is refused if any of them has since been used or changed (sticks smoked, given away or moved, any imported record edited, a purchase or review added to an imported cigar or humidor), saying which.
-  - An import fires no `event.vitola_activity` events (a backup of 30 purchases is not 30 new purchases).
+  - An import fires no `event.vitola_activity` events (a backup of 30 purchases is not 30 new purchases), and never ticks wishlist entries off.
   - Test fixtures are synthetic files with this layout, never a real backup (real ones hold people's photos and notes).
 - Large zips go up in chunks (HA caps a request at 16 MB).
 
@@ -265,6 +275,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
 7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
+8. **Wishlist** — a tab next to Humidors and Journal (§9e).
 
 ### 9a. Dashboard cards
 
@@ -359,6 +370,15 @@ Log a smoke while it happens instead of afterwards.
 - **Actions:** `vitola.start_smoke` (`holding_id`, or `cigar_id` with `from_stock` and optional `humidor_id`; `place_id`, `setting`), `vitola.finish_smoke` (`session_id` optional, `duration_min`, `score`, `summary`), `vitola.cancel_smoke` (`session_id` optional). Without `session_id` they act on the caller's session, or the only one running. All return response data.
 - **Events and entity:** `smoke_started` and `smoke_finished` (`outcome`: `finished` / `cancelled` / `auto_closed`) on `event.vitola_activity`; `binary_sensor.vitola_smoking` on while any session runs (§6), for the user's own automations (lights, fan, do-not-disturb).
 - Websocket: `vitola/smoke/start`, `vitola/smoke/update`, `vitola/smoke/mark`, `vitola/smoke/finish`, `vitola/smoke/cancel`; running sessions come with `vitola/data`.
+
+### 9e. Wishlist
+
+A tab beside Humidors and Journal (the least change to the panel's layout; the list is a place you go to, like the journal).
+- **List:** per entry the cigar's thumbnail, name, size, the note, priority, *your* average score if you have smoked it, and how many are in stock now. Sort by priority (then newest), date added, or brand. Phone width, one-handed, HA theme.
+- **Buy:** one tap opens Add purchase with the cigar on the first line and the entry's link filled in. Saving the purchase ticks the entry off (§4).
+- **Bought:** a "Bought" section under the list (collapsed) with each entry's date; put back on the list, or delete.
+- **Adding:** "Add a cigar" on the wishlist (pick an existing cigar or make a new one with the same cigar fields as Add purchase; a pasted product link can use Fill from link, §8, on the user's click only); "Add to wishlist" / "On wishlist · Remove" on the cigar page; on a review whose answer to *would buy again* is yes, an "Add to wishlist" offer (never added without the tap).
+- Each entry can be edited (note, priority, link, quantity) or removed.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
