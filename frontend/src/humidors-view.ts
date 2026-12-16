@@ -2,10 +2,11 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
+import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, readyOn } from "./aging";
 import { cardLine, climateApi } from "./climate-api";
-import { cigarName, dateText, label } from "./format";
+import { cigarName, dateText, errorText, label } from "./format";
+import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
@@ -21,14 +22,24 @@ export class VitolaHumidorsView extends LitElement {
     shelf: { attribute: false },
     _climate: { state: true },
     _ready: { state: true },
+    _reordering: { state: true },
+    _pending: { state: true },
+    _error: { state: true },
   };
   hass!: Hass;
   index!: Index;
   /** The 7-day stability line per humidor, keyed by what it depends on (SPEC §5a). */
   _climate = new Map<string, { key: string; line: string }>();
 
+  /** Reorder mode: the humidors as a short list with Up and Down buttons. */
+  _reordering = false;
+  /** Order settings just saved, shown until the new data arrives. */
+  _pending: Partial<Settings> | null = null;
+  _error = "";
+
   protected willUpdate(changed: PropertyValues) {
     if (!changed.has("index")) return;
+    this._pending = null;
     for (const h of this.index.data.humidors) {
       if (h.archived || !h.humidity_entity) continue;
       const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max].join("|");
@@ -54,7 +65,11 @@ export class VitolaHumidorsView extends LitElement {
 
   render() {
     if (this.humidorId) return this.renderOne(this.humidorId);
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const order = { ...this.index.settings, ...this._pending };
+    const humidors = sortHumidors(
+      this.index.data.humidors.filter((h) => !h.archived),
+      order,
+    );
     if (!humidors.length) {
       return html`<div class="card empty">
         <h2>Start with a humidor</h2>
@@ -86,8 +101,91 @@ export class VitolaHumidorsView extends LitElement {
             </button>
           </div>`
         : nothing}
-      ${this._ready ? this.renderReady(ready) : humidors.map((h) => this.renderHumidor(h))}
+      ${this._ready ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${this._ready
+        ? this.renderReady(ready)
+        : this._reordering
+          ? this.renderReorder(humidors)
+          : humidors.map((h) => this.renderHumidor(h))}
     `;
+  }
+
+  private async saveOrder(values: Partial<Settings>) {
+    this._error = "";
+    this._pending = { ...this._pending, ...values };
+    try {
+      await api.settings(this.hass, values);
+    } catch (err) {
+      this._pending = null;
+      this._error = errorText(err);
+    }
+  }
+
+  /** Sort choice; in "My order", a link to reorder (SPEC §9, screen 1). */
+  private renderSort(humidors: Humidor[], sort: HumidorSort) {
+    if (humidors.length < 2) return nothing;
+    const options: [HumidorSort, string][] = [
+      ["custom", "My order"],
+      ["name", "Name"],
+      ["size", "Size"],
+    ];
+    return html`<div class="row sort">
+      <span class="muted">Sort</span>
+      <div class="segmented grow" role="group" aria-label="Sort humidors">
+        ${options.map(
+          ([value, text]) => html`<button
+            type="button"
+            aria-pressed=${String(sort === value)}
+            @click=${() => {
+              this._reordering = false;
+              if (sort !== value) this.saveOrder({ humidor_sort: value });
+            }}
+          >
+            ${text}
+          </button>`,
+        )}
+      </div>
+      ${sort === "custom"
+        ? html`<button class="link" @click=${() => (this._reordering = !this._reordering)}>
+            ${this._reordering ? "Done" : "Reorder"}
+          </button>`
+        : nothing}
+    </div>`;
+  }
+
+  /** The humidors as a list with Up and Down buttons; each tap saves the new order. */
+  private renderReorder(humidors: Humidor[]) {
+    const move = (h: Humidor, step: -1 | 1) => this.saveOrder({ humidor_order: moveHumidor(humidors, h.id, step) });
+    return html`<div class="card">
+      <p class="muted">Move the humidors into the order you want them shown.</p>
+      ${humidors.map(
+        (h, i) => html`<div class="reorder-line">
+          <span class="grow">${h.name}</span>
+          <button
+            type="button"
+            class="link"
+            aria-label=${`Move ${h.name} up`}
+            ?disabled=${i === 0}
+            @click=${() => move(h, -1)}
+          >
+            Up
+          </button>
+          <button
+            type="button"
+            class="link"
+            aria-label=${`Move ${h.name} down`}
+            ?disabled=${i === humidors.length - 1}
+            @click=${() => move(h, 1)}
+          >
+            Down
+          </button>
+        </div>`,
+      )}
+      <div class="actions">
+        <button class="primary" @click=${() => (this._reordering = false)}>Done</button>
+      </div>
+    </div>`;
   }
 
   /** Sticks that reached their rest goal, longest ready first, with where they are. */
@@ -150,8 +248,10 @@ export class VitolaHumidorsView extends LitElement {
   private renderHumidor(h: Humidor) {
     const count = humidorCount(this.index, h);
 
+    const cover = h.photo_ids?.[0];
     return html`<div class="card">
       <div class="row">
+        ${cover ? html`<vitola-photo class="cover" .hass=${this.hass} .photoId=${cover}></vitola-photo>` : nothing}
         <div class="grow">
           <h2>${h.name}</h2>
           ${label(h.type).toLowerCase() !== h.name.toLowerCase()
@@ -251,6 +351,28 @@ export class VitolaHumidorsView extends LitElement {
       .filter {
         margin: 0 4px 12px;
       }
+      .sort {
+        margin: 0 4px 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .sort .segmented {
+        flex: 1 1 auto;
+      }
+      .cover {
+        width: 64px;
+        height: 64px;
+        flex: none;
+      }
+      .reorder-line {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 4px;
+        border-bottom: 1px solid var(--divider-color);
+        min-height: 44px;
+      }
+
       .pick {
         display: block;
         width: calc(100% - 8px);

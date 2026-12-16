@@ -5,6 +5,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Humidor, type Index } from "./api";
 import { errorText, label, today } from "./format";
 import { back } from "./nav";
+import "./photos";
 import { shared } from "./styles";
 
 const TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"];
@@ -27,6 +28,7 @@ const blank = (): Values => ({
   humidification_changed_on: null,
   humidification_interval_days: 60,
   notes: "",
+  photo_ids: [],
   archived: false,
 });
 
@@ -60,6 +62,7 @@ export class VitolaHumidorForm extends LitElement {
         ...(rest as Values),
         shelves: [...existing.shelves],
         compartments: { ...(existing.compartments ?? {}) },
+        photo_ids: [...(existing.photo_ids ?? [])],
       };
       this._comps = existing.shelves.map((s) => [...(existing.compartments?.[s] ?? [])]);
     } else {
@@ -127,6 +130,18 @@ export class VitolaHumidorForm extends LitElement {
           </label>
           ${this.number("capacity", "Capacity (sticks)", "Optional")}
         </div>
+      </div>
+
+      <div class="card">
+        <h3>Photos</h3>
+        <vitola-photos
+          .hass=${this.hass}
+          .photoIds=${v.photo_ids}
+          kind="humidor"
+          editable
+          @photos-changed=${(e: CustomEvent<string[]>) => this.set("photo_ids", e.detail)}
+        ></vitola-photos>
+        <p class="muted">The first photo is shown on the humidor's card.</p>
       </div>
 
       <div class="card">

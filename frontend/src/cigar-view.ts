@@ -357,8 +357,8 @@ export class VitolaCigarView extends LitElement {
       <label class="field">
         To humidor
         <select @change=${(e: Event) => (this._moveTo = { ...this._moveTo, humidorId: (e.target as HTMLSelectElement).value, shelf: "", compartment: "" })}>
-          ${this.index.data.humidors
-            .filter((x) => !x.archived)
+          ${this.index
+            .shownHumidors()
             .map((x) => html`<option value=${x.id} ?selected=${x.id === this._moveTo.humidorId}>${x.name}</option>`)}
         </select>
       </label>

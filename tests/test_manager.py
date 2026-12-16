@@ -334,3 +334,27 @@ def test_cigar_box_pressed_and_cap(manager: VitolaManager) -> None:
     assert (pressed["box_pressed"], pressed["cap"]) == (True, "sweet_tip")
     with pytest.raises(VitolaError):
         manager.create("cigars", {"brand": "Odd", "cap": "dipped"})
+
+
+def test_humidor_order_settings(manager: VitolaManager, setup) -> None:
+    """The Humidors screen order is a household setting (SPEC §9, screen 1)."""
+    assert manager.settings["humidor_sort"] == "custom"
+    assert manager.settings["humidor_order"] == []
+    order = [setup["desk"], setup["cabinet"]]
+    settings = manager.update_settings({"humidor_sort": "size", "humidor_order": order})
+    assert settings["humidor_sort"] == "size"
+    assert settings["humidor_order"] == order
+    with pytest.raises(VitolaError):
+        manager.update_settings({"humidor_sort": "color"})
+    assert manager.settings["humidor_sort"] == "size"
+
+
+async def test_humidor_photo(manager: VitolaManager, setup, tmp_path) -> None:
+    """A humidor keeps its own photos; removing one from the list deletes it."""
+    manager.photo_dir = tmp_path
+    photo = manager.add_photo({"file": "a.jpg", "thumb": "a_t.jpg", "kind": "humidor"})
+    manager.update("humidors", setup["desk"], {"photo_ids": [photo["id"]]})
+    stored = manager.data["photos"][photo["id"]]
+    assert (stored["parent_collection"], stored["parent_id"]) == ("humidors", setup["desk"])
+    manager.update("humidors", setup["desk"], {"photo_ids": []})
+    assert photo["id"] not in manager.data["photos"]

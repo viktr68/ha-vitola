@@ -2,6 +2,12 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.9.0
+
+- **Sort the humidors.** The Humidors screen has a Sort choice: My order, Name or Size (capacity, largest first; humidors with no capacity last). In My order, "Reorder" lets you move humidors up and down. The choice is shared by the household, and the same order is used wherever you pick a humidor (adding a purchase, moving sticks, What should I smoke?, print and import).
+- **Humidor photos.** The humidor form has a Photos section. The first photo shows on the humidor's card; tap it to see it full size.
+- No storage change: updating from 0.8.0 needs nothing.
+
 ## 0.8.0
 
 - **Stats.** A Stats tab with graphs, for the last 12 months, this year or all time. Collection: sticks, cigars and value at purchase price, by brand, country, wrapper, strength and shape. Smoking: smokes and average score per month, places, indoor or outdoor, pairings. Taste: your most-used flavors and average score by brand, wrapper and strength. Money: spend per month, average price per stick and best value (score against price). Aging: how long your stock has rested, and how score follows rest. Currencies are never added together; with more than one you pick which to see. Everything is worked out from what Vitola already holds; nothing is fetched from outside.

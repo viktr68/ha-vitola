@@ -1,5 +1,6 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import { sortHumidors } from "./humidor-order";
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
@@ -55,6 +56,8 @@ export interface Humidor extends Base {
   /** Change the packs or beads every N days; the calendar shows the next change. */
   humidification_interval_days: number;
   notes: string;
+  /** Photos of the humidor itself; the first is shown on its card. */
+  photo_ids: string[];
   archived: boolean;
 }
 
@@ -270,6 +273,9 @@ export interface Settings {
   /** Band scan (SPEC §8): show the button; null entity = Home Assistant's default. */
   band_scan?: boolean;
   band_scan_entity?: string | null;
+  /** Humidors screen order (SPEC §9, screen 1); "custom" follows humidor_order (ids). */
+  humidor_sort?: "custom" | "name" | "size";
+  humidor_order?: string[];
 }
 
 export interface TagLink {
@@ -634,6 +640,14 @@ export class Index {
 
   get settings(): Settings {
     return this.data.settings;
+  }
+
+  /** Humidors not archived, in the household's chosen order (SPEC §9, screen 1). */
+  shownHumidors(): Humidor[] {
+    return sortHumidors(
+      this.data.humidors.filter((h) => !h.archived),
+      this.settings,
+    );
   }
 
   /** Newest first. */

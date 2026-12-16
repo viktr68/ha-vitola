@@ -447,6 +447,7 @@ PHOTO_SINGLE_FIELDS = {
 
 # Collection-wide settings (SPEC §9, screen 6).
 SCORE_SCALES = ["100", "10", "5"]
+HUMIDOR_SORTS = ["custom", "name", "size"]
 SETTINGS_FIELDS: Fields = {
     "score_scale": (vol.In(SCORE_SCALES), "100"),
     "weather_entity": (_optional(cv.entity_id), None),
@@ -461,6 +462,9 @@ SETTINGS_FIELDS: Fields = {
     # Band scan (SPEC §8): on the user's click only; None = Home Assistant's default AI Task entity.
     "band_scan": (cv.boolean, True),
     "band_scan_entity": (_optional(cv.entity_id), None),
+    # Humidors screen order (SPEC §9, screen 1): "custom" follows humidor_order (humidor ids).
+    "humidor_sort": (vol.In(HUMIDOR_SORTS), "custom"),
+    "humidor_order": (_str_list, []),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {
