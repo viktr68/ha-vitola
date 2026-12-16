@@ -242,7 +242,7 @@ export class VitolaPrintView extends LitElement {
 
   render() {
     const o = this._o;
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const humidors = this.index.shownHumidors();
     const picked = (id: string) => o.humidors == null || o.humidors.includes(id);
     const toggleHumidor = (id: string, on: boolean) => {
       const now = humidors.map((h) => h.id).filter((x) => (x === id ? on : picked(x)));

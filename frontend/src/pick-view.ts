@@ -202,7 +202,7 @@ export class VitolaPickView extends LitElement {
 
   private renderQuestions() {
     const a = this._answers;
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const humidors = this.index.shownHumidors();
     const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
     return html`<div class="card questions">
       <h3>How long do you have?</h3>

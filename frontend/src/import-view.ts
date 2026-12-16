@@ -228,7 +228,7 @@ export class VitolaImportView extends LitElement {
     const sticks = stock.reduce((n, r) => n + r.quantity, 0);
     const missingBrand = [...cigarKeys].some((k) => !this._cigars[k].cigarId && !this._cigars[k].brand.trim());
     const saving = this._step === "saving";
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const humidors = this.index.shownHumidors();
     const cigars = [...this.index.cigars.values()].sort((a, b) => cigarName(a).localeCompare(cigarName(b)));
 
     return html`

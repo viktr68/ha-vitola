@@ -123,7 +123,7 @@ export class VitolaPurchaseForm extends LitElement {
   }
 
   private defaultHumidor(): string {
-    return this.humidorId ?? this.index.data.humidors.find((h) => !h.archived)?.id ?? "";
+    return this.humidorId ?? this.index.shownHumidors()[0]?.id ?? "";
   }
 
   /** The goal a line gets from its cigar (or the new cigar's fields), else Settings. */
@@ -258,7 +258,7 @@ export class VitolaPurchaseForm extends LitElement {
 
   render() {
     const o = this._order;
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const humidors = this.index.shownHumidors();
     if (!humidors.length) {
       return html`<div class="card">
         <p>Add a humidor first, so the sticks have somewhere to go.</p>
@@ -557,7 +557,7 @@ export class VitolaPurchaseForm extends LitElement {
   }
 
   private renderPlace(i: number, k: number, p: Place, count: number) {
-    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const humidors = this.index.shownHumidors();
     const humidor = this.index.humidors.get(p.humidor_id);
     const given = p.humidor_id === GIVEN;
     const otherGiven = this._lines[i].places.some((q, j) => j !== k && q.humidor_id === GIVEN);

@@ -290,7 +290,7 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
   }
 
   protected humidors() {
-    return this._index?.data.humidors.filter((h) => !h.archived) ?? [];
+    return this._index?.shownHumidors() ?? [];
   }
 
   protected text(key: keyof C & string, title: string, placeholder: string) {
