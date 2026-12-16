@@ -25,11 +25,16 @@ from typing import Any
 import unicodedata
 import zipfile
 
+from .messages import Msg, plural
 from .models import SHAPES, STRENGTHS
 
 
 class BackupError(ValueError):
-    """The files are not a complete My Humidor backup."""
+    """The files are not a complete My Humidor backup. Its text is a message (SPEC §6c)."""
+
+    def __init__(self, key: str, /, **params: Any) -> None:
+        self.message = Msg(key, **params)
+        super().__init__(self.message.render())
 
 
 TYPES = ("boxes", "humidor", "cigars")
@@ -176,7 +181,7 @@ def _load(raw: bytes, name: str) -> Any:
     try:
         return json.loads(raw)
     except (ValueError, UnicodeDecodeError) as err:
-        raise BackupError(f"{name} is not a JSON file") from err
+        raise BackupError("backup_not_json", name=name) from err
 
 
 def _sorted_chunks(paths: list[Path]) -> tuple[dict[str, Any], dict[str, list[tuple[str, dict]]]]:
@@ -185,7 +190,7 @@ def _sorted_chunks(paths: list[Path]) -> tuple[dict[str, Any], dict[str, list[tu
     for name, doc in _documents(paths):
         if isinstance(doc, dict) and "totalItems" in doc and "chunks" in doc:
             if meta is not None and meta.get("timestamp") != doc.get("timestamp"):
-                raise BackupError("These files come from two different backups")
+                raise BackupError("backup_two_backups")
             meta = doc
         elif isinstance(doc, dict) and isinstance(doc.get("metadata"), dict) and isinstance(
             doc.get("data"), list
@@ -194,30 +199,28 @@ def _sorted_chunks(paths: list[Path]) -> tuple[dict[str, Any], dict[str, list[tu
             if kind in chunks:
                 chunks[kind].append((name, doc))
         else:
-            raise BackupError(f"{name} is not part of a My Humidor backup")
+            raise BackupError("backup_foreign_file", name=name)
     if meta is None:
-        raise BackupError(
-            "The backup's metadata file is missing (humidor-backup-metadata-….json)"
-        )
+        raise BackupError("backup_no_metadata")
     if not str(meta.get("version", "")).startswith("2."):
-        raise BackupError(
-            f"Vitola reads My Humidor backups version 2, not {meta.get('version')}"
-        )
+        raise BackupError("backup_version", version=str(meta.get("version")))
     for kind, found in chunks.items():
         for name, doc in found:
             if doc["metadata"].get("timestamp") != meta.get("timestamp"):
-                raise BackupError(f"{name} comes from a different backup")
+                raise BackupError("backup_other_backup", name=name)
         expected = int((meta.get("chunks") or {}).get(kind) or 0)
         if len(found) != expected:
             raise BackupError(
-                f"The backup has {expected} {kind} file{'s' if expected != 1 else ''} "
-                f"but {len(found)} {'was' if len(found) == 1 else 'were'} picked. "
-                "Pick every file of the backup."
+                "import.backup_files",
+                expected=expected,
+                kind=kind,
+                files=plural("import.files", expected),
+                picked=plural("import.picked", len(found)),
             )
         rows = sum(len(doc["data"]) for _, doc in found)
         total = int((meta.get("totalItems") or {}).get(kind) or 0)
         if rows != total:
-            raise BackupError(f"The backup says {total} {kind} but the files hold {rows}")
+            raise BackupError("backup_row_count", total=total, kind=kind, rows=rows)
         found.sort(key=lambda item: item[1]["metadata"].get("chunkIndex") or 0)
     return meta, chunks
 
@@ -305,7 +308,7 @@ def read_backup(paths: list[Path]) -> Backup:
             )
     for row in [*stock, *smokes]:
         if not row.name:
-            raise BackupError(f"A row ({row.key}) has no cigar name")
+            raise BackupError("backup_row_no_name", key=row.key)
     return Backup(timestamp=meta.get("timestamp"), boxes=boxes, stock=stock, smokes=smokes)
 
 

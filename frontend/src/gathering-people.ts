@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { cigarName } from "./format";
+import { cigarName, t } from "./format";
 import { guests, type PersonInput, type User } from "./gathering-api";
 import { spotText } from "./spot";
 import { shared } from "./styles";
@@ -26,9 +26,9 @@ export const blankDraft = (): PersonDraft => ({ who: "", name: "", what: "", tex
 export function toPeople(drafts: PersonDraft[], scale: number): { people: PersonInput[]; error: string | null } {
   const people: PersonInput[] = [];
   for (const [i, d] of drafts.entries()) {
-    const n = drafts.length > 1 ? `Person ${i + 1}: ` : "";
-    if (!d.who) return { people, error: `${n}say who it is.` };
-    if (d.who === "new" && !d.name.trim()) return { people, error: `${n}type the guest's name.` };
+    const n = drafts.length > 1 ? i + 1 : 0;
+    if (!d.who) return { people, error: n ? t("gathering.errWhoN", { n }) : t("gathering.errWho") };
+    if (d.who === "new" && !d.name.trim()) return { people, error: n ? t("gathering.errNameN", { n }) : t("gathering.errName") };
     const p: PersonInput = {};
     if (d.who.startsWith("u:")) p.user_id = d.who.slice(2);
     else if (d.who.startsWith("g:")) p.guest_id = d.who.slice(2);
@@ -39,7 +39,7 @@ export function toPeople(drafts: PersonDraft[], scale: number): { people: Person
       if ((d.what === "own" || !d.what) && d.text.trim()) p.cigar_text = d.text.trim();
       if (d.score.trim() !== "") {
         const score = Number(d.score);
-        if (Number.isNaN(score) || score < 0 || score > scale) return { people, error: `${n}the score goes from 0 to ${scale}.` };
+        if (Number.isNaN(score) || score < 0 || score > scale) return { people, error: n ? t("gathering.errScoreN", { n, scale }) : t("gathering.errScore", { scale }) };
         p.score = score;
       }
       if (d.note.trim()) p.note = d.note.trim();
@@ -78,7 +78,7 @@ export class VitolaGatheringPeople extends LitElement {
   render() {
     return html`
       ${this.lines.map((line, i) => this.renderLine(line, i))}
-      <button class="add" @click=${() => this.emit([...this.lines, blankDraft()])}>+ Add a person</button>
+      <button class="add" @click=${() => this.emit([...this.lines, blankDraft()])}>${t("gathering.addPerson")}</button>
     `;
   }
 
@@ -105,7 +105,7 @@ export class VitolaGatheringPeople extends LitElement {
       <div class="row">
         <select
           class="grow"
-          aria-label="Who"
+          aria-label=${t("gathering.who")}
           @change=${(e: Event) => {
             const who = (e.target as HTMLSelectElement).value;
             // A member's default is "they'll add it themselves"; "brought their own" is for guests.
@@ -113,29 +113,29 @@ export class VitolaGatheringPeople extends LitElement {
             this.change(i, { who, what });
           }}
         >
-          <option value="" ?selected=${!line.who} disabled>Who?</option>
+          <option value="" ?selected=${!line.who} disabled>${t("gathering.whoPick")}</option>
           ${others.length
-            ? html`<optgroup label="Household">
+            ? html`<optgroup label=${t("gathering.household")}>
                 ${others.map((u) => html`<option value=${"u:" + u.id} ?selected=${line.who === "u:" + u.id}>${u.name}</option>`)}
               </optgroup>`
             : nothing}
-          <optgroup label="Guests">
+          <optgroup label=${t("gathering.guests")}>
             ${guests(this.index).map((g) => html`<option value=${"g:" + g.id} ?selected=${line.who === "g:" + g.id}>${g.name}</option>`)}
-            <option value="new" ?selected=${line.who === "new"}>New guest…</option>
+            <option value="new" ?selected=${line.who === "new"}>${t("gathering.newGuest")}</option>
           </optgroup>
         </select>
-        <button class="link danger" aria-label="Remove this person" @click=${() => this.emit(this.lines.filter((_, n) => n !== i))}>✕</button>
+        <button class="link danger" aria-label=${t("gathering.removePerson")} @click=${() => this.emit(this.lines.filter((_, n) => n !== i))}>✕</button>
       </div>
       ${line.who === "new"
-        ? html`<input class="spaced" placeholder="Guest's name" autocomplete="off" .value=${line.name} @input=${(e: InputEvent) => this.change(i, { name: (e.target as HTMLInputElement).value })} />`
+        ? html`<input class="spaced" placeholder=${t("gathering.guestNamePlaceholder")} autocomplete="off" .value=${line.name} @input=${(e: InputEvent) => this.change(i, { name: (e.target as HTMLInputElement).value })} />`
         : nothing}
       ${line.who
-        ? html`<select class="spaced" aria-label="What they smoked" @change=${(e: Event) => this.change(i, { what: (e.target as HTMLSelectElement).value })}>
+        ? html`<select class="spaced" aria-label=${t("gathering.whatSmoked")} @change=${(e: Event) => this.change(i, { what: (e.target as HTMLSelectElement).value })}>
             ${isUser
-              ? html`<option value="" ?selected=${!line.what}>They'll add their smoke themselves</option>`
-              : html`<option value="own" ?selected=${line.what === "own" || !line.what}>Brought their own</option>`}
+              ? html`<option value="" ?selected=${!line.what}>${t("gathering.addThemselves")}</option>`
+              : html`<option value="own" ?selected=${line.what === "own" || !line.what}>${t("gathering.broughtOwn")}</option>`}
             ${holdings.length
-              ? html`<optgroup label=${guest ? "From my humidors (given to them)" : "From my humidors"}>
+              ? html`<optgroup label=${guest ? t("gathering.fromHumidorsGiven") : t("gathering.fromHumidors")}>
                   ${holdings.map((h) => {
                     const humidor = this.index.humidors.get(h.humidor_id);
                     const where = [humidor?.name, spotText(h.shelf, h.compartment)].filter(Boolean).join(" · ");
@@ -145,16 +145,16 @@ export class VitolaGatheringPeople extends LitElement {
                   })}
                 </optgroup>`
               : nothing}
-            <optgroup label="Not from my humidors">
+            <optgroup label=${t("gathering.notFromHumidors")}>
               ${cigars.map((c) => html`<option value=${"c:" + c.id} ?selected=${line.what === "c:" + c.id}>${cigarName(c)}</option>`)}
             </optgroup>
           </select>`
         : nothing}
       ${guest && (line.what === "own" || !line.what)
-        ? html`<input class="spaced" placeholder="What they smoked (optional)" .value=${line.text} @input=${(e: InputEvent) => this.change(i, { text: (e.target as HTMLInputElement).value })} />`
+        ? html`<input class="spaced" placeholder=${t("gathering.whatSmokedOptional")} .value=${line.text} @input=${(e: InputEvent) => this.change(i, { text: (e.target as HTMLInputElement).value })} />`
         : nothing}
       ${line.what.startsWith("h:")
-        ? html`<div class="muted small">${guest ? "One stick leaves stock as given to them." : "One stick leaves stock; they add their scores and notes."}</div>`
+        ? html`<div class="muted small">${guest ? t("gathering.stickGiven") : t("gathering.stickMember")}</div>`
         : nothing}
       ${guest
         ? html`<div class="row verdict">
@@ -165,12 +165,12 @@ export class VitolaGatheringPeople extends LitElement {
               min="0"
               max=${scale}
               step=${scale === 100 ? 1 : 0.5}
-              placeholder="Score"
-              aria-label="Their score"
+              placeholder=${t("gathering.score")}
+              aria-label=${t("gathering.theirScore")}
               .value=${line.score}
               @input=${(e: InputEvent) => this.change(i, { score: (e.target as HTMLInputElement).value })}
             />
-            <input class="grow" placeholder="Their verdict, in a line (optional)" .value=${line.note} @input=${(e: InputEvent) => this.change(i, { note: (e.target as HTMLInputElement).value })} />
+            <input class="grow" placeholder=${t("gathering.verdictOptional")} .value=${line.note} @input=${(e: InputEvent) => this.change(i, { note: (e.target as HTMLInputElement).value })} />
           </div>`
         : nothing}
     </div>`;

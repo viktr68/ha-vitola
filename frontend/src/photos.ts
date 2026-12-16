@@ -4,7 +4,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { shared } from "./styles";
 
 const SIGN_FOR = 24 * 3600; // seconds a signed path is valid
@@ -48,7 +48,7 @@ async function toJpeg(file: File): Promise<Blob> {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read the photo"))), "image/jpeg", 0.9),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t("photos.couldNotRead")))), "image/jpeg", 0.9),
   );
 }
 
@@ -146,7 +146,8 @@ export class VitolaPhotos extends LitElement {
   editable = false;
   /** At most this many photos; 0 = no limit. */
   max = 0;
-  addLabel = "Add photo";
+  /** The add button's text; empty means "Add photo". */
+  addLabel = "";
   _busy = 0;
   _error = "";
 
@@ -182,16 +183,16 @@ export class VitolaPhotos extends LitElement {
           (id) => html`<div class="cell">
             <vitola-photo .hass=${this.hass} .photoId=${id}></vitola-photo>
             ${this.editable
-              ? html`<button class="remove" aria-label="Remove photo" @click=${() => this.emit(this.photoIds.filter((p) => p !== id))}>✕</button>`
+              ? html`<button class="remove" aria-label=${t("photos.removePhoto")} @click=${() => this.emit(this.photoIds.filter((p) => p !== id))}>✕</button>`
               : nothing}
           </div>`,
         )}
-        ${this._busy ? html`<div class="cell busy muted">Uploading…</div>` : nothing}
+        ${this._busy ? html`<div class="cell busy muted">${t("photos.uploading")}</div>` : nothing}
         ${this.editable && !(this.max && this.photoIds.length + this._busy >= this.max)
           ? html`<label class="cell add">
               <input type="file" accept="image/*" ?multiple=${this.max !== 1} @change=${this.picked} />
               <svg viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z" /></svg>
-              <span>${this.addLabel}</span>
+              <span>${this.addLabel || t("photos.addPhoto")}</span>
             </label>`
           : nothing}
       </div>

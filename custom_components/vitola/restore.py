@@ -43,6 +43,7 @@ from . import aging, importer
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .export import FORMAT
 from .manager import _SINGULAR, Change, VitolaError, VitolaManager
+from .messages import Items, Msg, plural
 from .models import (
     CREATE_SCHEMAS,
     FIELDS_BY_COLLECTION,
@@ -54,7 +55,7 @@ from .models import (
     empty_thirds,
 )
 from .photos import JPEG_QUALITY, THUMB_MAX_EDGE, PhotoError, open_image
-from .storage import VitolaStore, _default_places
+from .storage import VitolaStore, _default_places, default_place_names
 
 # A restore's staging folder carries this file; uploads can't (names starting
 # with a dot are refused), so it marks the folder for cleanup at startup.
@@ -105,7 +106,7 @@ class _Scratch:
 class Check:
     """What a restore would do, or why it can't."""
 
-    problems: list[str] = field(default_factory=list)
+    problems: list[Msg] = field(default_factory=list)
     preview: dict[str, Any] = field(default_factory=dict)
     data: dict[str, Any] | None = None
     # (file in the zip, thumbnail in the zip or None, thumbnail name to write)
@@ -120,23 +121,26 @@ def _schema_text(version: tuple[int, int]) -> str:
     return f"{version[0]}.{version[1]}"
 
 
-def _singular(collection: str) -> str:
-    return _SINGULAR.get(collection, collection)
+def _singular(collection: str) -> Msg | str:
+    """"humidor", "wishlist entry": one record of a collection, as a message."""
+    return Msg(f"record.{collection}") if collection in _SINGULAR else collection
 
 
-def _plural(collection: str, count: int) -> str:
-    word = _singular(collection)
-    if count == 1:
-        return f"1 {word}"
-    word = word[:-1] + "ies" if word.endswith("y") else word + "s"
-    return f"{count} {word}"
+def _collection(name: str) -> Msg | str:
+    """A collection by its name in the file ("humidors", "wishlist")."""
+    return Msg(f"collection.{name}") if name in _SINGULAR else name
 
 
-def _label(collection: str, record: dict[str, Any]) -> str:
+def _plural(collection: str, count: int) -> Msg:
+    """"1 humidor", "2 wishlist entries"."""
+    return plural(f"records.{collection}", count)
+
+
+def _label(collection: str, record: dict[str, Any]) -> Msg:
     name = record.get("name") or " ".join(
         str(record.get(k) or "") for k in ("brand", "line", "vitola_name") if record.get(k)
     )
-    return f"{_singular(collection)} {name or str(record.get('id', '?'))[:8]}"
+    return Msg("restore.label", what=_singular(collection), name=name or str(record.get("id", "?"))[:8])
 
 
 # ----- is the install empty? -----------------------------------------------------
@@ -155,14 +159,17 @@ def _default_places_only(places: dict[str, Any]) -> bool:
     if len(places) != len(templates):
         return False
     for place in places.values():
-        template = next((t for t in templates if t["name"] == place.get("name")), None)
+        # A fresh install names them in its server's language, so any language's name counts.
+        template = next(
+            (t for t in templates if place.get("name") in default_place_names(t["setting"])), None
+        )
         if template is None:
             return False
         templates.remove(template)
         for key, value in place.items():
             if key in _STAMPS:
                 continue
-            if key in template and value != template[key]:
+            if key in template and key != "name" and value != template[key]:
                 return False
             if key not in template and not _blank(value):
                 return False
@@ -188,7 +195,7 @@ def _counting(collection: str, record: dict[str, Any]) -> bool:
     return not (collection == "imports" and record.get("undone_at"))
 
 
-def not_empty(manager: VitolaManager) -> list[str]:
+def not_empty(manager: VitolaManager) -> list[Msg]:
     """Why a restore can't go into this install; empty when it can."""
     data = manager.data
     reasons = []
@@ -199,10 +206,15 @@ def not_empty(manager: VitolaManager) -> list[str]:
         if count:
             reasons.append(_plural(collection, count))
     if not _default_places_only(data.get("places") or {}):
-        reasons.append("places added or changed")
+        reasons.append(Msg("restore.places_changed"))
     if not _default_settings(data.get("settings") or {}):
-        reasons.append("settings changed")
+        reasons.append(Msg("restore.settings_changed"))
     return reasons
+
+
+def not_empty_message(reasons: list[Msg]) -> Msg:
+    """"Restore only goes into an empty Vitola. This one has 2 humidors, 1 cigar."."""
+    return Msg("restore.not_empty", reasons=Items(reasons, ", "))
 
 
 def status(manager: VitolaManager) -> dict[str, Any]:
@@ -238,34 +250,34 @@ def remove_leftovers(root: Path) -> None:
 def restore_dir(manager: VitolaManager, session: str) -> Path:
     folder = importer.staging_dir(manager, session)
     if not (folder / MARKER).exists():
-        raise VitolaError("invalid", "This restore has expired; start again")
+        raise VitolaError("invalid", "restore_expired")
     return folder
 
 
 def _upload(folder: Path) -> Path:
     files = [p for p in folder.iterdir() if p.is_file() and not p.name.startswith(".")]
     if not files:
-        raise VitolaError("invalid", "No file was uploaded")
+        raise VitolaError("invalid", "restore_no_file")
     if len(files) > 1:
-        raise VitolaError("invalid", "Upload one zip only")
+        raise VitolaError("invalid", "restore_one_zip")
     return files[0]
 
 
 # ----- reading the zip (executor) ----------------------------------------------------
 
 
-def _unsafe(info: zipfile.ZipInfo) -> str | None:
+def _unsafe(info: zipfile.ZipInfo) -> Msg | None:
     name = info.filename
     if not name or any(ord(c) < 32 for c in name):
-        return "a file name that isn't usable"
+        return Msg("restore.unsafe_name")
     if name.startswith(("/", "\\")) or "\\" in name or re.match(r"^[A-Za-z]:", name):
-        return "an absolute path"
+        return Msg("restore.unsafe_absolute")
     if any(part in ("", ".", "..") for part in name.rstrip("/").split("/")):
-        return "a path that leads out of the zip's folder"
+        return Msg("restore.unsafe_outside")
     if (info.external_attr >> 16) & _S_IFMT == _S_IFLNK:
-        return "a symbolic link"
+        return Msg("restore.unsafe_link")
     if info.flag_bits & 0x1:
-        return "an encrypted file"
+        return Msg("restore.unsafe_encrypted")
     return None
 
 
@@ -277,61 +289,59 @@ def _read_capped(archive: zipfile.ZipFile, info: zipfile.ZipInfo, cap: int) -> b
     return content
 
 
-def read_archive(path: Path) -> tuple[list[str], Any, set[str]]:
+def read_archive(path: Path) -> tuple[list[Msg], Any, set[str]]:
     """Check the zip's layout and read vitola.json. Returns (problems, snapshot, photo names)."""
     try:
         archive = zipfile.ZipFile(path)
     except (zipfile.BadZipFile, OSError):
-        return ["This is not a zip file. Pick the zip Vitola's export made."], None, set()
-    problems: list[str] = []
+        return [Msg("restore.not_zip")], None, set()
+    problems: list[Msg] = []
     photos: set[str] = set()
     with archive:
         infos = archive.infolist()
         if len(infos) > MAX_ENTRIES:
-            return [
-                f"The zip holds {len(infos)} files; a Vitola export holds at most {MAX_ENTRIES}."
-            ], None, set()
+            return [Msg("restore.too_many_files", count=len(infos), max=MAX_ENTRIES)], None, set()
         seen: set[str] = set()
         total = 0
         json_info = None
         for info in infos:
             name = info.filename
             if reason := _unsafe(info):
-                problems.append(f"{name!r} in the zip is {reason}.")
+                problems.append(Msg("restore.unsafe_entry", name=repr(name), reason=reason))
                 continue
             if name in seen:
-                problems.append(f"{name} is in the zip twice.")
+                problems.append(Msg("restore.twice", name=name))
                 continue
             seen.add(name)
             if info.is_dir():
                 if name.rstrip("/") != PHOTO_PREFIX.rstrip("/"):
-                    problems.append(f"{name} is a folder a Vitola export doesn't have.")
+                    problems.append(Msg("restore.unknown_folder", name=name))
                 continue
             total += info.file_size
             if name == JSON_NAME:
                 if info.file_size > MAX_JSON_BYTES:
-                    problems.append(f"{JSON_NAME} is larger than {MAX_JSON_BYTES // 2**20} MB.")
+                    problems.append(Msg("restore.too_large", name=JSON_NAME, mb=MAX_JSON_BYTES // 2**20))
                 else:
                     json_info = info
             elif name.startswith(PHOTO_PREFIX) and _PHOTO_NAME.match(name[len(PHOTO_PREFIX) :]):
                 if info.file_size > MAX_PHOTO_BYTES:
-                    problems.append(f"{name} is larger than {MAX_PHOTO_BYTES // 2**20} MB.")
+                    problems.append(Msg("restore.too_large", name=name, mb=MAX_PHOTO_BYTES // 2**20))
                 else:
                     photos.add(name[len(PHOTO_PREFIX) :])
             else:
-                problems.append(f"{name} is not a file a Vitola export holds.")
+                problems.append(Msg("restore.unknown_file", name=name))
         if total > MAX_TOTAL_BYTES:
-            problems.append(f"The zip unpacks to more than {MAX_TOTAL_BYTES // 2**30} GB.")
+            problems.append(Msg("restore.too_large_total", gb=MAX_TOTAL_BYTES // 2**30))
         snap = None
         if JSON_NAME not in seen:
-            problems.append(f"There is no {JSON_NAME}: this is not a zip Vitola's export made.")
+            problems.append(Msg("restore.no_json", name=JSON_NAME))
         elif json_info is not None:
             try:
                 snap = json.loads(_read_capped(archive, json_info, MAX_JSON_BYTES))
             except (ValueError, UnicodeDecodeError):
-                problems.append(f"{JSON_NAME} is damaged: it is not readable JSON.")
+                problems.append(Msg("restore.json_unreadable", name=JSON_NAME))
             except (OverflowError, zipfile.BadZipFile, OSError, EOFError):
-                problems.append(f"{JSON_NAME} is damaged or larger than it says.")
+                problems.append(Msg("restore.damaged_file", name=JSON_NAME))
     return problems, snap, photos
 
 
@@ -345,12 +355,12 @@ def _thumbnail(image: Image.Image, target: Path) -> None:
 
 def check_photos(
     path: Path, jobs: list[tuple[str, str | None, str]], target: Path | None
-) -> list[str]:
+) -> list[Msg]:
     """Decode every photo (and thumbnail) the records keep; write them to `target` if given.
 
     A missing thumbnail is made from the photo. Runs in the executor.
     """
-    problems: list[str] = []
+    problems: list[Msg] = []
     if target is not None:
         target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path) as archive:
@@ -366,10 +376,10 @@ def check_photos(
                 if thumb_content is not None:
                     open_image(thumb_content)
             except PhotoError:
-                problems.append(f"photos/{file} (or its thumbnail) is not an image Vitola can read.")
+                problems.append(Msg("restore.photo_unreadable", name=f"photos/{file}"))
                 continue
             except (OverflowError, zipfile.BadZipFile, OSError, EOFError):
-                problems.append(f"photos/{file} is damaged or larger than it says.")
+                problems.append(Msg("restore.damaged_file", name=f"photos/{file}"))
                 continue
             if target is None:
                 continue
@@ -426,48 +436,52 @@ def _links(record: dict[str, Any]) -> Iterator[tuple[str, str, str]]:
         yield "parent_id", str(parent), str(record["parent_id"])
 
 
-def _parse(snap: Any, problems: list[str]) -> tuple[tuple[int, int] | None, dict[str, Any] | None]:
+def _parse(snap: Any, problems: list[Msg]) -> tuple[tuple[int, int] | None, dict[str, Any] | None]:
     """The file's schema version and its records as the store keeps them."""
     if not isinstance(snap, dict) or snap.get("format") != FORMAT:
-        problems.append(f"{JSON_NAME} is not a Vitola export.")
+        problems.append(Msg("restore.not_export", name=JSON_NAME))
         return None, None
     match = _SCHEMA.match(str(snap.get("schema_version") or ""))
     version = (int(match.group(1)), int(match.group(2))) if match else None
     made_by = f" (Vitola {snap['vitola_version']})" if snap.get("vitola_version") else ""
     if version is None:
-        problems.append(f"{JSON_NAME} has no schema version Vitola knows.")
+        problems.append(Msg("restore.no_schema", name=JSON_NAME))
     elif version > current_schema():
         problems.append(
-            f"This export was made by a newer Vitola{made_by}, schema {_schema_text(version)}; this "
-            f"one has {_schema_text(current_schema())}. Update Vitola here first, then restore."
+            Msg(
+                "restore.newer",
+                made_by=made_by,
+                schema=_schema_text(version),
+                current=_schema_text(current_schema()),
+            )
         )
         return version, None
     elif version[0] != STORAGE_VERSION:
-        problems.append(f"Schema {_schema_text(version)} is not one Vitola can read.")
+        problems.append(Msg("restore.schema_unreadable", schema=_schema_text(version)))
         return version, None
     body = snap.get("data")
     if not isinstance(body, dict):
-        problems.append(f"{JSON_NAME} holds no records.")
+        problems.append(Msg("restore.no_records", name=JSON_NAME))
         return version, None
     stored: dict[str, Any] = {}
     for name, records in body.items():
         if name == "settings":
             if not isinstance(records, dict):
-                problems.append("The settings in the file are damaged.")
+                problems.append(Msg("restore.settings_damaged"))
             stored["settings"] = records if isinstance(records, dict) else {}
             continue
         if name not in COLLECTIONS:
-            problems.append(f"The file holds {name!r}, which this Vitola doesn't have.")
+            problems.append(Msg("restore.unknown_collection", name=repr(name)))
             continue
         if not isinstance(records, list):
-            problems.append(f"The {name} in the file are damaged.")
+            problems.append(Msg("restore.collection_damaged", what=_collection(name)))
             continue
         keyed: dict[str, Any] = {}
         for record in records:
             if not isinstance(record, dict) or not isinstance(record.get("id"), str) or not record["id"]:
-                problems.append(f"A {_singular(name)} in the file has no id.")
+                problems.append(Msg("restore.no_id", what=_singular(name)))
             elif record["id"] in keyed:
-                problems.append(f"Two {name} in the file have the id {record['id']}.")
+                problems.append(Msg("restore.duplicate_id", what=_collection(name), id=record["id"]))
             else:
                 keyed[record["id"]] = record
         stored[name] = keyed
@@ -530,7 +544,7 @@ def _drop_photos(data: dict[str, Any], gone: set[str]) -> None:
 
 
 def _validate_records(
-    scratch: VitolaManager, problems: list[str], cleared: list[str], attached: list[str]
+    scratch: VitolaManager, problems: list[Msg], cleared: list[Msg], attached: list[str]
 ) -> None:
     data = scratch.data
     linked: set[tuple[str, str]] = set()  # (collection, id) with a broken link
@@ -549,12 +563,11 @@ def _validate_records(
                         record[key] = [v for v in record[key] if v != target_id]
                     else:
                         record[key] = None
-                    cleared.append(f"{_label(collection, record)}: link to a deleted {_singular(target)}")
+                    cleared.append(Msg("restore.link_cleared", record=_label(collection, record), what=_singular(target)))
                     continue
                 linked.add((collection, record["id"]))
                 problems.append(
-                    f"{_label(collection, record)} points at {_singular(target)} {target_id}, "
-                    "which isn't in the file."
+                    Msg("restore.missing_link", record=_label(collection, record), what=_singular(target), id=target_id)
                 )
             # Links inside list fields (a give-away's gathering and guest, a write-off's count,
             # a gathering's people lines) must point at records in the file too.
@@ -564,8 +577,13 @@ def _validate_records(
                         continue
                     linked.add((collection, record["id"]))
                     problems.append(
-                        f"{_label(collection, record)} ({field_name.replace('_', ' ')}) points at "
-                        f"{_singular(target)} {target_id}, which isn't in the file."
+                        Msg(
+                            "restore.missing_nested_link",
+                            record=_label(collection, record),
+                            field=field_name.replace("_", " "),
+                            what=_singular(target),
+                            id=target_id,
+                        )
                     )
 
     # A photo a record lists belongs to it. Vitola before 0.8.0 left a purchase's receipt and box
@@ -585,7 +603,7 @@ def _validate_records(
             try:
                 clean = schema({k: record[k] for k in fields if k in record})
             except vol.Invalid as err:
-                problems.append(f"{_label(collection, record)}: {err}")
+                problems.append(Msg("restore.record_error", record=_label(collection, record), error=str(err)))
                 continue
             record.update(clean)
             if (collection, record["id"]) in linked:
@@ -593,7 +611,7 @@ def _validate_records(
             try:
                 scratch._check_record(collection, record)  # noqa: SLF001
             except VitolaError as err:
-                problems.append(f"{_label(collection, record)}: {err}")
+                problems.append(Msg("restore.record_error", record=_label(collection, record), error=err.as_message()))
 
     # Sticks sit on shelves and compartments their humidor has.
     for collection in COLLECTIONS:
@@ -604,11 +622,11 @@ def _validate_records(
             try:
                 scratch._check_shelf(humidor, record.get("shelf"), record.get("compartment"))  # noqa: SLF001
             except VitolaError as err:
-                problems.append(f"{_label(collection, record)}: {err}")
+                problems.append(Msg("restore.record_error", record=_label(collection, record), error=err.as_message()))
     for holding in data["holdings"].values():
         quantity = holding.get("quantity")
         if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1:
-            problems.append(f"A holding of {quantity!r} sticks isn't possible.")
+            problems.append(Msg("restore.bad_holding", quantity=repr(quantity)))
 
     # Photos: safe file names, each listed by one record at most.
     listed: dict[str, str] = {}
@@ -616,26 +634,30 @@ def _validate_records(
         for record in data[collection].values():
             for photo_id in VitolaManager._photo_refs(collection, record):  # noqa: SLF001
                 if photo_id in listed:
-                    problems.append(f"Photo {photo_id} belongs to two records.")
+                    problems.append(Msg("restore.photo_two_records", id=photo_id))
                 listed[photo_id] = collection
     for photo in data["photos"].values():
         for key in ("file", "thumb"):
             name = photo.get(key)
             if (key == "file" or name) and not (isinstance(name, str) and _PHOTO_NAME.match(name)):
-                problems.append(f"Photo {photo['id']} has an unusable file name {name!r}.")
+                problems.append(Msg("restore.photo_bad_name", id=photo["id"], name=repr(name)))
 
     # The stock rule, for every purchase (SPEC §4).
     try:
         broken = scratch.check_stock()
     except (KeyError, TypeError) as err:
-        problems.append(f"The purchases in the file are damaged ({err!r}).")
+        problems.append(Msg("restore.purchases_damaged", error=repr(err)))
     else:
         for purchase_id in broken:
             purchase = data["purchases"][purchase_id]
             cigar = data["cigars"].get(purchase.get("cigar_id") or "", {"id": purchase.get("cigar_id")})
             problems.append(
-                f"The sticks of {_label('cigars', cigar)} (purchase {purchase_id[:8]}) "
-                f"don't add up to the {purchase.get('quantity')} bought."
+                Msg(
+                    "restore.sticks_dont_add_up",
+                    cigar=_label("cigars", cigar),
+                    purchase=purchase_id[:8],
+                    quantity=str(purchase.get("quantity")),
+                )
             )
 
     # Settings Vitola knows are valid; any other key is kept as stored.
@@ -643,10 +665,10 @@ def _validate_records(
     try:
         data["settings"].update(SETTINGS_SCHEMA(known))
     except vol.Invalid as err:
-        problems.append(f"Settings: {err}")
+        problems.append(Msg("restore.settings_error", error=str(err)))
 
 
-def _settings_links(data: dict[str, Any]) -> list[str]:
+def _settings_links(data: dict[str, Any]) -> list[Msg]:
     """Links kept in settings (tag links: a tag id -> a humidor, shelf, cigar or box) that
     point at nothing in the file. Kept as stored: Vitola shows such a link as gone."""
     out = []
@@ -659,14 +681,14 @@ def _settings_links(data: dict[str, Any]) -> list[str]:
             where = f"{key.replace('_', ' ')} {name}"
             for _, target, target_id in _links(item):
                 if target_id not in data.get(target, {}):
-                    out.append(f"{where}: {_singular(target)} {target_id} isn't in the file")
+                    out.append(Msg("restore.settings_link_missing", where=where, what=_singular(target), id=target_id))
             humidor = data["humidors"].get(item.get("humidor_id") or "")
             if humidor is not None and item.get("shelf") and item["shelf"] not in humidor.get("shelves", []):
-                out.append(f"{where}: {humidor.get('name')} has no shelf {item['shelf']}")
+                out.append(Msg("restore.settings_link_shelf", where=where, humidor=str(humidor.get("name")), shelf=item["shelf"]))
     return out
 
 
-def _entity_links(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, str]]:
+def _entity_links(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, Any]]:
     """Links to Home Assistant entities that don't exist here: kept, but listed."""
     registry = er.async_get(hass)
     missing = []
@@ -678,7 +700,7 @@ def _entity_links(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, s
             if not key.endswith("_entity") or not isinstance(value, str) or not value:
                 continue
             if hass.states.get(value) is None and registry.async_get(value) is None:
-                where = "Settings" if collection == "settings" else _label(collection, record)
+                where = Msg("restore.settings") if collection == "settings" else _label(collection, record)
                 missing.append({"entity_id": value, "where": where, "field": key})
     return missing
 
@@ -712,7 +734,7 @@ async def async_check(
     result = Check()
     problems = result.problems
     if reasons := not_empty(manager):
-        problems.append("Restore only goes into an empty Vitola. This one has " + ", ".join(reasons) + ".")
+        problems.append(not_empty_message(reasons))
     path = await hass.async_add_executor_job(_upload, folder)
     zip_problems, snap, zip_photos = await hass.async_add_executor_job(read_archive, path)
     problems.extend(zip_problems)
@@ -726,7 +748,7 @@ async def async_check(
         try:
             stored = await migrator._async_migrate_func(version[0], version[1], stored)  # noqa: SLF001
         except (KeyError, TypeError, AttributeError, ValueError) as err:
-            problems.append(f"The file could not be brought up to date ({err!r}).")
+            problems.append(Msg("restore.migrate_failed", error=repr(err)))
             return result
     for name in COLLECTIONS:
         stored.setdefault(name, {})
@@ -736,7 +758,7 @@ async def async_check(
         # The same defaults a normal load fills in.
         scratch = VitolaManager(hass, _Scratch(stored), photo_dir=folder / "unused")  # type: ignore[arg-type]
     except (KeyError, TypeError, AttributeError, ValueError) as err:
-        problems.append(f"The records in the file are damaged ({err!r}).")
+        problems.append(Msg("restore.records_damaged", error=repr(err)))
         return result
     data = scratch.data
     running = len(data["sessions"])
@@ -746,7 +768,7 @@ async def async_check(
     missing = {pid for pid, p in data["photos"].items() if p.get("file") not in zip_photos}
     _drop_photos(data, missing)
 
-    cleared: list[str] = []
+    cleared: list[Msg] = []
     attached: list[str] = []
     _validate_records(scratch, problems, cleared, attached)
 
@@ -798,7 +820,7 @@ async def async_check(
     if len(problems) > MAX_PROBLEMS:
         extra = len(problems) - MAX_PROBLEMS
         del problems[MAX_PROBLEMS:]
-        problems.append(f"…and {extra} more.")
+        problems.append(Msg("restore.more", count=extra))
     result.data = data
     return result
 
@@ -835,14 +857,14 @@ async def async_apply(
     """Check again, then put everything in place at once, or nothing."""
     lock: asyncio.Lock = hass.data.setdefault(_LOCK, asyncio.Lock())
     if lock.locked():
-        raise VitolaError("busy", "A restore is already running")
+        raise VitolaError("busy", "restore_busy")
     async with lock:
         folder = restore_dir(manager, session)
         stage = folder / "photos"
         try:
             result = await async_check(hass, manager, folder, stage=stage)
             if result.problems:
-                raise VitolaError("invalid", "Can't restore: " + " ".join(result.problems))
+                raise VitolaError("invalid", "cant_restore", problems=Items(result.problems, " "))
             unknown = {u["user_id"] for u in result.preview["unknown_users"]}
             _claim(result.data, set(mine or []) & unknown, user_id)
             info = {
@@ -894,7 +916,7 @@ async def _swap(
 ) -> None:
     # Checked again just before writing: someone may have added a record meanwhile.
     if reasons := not_empty(manager):
-        raise VitolaError("in_use", "Something was added while restoring: " + ", ".join(reasons))
+        raise VitolaError("in_use", "restore_added_meanwhile", reasons=Items(reasons, ", "))
     before = folder / "photos-before"
     await hass.async_add_executor_job(_swap_photos, manager.photo_dir, stage, before)
     live = manager.data

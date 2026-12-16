@@ -1,7 +1,7 @@
 // Stock count (SPEC §4b): records, websocket calls, and the rules the screens share with the server.
 
 import type { Cigar, Hass, Holding, Humidor, Index, Purchase } from "./api";
-import { cigarName } from "./format";
+import { cigarName, t } from "./format";
 
 export type FewerAction = "smoked" | "given_away" | "moved" | "written_off";
 export type MoreAction = "moved_here" | "still_here" | "quantity";
@@ -121,18 +121,18 @@ export const latestApplied = (index: Index): StockCount | undefined =>
     .sort((a, b) => (b.applied_at ?? "").localeCompare(a.applied_at ?? ""))[0];
 
 export function spotText(shelf: string | null, compartment: string | null, humidor?: Humidor): string {
-  if (!shelf) return humidor && !humidor.shelves.length ? "In the humidor" : "Outside any shelf";
+  if (!shelf) return humidor && !humidor.shelves.length ? t("count.inHumidor") : t("count.outsideShelf");
   return compartment ? `${shelf} · ${compartment}` : shelf;
 }
 
-export const scopeText = (c: StockCount): string => (c.shelf ? `Shelf ${c.shelf}` : "Whole humidor");
+export const scopeText = (c: StockCount): string => (c.shelf ? t("count.shelfScope", { shelf: c.shelf }) : t("count.wholeHumidor"));
 
 /** "3 months ago", "yesterday", "today". */
 export function agoText(hass: Hass, iso: string | null): string {
   if (!iso) return "";
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
   const rtf = new Intl.RelativeTimeFormat(hass.locale?.language || hass.language, { numeric: "auto" });
-  if (days < 1) return "today";
+  if (days < 1) return t("count.today");
   if (days < 14) return rtf.format(-days, "day");
   if (days < 60) return rtf.format(-Math.floor(days / 7), "week");
   if (days < 730) return rtf.format(-Math.floor(days / 30.44), "month");
@@ -200,15 +200,35 @@ export const need = (row: CountRow, moved: Map<string, number>): number =>
 export const FEWER: FewerAction[] = ["smoked", "given_away", "moved", "written_off"];
 export const MORE: MoreAction[] = ["moved_here", "still_here", "quantity"];
 
-export const ACTION_LABELS: Record<string, string> = {
-  smoked: "Smoked",
-  given_away: "Given away",
-  moved: "Moved",
-  written_off: "Lost or damaged",
-  moved_here: "Moved here",
-  still_here: "Still here",
-  quantity: "Bought more",
-};
+const ACTION_KEYS = {
+  smoked: "count.actionSmoked",
+  given_away: "count.actionGivenAway",
+  moved: "count.actionMoved",
+  written_off: "count.actionWrittenOff",
+  moved_here: "count.actionMovedHere",
+  still_here: "count.actionStillHere",
+  quantity: "count.actionQuantity",
+} as const;
+
+/** A count reason's label ("Smoked", "Moved here"), in the current language. */
+export const actionLabel = (action: string): string =>
+  action in ACTION_KEYS ? t(ACTION_KEYS[action as keyof typeof ACTION_KEYS]) : action;
+
+/** A write-off reason as a choice ("Lost"). */
+export function reasonLabel(reason: string): string {
+  if (reason === "lost") return t("count.reasonLost");
+  if (reason === "damaged") return t("count.reasonDamaged");
+  if (reason === "unknown") return t("count.reasonUnknown");
+  return reason;
+}
+
+/** A write-off reason inside a sentence ("lost"). */
+export function reasonText(reason: string): string {
+  if (reason === "lost") return t("count.reasonLostInline");
+  if (reason === "damaged") return t("count.reasonDamagedInline");
+  if (reason === "unknown") return t("count.reasonUnknownInline");
+  return reason;
+}
 
 /** Holdings of a cigar outside the count, biggest first: where extra sticks may have come from. */
 export function sourcesFor(index: Index, count: StockCount, cigarId: string): Holding[] {

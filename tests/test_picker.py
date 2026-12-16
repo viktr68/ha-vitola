@@ -13,6 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.vitola import picker
 from custom_components.vitola.const import DOMAIN
+from custom_components.vitola.messages import plain
 from custom_components.vitola.picker import Answers
 
 TODAY = date(2026, 6, 1)
@@ -91,7 +92,8 @@ class Data:
 
 
 def run(data: Data, answers: Answers | None = None, **kw: Any) -> dict[str, Any]:
-    return picker.suggest(data.d, TODAY, answers or Answers(), **kw)
+    # Texts are messages; rendered in English here, as vitola.suggest_smoke answers.
+    return plain(picker.suggest(data.d, TODAY, answers or Answers(), **kw))
 
 
 def names(result: dict[str, Any]) -> list[str]:
@@ -396,7 +398,7 @@ async def test_websocket_and_action_agree(hass: HomeAssistant, hass_ws_client, m
         blocking=True,
         return_response=True,
     )
-    assert action == ws
+    assert action == plain(ws)  # the panel gets messages, the action plain English
 
     # Humidors by name or id; a single strength works too.
     action = await hass.services.async_call(

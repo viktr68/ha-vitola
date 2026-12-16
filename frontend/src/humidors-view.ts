@@ -5,7 +5,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, readyOn } from "./aging";
 import { cardLine, climateApi } from "./climate-api";
-import { cigarName, dateText, errorText, label } from "./format";
+import { cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
@@ -72,11 +72,9 @@ export class VitolaHumidorsView extends LitElement {
     );
     if (!humidors.length) {
       return html`<div class="card empty">
-        <h2>Start with a humidor</h2>
-        <p class="muted">
-          Add your humidor, link its humidity and temperature sensors, then add the cigars in it.
-        </p>
-        <button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
+        <h2>${t("humidors.emptyTitle")}</h2>
+        <p class="muted">${t("humidors.emptyText")}</p>
+        <button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>
       </div>`;
     }
     const total = this.index.data.holdings.reduce((n, h) => n + h.quantity, 0);
@@ -88,16 +86,16 @@ export class VitolaHumidorsView extends LitElement {
     const readyCount = ready.reduce((n, h) => n + h.quantity, 0);
     return html`
       <div class="row summary">
-        <span class="muted grow">${total} sticks in ${humidors.length} ${humidors.length === 1 ? "humidor" : "humidors"}</span>
-        ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>Print list</button>` : nothing}
-        <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
+        <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
+        ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>${t("humidors.printList")}</button>` : nothing}
+        <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>
       </div>
-      ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>What should I smoke?</button>` : nothing}
+      ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>${t("humidors.pick")}</button>` : nothing}
       ${goals || this._ready
-        ? html`<div class="segmented filter" role="group" aria-label="Show">
-            <button aria-pressed=${String(!this._ready)} @click=${() => (this._ready = false)}>All</button>
+        ? html`<div class="segmented filter" role="group" aria-label=${t("humidors.filterLabel")}>
+            <button aria-pressed=${String(!this._ready)} @click=${() => (this._ready = false)}>${t("humidors.all")}</button>
             <button aria-pressed=${String(this._ready)} @click=${() => (this._ready = true)}>
-              Ready to smoke${readyCount ? ` (${readyCount})` : ""}
+              ${readyCount ? t("humidors.readyCount", { count: readyCount }) : t("humidors.ready")}
             </button>
           </div>`
         : nothing}
@@ -125,14 +123,13 @@ export class VitolaHumidorsView extends LitElement {
   /** Sort choice; in "My order", a link to reorder (SPEC §9, screen 1). */
   private renderSort(humidors: Humidor[], sort: HumidorSort) {
     if (humidors.length < 2) return nothing;
-    const options: [HumidorSort, string][] = [
-      ["custom", "My order"],
-      ["name", "Name"],
-      ["size", "Size"],
-    ];
+    const options: [HumidorSort, string][] = (["custom", "name", "size"] as HumidorSort[]).map((v) => [
+      v,
+      enumLabel("humidorSort", v),
+    ]);
     return html`<div class="row sort">
-      <span class="muted">Sort</span>
-      <div class="segmented grow" role="group" aria-label="Sort humidors">
+      <span class="muted">${t("humidors.sortLabel")}</span>
+      <div class="segmented grow" role="group" aria-label=${t("humidors.sortAria")}>
         ${options.map(
           ([value, text]) => html`<button
             type="button"
@@ -148,7 +145,7 @@ export class VitolaHumidorsView extends LitElement {
       </div>
       ${sort === "custom"
         ? html`<button class="link" @click=${() => (this._reordering = !this._reordering)}>
-            ${this._reordering ? "Done" : "Reorder"}
+            ${this._reordering ? t("common.done") : t("humidors.reorder")}
           </button>`
         : nothing}
     </div>`;
@@ -158,32 +155,32 @@ export class VitolaHumidorsView extends LitElement {
   private renderReorder(humidors: Humidor[]) {
     const move = (h: Humidor, step: -1 | 1) => this.saveOrder({ humidor_order: moveHumidor(humidors, h.id, step) });
     return html`<div class="card">
-      <p class="muted">Move the humidors into the order you want them shown.</p>
+      <p class="muted">${t("humidors.reorderHelp")}</p>
       ${humidors.map(
         (h, i) => html`<div class="reorder-line">
           <span class="grow">${h.name}</span>
           <button
             type="button"
             class="link"
-            aria-label=${`Move ${h.name} up`}
+            aria-label=${t("humidors.moveUp", { name: h.name })}
             ?disabled=${i === 0}
             @click=${() => move(h, -1)}
           >
-            Up
+            ${t("humidors.up")}
           </button>
           <button
             type="button"
             class="link"
-            aria-label=${`Move ${h.name} down`}
+            aria-label=${t("humidors.moveDown", { name: h.name })}
             ?disabled=${i === humidors.length - 1}
             @click=${() => move(h, 1)}
           >
-            Down
+            ${t("humidors.down")}
           </button>
         </div>`,
       )}
       <div class="actions">
-        <button class="primary" @click=${() => (this._reordering = false)}>Done</button>
+        <button class="primary" @click=${() => (this._reordering = false)}>${t("common.done")}</button>
       </div>
     </div>`;
   }
@@ -191,10 +188,7 @@ export class VitolaHumidorsView extends LitElement {
   /** Sticks that reached their rest goal, longest ready first, with where they are. */
   private renderReady(holdings: Index["data"]["holdings"]) {
     if (!holdings.length) {
-      return html`<div class="card"><p class="muted">
-        Nothing has reached its rest goal yet. Set a goal on a purchase (or a default on the cigar or in Settings)
-        to see it here once it is ready.
-      </p></div>`;
+      return html`<div class="card"><p class="muted">${t("humidors.readyEmpty")}</p></div>`;
     }
     const rows = holdings
       .map((h) => ({ h, p: this.index.purchases.get(h.purchase_id)!, cigar: this.index.cigarOf(h) }))
@@ -219,7 +213,7 @@ export class VitolaHumidorsView extends LitElement {
             : nothing}
           <span class="grow">
             ${cigarName(cigar)}
-            <span class="muted sub">${where} · ready since ${dateText(this.hass, readyOn(p))}</span>
+            <span class="muted sub">${where} · ${t("humidors.readySince", { date: dateText(this.hass, readyOn(p)) })}</span>
           </span>
           <span class="count">${h.quantity}</span>
         </div>`;
@@ -229,16 +223,16 @@ export class VitolaHumidorsView extends LitElement {
 
   private renderOne(id: string) {
     const h = this.index.humidors.get(id);
-    if (!h) return goneCard(this, "This humidor is no longer in Vitola", "It was deleted, so the label or tag points nowhere now.");
+    if (!h) return goneCard(this, t("humidors.goneTitle"), t("humidors.goneText"));
     const missingShelf = this.shelf != null && !h.shelves.includes(this.shelf);
     return html`
       <div class="row summary">
-        <span class="muted grow">${h.archived ? "Archived humidor" : ""}</span>
-        <button class="link" @click=${() => navigate(this, { view: "humidors" }, true)}>All humidors</button>
+        <span class="muted grow">${h.archived ? t("humidors.archived") : ""}</span>
+        <button class="link" @click=${() => navigate(this, { view: "humidors" }, true)}>${t("humidors.allHumidors")}</button>
       </div>
       ${missingShelf
         ? html`<div class="card notice">
-            ${h.name} has no shelf called “${this.shelf}” any more; it was renamed or removed. Here is the whole humidor.
+            ${t("humidors.missingShelf", { humidor: h.name, shelf: this.shelf })}
           </div>`
         : nothing}
       ${this.renderHumidor(h)}
@@ -254,31 +248,31 @@ export class VitolaHumidorsView extends LitElement {
         ${cover ? html`<vitola-photo class="cover" .hass=${this.hass} .photoId=${cover}></vitola-photo>` : nothing}
         <div class="grow">
           <h2>${h.name}</h2>
-          ${label(h.type).toLowerCase() !== h.name.toLowerCase()
-            ? html`<span class="muted">${label(h.type)}</span>`
+          ${enumLabel("humidorType", h.type).toLowerCase() !== h.name.toLowerCase()
+            ? html`<span class="muted">${enumLabel("humidorType", h.type)}</span>`
             : nothing}
         </div>
-        <button class="link" @click=${() => navigate(this, { view: "labels", humidorId: h.id })}>Labels</button>
-        <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: h.id })}>Edit</button>
+        <button class="link" @click=${() => navigate(this, { view: "labels", humidorId: h.id })}>${t("humidors.labels")}</button>
+        <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: h.id })}>${t("common.edit")}</button>
       </div>
       <div class="stats">
         ${this.renderHumidity(h)} ${this.renderTemperature(h)}
         <div class="stat">
           <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
-          <span class="muted">sticks</span>
+          <span class="muted">${t("humidors.sticksStat")}</span>
         </div>
       </div>
       ${h.humidity_entity || h.temperature_entity
         ? html`<div class="row climate">
             <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
-            <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>Climate</button>
+            <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>${t("humidors.climate")}</button>
           </div>`
         : nothing}
       <vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
           ${h.shelves.length
-            ? html`<h3 class=${this.humidorId && this.shelf != null && shelf.name === this.shelf ? "marked" : ""}>${shelf.name || "No shelf"}</h3>`
+            ? html`<h3 class=${this.humidorId && this.shelf != null && shelf.name === this.shelf ? "marked" : ""}>${shelf.name || t("humidors.noShelf")}</h3>`
             : nothing}
           ${shelf.loose.length || !shelf.compartments.length ? this.renderLines(shelf.loose) : nothing}
           ${shelf.compartments.map(
@@ -290,13 +284,13 @@ export class VitolaHumidorsView extends LitElement {
         `,
       )}
       <div class="actions">
-        <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>Add cigars here</button>
+        <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>${t("humidors.addHere")}</button>
       </div>
     </div>`;
   }
 
   private renderLines(lines: ShelfLine[]) {
-    if (!lines.length) return html`<div class="muted empty-shelf">Empty</div>`;
+    if (!lines.length) return html`<div class="muted empty-shelf">${t("humidors.emptyShelf")}</div>`;
     const photo = (line: ShelfLine) => cigarPhotoId(this.index.cigars.get(line.cigarId));
     // Keep names lined up: once one line has a picture, the others get a blank of the same size.
     const anyPhoto = lines.some(photo);
@@ -324,7 +318,7 @@ export class VitolaHumidorsView extends LitElement {
     const { value, out } = humidity;
     return html`<div class="stat">
       <span class="value ${out ? "bad" : ""}">${isNaN(value) ? "—" : `${Math.round(value)}%`}</span>
-      <span class="muted">humidity · ${h.target_humidity_min}–${h.target_humidity_max}%</span>
+      <span class="muted">${t("humidors.humidityStat", { min: h.target_humidity_min, max: h.target_humidity_max })}</span>
     </div>`;
   }
 
@@ -334,7 +328,7 @@ export class VitolaHumidorsView extends LitElement {
     const { value, unit } = temperature;
     return html`<div class="stat">
       <span class="value">${isNaN(value) ? "—" : `${Math.round(value * 10) / 10}${unit}`}</span>
-      <span class="muted">temperature</span>
+      <span class="muted">${t("humidors.temperatureStat")}</span>
     </div>`;
   }
 

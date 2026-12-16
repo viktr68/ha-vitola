@@ -1,6 +1,8 @@
 // The Vitola sidebar panel: loads data, keeps it live, and shows the current screen.
 
+import "./i18n/all.ts";
 import { define } from "./define";
+import { setLanguage } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
@@ -30,7 +32,7 @@ import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
 import "./share-view";
-import { cigarName, errorText } from "./format";
+import { cigarName, errorText, t } from "./format";
 import { gatheringOf, gatheringTitle } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -71,6 +73,10 @@ class VitolaPanel extends LitElement {
     this._unsub = undefined;
   }
 
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("hass")) setLanguage(this.hass);
+  }
+
   protected updated(changed: Map<string, unknown>) {
     if (changed.has("hass") && this.hass && !this._unsub) this.start();
   }
@@ -108,59 +114,59 @@ class VitolaPanel extends LitElement {
       case "cigar":
         return cigarName(this._index?.cigars.get(route.id));
       case "purchase":
-        return "Add purchase";
+        return t("panel.addPurchase");
       case "purchase-edit":
-        return "Edit purchase";
+        return t("panel.editPurchase");
       case "humidor-form":
-        return route.id ? "Edit humidor" : "Add humidor";
+        return route.id ? t("panel.editHumidor") : t("panel.addHumidor");
       case "cigar-form":
-        return "Edit cigar";
+        return t("panel.editCigar");
       case "climate":
-        return "Climate";
+        return t("panel.climate");
       case "journal":
       case "stats":
       case "wishlist":
         return "Vitola";
       case "wishlist-add":
-        return "Add to wishlist";
+        return t("panel.addToWishlist");
       case "settings":
-        return "Settings";
+        return t("panel.settings");
       case "import":
-        return "Import from My Humidor";
+        return t("panel.import");
       case "place-form":
-        return route.id ? "Edit place" : "Add place";
+        return route.id ? t("panel.editPlace") : t("panel.addPlace");
       case "review": {
         const review = this._index?.reviews.get(route.id);
-        return review ? cigarName(this._index?.cigars.get(review.cigar_id)) : "Review";
+        return review ? cigarName(this._index?.cigars.get(review.cigar_id)) : t("panel.review");
       }
       case "review-form":
-        return route.id ? "Edit review" : "Log a smoke";
+        return route.id ? t("panel.editReview") : t("panel.logSmoke");
       case "pick":
-        return "What should I smoke?";
+        return t("panel.pick");
       case "smoke": {
         const session = this._index?.data.sessions.find((s) => s.id === route.id);
-        return session ? cigarName(this._index?.cigars.get(session.cigar_id)) : "Smoke";
+        return session ? cigarName(this._index?.cigars.get(session.cigar_id)) : t("panel.smoke");
       }
       case "print":
-        return "Print list";
+        return t("panel.print");
       case "share":
-        return "Share as image";
+        return t("panel.share");
       case "humidor":
-        return this._index?.humidors.get(route.id)?.name ?? "Humidor";
+        return this._index?.humidors.get(route.id)?.name ?? t("panel.humidor");
       case "box":
-        return route.smoke && this._index && firstHolding(this._index, route.id) ? "Log a smoke" : "Box";
+        return route.smoke && this._index && firstHolding(this._index, route.id) ? t("panel.logSmoke") : t("panel.box");
       case "labels":
-        return "Labels and tags";
+        return t("panel.labels");
       case "count":
-        return "Stock count";
+        return t("panel.count");
       case "count-history":
-        return "Past counts";
+        return t("panel.countHistory");
       case "gathering": {
         const g = this._index && gatheringOf(this._index, route.id);
-        return g ? gatheringTitle(this.hass, this._index!, g) : "Smoking with others";
+        return g ? gatheringTitle(this.hass, this._index!, g) : t("panel.gathering");
       }
       case "gathering-form":
-        return "Edit gathering";
+        return t("panel.editGathering");
     }
   }
 
@@ -172,28 +178,28 @@ class VitolaPanel extends LitElement {
       <header>
         ${home
           ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`
-          : html`<button class="icon" aria-label="Back" @click=${() => back(this)}>
+          : html`<button class="icon" aria-label=${t("common.back")} @click=${() => back(this)}>
               <svg viewBox="0 0 24 24"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" /></svg>
             </button>`}
         <h1>${this.heading(route)}</h1>
         ${home
-          ? html`<button class="icon" aria-label="Settings" @click=${() => navigate(this, { view: "settings" })}>
+          ? html`<button class="icon" aria-label=${t("nav.settings")} @click=${() => navigate(this, { view: "settings" })}>
               <svg viewBox="0 0 24 24"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z" /></svg>
             </button>`
           : nothing}
       </header>
       ${home
         ? html`<nav class="tabs" role="tablist">
-            <button role="tab" aria-selected=${route.view === "humidors" ? "true" : "false"} @click=${() => navigate(this, { view: "humidors" }, true)}>Humidors</button>
-            <button role="tab" aria-selected=${route.view === "journal" ? "true" : "false"} @click=${() => navigate(this, { view: "journal" }, true)}>Journal</button>
-            <button role="tab" aria-selected=${route.view === "wishlist" ? "true" : "false"} @click=${() => navigate(this, { view: "wishlist" }, true)}>Wishlist</button>
-            <button role="tab" aria-selected=${route.view === "stats" ? "true" : "false"} @click=${() => navigate(this, { view: "stats" }, true)}>Stats</button>
+            <button role="tab" aria-selected=${route.view === "humidors" ? "true" : "false"} @click=${() => navigate(this, { view: "humidors" }, true)}>${t("nav.humidors")}</button>
+            <button role="tab" aria-selected=${route.view === "journal" ? "true" : "false"} @click=${() => navigate(this, { view: "journal" }, true)}>${t("nav.journal")}</button>
+            <button role="tab" aria-selected=${route.view === "wishlist" ? "true" : "false"} @click=${() => navigate(this, { view: "wishlist" }, true)}>${t("nav.wishlist")}</button>
+            <button role="tab" aria-selected=${route.view === "stats" ? "true" : "false"} @click=${() => navigate(this, { view: "stats" }, true)}>${t("nav.stats")}</button>
           </nav>`
         : nothing}
       <main>
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
         ${this.renderSmokeBar(route)}
-        ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">Loading…</p>`}
+        ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">${t("common.loading")}</p>`}
       </main>
       ${this.renderFab(route)}
     `;
@@ -214,13 +220,13 @@ class VitolaPanel extends LitElement {
     if (!index) return nothing;
     const plus = html`<svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" /></svg>`;
     if (route.view === "humidors" && index.data.humidors.length) {
-      return html`<button class="fab primary" @click=${() => navigate(this, { view: "purchase" })}>${plus} Add purchase</button>`;
+      return html`<button class="fab primary" @click=${() => navigate(this, { view: "purchase" })}>${plus} ${t("panel.addPurchase")}</button>`;
     }
     if (route.view === "journal" && index.data.reviews.length) {
-      return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} Log a smoke</button>`;
+      return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} ${t("panel.logSmoke")}</button>`;
     }
     if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on)) {
-      return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} Add a cigar</button>`;
+      return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} ${t("panel.addCigar")}</button>`;
     }
     return nothing;
   }
@@ -243,14 +249,14 @@ class VitolaPanel extends LitElement {
   }
 
   private renderView(route: Route, index: Index) {
-    const loading = html`<p class="muted">Loading…</p>`;
+    const loading = html`<p class="muted">${t("common.loading")}</p>`;
     if (route.view === "smoke" && this.arriving(`s:${route.id}`, index.data.sessions.some((s) => s.id === route.id))) {
       return loading;
     }
     if (route.view === "review-form" && route.id) {
       const present = index.reviews.has(route.id);
       if (this.arriving(`r:${route.id}`, present)) return loading;
-      if (!present) return html`<div class="card">This review was deleted.</div>`;
+      if (!present) return html`<div class="card">${t("panel.reviewDeleted")}</div>`;
     }
     if (!(route.view === "box" && route.smoke)) this._boxSmoke = undefined;
     switch (route.view) {

@@ -8,7 +8,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type BandScanResult, type BandScanStatus, type Hass } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { prepare } from "./photos";
 import { shared } from "./styles";
 
@@ -49,7 +49,7 @@ export class VitolaBandScan extends LitElement {
 
   private get entityName(): string {
     const s = this._status;
-    return s?.entities.find((e) => e.entity_id === s.entity_id)?.name || s?.entity_id || "your AI Task entity";
+    return s?.entities.find((e) => e.entity_id === s.entity_id)?.name || s?.entity_id || t("bandScan.yourEntity");
   }
 
   private send(type: string, detail: unknown, bubbles = false) {
@@ -73,7 +73,7 @@ export class VitolaBandScan extends LitElement {
     try {
       photoId = (await api.upload(this.hass, await prepare(file), "band", file.name)).id;
     } catch (err) {
-      this._error = `Couldn't upload the photo: ${errorText(err)}`;
+      this._error = t("bandScan.uploadFailed", { error: errorText(err) });
       this._step = "idle";
       return;
     }
@@ -84,14 +84,19 @@ export class VitolaBandScan extends LitElement {
       const result = await Promise.race([
         api.scanBand(this.hass, photoId),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Couldn't read the band: no answer in time.")), CLIENT_TIMEOUT),
+          setTimeout(() => reject(new Error(t("bandScan.readFailed", { error: t("bandScan.noAnswer") }))), CLIENT_TIMEOUT),
         ),
       ]);
       this._result = result;
       this.send("band-scanned", result);
     } catch (err) {
       const text = errorText(err);
-      this._error = text.startsWith("Couldn't read the band") ? text : `Couldn't read the band: ${text}`;
+      // The backend's own errors already say so (in English until it sends keys; SPEC §6c).
+      const prefix = t("bandScan.readFailed", { error: "" }).trim();
+      this._error =
+        text.startsWith(prefix) || text.startsWith("Couldn't read the band")
+          ? text
+          : t("bandScan.readFailed", { error: text });
     } finally {
       this._step = "idle";
     }
@@ -110,29 +115,25 @@ export class VitolaBandScan extends LitElement {
     return html`<div class="scan">
       ${this._step === "notice"
         ? html`<div class="notice">
-            <p>
-              Scan band sends this band photo to ${this.entityName}, the AI service set up in Home Assistant. It may be
-              a cloud service. Vitola itself sends it nowhere else, and fills in suggestions you can change before
-              saving.
-            </p>
+            <p>${t("bandScan.notice", { entity: this.entityName })}</p>
             <div class="row">
-              ${this.picker("Take or pick a photo", true)}
-              <button class="link" @click=${() => (this._step = "idle")}>Not now</button>
+              ${this.picker(t("bandScan.takeOrPick"), true)}
+              <button class="link" @click=${() => (this._step = "idle")}>${t("bandScan.notNow")}</button>
             </div>
           </div>`
         : busy
           ? html`<div class="progress" role="status">
               <span class="spinner"></span>
-              ${this._step === "uploading" ? "Uploading the photo…" : "Reading the band…"}
+              ${this._step === "uploading" ? t("bandScan.uploading") : t("bandScan.reading")}
             </div>`
           : noticeSeen()
-            ? html`<div class="row">${this.picker("Scan band")}<span class="muted">Fills in what the band shows</span></div>`
+            ? html`<div class="row">${this.picker(t("bandScan.scanBand"))}<span class="muted">${t("bandScan.scanHint")}</span></div>`
             : html`<div class="row">
-                <button @click=${() => (this._step = "notice")}>Scan band</button>
-                <span class="muted">Fills in what the band shows</span>
+                <button @click=${() => (this._step = "notice")}>${t("bandScan.scanBand")}</button>
+                <span class="muted">${t("bandScan.scanHint")}</span>
               </div>`}
       ${this._error
-        ? html`<div class="error-box">${this._error} The form is as it was; the photo is kept as the band photo.</div>`
+        ? html`<div class="error-box">${this._error} ${t("bandScan.errorKept")}</div>`
         : nothing}
       ${this._result && !busy ? this.renderResult(this._result) : nothing}
     </div>`;
@@ -142,17 +143,17 @@ export class VitolaBandScan extends LitElement {
     const filled = Object.keys(result.suggestions).length;
     return html`<div class="result">
       ${result.matches.length
-        ? html`<p>Already in your collection:</p>
+        ? html`<p>${t("bandScan.alreadyIn")}</p>
             ${result.matches.map(
               (m) => html`<div class="row match">
-                <span class="grow">${m.label}${m.exact ? "" : html` <span class="muted">(close match)</span>`}</span>
-                <button @click=${() => this.send("use-cigar", m.cigar_id, true)}>Use this cigar</button>
+                <span class="grow">${m.label}${m.exact ? "" : html` <span class="muted">${t("bandScan.closeMatch")}</span>`}</span>
+                <button @click=${() => this.send("use-cigar", m.cigar_id, true)}>${t("bandScan.useThisCigar")}</button>
               </div>`,
             )}
-            <p class="muted">Or keep filling in a new cigar below.</p>`
+            <p class="muted">${t("bandScan.orKeep")}</p>`
         : nothing}
       ${filled
-        ? html`<p class="muted">Fields marked “from scan” are suggestions. Check them before saving.</p>`
+        ? html`<p class="muted">${t("bandScan.fromScanHint")}</p>`
         : nothing}
     </div>`;
   }

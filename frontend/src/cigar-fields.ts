@@ -5,7 +5,7 @@ import { LitElement, html, css, nothing } from "lit";
 import type { BandScanResult, Cigar, Hass } from "./api";
 import { goalField, goalValues } from "./aging";
 import "./band-scan";
-import { label, round, usesInches } from "./format";
+import { enumLabel, round, t, usesInches } from "./format";
 import "./photos";
 import { shared } from "./styles";
 
@@ -57,7 +57,7 @@ export class VitolaCigarFields extends LitElement {
   }
 
   private mark(key: keyof CigarValues) {
-    return this._fromScan.has(key) ? html` <span class="from-scan">from scan</span>` : nothing;
+    return this._fromScan.has(key) ? html` <span class="from-scan">${t("cigarForm.fromScan")}</span>` : nothing;
   }
 
   private text(key: keyof CigarValues, title: string, placeholder = "", wide = false) {
@@ -77,7 +77,7 @@ export class VitolaCigarFields extends LitElement {
       ${title}${this.mark(key)}
       <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || null)}>
         <option value="" ?selected=${!current}>${none}</option>
-        ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${label(o)}</option>`)}
+        ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${enumLabel(key, o)}</option>`)}
       </select>
     </label>`;
   }
@@ -94,10 +94,10 @@ export class VitolaCigarFields extends LitElement {
           ></vitola-band-scan>`
         : nothing}
       <div class="fields">
-      ${this.text("brand", "Brand *", "Padrón")} ${this.text("line", "Line", "1964 Anniversary")}
-      ${this.text("vitola_name", "Vitola name", "Exclusivo")} ${this.select("shape", "Shape", SHAPES)}
+      ${this.text("brand", t("cigarForm.brand"), "Padrón")} ${this.text("line", t("cigarForm.line"), "1964 Anniversary")}
+      ${this.text("vitola_name", t("cigarForm.vitolaName"), "Exclusivo")} ${this.select("shape", t("cigarForm.shape"), SHAPES)}
       <label class="field">
-        Length (${inches ? "inches" : "mm"})
+        ${inches ? t("cigarForm.lengthInches") : t("cigarForm.lengthMm")}
         <input
           type="number"
           inputmode="decimal"
@@ -112,7 +112,7 @@ export class VitolaCigarFields extends LitElement {
         />
       </label>
       <label class="field">
-        Ring gauge
+        ${t("cigarForm.ringGauge")}
         <input
           type="number"
           inputmode="numeric"
@@ -124,21 +124,21 @@ export class VitolaCigarFields extends LitElement {
           }}
         />
       </label>
-      ${this.select("cap", "Cap", CAPS, "Plain")}
+      ${this.select("cap", t("cigarForm.cap"), CAPS, t("cigarForm.capPlain"))}
       <label class="check">
         <input
           type="checkbox"
           .checked=${this.values.box_pressed ?? false}
           @change=${(e: Event) => this.set("box_pressed", (e.target as HTMLInputElement).checked)}
         />
-        Box-pressed
+        ${t("cigarForm.boxPressed")}
       </label>
-      ${this.text("wrapper", "Wrapper", "Habano, Ecuador")} ${this.text("binder", "Binder")}
+      ${this.text("wrapper", t("cigarForm.wrapper"), "Habano, Ecuador")} ${this.text("binder", t("cigarForm.binder"))}
       <label class="field">
-        Filler
+        ${t("cigarForm.filler")}
         <input
           .value=${(this.values.filler ?? []).join(", ")}
-          placeholder="Nicaragua, Dominican Republic"
+          placeholder=${t("cigarForm.fillerPlaceholder")}
           @change=${(e: Event) =>
             this.set(
               "filler",
@@ -146,15 +146,15 @@ export class VitolaCigarFields extends LitElement {
             )}
         />
       </label>
-      ${this.text("country_of_origin", "Country of origin", "Nicaragua")}
-      ${this.select("strength", "Strength", STRENGTHS)}
+      ${this.text("country_of_origin", t("cigarForm.country"), "Nicaragua")}
+      ${this.select("strength", t("cigarForm.strength"), STRENGTHS)}
       <label class="field">
-        Low-stock warning at
+        ${t("cigarForm.lowStock")}
         <input
           type="number"
           inputmode="numeric"
           min="0"
-          placeholder="Off"
+          placeholder=${t("cigarForm.lowStockOff")}
           .value=${this.values.low_stock_threshold == null ? "" : String(this.values.low_stock_threshold)}
           @input=${(e: InputEvent) => {
             const n = parseInt((e.target as HTMLInputElement).value, 10);
@@ -163,30 +163,30 @@ export class VitolaCigarFields extends LitElement {
         />
       </label>
       ${goalField(
-        "Rest goal for new purchases",
+        t("cigarForm.restGoal"),
         { amount: this.values.aging_goal == null ? "" : String(this.values.aging_goal), unit: this.values.aging_goal_unit ?? "months" },
         (amount, unit) => {
           const goal = goalValues(amount, unit);
           this.values = { ...this.values, ...goal };
           this.dispatchEvent(new Event("change"));
         },
-        "Settings' default",
+        t("cigarForm.restGoalDefault"),
       )}
       <div class="field">
-        Band
+        ${t("cigarForm.band")}
         <vitola-photos
           class="band"
           .hass=${this.hass}
           .photoIds=${this.values.band_photo_id ? [this.values.band_photo_id] : []}
           kind="band"
           max="1"
-          addLabel="Add band"
+          addLabel=${t("cigarForm.addBand")}
           editable
           @photos-changed=${(e: CustomEvent<string[]>) => this.set("band_photo_id", e.detail[0] ?? null)}
         ></vitola-photos>
       </div>
       <div class="field wide">
-        Photos
+        ${t("cigarForm.photos")}
         <vitola-photos
           .hass=${this.hass}
           .photoIds=${this.values.photo_ids ?? []}
@@ -196,7 +196,7 @@ export class VitolaCigarFields extends LitElement {
         ></vitola-photos>
       </div>
       <label class="field wide">
-        Notes
+        ${t("cigarForm.notes")}
         <textarea
           .value=${this.values.notes ?? ""}
           @input=${(e: InputEvent) => this.set("notes", (e.target as HTMLTextAreaElement).value)}

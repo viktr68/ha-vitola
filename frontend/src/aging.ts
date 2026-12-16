@@ -3,7 +3,8 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import type { Cigar, Hass, Purchase, Settings } from "./api";
-import { dateText, restingText } from "./format";
+import { dateText, enumLabel, restingText, t } from "./format";
+import type { Key } from "./i18n/index.ts";
 
 export const GOAL_UNITS = ["days", "weeks", "months"] as const;
 export type GoalUnit = (typeof GOAL_UNITS)[number];
@@ -55,8 +56,18 @@ export function agingState(p: Purchase): AgingState | null {
   return daysBetween(parse(restStart(p)), now) < FRESH_DAYS ? "fresh" : "resting";
 }
 
+const SPAN_KEYS: Record<string, Key> = {
+  days: "aging.days",
+  weeks: "aging.weeks",
+  months: "aging.months",
+  years: "aging.years",
+};
+
+const UNIT_KEYS: Record<GoalUnit, Key> = { days: "aging.unitDays", weeks: "aging.unitWeeks", months: "aging.unitMonths" };
+
 /** "2 weeks", "1 month", "5 days" */
 export function goalText(amount: number, unit: string): string {
+  if (SPAN_KEYS[unit]) return t(SPAN_KEYS[unit], { count: amount });
   const one = unit.replace(/s$/, "");
   return `${amount} ${amount === 1 ? one : unit}`;
 }
@@ -66,7 +77,9 @@ export function spanText(days: number): string {
   if (days >= 365) {
     const years = Math.floor(days / 365);
     const months = Math.floor((days - years * 365) / 30.44);
-    return [goalText(years, "years"), months ? goalText(months, "months") : ""].filter(Boolean).join(" ");
+    return months
+      ? t("aging.yearsMonths", { years: goalText(years, "years"), months: goalText(months, "months") })
+      : goalText(years, "years");
   }
   if (days >= 60) return goalText(Math.floor(days / 30.44), "months");
   if (days >= 14) return goalText(Math.floor(days / 7), "weeks");
@@ -85,22 +98,22 @@ export function defaultGoal(cigar: Partial<Cigar> | undefined, settings: Setting
 export function agingText(hass: Hass, p: Purchase): string {
   const now = today();
   const rested = Math.max(0, daysBetween(parse(restStart(p)), now));
-  const restedText = rested === 0 ? "into the humidor today" : `rested ${spanText(rested)}`;
-  const box = p.box_date ? ` · box ${spanText(Math.max(0, daysBetween(parse(p.box_date), now)))} old` : "";
+  const restedText = rested === 0 ? t("aging.intoHumidorToday") : t("aging.rested", { span: spanText(rested) });
+  const box = p.box_date
+    ? ` · ${t("aging.boxAge", { span: spanText(Math.max(0, daysBetween(parse(p.box_date), now))) })}`
+    : "";
   const ready = readyOn(p);
   if (!ready) return `${restingText(p)}${box}`;
   const goal = goalText(p.aging_goal!, p.aging_goal_unit);
   const left = daysBetween(now, parse(ready));
   // Shown after the state badge, so it doesn't say "ready" twice.
-  if (left <= 0) return `since ${dateText(hass, ready)} · ${restedText} (goal ${goal})${box}`;
-  return `ready on ${dateText(hass, ready)}, ${spanText(left)} left · ${restedText} of ${goal}${box}`;
+  if (left <= 0) return t("aging.readySince", { date: dateText(hass, ready), rested: restedText, goal }) + box;
+  return t("aging.readyOn", { date: dateText(hass, ready), left: spanText(left), rested: restedText, goal }) + box;
 }
-
-const BADGE_TEXT: Record<AgingState, string> = { fresh: "Fresh", resting: "Resting", ready: "Ready" };
 
 /** A small state badge, or nothing for a purchase with no goal. */
 export function agingBadge(state: AgingState | null): TemplateResult | typeof nothing {
-  return state ? html`<span class="aging ${state}">${BADGE_TEXT[state]}</span>` : nothing;
+  return state ? html`<span class="aging ${state}">${enumLabel("agingState", state)}</span>` : nothing;
 }
 
 /** The best state among a cigar's purchases with sticks: ready beats resting beats fresh. */
@@ -117,7 +130,7 @@ export function goalField(
   title: string,
   goal: { amount: string; unit: string },
   onChange: (amount: string, unit: string) => void,
-  placeholder = "None",
+  placeholder = t("common.none"),
 ): TemplateResult {
   return html`<label class="field goal">
     ${title}
@@ -132,10 +145,10 @@ export function goalField(
         @input=${(e: InputEvent) => onChange((e.target as HTMLInputElement).value, goal.unit)}
       />
       <select
-        aria-label="Unit"
+        aria-label=${t("aging.unit")}
         @change=${(e: Event) => onChange(goal.amount, (e.target as HTMLSelectElement).value)}
       >
-        ${GOAL_UNITS.map((u) => html`<option value=${u} ?selected=${goal.unit === u}>${u}</option>`)}
+        ${GOAL_UNITS.map((u) => html`<option value=${u} ?selected=${goal.unit === u}>${t(UNIT_KEYS[u])}</option>`)}
       </select>
     </span>
   </label>`;

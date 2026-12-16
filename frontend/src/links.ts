@@ -2,7 +2,7 @@
 // A link is only an address the user picked plus a panel path: never a token or a signed path.
 
 import type { Hass, Index, TagLink } from "./api";
-import { cigarName } from "./format";
+import { cigarName, t } from "./format";
 import { PREFIX, toPath, type Route } from "./nav";
 
 export type Target = Omit<TagLink, "open_on_phone">;
@@ -64,9 +64,9 @@ export type LinkStyle = "app" | "web";
 export function webAddresses(hass: Hass): { label: string; url: string }[] {
   const here = hass.auth?.data?.hassUrl || window.location.origin;
   const list = [
-    { label: "This address", url: here },
-    { label: "Home Assistant's internal URL", url: hass.config.internal_url ?? "" },
-    { label: "Home Assistant's external URL", url: hass.config.external_url ?? "" },
+    { label: t("links.thisAddress"), url: here },
+    { label: t("links.internalUrl"), url: hass.config.internal_url ?? "" },
+    { label: t("links.externalUrl"), url: hass.config.external_url ?? "" },
   ];
   const seen = new Set<string>();
   return list

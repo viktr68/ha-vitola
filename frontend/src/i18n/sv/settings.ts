@@ -1,0 +1,54 @@
+import type en from "../en/settings.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  scale100: "100 poäng",
+  scale10: "10 poäng",
+  scale5: "5 stjärnor",
+  importUndoConfirm: "Ta bort allt som den här importen lade till?",
+  importTitle: "Import",
+  importFrom: "Från My Humidor",
+  importText: "Lägger till cigarrer, lager och recensioner från en säkerhetskopia från My Humidor. Inget som redan finns i Vitola skrivs över.",
+  importCounts: "{cigars} sorter, {sticks} cigarrer, {reviews} recensioner",
+  undone: "Ångrad",
+  undo: "Ångra",
+  scoreTitle: "Betyg",
+  scoreText: "När du byter skala räknas alla betyg om; inget går förlorat.",
+  restTitle: "Vila efter frakt",
+  restGoal: "Standardmål för vila",
+  restText:
+    "Nya köp får det här vilomålet om inte cigarren har ett eget. Varje köp visas som färskt, vilar eller redo, och Home Assistant får en ”redo att röka”-händelse när målet nås.",
+  weatherHomeTitle: "Väder hemma",
+  weatherEntity: "Väderentitet",
+  weatherHomeText: "Används för rökningar utomhus hemma: temperatur, luftfuktighet, vind, byar och vädret vid tillfället.",
+  weatherAwayTitle: "Väder borta",
+  weatherAwayCheck: "Hämta vädret för rökningar utomhus borta",
+  weatherAwayText:
+    "Skickar platsens koordinater (avrundade till ungefär 1 km) och tiden för rökningen till Open-Meteo (open-meteo.com), en gratis vädertjänst, som svarar med temperatur, luftfuktighet, vind och väder för den timmen. Bara för platser borta som har koordinater; inget skickas när detta är avstängt. Väderdata från Open-Meteo.com, CC BY 4.0.",
+  calendarTitle: "Kalender",
+  calendarCheck: "Visa rökningar i Vitola-kalendern",
+  calendarText:
+    "Vitola-kalendern visar alltid när köp är redo att röka och när det är dags för befuktning. Med detta på visar den också varje rökning från dagboken, med sitt betyg. Alla som kan se kalendern ser dem.",
+  labelsTitle: "Etiketter och taggar",
+  open: "Öppna",
+  labelsText: "Skriv ut QR-etiketter för humidorer, hyllor och lådor, och koppla Home Assistants NFC-taggar till dem.",
+  placesTitle: "Platser",
+  addPlace: "Lägg till plats",
+  placeSensors: { one: "{count} sensor", other: "{count} sensorer" },
+  placeHome: "hemma",
+  placeAway: "borta",
+  exportTitle: "Export",
+  exportText: "Allt i en zip-fil (att spara eller flytta till en annan Home Assistant), eller som kalkylblad.",
+  exportZip: "Allt med foton",
+  exportNoPhotos: "Utan foton",
+  exportStock: "Lager (CSV)",
+  exportJournal: "Dagbok (CSV)",
+  printList: "Skriv ut lista",
+  flavorsTitle: "Dina smaker",
+  flavorsText: "Läggs till i smakhjulet under ”Dina”.",
+  removeFlavor: "Ta bort {tag}",
+  flavorPlaceholder: "t.ex. stall",
+} satisfies Translated<typeof en>;
+
+/** Keys whose Swedish is intentionally the same as the English. */
+export const same: string[] = ["importTitle", "exportTitle"];

@@ -4,7 +4,9 @@
 // one humidor with its live climate. Read-only; a tap on a cigar opens it in
 // the Vitola panel. The other cards live in their own card-*.ts files.
 
+import "./i18n/cards.ts";
 import { define } from "./define";
+import { setLanguage, t } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { api, cigarPhotoId, type Index, type Hass, type Humidor } from "./api";
 import { attach, listCard, VitolaCardEditor } from "./card-base";
@@ -60,7 +62,7 @@ class VitolaHumidorCard extends LitElement {
   }
 
   setConfig(config: CardConfig) {
-    if (!config) throw new Error("Invalid configuration");
+    if (!config) throw new Error(t("card.invalidConfig"));
     this._config = { show_shelves: true, show_climate: true, show_photos: true, ...config };
   }
 
@@ -85,6 +87,10 @@ class VitolaHumidorCard extends LitElement {
     this._detach = undefined;
   }
 
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("hass")) setLanguage(this.hass);
+  }
+
   protected updated(changed: Map<string, unknown>) {
     if (changed.has("hass") && this.hass && !this._detach) this.start();
   }
@@ -104,11 +110,11 @@ class VitolaHumidorCard extends LitElement {
   render() {
     if (!this._config) return nothing;
     if (this._error) return html`<ha-card><div class="pad muted">${this._error}</div></ha-card>`;
-    if (!this._index) return html`<ha-card><div class="pad muted">Loading…</div></ha-card>`;
+    if (!this._index) return html`<ha-card><div class="pad muted">${t("common.loading")}</div></ha-card>`;
     const h = pick(this._index, this._config);
     if (!h) {
       return html`<ha-card><div class="pad muted">
-        ${this._config.humidor ? "That humidor is no longer in Vitola." : "Pick a humidor in the card's settings."}
+        ${this._config.humidor ? t("card.humidorGone") : t("card.humidorPick")}
       </div></ha-card>`;
     }
     const count = humidorCount(this._index, h);
@@ -117,24 +123,24 @@ class VitolaHumidorCard extends LitElement {
     return html`<ha-card>
       <div class="head">
         <div class="title">${this._config.title || h.name}</div>
-        <button class="open" @click=${() => navigate(this, { view: "humidors" })} title="Open Vitola">Vitola</button>
+        <button class="open" @click=${() => navigate(this, { view: "humidors" })} title=${t("card.openVitola")}>Vitola</button>
       </div>
       <div class="stats">
         ${humidity
           ? html`<div class="stat">
               <span class="value ${humidity.out ? "bad" : ""}">${isNaN(humidity.value) ? "—" : `${Math.round(humidity.value)}%`}</span>
-              <span class="muted">humidity</span>
+              <span class="muted">${t("card.humidity")}</span>
             </div>`
           : nothing}
         ${temperature
           ? html`<div class="stat">
               <span class="value">${isNaN(temperature.value) ? "—" : `${Math.round(temperature.value * 10) / 10}${temperature.unit}`}</span>
-              <span class="muted">temperature</span>
+              <span class="muted">${t("card.temperature")}</span>
             </div>`
           : nothing}
         <div class="stat">
           <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
-          <span class="muted">sticks</span>
+          <span class="muted">${t("card.sticks")}</span>
         </div>
       </div>
       ${this._config.show_shelves === false ? nothing : this.renderShelves(h)}
@@ -144,12 +150,12 @@ class VitolaHumidorCard extends LitElement {
   private renderShelves(h: Humidor) {
     const shelves = humidorLayout(this._index!, h);
     if (!shelves.some((s) => s.loose.length || s.compartments.some((c) => c.lines.length))) {
-      return html`<div class="pad muted">Empty</div>`;
+      return html`<div class="pad muted">${t("card.empty")}</div>`;
     }
     return html`<div class="shelves">
       ${shelves.map(
         (s) => html`
-          ${h.shelves.length ? html`<div class="shelf">${s.name || "No shelf"}</div>` : nothing}
+          ${h.shelves.length ? html`<div class="shelf">${s.name || t("card.noShelf")}</div>` : nothing}
           ${s.loose.length || !s.compartments.length ? this.renderLines(s.loose) : nothing}
           ${s.compartments.map(
             (c) => html`<div class="compartment">
@@ -163,7 +169,7 @@ class VitolaHumidorCard extends LitElement {
   }
 
   private renderLines(lines: ShelfLine[]) {
-    if (!lines.length) return html`<div class="muted empty">Empty</div>`;
+    if (!lines.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
     const photos = this._config.show_photos !== false;
     const photo = (line: ShelfLine) => (photos ? cigarPhotoId(this._index!.cigars.get(line.cigarId)) : undefined);
     const anyPhoto = lines.some(photo);
@@ -307,37 +313,21 @@ class VitolaHumidorCardEditor extends VitolaCardEditor<CardConfig> {
   protected fields() {
     const humidors = this.humidors();
     return html`
-      ${this.select<string>("humidor", "Humidor", [
-        [undefined, humidors.length === 1 ? "The only humidor" : "Pick a humidor"],
+      ${this.select<string>("humidor", t("card.editorHumidor"), [
+        [undefined, humidors.length === 1 ? t("card.humidorOnly") : t("card.humidorPickOption")],
         ...humidors.map((h) => [h.id, h.name] as [string, string]),
       ])}
-      ${this.text("title", "Title (optional)", "The humidor's name")}
-      ${this.check("show_climate", "Show humidity and temperature")}
-      ${this.check("show_shelves", "Show shelves and cigars")}
-      ${this.check("show_photos", "Show cigar pictures")}
+      ${this.text("title", t("card.editorTitle"), t("card.humidorTitlePlaceholder"))}
+      ${this.check("show_climate", t("card.humidorShowClimate"))}
+      ${this.check("show_shelves", t("card.humidorShowShelves"))}
+      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
     `;
   }
 }
 define("vitola-humidor-card-editor", VitolaHumidorCardEditor);
 
-listCard(
-  "vitola-humidor-card",
-  "Vitola humidor",
-  "What's in a humidor: humidity, temperature, sticks and the cigars on each shelf.",
-  false,
-);
-listCard(
-  "vitola-last-review-card",
-  "Vitola last review",
-  "The newest review (or the last few): cigar, score, date, place and the first line of the summary.",
-);
-listCard(
-  "vitola-pick-card",
-  "Vitola tonight's pick",
-  "One cigar from your stock for tonight, with where it is and why; the same all day, with Another and Smoke this.",
-);
-listCard(
-  "vitola-smoke-card",
-  "Vitola smoke one",
-  "A short list of what's in stock, each with a Smoke button that opens Log a smoke for that stick.",
-);
+// The card picker reads these once, at load: use the user's language if HA is already up.
+listCard("vitola-humidor-card", "card.listHumidorName", "card.listHumidorText", false);
+listCard("vitola-last-review-card", "card.listReviewName", "card.listReviewText");
+listCard("vitola-pick-card", "card.listPickName", "card.listPickText");
+listCard("vitola-smoke-card", "card.listSmokeName", "card.listSmokeText");

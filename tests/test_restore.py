@@ -34,6 +34,7 @@ from custom_components.vitola import (
 )
 from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY
 from custom_components.vitola.manager import VitolaManager
+from custom_components.vitola.messages import plain
 from custom_components.vitola.photos import process_upload
 
 OLD_USER = "a" * 32  # a user of the box the export came from
@@ -249,7 +250,8 @@ async def _call(ws, **msg) -> dict:
     while True:
         reply = await ws.receive_json()
         if reply["type"] == "result":
-            return reply
+            # Texts come as {key, params} messages (SPEC §6c); the checks read them in English.
+            return plain(reply)
 
 
 async def _upload(hass, hass_client, ws, path: Path, piece: int = 64 * 1024) -> str:
@@ -277,7 +279,7 @@ def _files(manager: VitolaManager) -> set[str]:
 
 def _assert_untouched(manager: VitolaManager, before: dict[str, Any], files_before: set[str]) -> None:
     assert _snapshot_of(manager) == before
-    assert restore.not_empty(manager) == []
+    assert plain(restore.not_empty(manager)) == []
     assert _files(manager) == files_before
     staging = importer.staging_root(manager)
     assert not staging.exists() or not any(staging.iterdir())
@@ -301,7 +303,7 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
 
     entry = await _fresh(hass, hass_storage, old_entry, tmp_path / "new")
     manager = entry.runtime_data.manager
-    assert restore.not_empty(manager) == []
+    assert plain(restore.not_empty(manager)) == []
     fired: list[tuple[str, dict]] = []
     manager.async_add_event_listener(lambda t, d: fired.append((t, d)))
     total = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_total_sticks")
@@ -606,19 +608,19 @@ async def test_refused_when_not_empty(hass: HomeAssistant, hass_client, hass_ws_
 
 async def test_what_counts_as_empty(hass: HomeAssistant, empty) -> None:
     manager, _ = empty
-    assert restore.not_empty(manager) == []
+    assert plain(restore.not_empty(manager)) == []
     manager.update_settings({"score_scale": "10"})
-    assert restore.not_empty(manager) == ["settings changed"]
+    assert plain(restore.not_empty(manager)) == ["settings changed"]
     # Settings set back to their defaults, an unattached upload, an undone import: still empty.
     manager.update_settings({"score_scale": "100", "band_scan": False})
     manager.update_settings({"band_scan": True})
     manager.data["settings"]["tag_links"] = {}  # every tag unlinked again
     manager.add_photo({"file": "x.jpg", "thumb": "x_thumb.jpg"})
     manager.data["imports"]["x"] = {"id": "x", "undone_at": "2026-01-01T00:00:00+00:00"}
-    assert restore.not_empty(manager) == []
+    assert plain(restore.not_empty(manager)) == []
     place = next(iter(manager.data["places"].values()))
     manager.update("places", place["id"], {"notes": "by the window"})
-    assert restore.not_empty(manager) == ["places added or changed"]
+    assert plain(restore.not_empty(manager)) == ["places added or changed"]
 
 
 async def test_refused_newer_schema(hass: HomeAssistant, hass_client, hass_ws_client, empty, tmp_path: Path) -> None:

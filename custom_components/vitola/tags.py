@@ -20,7 +20,8 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN, PANEL_URL_PATH
 from .manager import Change, VitolaError, VitolaManager
-from .websocket_api import _manager
+from .messages import NOT_LOADED, render, send_error
+from .websocket_api import _manager, send_vitola_error
 
 EVENT_TAG_SCANNED = "tag_scanned"  # HA's own bus event, and the type Vitola fires on event.vitola_activity
 TARGETS = ("humidor", "shelf", "cigar", "box")
@@ -51,7 +52,7 @@ def _clean_target(manager: VitolaManager, target: dict[str, Any]) -> dict[str, A
         if kind == "shelf":
             shelf = target.get("shelf")
             if shelf not in humidor["shelves"]:
-                raise VitolaError("invalid", f"{humidor['name']} has no shelf {shelf}")
+                raise VitolaError("invalid", "humidor_no_shelf", humidor=humidor["name"], shelf=str(shelf))
             clean["shelf"] = shelf
         return clean
     if kind == "cigar":
@@ -65,7 +66,7 @@ def set_link(
     """Link a tag to a target, or unlink it (target None). Returns all links."""
     tag_id = tag_id.strip()
     if not tag_id:
-        raise VitolaError("invalid", "A tag id is needed")
+        raise VitolaError("invalid", "tag_id_needed")
     current = dict(links(manager))
     if target is None:
         current.pop(tag_id, None)
@@ -160,8 +161,8 @@ def async_listen(hass: HomeAssistant, manager: VitolaManager) -> Any:
                 "notify",
                 action,
                 {
-                    "title": "Vitola",
-                    "message": f"Open {where['name']} in Vitola",
+                    "title": render("notification.tag_title", hass.config.language),
+                    "message": render("notification.tag_open", hass.config.language, name=where["name"]),
                     # The companion app opens a relative path on the server that sent it:
                     # `url` on iOS, `clickAction` on Android.
                     "data": {"url": where["path"], "clickAction": where["path"]},
@@ -193,11 +194,11 @@ def ws_tag_link(
     """Link an HA tag to a humidor, shelf, cigar or box; target null unlinks it."""
     manager = _manager(hass)
     if manager is None:
-        connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+        send_error(connection, msg["id"], "not_loaded", NOT_LOADED)
         return
     try:
         result = set_link(manager, msg["tag_id"], msg["target"], msg["open_on_phone"])
     except VitolaError as err:
-        connection.send_error(msg["id"], err.code, str(err))
+        send_vitola_error(connection, msg["id"], err)
         return
     connection.send_result(msg["id"], result)

@@ -5,7 +5,7 @@ import { LitElement, html, nothing } from "lit";
 import { api, type Hass, type Index } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { back } from "./nav";
 import { shared } from "./styles";
 
@@ -36,7 +36,7 @@ export class VitolaCigarForm extends LitElement {
   }
 
   render() {
-    if (!this._values) return html`<div class="card">This cigar was deleted.</div>`;
+    if (!this._values) return html`<div class="card">${t("cigarForm.deleted")}</div>`;
     return html`
       <div class="card">
         <vitola-cigar-fields
@@ -47,14 +47,14 @@ export class VitolaCigarForm extends LitElement {
       </div>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        <button @click=${() => back(this)}>Cancel</button>
-        <button class="primary" ?disabled=${this._busy} @click=${this.save}>Save</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${t("common.save")}</button>
       </div>
     `;
   }
 
   private save = async () => {
-    if (!this._values?.brand?.trim()) return void (this._error = "A cigar needs a brand.");
+    if (!this._values?.brand?.trim()) return void (this._error = t("cigarForm.needsBrand"));
     this._busy = true;
     this._error = "";
     try {

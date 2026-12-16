@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { dateText, scoreText } from "./format";
+import { dateText, scoreText, t } from "./format";
 import { gatheringApi, gatherings, guestName, userName, type User } from "./gathering-api";
 import { navigate } from "./nav";
 import { shared } from "./styles";
@@ -67,21 +67,21 @@ export class VitolaCigarPeople extends LitElement {
       .sort((a, b) => b.avg - a.avg);
     return html`<div class="card">
       ${rows.length > 1
-        ? html`<h3>By person</h3>
+        ? html`<h3>${t("cigar.byPerson")}</h3>
             ${rows.map(
               (row) => html`<div class="line">
-                <span class="grow">${userName(this._users, row.id, me)} <span class="muted">· ${row.n} ${row.n === 1 ? "review" : "reviews"}</span></span>
+                <span class="grow">${userName(this._users, row.id, me)} <span class="muted">· ${t("cigar.reviewCount", { count: row.n })}</span></span>
                 <span class="score">${scoreText(settings, row.avg)}</span>
               </div>`,
             )}`
         : nothing}
       ${verdicts.length
-        ? html`<h3>Guests' verdicts</h3>
-            <p class="muted hint">Jotted at gatherings; not in any average.</p>
+        ? html`<h3>${t("cigar.guestVerdicts")}</h3>
+            <p class="muted hint">${t("cigar.guestVerdictsHint")}</p>
             ${verdicts.map(
               ({ g, p }) => html`<div class="line link" @click=${() => navigate(this, { view: "gathering", id: g.id })}>
                 <span class="grow">${guestName(this.index, p.guest_id)} <span class="muted">· ${dateText(this.hass, g.started_at.slice(0, 10))}</span>
-                  ${p.note ? html`<div class="muted clip">“${p.note}”</div>` : nothing}</span>
+                  ${p.note ? html`<div class="muted clip">${t("cigar.noteQuote", { note: p.note })}</div>` : nothing}</span>
                 ${p.score != null ? html`<span class="score guest">${scoreText(settings, p.score)}</span>` : nothing}
               </div>`,
             )}`

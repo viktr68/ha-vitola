@@ -58,9 +58,7 @@ def session_of(manager: VitolaManager, user_id: str | None) -> dict[str, Any] | 
 def check_free(manager: VitolaManager, user_id: str | None) -> None:
     """Refuse a second smoke for the same user."""
     if existing := session_of(manager, user_id):
-        raise VitolaError(
-            "busy", f"You already have a smoke going: {manager.cigar_label(existing['cigar_id'])}"
-        )
+        raise VitolaError("busy", "smoke_already_going", cigar=manager.cigar_label(existing["cigar_id"]))
 
 
 def pick(manager: VitolaManager, session_id: str | None, user_id: str | None) -> dict[str, Any]:
@@ -73,8 +71,8 @@ def pick(manager: VitolaManager, session_id: str | None, user_id: str | None) ->
     if len(sessions) == 1:
         return sessions[0]
     if not sessions:
-        raise VitolaError("not_found", "No smoke is going")
-    raise VitolaError("invalid", "More than one smoke is going; say which (session_id)")
+        raise VitolaError("not_found", "no_smoke_going")
+    raise VitolaError("invalid", "several_smokes_going")
 
 
 def default_place(manager: VitolaManager, user_id: str | None) -> str | None:
@@ -110,12 +108,12 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     try:
         return SESSION_UPDATE_SCHEMA(values)
     except vol.Invalid as err:
-        raise VitolaError("invalid", str(err)) from err
+        raise VitolaError("invalid", "invalid_value", error=str(err)) from err
 
 
 def _check_start_time(started_at: str | None) -> None:
     if started_at and (dt_util.parse_datetime(started_at) or dt_util.utcnow()) > dt_util.utcnow() + timedelta(minutes=1):
-        raise VitolaError("invalid", "A smoke can't start in the future")
+        raise VitolaError("invalid", "smoke_in_future")
 
 
 def start(
@@ -134,14 +132,14 @@ def start(
     if holding is not None:
         cigar_id = manager.get("purchases", holding["purchase_id"])["cigar_id"]
     elif not cigar_id:
-        raise VitolaError("invalid", "Pick what you're smoking")
+        raise VitolaError("invalid", "pick_what_smoking")
     manager.get("cigars", cigar_id)
     if place_id:
         manager.get("places", place_id)
     else:
         place_id = default_place(manager, user_id)
     if setting is not None and setting not in SETTINGS:
-        raise VitolaError("invalid", f"Unknown setting {setting}")
+        raise VitolaError("invalid", "unknown_setting", setting=setting)
     clean = _clean({"started_at": started_at}) if started_at else {}
     _check_start_time(clean.get("started_at"))
     place = manager.data["places"].get(place_id or "")
@@ -180,7 +178,7 @@ def update(manager: VitolaManager, session_id: str, values: dict[str, Any]) -> d
             clean["setting"] = place["setting"]
     if "started_at" in clean:
         if not clean["started_at"]:
-            raise VitolaError("invalid", "A smoke needs a start time")
+            raise VitolaError("invalid", "smoke_needs_start")
         _check_start_time(clean["started_at"])
     merged = session | clean
     manager._check_photos("sessions", session_id, merged)  # noqa: SLF001
@@ -195,7 +193,7 @@ def update(manager: VitolaManager, session_id: str, values: dict[str, Any]) -> d
 def mark(manager: VitolaManager, session_id: str, third: str, at: Any = None) -> dict[str, Any]:
     """Stamp the time the second or final third began (now, unless `at`)."""
     if third not in LIVE_MARKS:
-        raise VitolaError("invalid", f"Mark the {' or '.join(LIVE_MARKS)} third")
+        raise VitolaError("invalid", "mark_third")  # "Mark the second or final third" (LIVE_MARKS)
     session = manager.get("sessions", session_id)
     when = _clean({"thirds_at": {third: at}})["thirds_at"][third] if at else _now()
     return update(manager, session_id, {"thirds_at": session["thirds_at"] | {third: when}})
@@ -208,9 +206,7 @@ def cancel(manager: VitolaManager, session_id: str) -> dict[str, Any]:
     if session["from_stock"] and purchase is not None:
         humidor = manager.data["humidors"].get(session["humidor_id"] or "")
         if humidor is None:
-            raise VitolaError(
-                "in_use", "The humidor it came from is gone, so it can't go back; finish the smoke instead"
-            )
+            raise VitolaError("in_use", "smoke_humidor_gone")
         shelf = session["shelf"] if session["shelf"] in humidor["shelves"] else None
         compartment = session["compartment"]
         if not shelf or compartment not in humidor.get("compartments", {}).get(shelf, []):
@@ -269,7 +265,7 @@ async def async_finish(
     # Someone may have finished or cancelled it while the conditions were read.
     session = manager.data["sessions"].get(session_id)
     if session is None:
-        raise VitolaError("not_found", "That smoke was already finished")
+        raise VitolaError("not_found", "smoke_already_finished")
 
     data = manager.data
     values: dict[str, Any] = {

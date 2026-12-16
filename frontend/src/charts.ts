@@ -4,6 +4,7 @@
 
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing } from "lit";
+import { t } from "./i18n/index.ts";
 
 export interface ChartPoint {
   /** Short axis label ("Mar"). */
@@ -62,7 +63,8 @@ export class VitolaChart extends LitElement {
   yMax?: number;
   yFormat: (n: number) => string = compact;
   xFormat: (n: number) => string = compact;
-  hint = "Tap a column to see it";
+  /** What the readout says before anything is tapped; a default in the current language when unset. */
+  hint?: string;
   height = 160;
   _width = 0;
   _sel: number | null = null;
@@ -94,7 +96,7 @@ export class VitolaChart extends LitElement {
     const readout =
       this._sel != null
         ? (this.kind === "dots" ? this.dots[this._sel]?.text : this.points[this._sel]?.text) ?? ""
-        : this.hint;
+        : this.hint ?? t("stats.tapColumn");
     return html`<div class="readout ${this._sel != null ? "on" : ""}" aria-live="polite">${readout}</div>
       ${this._width ? this.chart() : html`<div style="height:${this.height}px"></div>`}`;
   }

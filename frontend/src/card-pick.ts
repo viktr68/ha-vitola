@@ -8,7 +8,7 @@ import { html, css, nothing } from "lit";
 import type { Index } from "./api";
 import { agingBadge } from "./aging";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
-import { cigarName, today } from "./format";
+import { cigarName, enumLabel, t, textOf, today } from "./format";
 import { navigate } from "./nav";
 import type { Suggestion } from "./pick-view";
 
@@ -29,12 +29,12 @@ interface SuggestResult {
 
 /** The day's pick is one of this many from the top of the ranking. */
 const TOP = 5;
-const STRENGTHS: [string, string][] = [
-  ["mild", "Mild"],
-  ["mild_medium", "Mild–medium"],
-  ["medium", "Medium"],
-  ["medium_full", "Medium–full"],
-  ["full", "Full"],
+const strengths = (): [string, string][] => [
+  ["mild", enumLabel("strength", "mild")],
+  ["mild_medium", t("card.strengthMildMedium")],
+  ["medium", enumLabel("strength", "medium")],
+  ["medium_full", t("card.strengthMediumFull")],
+  ["full", enumLabel("strength", "full")],
 ];
 
 /** A small stable hash (FNV-1a), so a date and options always give the same pick. */
@@ -68,7 +68,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
   }
 
   protected defaultTitle() {
-    return "Tonight's pick";
+    return t("card.pickTitle");
   }
 
   getCardSize() {
@@ -137,10 +137,10 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
   protected body(index: Index) {
     if (this._askError) return html`<div class="muted">${this._askError}</div>`;
     const result = this._result;
-    if (!result) return html`<div class="muted">Looking…</div>`;
+    if (!result) return html`<div class="muted">${t("card.pickLooking")}</div>`;
     const list = result.suggestions;
     if (!list.length) {
-      return html`<div class="muted">${result.in_stock ? result.message || "Nothing fits these filters." : "Nothing in stock to pick from."}</div>`;
+      return html`<div class="muted">${result.in_stock ? textOf(result.message) || t("card.pickNothingFits") : t("card.pickNothingInStock")}</div>`;
     }
     const first = hash(`${today()}|${this.key}`) % Math.min(TOP, list.length);
     const s = list[(first + this._step) % list.length];
@@ -161,11 +161,11 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
           ${s.aging_state ? html`<div>${agingBadge(s.aging_state)}</div>` : nothing}
         </div>
       </div>
-      <div class="why">${s.reason}</div>
+      <div class="why">${textOf(s.reason)}</div>
       <div class="buttons">
-        ${list.length > 1 ? html`<button @click=${() => this.another()}>Another</button>` : nothing}
+        ${list.length > 1 ? html`<button @click=${() => this.another()}>${t("card.pickAnother")}</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>
-          Smoke this
+          ${t("card.pickSmoke")}
         </button>
       </div>`;
   }
@@ -205,28 +205,28 @@ class VitolaPickCardEditor extends VitolaCardEditor<PickCardConfig> {
   protected fields() {
     const humidors = this.humidors();
     return html`
-      ${this.text("title", "Title (optional)", "Tonight's pick")}
+      ${this.text("title", t("card.editorTitle"), t("card.pickTitle"))}
       ${humidors.length > 1
         ? this.ticks(
             "humidors",
-            "Humidors (none ticked: all)",
+            t("card.editorHumidors"),
             humidors.map((h) => [h.id, h.name]),
           )
         : nothing}
-      ${this.select<number>("minutes", "Time you have", [
-        [undefined, "Any length"],
-        [45, "Under 45 min"],
-        [75, "About an hour"],
+      ${this.select<number>("minutes", t("card.pickMinutes"), [
+        [undefined, t("card.pickAnyLength")],
+        [45, t("card.pickUnder45")],
+        [75, t("card.pickAboutHour")],
       ])}
-      ${this.ticks("strength", "Strength (none ticked: any)", STRENGTHS)}
-      ${this.select<string>("preference", "In the mood for", [
-        [undefined, "Anything"],
-        ["liked", "Something I like"],
-        ["new", "Something new"],
+      ${this.ticks("strength", t("card.pickStrength"), strengths())}
+      ${this.select<string>("preference", t("card.pickMood"), [
+        [undefined, t("card.pickAnything")],
+        ["liked", t("card.pickLiked")],
+        ["new", t("card.pickNew")],
       ])}
-      ${this.check("ready_only", "Only ready to smoke (sticks without a rest goal count as ready)", false)}
-      ${this.check("include_last", "Include last sticks (a cigar you have only one of)", false)}
-      ${this.check("show_photos", "Show cigar picture")}
+      ${this.check("ready_only", t("card.pickReadyOnly"), false)}
+      ${this.check("include_last", t("card.pickIncludeLast"), false)}
+      ${this.check("show_photos", t("card.editorShowPhotos"))}
     `;
   }
 }

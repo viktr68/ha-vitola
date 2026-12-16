@@ -31,14 +31,13 @@ DATA_TEXTS: HassKey[dict[str, dict[str, Any]]] = HassKey(f"{DOMAIN}_assist_texts
 # How many cigars or places one answer names before "and 3 more".
 LIST_LIMIT = 3
 
-# Dropped from a spoken phrase only when the whole phrase matches nothing,
-# so a brand like "My Father" still matches.
-_LEAD = {"my", "the", "a", "an", "some", "any", "all", "of", "our", "those", "these"}
-_CIGAR_TAIL = {"cigar", "cigars", "stick", "sticks", "smoke", "smokes"}
-_HUMIDOR_TAIL = {"humidor", "humidors"}
-_SHELF_TAIL = {"shelf", "shelves", "compartment", "compartments"}
-# Spoken words that mean the same as a written one.
-_SAME = {"number": "no", "nr": "no", "num": "no"}
+# Each language's words live in its responses file under "words" (SPEC §6b, §6c):
+#   lead: dropped from the front of a phrase only when the whole phrase matches nothing,
+#         so a brand like "My Father" still matches;
+#   cigar_tail / humidor_tail / shelf_tail: dropped from the end the same way;
+#   endings: plural or definite endings a spoken word may carry ("padrons", "humidorn");
+#   same: spoken words that mean the same as a written one;
+#   humidor_types: spoken words for a humidor type ("skåpet" -> cabinet), besides the type itself.
 
 
 def load_texts() -> dict[str, dict[str, Any]]:
@@ -50,10 +49,21 @@ def load_texts() -> dict[str, dict[str, Any]]:
 
 
 class Texts:
-    """One language's spoken texts."""
+    """One language's spoken texts; a key the language lacks comes from English."""
 
-    def __init__(self, table: dict[str, Any]) -> None:
-        self.table = table
+    def __init__(self, table: dict[str, Any], fallback: dict[str, Any] | None = None) -> None:
+        self.table = {**(fallback or {}), **table}
+        self.language: str = DEFAULT_LANGUAGE
+        words = {**(fallback or {}).get("words", {}), **table.get("words", {})}
+        # Compared with spoken words after name_key (no case, accents or punctuation).
+        key = lambda w: name_key(w).replace(" ", "_")  # noqa: E731
+        self.lead: set[str] = {key(w) for w in words.get("lead", [])}
+        self.cigar_tail: set[str] = {key(w) for w in words.get("cigar_tail", [])}
+        self.humidor_tail: set[str] = {key(w) for w in words.get("humidor_tail", [])}
+        self.shelf_tail: set[str] = {key(w) for w in words.get("shelf_tail", [])}
+        self.endings: list[str] = sorted({key(w) for w in words.get("endings", [])}, key=len, reverse=True)
+        self.same: dict[str, str] = {key(k): v for k, v in words.get("same", {}).items()}
+        self.humidor_types: dict[str, str] = {key(k): v for k, v in words.get("humidor_types", {}).items()}
 
     def __call__(self, key: str, **values: Any) -> str:
         return self.table[key].format(**values)
@@ -97,7 +107,16 @@ def texts(hass: HomeAssistant, language: str | None) -> Texts:
     tables = hass.data.get(DATA_TEXTS) or {}
     lang = (language or DEFAULT_LANGUAGE).lower()
     table = tables.get(lang) or tables.get(lang.split("-")[0]) or tables[DEFAULT_LANGUAGE]
-    return Texts(table)
+    found = lang if lang in tables else lang.split("-")[0] if lang.split("-")[0] in tables else DEFAULT_LANGUAGE
+    texts_ = Texts(table, tables[DEFAULT_LANGUAGE])
+    texts_.language = found
+    return texts_
+
+
+def english(hass: HomeAssistant | None = None) -> Texts:
+    """English texts, for callers without a conversation (and tests)."""
+    tables = (hass.data.get(DATA_TEXTS) if hass else None) or load_texts()
+    return Texts(tables[DEFAULT_LANGUAGE])
 
 
 def number(value: float) -> str:
@@ -125,27 +144,30 @@ class Ask(Exception):
 # ----- name matching ---------------------------------------------------------
 
 
-def _forms(word: str) -> set[str]:
-    """A word and its plain singular ("padrons" -> "padron")."""
-    word = _SAME.get(word, word)
+def _forms(word: str, t: Texts) -> set[str]:
+    """A word and its stems without the language's endings ("padrons" -> "padron", "humidorn" -> "humidor")."""
+    word = t.same.get(word, word)
     out = {word}
-    if len(word) > 3 and word.endswith("s"):
-        out.add(word[:-1])
-    if len(word) > 4 and word.endswith("es"):
-        out.add(word[:-2])
+    for ending in t.endings:
+        # Keep at least three letters, so short words are not cut to nothing.
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            out.add(word[: -len(ending)])
     return out
 
 
-def _same(a: str, b: str) -> bool:
-    return bool(_forms(a) & _forms(b))
+def _same(a: str, b: str, t: Texts) -> bool:
+    return bool(_forms(a, t) & _forms(b, t))
 
 
-def match_names(phrase: str, items: Iterable[tuple[str, str]], tail: set[str]) -> list[str]:
+def match_names(
+    phrase: str, items: Iterable[tuple[str, str]], tail: set[str], t: Texts | None = None
+) -> list[str]:
     """Ids of the items whose name holds every spoken word.
 
     Words are compared whole (no fuzzy matching: a wrong match is worse than
     none). An item whose whole name is the phrase wins over looser matches.
     """
+    t = t or english()
     items = list(items)
     words = name_key(phrase).split()
 
@@ -156,16 +178,16 @@ def match_names(phrase: str, items: Iterable[tuple[str, str]], tail: set[str]) -
         exact: list[str] = []
         for item_id, name in items:
             tokens = name_key(name).split()
-            if all(any(_same(w, t) for t in tokens) for w in spoken):
+            if all(any(_same(w, tok, t) for tok in tokens) for w in spoken):
                 hits.append(item_id)
-                if all(any(_same(w, t) for w in spoken) for t in tokens):
+                if all(any(_same(w, tok, t) for w in spoken) for tok in tokens):
                     exact.append(item_id)
         return exact if len(exact) == 1 else hits
 
     hits = find(words)
     if not hits:
         trimmed = list(words)
-        while trimmed and trimmed[0] in _LEAD:
+        while trimmed and trimmed[0] in t.lead:
             trimmed.pop(0)
         while trimmed and trimmed[-1] in tail:
             trimmed.pop()
@@ -174,28 +196,27 @@ def match_names(phrase: str, items: Iterable[tuple[str, str]], tail: set[str]) -
     return hits
 
 
-def find_cigars(manager: VitolaManager, phrase: str) -> list[str]:
+def find_cigars(manager: VitolaManager, phrase: str, t: Texts | None = None) -> list[str]:
     """Cigars matching a spoken name, on brand, line and vitola name."""
+    t = t or english(manager.hass)
     return match_names(
         phrase,
         ((cid, manager.cigar_label(cid)) for cid in manager.data["cigars"]),
-        _CIGAR_TAIL,
+        t.cigar_tail,
+        t,
     )
 
 
 def find_humidor(manager: VitolaManager, t: Texts, phrase: str) -> dict[str, Any]:
     """The one humidor a spoken name means; Ask when none or several."""
     humidors = manager.data["humidors"]
-    ids = match_names(phrase, ((h["id"], h["name"]) for h in humidors.values()), _HUMIDOR_TAIL)
+    ids = match_names(phrase, ((h["id"], h["name"]) for h in humidors.values()), t.humidor_tail, t)
     if not ids:
-        # "the cabinet" when only one humidor is a cabinet.
-        words = [w for w in name_key(phrase).split() if w not in _LEAD | _HUMIDOR_TAIL]
-        kind = "_".join(words)
-        ids = [
-            h["id"]
-            for h in humidors.values()
-            if kind and (h["type"] == kind or f"{h['type']}s" == kind)
-        ]
+        # "the cabinet" ("skåpet") when only one humidor is a cabinet.
+        words = [w for w in name_key(phrase).split() if w not in t.lead | t.humidor_tail]
+        spoken = "_".join(words)
+        kinds = {t.humidor_types.get(form, form) for form in _forms(spoken, t)} if spoken else set()
+        ids = [h["id"] for h in humidors.values() if h["type"] in kinds]
         if len(ids) > 1:
             ids = []
     if not ids:
@@ -262,7 +283,7 @@ def count_sticks(
     hum_ref = t.ref(hum["name"]) if hum else ""
 
     if cigar:
-        ids = find_cigars(manager, cigar)
+        ids = find_cigars(manager, cigar, t)
         if not ids:
             return Reply(t("no_cigar", name=cigar))
         stock = {
@@ -333,7 +354,7 @@ def count_sticks(
 
 def where_is(manager: VitolaManager, t: Texts, cigar: str) -> Reply:
     """Where a cigar sits: humidor, shelf, compartment and count."""
-    ids = find_cigars(manager, cigar)
+    ids = find_cigars(manager, cigar, t)
     if not ids:
         return Reply(t("no_cigar", name=cigar))
     found = [(cid, _places(_holdings(manager, cid))) for cid in ids]
@@ -443,7 +464,7 @@ async def last_smoke(
         reviews = [r for r in reviews if r["smoked_by"] == user_id]
     label = None
     if cigar:
-        ids = find_cigars(manager, cigar)
+        ids = find_cigars(manager, cigar, t)
         if not ids:
             return Reply(t("no_cigar", name=cigar))
         label = manager.cigar_label(ids[0]) if len(ids) == 1 else cigar
@@ -499,11 +520,11 @@ def smoke(
     compartment: str | None = None,
 ) -> Reply:
     """Take one stick of a named cigar out of stock. Never guesses."""
-    ids = find_cigars(manager, cigar)
+    ids = find_cigars(manager, cigar, t)
     if not ids and not humidor:
         # A sentence ending in a wildcard can swallow the place: "Padron from the desk".
         head, place = _split_place(t, cigar)
-        if place and (head_ids := find_cigars(manager, head)):
+        if place and (head_ids := find_cigars(manager, head, t)):
             ids, cigar, humidor = head_ids, head, place
     if not ids:
         return Reply(t("no_cigar", name=cigar))
@@ -524,7 +545,7 @@ def smoke(
     for field, spoken in (("shelf", shelf), ("compartment", compartment)):
         if spoken:
             names = {h.get(field) or "" for h in holdings} - {""}
-            keep = set(match_names(spoken, ((n, n) for n in names), _SHELF_TAIL))
+            keep = set(match_names(spoken, ((n, n) for n in names), t.shelf_tail, t))
             holdings = [h for h in holdings if (h.get(field) or "") in keep]
             if not holdings:
                 return Reply(t("smoke_none_there", cigar=label))
@@ -540,7 +561,8 @@ def smoke(
     try:
         result = manager.remove_sticks(holding["id"], 1, "smoked")
     except VitolaError as err:
-        return Reply(t("smoke_failed", error=str(err)))
+        # The refusal in the conversation's language (Texts.language, when set), else English.
+        return Reply(t("smoke_failed", error=err.as_message().render(t.language)))
     if result["remaining"] == 0:
         speech = t("smoked_last", cigar=label, place=place)
     else:

@@ -3,16 +3,25 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Review } from "./api";
-import { CONDITION_LABELS, cigarName, conditionText, dateTimeText, errorText, label, scoreText } from "./format";
+import { CONDITION_ORDER, conditionLabel, cigarName, conditionText, dateTimeText, enumLabel, errorText, flavorLabel, scoreText, t } from "./format";
 import { navigate } from "./nav";
 import { gatheringApi, gatheringOf, gatheringTitle, namesText, othersThere, userName, type User } from "./gathering-api";
 import "./photos";
 import "./wishlist-toggle";
 import { shared } from "./styles";
+import { thirdTitle } from "./third-fields";
 
-const DRAW = ["Tight", "Firm", "Just right", "Easy", "Loose"];
-const STRENGTH = ["Mild", "Mild–medium", "Medium", "Medium–full", "Full"];
-const BODY = ["Light", "Light–medium", "Medium", "Medium–full", "Full"];
+const DRAW = ["review.draw1", "review.draw2", "review.draw3", "review.draw4", "review.draw5"] as const;
+const STRENGTH = ["review.strength1", "review.strength2", "review.strength3", "review.strength4", "review.strength5"] as const;
+const BODY = ["review.body1", "review.body2", "review.body3", "review.body4", "review.body5"] as const;
+
+/** "Buy again: yes" as a whole phrase per answer. */
+function buyAgainText(value: string): string {
+  if (value === "yes") return t("review.buyAgainYes");
+  if (value === "maybe") return t("review.buyAgainMaybe");
+  if (value === "no") return t("review.buyAgainNo");
+  return t("review.buyAgainOther", { value });
+}
 
 export class VitolaReviewView extends LitElement {
   static properties = {
@@ -35,34 +44,34 @@ export class VitolaReviewView extends LitElement {
 
   render() {
     const r = this.index.reviews.get(this.reviewId);
-    if (!r) return html`<div class="card">This review was deleted.</div>`;
+    if (!r) return html`<div class="card">${t("review.deleted")}</div>`;
     const cigar = this.index.cigars.get(r.cigar_id);
     const place = r.place_id ? this.index.places.get(r.place_id) : undefined;
     const humidor = r.humidor_id ? this.index.humidors.get(r.humidor_id) : undefined;
     const settings = this.index.settings;
-    const when = [dateTimeText(this.hass, r.started_at), r.duration_min ? `${r.duration_min} min` : ""];
-    const where = [place?.name, r.setting && place?.setting !== r.setting ? label(r.setting).toLowerCase() : ""];
+    const when = [dateTimeText(this.hass, r.started_at), r.duration_min ? t("review.duration", { minutes: r.duration_min }) : ""];
+    const where = [place?.name, r.setting && place?.setting !== r.setting ? enumLabel("setting", r.setting).toLowerCase() : ""];
     const facts: [string, string][] = (
       [
-        ["Occasion", r.occasion],
-        ["Drink", [r.pairing_drink, r.pairing_notes].filter(Boolean).join(" · ")],
-        ["Cut", r.cut === "v_cut" ? "V-cut" : label(r.cut)],
-        ["Light", label(r.light)],
-        ["From", humidor ? humidor.name : ""],
-        ["Aroma", r.aroma],
-        ["Retrohale", r.retrohale],
-        ["Finish", r.finish],
+        [t("reviewForm.occasion"), r.occasion],
+        [t("reviewForm.drink"), [r.pairing_drink, r.pairing_notes].filter(Boolean).join(" · ")],
+        [t("reviewForm.cut"), enumLabel("cut", r.cut)],
+        [t("reviewForm.light"), enumLabel("light", r.light)],
+        [t("review.from"), humidor ? humidor.name : ""],
+        [t("reviewForm.aroma"), r.aroma],
+        [t("reviewForm.retrohale"), r.retrohale],
+        [t("reviewForm.finish"), r.finish],
       ] as [string, string][]
     ).filter(([, v]) => v);
     const construction: [string, string][] = (
       [
-        ["Draw", r.draw ? DRAW[r.draw - 1] : ""],
-        ["Burn", label(r.burn)],
-        ["Ash", [label(r.ash_firmness), r.ash_color, r.ash_hold ? `held ${r.ash_hold}` : ""].filter(Boolean).join(", ")],
-        ["Wrapper", r.wrapper_condition],
+        [t("reviewForm.draw"), r.draw ? t(DRAW[r.draw - 1]) : ""],
+        [t("reviewForm.burn"), enumLabel("burn", r.burn)],
+        [t("reviewForm.ash"), [enumLabel("ashFirmness", r.ash_firmness), r.ash_color, r.ash_hold ? t("review.ashHeld", { hold: r.ash_hold }) : ""].filter(Boolean).join(", ")],
+        [t("reviewForm.wrapper"), r.wrapper_condition],
       ] as [string, string][]
     ).filter(([, v]) => v);
-    const conditions = Object.entries(r.conditions).filter(([k, c]) => CONDITION_LABELS[k] && conditionText(k, c));
+    const conditions = Object.entries(r.conditions).filter(([k, c]) => CONDITION_ORDER.includes(k) && conditionText(k, c));
 
     return html`
       <div class="card">
@@ -71,16 +80,16 @@ export class VitolaReviewView extends LitElement {
             <h2><a class="plain" href="#" @click=${(e: Event) => this.go(e, r.cigar_id)}>${cigarName(cigar)}</a></h2>
             <div class="muted">${when.filter(Boolean).join(" · ")}</div>
             <div class="muted">${where.filter(Boolean).join(", ")}</div>
-            ${r.smoked_by ? html`<div class="muted">Smoked by ${userName(this._users, r.smoked_by, this.hass.user?.id)}</div>` : nothing}
+            ${r.smoked_by ? html`<div class="muted">${t("review.smokedBy", { name: userName(this._users, r.smoked_by, this.hass.user?.id) })}</div>` : nothing}
             ${this.renderWith(r)}
           </div>
           ${r.score != null ? html`<span class="score big">${scoreText(settings, r.score)}</span>` : nothing}
         </div>
         <div class="row wrap tags">
           <button class="link fav" aria-pressed=${r.favorite ? "true" : "false"} @click=${() => this.toggleFavorite(r)}>
-            <span class=${r.favorite ? "star" : "muted"}>${r.favorite ? "★" : "☆"}</span> Favorite
+            <span class=${r.favorite ? "star" : "muted"}>${r.favorite ? "★" : "☆"}</span> ${t("reviewForm.favorite")}
           </button>
-          ${r.would_buy_again ? html`<span class="chip">Buy again: ${r.would_buy_again}</span>` : nothing}
+          ${r.would_buy_again ? html`<span class="chip">${buyAgainText(r.would_buy_again)}</span>` : nothing}
           ${r.tags.map((t) => html`<span class="chip">${t}</span>`)}
         </div>
         ${r.summary ? html`<p class="summary">${r.summary}</p>` : nothing}
@@ -91,10 +100,10 @@ export class VitolaReviewView extends LitElement {
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${r.live?.auto_closed && r.duration_min == null
-        ? html`<div class="card">This smoke was left running, so Vitola closed it. <a href="#" @click=${(e: Event) => {
+        ? html`<div class="card">${t("review.autoClosed")} <a href="#" @click=${(e: Event) => {
             e.preventDefault();
             navigate(this, { view: "review-form", id: r.id });
-          }}>Add how long it lasted</a>.</div>`
+          }}>${t("review.autoClosedLink")}</a>${t("review.autoClosedAfter")}</div>`
         : nothing}
 
       ${r.photo_ids.length
@@ -103,16 +112,19 @@ export class VitolaReviewView extends LitElement {
 
       ${THIRDS.some((t) => this.hasThird(r, t))
         ? html`<div class="card">
-            ${THIRDS.filter((t) => this.hasThird(r, t)).map((t) => {
-              const third = r.thirds[t];
-              const sb = [third.strength ? `strength ${STRENGTH[third.strength - 1].toLowerCase()}` : "", third.body ? `body ${BODY[third.body - 1].toLowerCase()}` : ""];
-              const from = t === "second" ? r.live?.second_at : t === "final" ? r.live?.final_at : null;
+            ${THIRDS.filter((name) => this.hasThird(r, name)).map((name) => {
+              const third = r.thirds[name];
+              const sb = [
+                third.strength ? t("review.strength", { level: t(STRENGTH[third.strength - 1]) }) : "",
+                third.body ? t("review.body", { level: t(BODY[third.body - 1]) }) : "",
+              ];
+              const from = name === "second" ? r.live?.second_at : name === "final" ? r.live?.final_at : null;
               return html`<div class="third">
-                <h3>${label(t)} third${from ? html` <span class="since">· from ${new Date(from).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" })}</span>` : nothing}</h3>
+                <h3>${thirdTitle(name)}${from ? html` <span class="since">· ${t("review.thirdFrom", { time: new Date(from).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" }) })}</span>` : nothing}</h3>
                 <div class="flavors">
                   ${[...third.flavors]
                     .sort((a, b) => b.intensity - a.intensity)
-                    .map((f) => html`<span class="flavor level-${f.intensity}">${f.tag}</span>`)}
+                    .map((f) => html`<span class="flavor level-${f.intensity}">${flavorLabel(f.tag)}</span>`)}
                 </div>
                 ${sb.some(Boolean) ? html`<div class="muted">${sb.filter(Boolean).join(" · ")}</div>` : nothing}
                 ${third.notes ? html`<p class="notes">${third.notes}</p>` : nothing}
@@ -125,7 +137,7 @@ export class VitolaReviewView extends LitElement {
         ? html`<div class="card">
             ${facts.length ? html`<dl>${facts.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : nothing}
             ${construction.length
-              ? html`<h3>Construction</h3>
+              ? html`<h3>${t("reviewForm.construction")}</h3>
                   <dl>${construction.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
               : nothing}
           </div>`
@@ -133,20 +145,20 @@ export class VitolaReviewView extends LitElement {
 
       ${conditions.length
         ? html`<div class="card">
-            <h3>Conditions</h3>
+            <h3>${t("reviewForm.conditions")}</h3>
             <dl>
               ${conditions.map(
-                ([k, c]) => html`<dt>${CONDITION_LABELS[k]}</dt>
-                  <dd>${conditionText(k, c)}${c.source === "manual" ? html` <span class="muted">(typed)</span>` : nothing}</dd>`,
+                ([k, c]) => html`<dt>${conditionLabel(k)}</dt>
+                  <dd>${conditionText(k, c)}${c.source === "manual" ? html` <span class="muted">${t("review.typed")}</span>` : nothing}</dd>`,
               )}
             </dl>
           </div>`
         : nothing}
 
       <div class="actions">
-        <button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>Share as image</button>
-        ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>Smoking with others…</button>` : nothing}
-        <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>Edit</button>
+        <button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>${t("review.share")}</button>
+        ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>${t("reviewForm.smokingWithOthers")}</button>` : nothing}
+        <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>${t("common.edit")}</button>
       </div>
     `;
   }
@@ -160,7 +172,7 @@ export class VitolaReviewView extends LitElement {
       <a href="#" @click=${(e: Event) => {
         e.preventDefault();
         navigate(this, { view: "gathering", id: g.id });
-      }}>${gatheringTitle(this.hass, this.index, g)}</a>${others.length ? html`, with ${namesText(others)}` : nothing}
+      }}>${gatheringTitle(this.hass, this.index, g)}</a>${others.length ? html`, ${t("review.withOthers", { names: namesText(others) })}` : nothing}
     </div>`;
   }
 

@@ -2,6 +2,8 @@
 // Nothing is rendered on a server and nothing is sent anywhere. The canvas only
 // ever holds same-origin pixels, and toBlob writes no metadata (no EXIF, no text).
 
+import { t } from "./i18n/index.ts";
+
 export type CardShape = "square" | "story";
 export type CardStyle = "light" | "dark";
 
@@ -268,7 +270,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardContent, shape: CardS
   }
   if (c.pairing) {
     y = bottom - 12;
-    const fit = fitText(ctx, `With ${c.pairing}`, inner, 1, { max: pairSize, min: Math.round(pairSize * 0.8), weight: 500 });
+    const fit = fitText(ctx, t("share.pairing", { drink: c.pairing }), inner, 1, { max: pairSize, min: Math.round(pairSize * 0.8), weight: 500 });
     ctx.fillStyle = p.soft;
     ctx.font = font(fit.size, 500);
     ctx.fillText(fit.lines[0], pad, y);
@@ -292,7 +294,7 @@ function hexA(hex: string, alpha: number): string {
 /** The canvas as a JPEG: canvas encoders write no EXIF or text chunks. */
 export const cardBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not make the image"))), "image/jpeg", 0.92),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t("share.imageFailed")))), "image/jpeg", 0.92),
   );
 
 /** "vitola-padron-1964-exclusivo-2026-12-16.jpg": plain ASCII, so every share target takes it. */

@@ -1,0 +1,55 @@
+// The print list (SPEC §8b): the options screen and the printed document.
+
+export default {
+  // Styles
+  groupingLocation: "Where it is",
+  groupingBrand: "By brand",
+  groupingMenu: "Menu",
+  helpLocation: "By humidor, shelf and compartment: a list for the humidor door.",
+  helpBrand: "Every cigar by brand, wherever it sits: a collector's master list.",
+  helpMenu: "Brand, cigar, size, strength and your score, to hand to a guest. No prices, counts or places.",
+  titleLocation: "What's in the humidor",
+  titleBrand: "Collection",
+  titleMenu: "Cigar menu",
+  // Columns
+  colCigar: "Cigar",
+  colSize: "Size",
+  colWrapper: "Wrapper",
+  colStrength: "Strength",
+  colCount: "Count",
+  colLocation: "Location",
+  colDateIn: "In since",
+  colRested: "Rested",
+  colPrice: "Per stick",
+  colScore: "My score",
+  // The options screen
+  style: "Style",
+  humidors: "Humidors",
+  columns: "Columns",
+  thumbnails: "Thumbnails",
+  prices: "Prices (per stick, and the value in the totals)",
+  heading: "Heading",
+  title: "Title",
+  dateLine: "Today's date under the title",
+  print: "Print",
+  shareFile: "Share file…",
+  saveFile: "Save as file",
+  appIos:
+    "The Home Assistant app can't print. Share or save the file and open it in Safari (or Files) to print it or save it as a PDF; or open Vitola in your phone's browser and print from there.",
+  appAndroid:
+    "The Home Assistant app can't print. Save the file and open it in Chrome to print it or save it as a PDF; or open Vitola in your phone's browser and print from there.",
+  browserHint: "Your browser's print dialog can also save it as a PDF; pick A4 or Letter there.",
+  madeHere: "Made on this device; Vitola sends it nowhere.",
+  preview: "Print preview",
+  // The document
+  noShelf: "No shelf",
+  otherBrand: "Other",
+  cigarKinds: { one: "{count} cigar", other: "{count} cigars" },
+  noPrices: "No prices",
+  unpriced: { one: "{count} stick without a price", other: "{count} sticks without a price" },
+  empty: "Nothing in stock.",
+  restedYears: { one: "{count} year", other: "{count} years" },
+  restedMonths: { one: "{count} month", other: "{count} months" },
+  restedWeeks: { one: "{count} week", other: "{count} weeks" },
+  restedDays: { one: "{count} day", other: "{count} days" },
+};

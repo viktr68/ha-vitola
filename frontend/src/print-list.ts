@@ -4,7 +4,8 @@
 // styles never touch the panel or any other print stylesheet.
 
 import type { Cigar, Hass, Holding, Index, Purchase } from "./api";
-import { cigarName, dateText, label, money, restingSince, scoreText, sizeText } from "./format";
+import { cigarName, dateText, enumLabel, money, restingSince, scoreText, sizeText, t } from "./format";
+import { language, type Key } from "./i18n/index.ts";
 import { spotText } from "./spot";
 
 export type Grouping = "location" | "brand" | "menu";
@@ -14,17 +15,20 @@ export const COLUMNS: Column[] = ["size", "wrapper", "strength", "count", "locat
 /** The menu never shows counts, locations, dates or prices. */
 export const MENU_COLUMNS: Column[] = ["size", "wrapper", "strength", "score"];
 
-export const COLUMN_LABELS: Record<Column, string> = {
-  size: "Size",
-  wrapper: "Wrapper",
-  strength: "Strength",
-  count: "Count",
-  location: "Location",
-  date_in: "In since",
-  rested: "Rested",
-  price: "Per stick",
-  score: "My score",
+const COLUMN_KEYS: Record<Column, Key> = {
+  size: "print.colSize",
+  wrapper: "print.colWrapper",
+  strength: "print.colStrength",
+  count: "print.colCount",
+  location: "print.colLocation",
+  date_in: "print.colDateIn",
+  rested: "print.colRested",
+  price: "print.colPrice",
+  score: "print.colScore",
 };
+
+/** A column's name in the current language. */
+export const columnLabel = (c: Column): string => t(COLUMN_KEYS[c]);
 
 export interface PrintOptions {
   /** Humidor ids to include; null = every humidor that is not archived. */
@@ -49,11 +53,14 @@ export const DEFAULT_OPTIONS: PrintOptions = {
   dateLine: true,
 };
 
-export const DEFAULT_TITLES: Record<Grouping, string> = {
-  location: "What's in the humidor",
-  brand: "Collection",
-  menu: "Cigar menu",
+const TITLE_KEYS: Record<Grouping, Key> = {
+  location: "print.titleLocation",
+  brand: "print.titleBrand",
+  menu: "print.titleMenu",
 };
+
+/** A style's title when the user gives none, in the current language. */
+export const defaultTitle = (g: Grouping): string => t(TITLE_KEYS[g]);
 
 export interface PrintRow {
   cigarId: string;
@@ -113,15 +120,16 @@ export function shownColumns(o: PrintOptions): Column[] {
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const stickCount = (n: number) => t("common.sticks", { count: n });
+const cigarCount = (n: number) => t("print.cigarKinds", { count: n });
 
 /** "14 months" for a date, the same steps as the cigar page's "resting 14 months". */
 export function restedFor(since: string, now = Date.now()): string {
   const days = Math.max(0, Math.floor((now - new Date(since + "T00:00:00").getTime()) / 86_400_000));
-  if (days >= 365 * 2) return plural(Math.floor(days / 365), "year");
-  if (days >= 60) return plural(Math.floor(days / 30.44), "month");
-  if (days >= 14) return plural(Math.floor(days / 7), "week");
-  return plural(days, "day");
+  if (days >= 365 * 2) return t("print.restedYears", { count: Math.floor(days / 365) });
+  if (days >= 60) return t("print.restedMonths", { count: Math.floor(days / 30.44) });
+  if (days >= 14) return t("print.restedWeeks", { count: Math.floor(days / 7) });
+  return t("print.restedDays", { count: days });
 }
 
 /** A stick's purchase price in its currency, or null when the purchase has no price. */
@@ -175,9 +183,9 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
     return {
       cigarId: cigar.id,
       name: withBrand ? cigarName(cigar) : rest || cigar.brand,
-      size: [sizeText(hass, cigar), label(cigar.shape), cigar.box_pressed ? "box-pressed" : ""].filter(Boolean).join(", "),
+      size: [sizeText(hass, cigar), enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", "),
       wrapper: cigar.wrapper,
-      strength: label(cigar.strength),
+      strength: enumLabel("strength", cigar.strength),
       count,
       location: [...locations.entries()]
         .map(([place, n]) => (locations.size > 1 ? `${place} (${n})` : place))
@@ -210,7 +218,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
     for (const humidor of humidors) {
       const inside = holdings.filter((h) => h.humidor_id === humidor.id);
       if (!inside.length) continue;
-      groups.push({ level: 1, title: humidor.name, note: plural(sticks(inside), "stick"), rows: [] });
+      groups.push({ level: 1, title: humidor.name, note: stickCount(sticks(inside)), rows: [] });
       // Shelves in the humidor's own order, compartments in theirs, then sticks on no shelf.
       const spots: { shelf: string; compartment: string }[] = [];
       for (const shelf of humidor.shelves) {
@@ -226,15 +234,15 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
         const key = `${spot.shelf}\u001f${spot.compartment}`;
         const here = inside.filter((h) => keyOf(h) === key);
         if (!here.length) continue;
-        const title = spot.shelf ? spotText(spot.shelf, spot.compartment) : humidor.shelves.length ? "No shelf" : "";
-        if (title) groups.push({ level: 2, title, note: plural(sticks(here), "stick"), rows: rowsOf(here, true) });
+        const title = spot.shelf ? spotText(spot.shelf, spot.compartment) : humidor.shelves.length ? t("print.noShelf") : "";
+        if (title) groups.push({ level: 2, title, note: stickCount(sticks(here)), rows: rowsOf(here, true) });
         else groups[groups.length - 1].rows.push(...rowsOf(here, true));
       }
     }
   } else {
     const brands = new Map<string, Holding[]>();
     for (const h of holdings) {
-      const brand = index.cigarOf(h)?.brand.trim() || "Other";
+      const brand = index.cigarOf(h)?.brand.trim() || t("print.otherBrand");
       // Same brand, any case or accents: "Padrón" and "Padron" are one group.
       const key = [...brands.keys()].find((b) => collator.compare(b, brand) === 0) ?? brand;
       brands.set(key, [...(brands.get(key) ?? []), h]);
@@ -244,7 +252,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
       groups.push({
         level: 1,
         title: brand,
-        note: o.grouping === "menu" ? "" : `${plural(rows.length, "cigar")}, ${plural(sticks(hs), "stick")}`,
+        note: o.grouping === "menu" ? "" : `${cigarCount(rows.length)}, ${stickCount(sticks(hs))}`,
         rows,
       });
     }
@@ -258,7 +266,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
     else value.set(price.currency, (value.get(price.currency) ?? 0) + price.amount * h.quantity);
   }
   return {
-    title: o.title.trim() || DEFAULT_TITLES[o.grouping],
+    title: o.title.trim() || defaultTitle(o.grouping),
     dateLine: o.dateLine ? dateText(hass, isoDay(now)) : "",
     grouping: o.grouping,
     columns,
@@ -285,7 +293,7 @@ export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ESC[c]);
  * The whole list as one HTML document. `photoSrc` gives each photo's src (a signed
  * path, or a data: URL for a saved file); missing ones print without a picture.
  */
-export function printDocument(hass: Hass, list: PrintList, photoSrc: Map<string, string> | null, lang = "en"): string {
+export function printDocument(hass: Hass, list: PrintList, photoSrc: Map<string, string> | null, lang = language()): string {
   const menu = list.grouping === "menu";
   const cols = list.columns;
   const photos = !!photoSrc;
@@ -322,21 +330,21 @@ export function printDocument(hass: Hass, list: PrintList, photoSrc: Map<string,
     if (g.rows.length > 1) bodies.push(`<tbody>${g.rows.slice(1).map(line).join("")}</tbody>`);
   }
 
-  const t = list.totals;
+  const tot = list.totals;
   const totals = menu
     ? ""
-    : `<section class="totals"><span>${esc(plural(t.sticks, "stick"))}</span><span>${esc(plural(t.cigars, "cigar"))}</span>${
+    : `<section class="totals"><span>${esc(stickCount(tot.sticks))}</span><span>${esc(cigarCount(tot.cigars))}</span>${
         cols.includes("price")
-          ? t.value.map((v) => `<span>${esc(money(hass, v.amount, v.currency))}</span>`).join("") +
-            (t.value.length ? "" : "<span>No prices</span>") +
-            (t.unpriced && t.value.length ? `<span class="note">${esc(plural(t.unpriced, "stick"))} without a price</span>` : "")
+          ? tot.value.map((v) => `<span>${esc(money(hass, v.amount, v.currency))}</span>`).join("") +
+            (tot.value.length ? "" : `<span>${esc(t("print.noPrices"))}</span>`) +
+            (tot.unpriced && tot.value.length ? `<span class="note">${esc(t("print.unpriced", { count: tot.unpriced }))}</span>` : "")
           : ""
       }</section>`;
 
   const colHead = menu
     ? ""
-    : `<tr class="cols">${photos ? "<th></th>" : ""}<th>Cigar</th>${cols
-        .map((c) => `<th class="c-${c}">${esc(COLUMN_LABELS[c])}</th>`)
+    : `<tr class="cols">${photos ? "<th></th>" : ""}<th>${esc(t("print.colCigar"))}</th>${cols
+        .map((c) => `<th class="c-${c}">${esc(columnLabel(c))}</th>`)
         .join("")}</tr>`;
 
   return `<!DOCTYPE html>
@@ -348,7 +356,7 @@ export function printDocument(hass: Hass, list: PrintList, photoSrc: Map<string,
 <thead><tr class="title"><th colspan="${span}"><span class="t">${esc(list.title)}</span>${
     list.dateLine ? `<span class="d">${esc(list.dateLine)}</span>` : ""
   }</th></tr>${colHead}</thead>
-${bodies.join("\n") || `<tbody><tr><td class="empty" colspan="${span}">Nothing in stock.</td></tr></tbody>`}
+${bodies.join("\n") || `<tbody><tr><td class="empty" colspan="${span}">${esc(t("print.empty"))}</td></tr></tbody>`}
 </table>
 ${totals}
 </body></html>`;

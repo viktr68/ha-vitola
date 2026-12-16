@@ -14,6 +14,7 @@ from statistics import median
 from typing import Any
 
 from . import aging
+from .messages import Items, Msg, plural
 
 PREF_LIKED = "liked"
 PREF_NEW = "new"
@@ -129,23 +130,23 @@ def estimate(cigar: dict[str, Any], reviews: list[dict[str, Any]]) -> dict[str, 
 
 
 # ----- text ------------------------------------------------------------------------------
+# Texts are messages (strings/<lang>.json "picker"): the panel renders them in the user's
+# language, vitola.suggest_smoke in the server's (SPEC §6c).
 
 
-def _plural(n: int, word: str) -> str:
-    return f"{n} {word}" if n == 1 else f"{n} {word}s"
-
-
-def span_text(days: int) -> str:
+def span_text(days: int) -> Msg:
     """'3 weeks', '4 months', '1 year 2 months' (as the panel's spanText)."""
     if days >= 365:
         years = days // 365
         months = int((days - years * 365) / 30.44)
-        return _plural(years, "year") + (f" {_plural(months, 'month')}" if months else "")
+        if months:
+            return Msg("picker.span_years_months", years=plural("picker.years", years), months=plural("picker.months", months))
+        return plural("picker.years", years)
     if days >= 60:
-        return _plural(int(days / 30.44), "month")
+        return plural("picker.months", int(days / 30.44))
     if days >= 14:
-        return _plural(days // 7, "week")
-    return _plural(days, "day")
+        return plural("picker.weeks", days // 7)
+    return plural("picker.days", days)
 
 
 def _score_on_scale(score: float, scale: str) -> str:
@@ -156,35 +157,37 @@ def _score_on_scale(score: float, scale: str) -> str:
     return f"{text} ★" if scale == "5" else text
 
 
-def _reason(s: dict[str, Any], scale: str) -> str:
+def _reason(s: dict[str, Any], scale: str) -> Msg:
     state = s["aging_state"]
     days = s["rested_days"]
-    rested = f"rested {span_text(days)}" if days else "in the humidor since today"
+    span = span_text(days) if days else None
+    rested = Msg("picker.rested", span=span) if days else Msg("picker.since_today")
     if state == aging.STATE_READY:
-        rest = f"Ready, {rested}"
+        rest = Msg("picker.ready", rested=rested)
     elif state == aging.STATE_RESTING:
-        rest = f"Resting, {rested}, ready in {span_text(s['days_left'])}"
+        rest = Msg("picker.resting", rested=rested, left=span_text(s["days_left"]))
     elif state == aging.STATE_FRESH:
-        rest = f"Fresh, {rested}"
+        rest = Msg("picker.fresh", rested=rested)
     else:
-        rest = rested[0].upper() + rested[1:]
-    parts = [rest]
+        rest = Msg("picker.rested_cap", span=span) if days else Msg("picker.since_today_cap")
+    parts: list[Msg] = [rest]
     if s["favorite"]:
-        parts.append("a favorite")
+        parts.append(Msg("picker.favorite"))
     if s["average_score"] is not None:
         score = _score_on_scale(s["average_score"], scale)
         parts.append(
-            f"you scored it {score}"
+            Msg("picker.scored", score=score)
             if s["scores"] == 1
-            else f"you scored it {score} on average ({s['scores']} smokes)"
+            else Msg("picker.scored_average", score=score, count=s["scores"])
         )
     elif not s["smokes"]:
-        parts.append("not tried yet")
+        parts.append(Msg("picker.not_tried"))
     if s["minutes"] is not None:
-        parts.append(f"about {s['minutes']} min" + (" by your smokes" if s["minutes_source"] == "reviews" else ""))
+        key = "picker.minutes_own" if s["minutes_source"] == "reviews" else "picker.minutes"
+        parts.append(Msg(key, minutes=s["minutes"]))
     if s["last_stick"]:
-        parts.append("your last one")
-    return " · ".join(parts)
+        parts.append(Msg("picker.last_one"))
+    return Msg("picker.reason", parts=Items(parts, " · "))
 
 
 # ----- the picker ------------------------------------------------------------------------
@@ -362,26 +365,32 @@ def _fitting(candidates: list[dict[str, Any]], a: Answers, scale: str) -> list[d
     return sorted((_suggestion(c, scale) for c in best.values()), key=_rank_key)
 
 
-def _answer_text(key: str, a: Answers, humidor_names: dict[str, str]) -> str:
+def _either(items: list[Msg]) -> Msg:
+    """"a or b or c", each "or" a message so it translates."""
+    if len(items) == 1:
+        return items[0]
+    return Msg("picker.or", a=items[0], b=_either(items[1:]))
+
+
+def _answer_text(key: str, a: Answers, humidor_names: dict[str, str]) -> Msg:
     if key == "minutes":
-        return f"under {a.minutes} min"
+        return Msg("picker.answer_minutes", minutes=a.minutes)
     if key == "strength":
-        return " or ".join(s.replace("_", "-") for s in a.strength)
+        return _either([Msg(f"picker.strength_{s}") for s in a.strength])
     if key == "humidors":
-        return "in " + ", ".join(humidor_names.get(h, h) for h in a.humidors)
+        return Msg("picker.answer_humidors", humidors=Items([humidor_names.get(h, h) for h in a.humidors], ", "))
     if key == "preference":
-        return "something you know you like" if a.preference == PREF_LIKED else "something you haven't tried"
+        return Msg("picker.answer_liked" if a.preference == PREF_LIKED else "picker.answer_new")
     if key == "ready_only":
-        return "only ready to smoke"
-    return "without last sticks"
+        return Msg("picker.answer_ready")
+    return Msg("picker.answer_no_last")
 
 
-def _blocked_text(b: dict[str, Any]) -> str:
-    n = b["would_fit"]
-    fit = f"{n} cigar would fit" if n == 1 else f"{n} cigars would fit"
+def _blocked_text(b: dict[str, Any]) -> Msg:
+    fit = plural("picker.would_fit", b["would_fit"])
     if b["answer"] == "include_last":
-        return f"Counting last sticks, {fit}."
-    return f"Without “{b['text']}”, {fit}."
+        return Msg("picker.blocked_last", fit=fit)
+    return Msg("picker.blocked", answer=b["text"], fit=fit)
 
 
 def suggest(
@@ -414,7 +423,7 @@ def suggest(
     if fitting:
         return result
     if not candidates:
-        result["message"] = "Nothing in stock to pick from."
+        result["message"] = Msg("picker.nothing_in_stock")
         return result
     names = {h["id"]: h["name"] for h in data["humidors"].values()}
     blocked = []
@@ -426,7 +435,7 @@ def suggest(
             blocked.append({"answer": key, "text": _answer_text(key, answers, names), "would_fit": count})
     result["blocked_by"] = blocked
     if blocked:
-        result["message"] = "Nothing fits. " + " ".join(_blocked_text(b) for b in blocked)
+        result["message"] = Msg("picker.nothing_fits", blocked=Items([_blocked_text(b) for b in blocked], " "))
     else:
-        result["message"] = "Nothing fits these answers together. Try fewer of them."
+        result["message"] = Msg("picker.nothing_together")
     return result

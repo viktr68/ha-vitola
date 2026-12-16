@@ -8,14 +8,21 @@ import { api, type Hass, type Index, type LinkSuggestion, type OrderLine, type P
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
 import { addGoal, defaultGoal, goalField, goalText, goalValues } from "./aging";
-import { cigarName, dateText, domainOf, errorText, label, money, today } from "./format";
+import { cigarName, dateText, domainOf, enumLabel, errorText, money, t, today } from "./format";
+import type { Key } from "./i18n/index.ts";
 import { back, navigate } from "./nav";
 import { spotSelect } from "./spot";
 import { shared } from "./styles";
 
 const PACKAGING = ["single", "pack", "box", "sampler", "gift"];
 const PACKED = ["pack", "box", "sampler"];
-const PLURAL: Record<string, string> = { pack: "Packs", box: "Boxes", sampler: "Samplers" };
+/** The packs field's title, and "Sticks per …", by packaging. */
+const PLURAL: Record<string, Key> = { pack: "purchase.packsPack", box: "purchase.packsBox", sampler: "purchase.packsSampler" };
+const PER: Record<string, Key> = {
+  pack: "purchase.sticksPerPack",
+  box: "purchase.sticksPerBox",
+  sampler: "purchase.sticksPerSampler",
+};
 const STORE_KINDS = ["online", "brick_and_mortar", "duty_free", "private"];
 const NEW = "__new__";
 const AUTO = "__auto__";
@@ -261,8 +268,8 @@ export class VitolaPurchaseForm extends LitElement {
     const humidors = this.index.shownHumidors();
     if (!humidors.length) {
       return html`<div class="card">
-        <p>Add a humidor first, so the sticks have somewhere to go.</p>
-        <button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
+        <p>${t("purchase.noHumidor")}</p>
+        <button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>${t("purchase.addHumidor")}</button>
       </div>`;
     }
     const domain = this._lines.map((l) => domainOf(l.product_url)).find(Boolean);
@@ -275,48 +282,52 @@ export class VitolaPurchaseForm extends LitElement {
 
     return html`
       <div class="card">
-        <h3>Where from</h3>
+        <h3>${t("purchase.whereFrom")}</h3>
         <div class="fields">
           <label class="field">
-            Store
+            ${t("purchase.store")}
             <select @change=${(e: Event) => this.setOrder("store", (e.target as HTMLSelectElement).value)}>
               <option value=${AUTO} ?selected=${o.store === AUTO}>
-                ${domain ? (linkStore ? `${linkStore.name} (from link)` : `New: ${domain} (from link)`) : "None"}
+                ${domain
+                  ? linkStore
+                    ? t("purchase.storeFromLink", { name: linkStore.name })
+                    : t("purchase.storeNewFromLink", { domain })
+                  : t("common.none")}
               </option>
               ${this.index.data.stores.map((s) => html`<option value=${s.id} ?selected=${o.store === s.id}>${s.name}</option>`)}
-              <option value=${NEW} ?selected=${o.store === NEW}>New store…</option>
+              <option value=${NEW} ?selected=${o.store === NEW}>${t("purchase.newStore")}</option>
             </select>
           </label>
-          ${this.orderInput("order_number", "Order number")}
+          ${this.orderInput("order_number", t("purchase.orderNumber"))}
           ${o.store === NEW
-            ? html`${this.orderInput("new_store_name", "Store name")}
+            ? html`${this.orderInput("new_store_name", t("purchase.storeName"))}
                 <label class="field">
-                  Kind
+                  ${t("purchase.kind")}
                   <select @change=${(e: Event) => this.setOrder("new_store_kind", (e.target as HTMLSelectElement).value)}>
-                    ${STORE_KINDS.map((k) => html`<option value=${k} ?selected=${o.new_store_kind === k}>${label(k)}</option>`)}
+                    ${STORE_KINDS.map((k) => html`<option value=${k} ?selected=${o.new_store_kind === k}>${enumLabel("storeKind", k)}</option>`)}
                   </select>
                 </label>`
             : nothing}
-          ${this.orderInput("ordered_on", "Ordered", "date")} ${this.orderInput("received_on", "Received", "date")}
-          ${this.orderInput("into_humidor_on", "Into humidor", "date")} ${this.orderInput("currency", "Currency")}
+          ${this.orderInput("ordered_on", t("purchase.ordered"), "date")} ${this.orderInput("received_on", t("purchase.received"), "date")}
+          ${this.orderInput("into_humidor_on", t("purchase.intoHumidor"), "date")} ${this.orderInput("currency", t("purchase.currency"))}
         </div>
       </div>
 
       ${this._lines.map((line, i) => this.renderLine(line, i, many))}
 
-      <button class="add-line" @click=${this.addLine}>+ Add another cigar</button>
+      <button class="add-line" @click=${this.addLine}>${t("purchase.addAnother")}</button>
 
       ${many
         ? html`<div class="card summary row">
-            <span class="grow">${this._lines.length} cigars · ${sticks} sticks</span>
+            <span class="grow">${t("common.cigars", { count: this._lines.length })} · ${t("common.sticks", { count: sticks })}</span>
             ${total ? html`<strong>${money(this.hass, total, o.currency)}</strong>` : nothing}
           </div>`
         : nothing}
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        <button @click=${() => back(this)}>Cancel</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
         <button class="primary" ?disabled=${this._busy} @click=${this.save}>
-          ${many ? "Save order" : "Save purchase"}
+          ${many ? t("purchase.saveOrder") : t("purchase.savePurchase")}
         </button>
       </div>
     `;
@@ -331,7 +342,7 @@ export class VitolaPurchaseForm extends LitElement {
 
   private async readLink(i: number) {
     const url = this._lines[i].product_url.trim();
-    if (!/^https?:\/\//i.test(url)) return this.setLink(i, { error: "Paste a link starting with https://", found: undefined });
+    if (!/^https?:\/\//i.test(url)) return this.setLink(i, { error: t("purchase.pasteHttps"), found: undefined });
     this.setLink(i, { busy: true, error: "", found: undefined });
     try {
       const found = await api.readLink(this.hass, url);
@@ -354,10 +365,10 @@ export class VitolaPurchaseForm extends LitElement {
     const state = this._lines[i].link;
     const f = state?.found;
     if (!state || !f) return;
-    const t = state.ticks;
+    const ticks = state.ticks;
     const line = this._lines[i];
     const change: Partial<Line> = {};
-    if (t.cigar) {
+    if (ticks.cigar) {
       if (f.cigar_id) {
         change.cigar = f.cigar_id;
       } else {
@@ -370,7 +381,7 @@ export class VitolaPurchaseForm extends LitElement {
         change.newCigar = values;
       }
     }
-    if (t.pack && f.packaging) {
+    if (ticks.pack && f.packaging) {
       change.packaging = f.packaging;
       if (f.packaging === "single") {
         change.quantity = "1";
@@ -379,13 +390,13 @@ export class VitolaPurchaseForm extends LitElement {
         change.packs = line.packs || "1";
       }
     }
-    if (t.price && f.price != null) change.price_total = String(f.price);
+    if (ticks.price && f.price != null) change.price_total = String(f.price);
     this.setLine(i, change);
-    if (t.price && f.currency && f.currency !== this._order.currency) {
+    if (ticks.price && f.currency && f.currency !== this._order.currency) {
       const otherPrices = this._lines.some((l, j) => j !== i && l.price_total);
       if (!otherPrices) this.setOrder("currency", f.currency);
     }
-    if (t.store && this._order.store === AUTO) {
+    if (ticks.store && this._order.store === AUTO) {
       if (f.store_id) this.setOrder("store", f.store_id);
       else if (f.store_name) {
         this._order = {
@@ -397,7 +408,7 @@ export class VitolaPurchaseForm extends LitElement {
         };
       }
     }
-    if (t.image && f.image_url && (change.cigar ?? line.cigar) === NEW) {
+    if (ticks.image && f.image_url && (change.cigar ?? line.cigar) === NEW) {
       this.setLink(i, { busy: true });
       try {
         const photo = await api.linkImage(this.hass, f.image_url);
@@ -407,7 +418,7 @@ export class VitolaPurchaseForm extends LitElement {
         });
         this.setLink(i, { busy: false, found: undefined });
       } catch (err) {
-        this.setLink(i, { busy: false, error: `The picture couldn't be fetched: ${errorText(err)}`, found: undefined });
+        this.setLink(i, { busy: false, error: t("purchase.pictureFailed", { error: errorText(err) }), found: undefined });
       }
       return;
     }
@@ -419,9 +430,9 @@ export class VitolaPurchaseForm extends LitElement {
     const f = state?.found;
     const button = html`<div class="wide row link-row">
       <button class="link" ?disabled=${!line.product_url.trim() || state?.busy} @click=${() => this.readLink(i)}>
-        ${state?.busy ? "Reading…" : "Fill from link"}
+        ${state?.busy ? t("purchase.reading") : t("purchase.fillFromLink")}
       </button>
-      <span class="muted small">Vitola opens this one page and reads its public product details.</span>
+      <span class="muted small">${t("purchase.fillFromLinkHint")}</span>
     </div>`;
     if (!f) {
       return html`${button}${state?.error ? html`<div class="wide error-box">${state.error}</div>` : nothing}`;
@@ -439,22 +450,24 @@ export class VitolaPurchaseForm extends LitElement {
     const storeName = f.store_id ? this.index.stores.get(f.store_id)?.name : f.store_name;
     const c = f.cigar;
     const cigarText = existing
-      ? html`Cigar: <strong>${cigarName(existing)}</strong> (already in Vitola)`
-      : html`New cigar: <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${label(c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`;
+      ? html`${t("purchase.foundCigar")} <strong>${cigarName(existing)}</strong> ${t("purchase.foundAlready")}`
+      : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`;
     const willBeNew = !f.cigar_id && (state!.ticks.cigar || line.cigar === NEW);
     return html`<div class="wide found">
-      <div class="muted small">Found on ${f.facts.domain}: “${f.name || f.facts.product_name}”. Tick what to use:</div>
-      ${storeName ? tick("store", html`Store: <strong>${storeName}</strong>${f.store_id ? "" : " (new)"}`, this._order.store !== AUTO) : nothing}
+      <div class="muted small">${t("purchase.foundOn", { domain: f.facts.domain, name: f.name || f.facts.product_name })}</div>
+      ${storeName ? tick("store", html`${t("purchase.foundStore")} <strong>${storeName}</strong>${f.store_id ? "" : ` ${t("purchase.foundNew")}`}`, this._order.store !== AUTO) : nothing}
       ${c.brand || existing ? tick("cigar", cigarText) : nothing}
-      ${f.packaging ? tick("pack", html`${label(f.packaging)}${f.pack_size && f.packaging !== "single" ? ` of ${f.pack_size}` : ""}`) : nothing}
-      ${f.price != null ? tick("price", html`Price: <strong>${money(this.hass, f.price, f.currency ?? this._order.currency)}</strong>`) : nothing}
-      ${f.image_url ? tick("image", html`Use the store's picture as a cigar photo${willBeNew ? "" : " (only for a new cigar)"}`, !willBeNew) : nothing}
+      ${f.packaging ? tick("pack", f.pack_size && f.packaging !== "single"
+            ? t("purchase.packOf", { packaging: enumLabel("packaging", f.packaging), size: f.pack_size })
+            : enumLabel("packaging", f.packaging)) : nothing}
+      ${f.price != null ? tick("price", html`${t("purchase.foundPrice")} <strong>${money(this.hass, f.price, f.currency ?? this._order.currency)}</strong>`) : nothing}
+      ${f.image_url ? tick("image", willBeNew ? t("purchase.useStorePicture") : t("purchase.useStorePictureNewOnly"), !willBeNew) : nothing}
       <div class="row">
-        <button class="link" @click=${() => this.setLink(i, { found: undefined })}>Dismiss</button>
+        <button class="link" @click=${() => this.setLink(i, { found: undefined })}>${t("purchase.dismiss")}</button>
         <span class="grow"></span>
-        <button class="primary" ?disabled=${state!.busy} @click=${() => this.applyLink(i)}>${state!.busy ? "Fetching picture…" : "Use these"}</button>
+        <button class="primary" ?disabled=${state!.busy} @click=${() => this.applyLink(i)}>${state!.busy ? t("purchase.fetchingPicture") : t("purchase.useThese")}</button>
       </div>
-      <div class="muted small">The form is only filled in; nothing is saved until you save the purchase.</div>
+      <div class="muted small">${t("purchase.foundHintPurchase")}</div>
     </div>`;
   }
 
@@ -469,20 +482,20 @@ export class VitolaPurchaseForm extends LitElement {
     return html`
       <div class="card line">
         <div class="row head">
-          <h3 class="grow">${many ? `Cigar ${i + 1}` : "Cigar"}</h3>
+          <h3 class="grow">${many ? t("purchase.cigarN", { n: i + 1 }) : t("purchase.cigar")}</h3>
           ${many
-            ? html`<button class="link danger" @click=${() => this.removeLine(i)}>Remove</button>`
+            ? html`<button class="link danger" @click=${() => this.removeLine(i)}>${t("common.remove")}</button>`
             : nothing}
         </div>
         <div class="fields">
-          ${this.lineInput(i, "product_url", "Product link", "url", { class: "wide", placeholder: "https://…", inputmode: "url" })}
+          ${this.lineInput(i, "product_url", t("purchase.productLink"), "url", { class: "wide", placeholder: "https://…", inputmode: "url" })}
           ${this.renderLink(line, i)}
           <label class="field wide">
-            Cigar *
+            ${t("purchase.cigarRequired")}
             <select @change=${(e: Event) => this.setLine(i, { cigar: (e.target as HTMLSelectElement).value })}>
-              <option value="" ?selected=${line.cigar === ""} disabled>Pick a cigar</option>
+              <option value="" ?selected=${line.cigar === ""} disabled>${t("purchase.pickCigar")}</option>
               ${cigars.map((c) => html`<option value=${c.id} ?selected=${line.cigar === c.id}>${cigarName(c)}</option>`)}
-              <option value=${NEW} ?selected=${line.cigar === NEW}>New cigar…</option>
+              <option value=${NEW} ?selected=${line.cigar === NEW}>${t("purchase.newCigar")}</option>
             </select>
           </label>
         </div>
@@ -498,47 +511,47 @@ export class VitolaPurchaseForm extends LitElement {
 
         <div class="fields">
           <label class="field">
-            Packaging
+            ${t("purchase.packaging")}
             <select @change=${(e: Event) => this.setLine(i, { packaging: (e.target as HTMLSelectElement).value })}>
-              ${PACKAGING.map((p) => html`<option value=${p} ?selected=${line.packaging === p}>${label(p)}</option>`)}
+              ${PACKAGING.map((p) => html`<option value=${p} ?selected=${line.packaging === p}>${enumLabel("packaging", p)}</option>`)}
             </select>
           </label>
           ${packed
-            ? html`${this.lineInput(i, "packs", PLURAL[line.packaging], "number", { min: "1", step: "1", inputmode: "numeric" })}
-                ${this.lineInput(i, "pack_size", `Sticks per ${line.packaging}`, "number", { min: "1", step: "1", inputmode: "numeric" })}`
+            ? html`${this.lineInput(i, "packs", t(PLURAL[line.packaging]), "number", { min: "1", step: "1", inputmode: "numeric" })}
+                ${this.lineInput(i, "pack_size", t(PER[line.packaging]), "number", { min: "1", step: "1", inputmode: "numeric" })}`
             : nothing}
           ${this.input(
             line.quantity,
             (v) => this.setLine(i, { quantity: v, quantityTyped: v !== "" }),
-            "Sticks *",
+            t("purchase.sticksRequired"),
             "number",
             { min: "1", step: "1", inputmode: "numeric" },
           )}
           ${line.packaging === "gift"
-            ? this.lineInput(i, "gifted_by", "Gift from")
-            : this.lineInput(i, "price_total", "Price", "number", { min: "0" })}
+            ? this.lineInput(i, "gifted_by", t("purchase.giftFrom"))
+            : this.lineInput(i, "price_total", t("purchase.price"), "number", { min: "0" })}
           ${line.packaging === "box"
-            ? html`${this.lineInput(i, "box_code", "Box code")} ${this.lineInput(i, "box_date", "Box date", "date")}`
+            ? html`${this.lineInput(i, "box_code", t("purchase.boxCode"))} ${this.lineInput(i, "box_date", t("purchase.boxDate"), "date")}`
             : nothing}
-          ${goalField("Rest goal", { amount: line.aging_goal, unit: line.aging_goal_unit }, (amount, unit) =>
+          ${goalField(t("purchase.restGoal"), { amount: line.aging_goal, unit: line.aging_goal_unit }, (amount, unit) =>
             this.setLine(i, { aging_goal: amount, aging_goal_unit: unit, goalTyped: true }),
           )}
         </div>
         ${!isNaN(price) && quantity
-          ? html`<div class="muted">${money(this.hass, price / quantity, this._order.currency)} per stick</div>`
+          ? html`<div class="muted">${t("purchase.perStick", { price: money(this.hass, price / quantity, this._order.currency) })}</div>`
           : nothing}
         ${this.readyHint(line)}
 
-        <h4>Put them in</h4>
+        <h4>${t("purchase.putThemIn")}</h4>
         ${line.places.map((p, k) => this.renderPlace(i, k, p, line.places.length))}
         <div class="row">
           <span class="grow muted ${quantity && placed !== quantity ? "bad" : ""}">
-            ${quantity ? `${placed} of ${quantity} placed` : ""}
+            ${quantity ? t("purchase.placed", { placed, quantity }) : ""}
           </span>
-          <button class="link" @click=${() => this.addPlace(i, false)}>Split</button>
-          ${hasGiven ? nothing : html`<button class="link" @click=${() => this.addPlace(i, true)}>Give some away</button>`}
+          <button class="link" @click=${() => this.addPlace(i, false)}>${t("purchase.split")}</button>
+          ${hasGiven ? nothing : html`<button class="link" @click=${() => this.addPlace(i, true)}>${t("purchase.giveSomeAway")}</button>`}
         </div>
-        ${this.lineInput(i, "notes", "Notes", "text", { class: "wide" })}
+        ${this.lineInput(i, "notes", t("purchase.notes"), "text", { class: "wide" })}
       </div>
     `;
   }
@@ -552,7 +565,7 @@ export class VitolaPurchaseForm extends LitElement {
     const ready = addGoal(new Date(start + "T00:00:00"), goal.aging_goal, goal.aging_goal_unit);
     const iso = `${ready.getFullYear()}-${String(ready.getMonth() + 1).padStart(2, "0")}-${String(ready.getDate()).padStart(2, "0")}`;
     return html`<div class="muted">
-      Ready to smoke on ${dateText(this.hass, iso)} (${goalText(goal.aging_goal, goal.aging_goal_unit)})
+      ${t("purchase.readyHint", { date: dateText(this.hass, iso), goal: goalText(goal.aging_goal, goal.aging_goal_unit) })}
     </div>`;
   }
 
@@ -563,17 +576,17 @@ export class VitolaPurchaseForm extends LitElement {
     const otherGiven = this._lines[i].places.some((q, j) => j !== k && q.humidor_id === GIVEN);
     return html`<div class="placement">
       <label class="field">
-        ${given ? "Where" : "Humidor"}
+        ${given ? t("purchase.where") : t("purchase.humidor")}
         <select @change=${(e: Event) => this.setPlace(i, k, { humidor_id: (e.target as HTMLSelectElement).value, shelf: "", compartment: "" })}>
           ${humidors.map((h) => html`<option value=${h.id} ?selected=${h.id === p.humidor_id}>${h.name}</option>`)}
-          ${otherGiven ? nothing : html`<option value=${GIVEN} ?selected=${given}>Given away</option>`}
+          ${otherGiven ? nothing : html`<option value=${GIVEN} ?selected=${given}>${t("purchase.givenAway")}</option>`}
         </select>
       </label>
       ${given
         ? html`<label class="field">
-            To
+            ${t("purchase.to")}
             <input
-              placeholder="Who got them"
+              placeholder=${t("purchase.toPlaceholder")}
               .value=${p.to}
               @input=${(e: InputEvent) => this.setPlace(i, k, { to: (e.target as HTMLInputElement).value })}
             />
@@ -582,7 +595,7 @@ export class VitolaPurchaseForm extends LitElement {
           ? spotSelect(humidor, p, (spot) => this.setPlace(i, k, spot))
           : html`<span></span>`}
       <label class="field qty">
-        Sticks
+        ${t("purchase.sticks")}
         <input
           type="number"
           inputmode="numeric"
@@ -592,7 +605,7 @@ export class VitolaPurchaseForm extends LitElement {
         />
       </label>
       ${count > 1
-        ? html`<button class="link danger remove" aria-label="Remove" @click=${() => this.removePlace(i, k)}>✕</button>`
+        ? html`<button class="link danger remove" aria-label=${t("common.remove")} @click=${() => this.removePlace(i, k)}>✕</button>`
         : nothing}
     </div>`;
   }
@@ -602,11 +615,11 @@ export class VitolaPurchaseForm extends LitElement {
   /** The order line to send, or an error message for the user. */
   private toLine(line: Line, i: number, storeId: string | null): OrderLine | string {
     const o = this._order;
-    const which = this._lines.length > 1 ? `Cigar ${i + 1}: ` : "";
-    if (!line.cigar) return `${which}Pick a cigar or add a new one.`;
-    if (line.cigar === NEW && !line.newCigar.brand?.trim()) return `${which}The new cigar needs a brand.`;
+    const which = (text: string) => (this._lines.length > 1 ? t("purchase.lineError", { n: i + 1, error: text }) : text);
+    if (!line.cigar) return which(t("purchase.pickOrNew"));
+    if (line.cigar === NEW && !line.newCigar.brand?.trim()) return which(t("purchase.newNeedsBrand"));
     const quantity = int(line.quantity);
-    if (quantity < 1) return `${which}How many sticks?`;
+    if (quantity < 1) return which(t("purchase.howManySticks"));
 
     const num = (v: string) => (v.trim() === "" ? null : Number(v));
     const placements: Placement[] = line.places
@@ -647,7 +660,7 @@ export class VitolaPurchaseForm extends LitElement {
   private save = async () => {
     const o = this._order;
     this._error = "";
-    if (o.store === NEW && !o.new_store_name.trim()) return void (this._error = "The new store needs a name.");
+    if (o.store === NEW && !o.new_store_name.trim()) return void (this._error = t("purchase.newStoreNeedsName"));
     const storeId = o.store === NEW || o.store === AUTO ? null : o.store;
     const lines: OrderLine[] = [];
     for (const [i, line] of this._lines.entries()) {

@@ -15,6 +15,7 @@ from . import bandscan, gatherings, sessions
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
+from .messages import NOT_LOADED, plain
 from . import picker
 from .aging import GOAL_UNITS
 from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
@@ -118,7 +119,7 @@ def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
         elif ref.casefold() in by_name:
             humidors.append(by_name[ref.casefold()])
         else:
-            raise VitolaError("not_found", f"No humidor {ref}")
+            raise VitolaError("not_found", "no_humidor", id=ref)
     answers = picker.Answers(
         minutes=values.get("minutes"),
         strength=tuple(values.get("strength") or ()),
@@ -179,7 +180,9 @@ SCAN_BAND_SCHEMA = vol.All(
 def _manager(hass: HomeAssistant) -> VitolaManager:
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
-        raise ServiceValidationError("Vitola is not loaded")
+        raise ServiceValidationError(
+            NOT_LOADED.render(), translation_domain=DOMAIN, translation_key=NOT_LOADED.key
+        )
     return entries[0].runtime_data.manager
 
 
@@ -192,7 +195,13 @@ def _run(func):
             if hasattr(result, "__await__"):
                 result = await result
         except VitolaError as err:
-            raise ServiceValidationError(str(err)) from err
+            # HA's UI shows the error in the user's language from `exceptions` (SPEC §6c).
+            raise ServiceValidationError(
+                str(err),
+                translation_domain=DOMAIN,
+                translation_key=err.translation_key,
+                translation_placeholders=err.translation_placeholders,
+            ) from err
         return result
 
     return handler
@@ -263,7 +272,8 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
 
 
 def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
-    return suggest(manager, dict(call.data))
+    # Automations and voice read the texts: plain text in the server's language.
+    return plain(suggest(manager, dict(call.data)), manager.hass.config.language)
 def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     holding_id = call.data.get("holding_id")
     cigar_id = call.data.get("cigar_id")

@@ -5,7 +5,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { api, type Hass, type Index, type TagLink } from "./api";
-import { cigarName, errorText } from "./format";
+import { cigarName, errorText, t } from "./format";
 import { linkFor, targetDetail, targetKey, targetName, targetPath, webAddresses, type LinkStyle, type Target } from "./links";
 import { encodeQr, qrSvg, type QrCode } from "./qr";
 import { segmented } from "./segmented";
@@ -15,9 +15,9 @@ type Size = "small" | "medium" | "large";
 const SIZES: Size[] = ["small", "medium", "large"];
 /** Label width x height in mm. */
 const SIZE_MM: Record<Size, [number, number]> = { small: [40, 25], medium: [60, 35], large: [90, 50] };
-const SIZE_LABELS: Record<Size, string> = { small: "Small 40×25 mm", medium: "Medium 60×35 mm", large: "Large 90×50 mm" };
+const SIZE_KEYS = { small: "labels.sizeSmall", medium: "labels.sizeMedium", large: "labels.sizeLarge" } as const;
 const STYLES: LinkStyle[] = ["app", "web"];
-const STYLE_LABELS: Record<LinkStyle, string> = { app: "Home Assistant app", web: "Web address" };
+const STYLE_KEYS = { app: "labels.styleApp", web: "labels.styleWeb" } as const;
 const PREFS_KEY = "vitola-labels";
 
 interface Prefs {
@@ -114,7 +114,7 @@ export class VitolaLabelsView extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     if (this.humidorId) {
-      this.targetsOf(this.humidorId).forEach((t) => t.target !== "box" && this._picked.add(targetKey(t)));
+      this.targetsOf(this.humidorId).forEach((x) => x.target !== "box" && this._picked.add(targetKey(x)));
     }
     if (this.tagLoaded) this.loadTags();
   }
@@ -123,7 +123,7 @@ export class VitolaLabelsView extends LitElement {
     try {
       this._tags = await this.hass.callWS<HaTag[]>({ type: "tag/list" });
     } catch (err) {
-      this._error = `Couldn't read Home Assistant's tags: ${errorText(err)}`;
+      this._error = t("labels.tagsError", { error: errorText(err) });
       this._tags = [];
     }
   }
@@ -156,18 +156,18 @@ export class VitolaLabelsView extends LitElement {
     return addresses.find((a) => a.url === this._prefs.base)?.url ?? addresses[0]?.url ?? window.location.origin;
   }
 
-  private makeLabel(t: Target): Label | null {
-    const name = targetName(this.index, t);
+  private makeLabel(target: Target): Label | null {
+    const name = targetName(this.index, target);
     if (name == null) return null;
-    const link = linkFor(targetPath(t), this._prefs.style, this.base());
-    return { key: targetKey(t), target: t, name, detail: targetDetail(this.index, t), link, code: encodeQr(link) };
+    const link = linkFor(targetPath(target), this._prefs.style, this.base());
+    return { key: targetKey(target), target, name, detail: targetDetail(this.index, target), link, code: encodeQr(link) };
   }
 
   private get labels(): Label[] {
     return this.humidors
       .flatMap((h) => this.targetsOf(h.id))
-      .filter((t) => this._picked.has(targetKey(t)))
-      .map((t) => this.makeLabel(t))
+      .filter((x) => this._picked.has(targetKey(x)))
+      .map((x) => this.makeLabel(x))
       .filter((l): l is Label => l != null);
   }
 
@@ -190,7 +190,7 @@ export class VitolaLabelsView extends LitElement {
     frame.setAttribute("aria-hidden", "true");
     frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
     frame.srcdoc =
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vitola labels</title><style>` +
+      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t("labels.printTitle"))}</title><style>` +
       `@page { margin: 10mm; } html, body { margin: 0; background: #fff; color: #000; }` +
       `* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }` +
       sheetCss(this._prefs.size) +
@@ -253,7 +253,7 @@ export class VitolaLabelsView extends LitElement {
       this._copied = true;
       window.setTimeout(() => (this._copied = false), 2000);
     } catch {
-      this._error = "Couldn't copy; select the link and copy it by hand.";
+      this._error = t("labels.copyFailed");
     }
   }
 
@@ -264,25 +264,18 @@ export class VitolaLabelsView extends LitElement {
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="card">
-        <h2>QR labels</h2>
-        <p class="muted">
-          Stick a label on a humidor, a shelf or a box. Scanning it with a phone opens that place in Vitola; it never
-          changes your stock. A label holds only a link (no password, no token), and opening it still needs your Home
-          Assistant login.
-        </p>
-        <h3>The code opens</h3>
+        <h2>${t("labels.qrTitle")}</h2>
+        <p class="muted">${t("labels.qrText")}</p>
+        <h3>${t("labels.codeOpens")}</h3>
         ${segmented(STYLES, this._prefs.style, (x) => x && this.setPrefs({ style: x }), {
           clearable: false,
-          label: (x) => STYLE_LABELS[x],
+          label: (x) => t(STYLE_KEYS[x]),
         })}
         ${this._prefs.style === "app"
-          ? html`<p class="muted">
-              The Home Assistant app on the phone, at home or away. Works on iPhone and Android wherever the app is
-              set up (with several servers, the app asks which). A phone without the app can't open it.
-            </p>`
+          ? html`<p class="muted">${t("labels.appText")}</p>`
           : html`<div class="fields">
                 <label class="field wide">
-                  Address
+                  ${t("labels.address")}
                   <select @change=${(e: Event) => this.setPrefs({ base: (e.target as HTMLSelectElement).value })}>
                     ${webAddresses(this.hass).map(
                       (a) => html`<option value=${a.url} ?selected=${a.url === this.base()}>${a.label}: ${a.url}</option>`,
@@ -290,31 +283,28 @@ export class VitolaLabelsView extends LitElement {
                   </select>
                 </label>
               </div>
-              <p class="muted">
-                Opens in any browser or camera app, but only where that address works: an address inside your home
-                only at home. Use the external URL (or the app) for labels you scan away from home.
-              </p>`}
-        <h3>Size</h3>
+              <p class="muted">${t("labels.webText")}</p>`}
+        <h3>${t("labels.size")}</h3>
         ${segmented(SIZES, this._prefs.size, (x) => x && this.setPrefs({ size: x }), {
           clearable: false,
-          label: (x) => SIZE_LABELS[x],
+          label: (x) => t(SIZE_KEYS[x]),
         })}
       </div>
 
       <div class="card">
         <div class="row">
-          <h2 class="grow">What to label</h2>
-          <button class="link" @click=${() => (this._picked = new Set())}>None</button>
+          <h2 class="grow">${t("labels.whatToLabel")}</h2>
+          <button class="link" @click=${() => (this._picked = new Set())}>${t("labels.none")}</button>
         </div>
-        ${this.humidors.length ? this.humidors.map((h) => this.renderPicker(h.id)) : html`<p class="muted">Add a humidor first.</p>`}
+        ${this.humidors.length ? this.humidors.map((h) => this.renderPicker(h.id)) : html`<p class="muted">${t("labels.addHumidorFirst")}</p>`}
       </div>
 
       <div class="card">
         <div class="row">
-          <h2 class="grow">${labels.length} ${labels.length === 1 ? "label" : "labels"}</h2>
-          <button class="primary" ?disabled=${!labels.length} @click=${() => this.print(labels)}>Print</button>
+          <h2 class="grow">${t("labels.count", { count: labels.length })}</h2>
+          <button class="primary" ?disabled=${!labels.length} @click=${() => this.print(labels)}>${t("labels.print")}</button>
         </div>
-        <p class="muted">Tap a label to see it large, save it as an image or copy its link. Print uses the browser's print dialog; cut along the dashed lines.</p>
+        <p class="muted">${t("labels.previewText")}</p>
         <div class="preview">
           ${unsafeHTML(`<style>${sheetCss(this._prefs.size)}</style>`)}
           <div class="sheet">
@@ -339,16 +329,18 @@ export class VitolaLabelsView extends LitElement {
     return html`<div class="group">
       <div class="row">
         <h3 class="grow">${h.name}</h3>
-        <button class="link" @click=${() => this.toggle(keys, !all)}>${all ? "None" : "All"}</button>
+        <button class="link" @click=${() => this.toggle(keys, !all)}>${all ? t("labels.none") : t("labels.all")}</button>
       </div>
-      ${targets.map((t) => {
-        const key = targetKey(t);
+      ${targets.map((x) => {
+        const key = targetKey(x);
         const text =
-          t.target === "humidor"
-            ? "The humidor"
-            : t.target === "shelf"
-              ? `Shelf: ${t.shelf}`
-              : `Box: ${targetName(this.index, t)}${targetDetail(this.index, t) ? ` · ${targetDetail(this.index, t)}` : ""}`;
+          x.target === "humidor"
+            ? t("labels.theHumidor")
+            : x.target === "shelf"
+              ? t("labels.shelf", { shelf: x.shelf })
+              : t("labels.box", {
+                  name: `${targetName(this.index, x)}${targetDetail(this.index, x) ? ` · ${targetDetail(this.index, x)}` : ""}`,
+                });
         return html`<label class="check">
           <input type="checkbox" .checked=${this._picked.has(key)} @change=${(e: Event) => this.toggle([key], (e.target as HTMLInputElement).checked)} />
           ${text}
@@ -364,15 +356,15 @@ export class VitolaLabelsView extends LitElement {
           ${unsafeHTML(`<style>${sheetCss("large", ".big-label")}</style>`)}
           ${unsafeHTML(labelHtml(l))}
         </div>
-        <p class="muted">This code opens:</p>
+        <p class="muted">${t("labels.thisCodeOpens")}</p>
         <code class="link-text">${l.link}</code>
         <div class="row wrap">
-          <button class="primary" @click=${() => this.saveImage(l)}>Save image</button>
-          <button @click=${() => this.copy(l.link)}>${this._copied ? "Copied" : "Copy link"}</button>
+          <button class="primary" @click=${() => this.saveImage(l)}>${t("labels.saveImage")}</button>
+          <button @click=${() => this.copy(l.link)}>${this._copied ? t("labels.copied") : t("labels.copyLink")}</button>
           <span class="grow"></span>
-          <button @click=${() => (this._big = null)}>Close</button>
+          <button @click=${() => (this._big = null)}>${t("common.close")}</button>
         </div>
-        <p class="muted">The link can also be written onto an NFC tag with any NFC writer app.</p>
+        <p class="muted">${t("labels.nfcWrite")}</p>
       </div>
     </div>`;
   }
@@ -384,24 +376,24 @@ export class VitolaLabelsView extends LitElement {
     const linked = Object.values(this.index.settings.tag_links ?? {});
     const out: { key: string; target: Target; text: string }[] = [];
     for (const h of this.humidors) {
-      for (const t of this.targetsOf(h.id)) {
-        const name = targetName(this.index, t) ?? "";
-        const detail = targetDetail(this.index, t);
-        out.push({ key: targetKey(t), target: t, text: t.target === "box" ? `Box: ${name}${detail ? ` · ${detail}` : ""}` : name });
+      for (const x of this.targetsOf(h.id)) {
+        const name = targetName(this.index, x) ?? "";
+        const detail = targetDetail(this.index, x);
+        out.push({ key: targetKey(x), target: x, text: x.target === "box" ? t("labels.box", { name: `${name}${detail ? ` · ${detail}` : ""}` }) : name });
       }
     }
     for (const l of linked) {
-      const t: Target = { ...l };
-      delete (t as TagLink).open_on_phone;
-      if (t.target === "box" && !out.some((o) => o.key === targetKey(t))) {
-        out.push({ key: targetKey(t), target: t, text: `Box: ${targetName(this.index, t) ?? "deleted"}` });
+      const x: Target = { ...l };
+      delete (x as TagLink).open_on_phone;
+      if (x.target === "box" && !out.some((o) => o.key === targetKey(x))) {
+        out.push({ key: targetKey(x), target: x, text: t("labels.box", { name: targetName(this.index, x) ?? t("labels.deletedWord") }) });
       }
     }
     [...this.index.data.cigars]
       .sort((a, b) => cigarName(a).localeCompare(cigarName(b)))
       .forEach((c) => {
-        const t: Target = { target: "cigar", cigar_id: c.id };
-        out.push({ key: targetKey(t), target: t, text: `Cigar: ${cigarName(c)}` });
+        const x: Target = { target: "cigar", cigar_id: c.id };
+        out.push({ key: targetKey(x), target: x, text: t("labels.cigar", { name: cigarName(c) }) });
       });
     return out;
   }
@@ -409,7 +401,7 @@ export class VitolaLabelsView extends LitElement {
   private async link(tagId: string, key: string, openOnPhone: boolean) {
     this._error = "";
     try {
-      const target = key ? this.tagTargets.find((t) => t.key === key)?.target ?? null : null;
+      const target = key ? this.tagTargets.find((x) => x.key === key)?.target ?? null : null;
       await api.tagLink(this.hass, tagId, target, openOnPhone);
     } catch (err) {
       this._error = errorText(err);
@@ -419,23 +411,18 @@ export class VitolaLabelsView extends LitElement {
   private renderTags() {
     if (!this.tagLoaded) {
       return html`<div class="card">
-        <h2>NFC tags</h2>
-        <p class="muted">Home Assistant's Tags integration isn't loaded here, so NFC tags can't be linked. It comes with Home Assistant's default setup.</p>
+        <h2>${t("labels.nfcTitle")}</h2>
+        <p class="muted">${t("labels.noTagIntegration")}</p>
       </div>`;
     }
     const links = this.index.settings.tag_links ?? {};
     const tags = this._tags ?? [];
     const targets = this.tagTargets;
     return html`<div class="card">
-      <h2>NFC tags</h2>
-      <p class="muted">
-        Write a tag with the Home Assistant app (Settings → Tags → Add tag → Write), then link it here. When it is
-        scanned, Vitola fires “Tag scanned” on its Activity event (for automations) and, if you leave it on, sends the
-        phone that scanned it a notification that opens the page. A scan alone never opens a page: that's up to the
-        phone, see the README.
-      </p>
-      ${this._tags == null ? html`<p class="muted">Loading tags…</p>` : nothing}
-      ${this._tags != null && !tags.length ? html`<p class="muted">No tags yet.</p>` : nothing}
+      <h2>${t("labels.nfcTitle")}</h2>
+      <p class="muted">${t("labels.nfcText")}</p>
+      ${this._tags == null ? html`<p class="muted">${t("labels.loadingTags")}</p>` : nothing}
+      ${this._tags != null && !tags.length ? html`<p class="muted">${t("labels.noTags")}</p>` : nothing}
       ${tags.map((tag) => {
         const link = links[tag.id];
         const current = link ? targetKey(link) : "";
@@ -444,9 +431,9 @@ export class VitolaLabelsView extends LitElement {
           <div class="field">
             ${tag.name || tag.id}
             <select @change=${(e: Event) => this.link(tag.id, (e.target as HTMLSelectElement).value, link?.open_on_phone ?? true)}>
-              <option value="" ?selected=${!link}>Not linked</option>
-              ${gone && !targets.some((t) => t.key === current) ? html`<option value=${current} selected>(deleted)</option>` : nothing}
-              ${targets.map((t) => html`<option value=${t.key} ?selected=${t.key === current}>${t.text}</option>`)}
+              <option value="" ?selected=${!link}>${t("labels.notLinked")}</option>
+              ${gone && !targets.some((x) => x.key === current) ? html`<option value=${current} selected>${t("labels.deleted")}</option>` : nothing}
+              ${targets.map((x) => html`<option value=${x.key} ?selected=${x.key === current}>${x.text}</option>`)}
             </select>
           </div>
           ${link
@@ -456,7 +443,7 @@ export class VitolaLabelsView extends LitElement {
                   .checked=${link.open_on_phone ?? true}
                   @change=${(e: Event) => this.link(tag.id, current, (e.target as HTMLInputElement).checked)}
                 />
-                Send the phone that scans it a notification that opens the page
+                ${t("labels.notify")}
               </label>`
             : nothing}
         </div>`;

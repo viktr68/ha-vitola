@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index, type Review } from "./api";
-import { cigarName, dateText, round, scoreText, scoreToScale } from "./format";
+import { cigarName, dateText, round, scoreText, scoreToScale, t } from "./format";
 import { navigate } from "./nav";
 import {
   gatheringApi,
@@ -77,9 +77,9 @@ export class VitolaJournalView extends LitElement {
     const all = this.index.data.reviews;
     if (!all.length && !gatherings(this.index).length) {
       return html`<div class="card empty">
-        <h2>No smokes yet</h2>
-        <p class="muted">Log a smoke from a stick in your humidor, or one you had somewhere else.</p>
-        <button class="primary" @click=${() => navigate(this, { view: "review-form" })}>Log a smoke</button>
+        <h2>${t("journal.emptyTitle")}</h2>
+        <p class="muted">${t("journal.emptyText")}</p>
+        <button class="primary" @click=${() => navigate(this, { view: "review-form" })}>${t("journal.logSmoke")}</button>
       </div>`;
     }
     const reviews = this.filtered();
@@ -92,35 +92,35 @@ export class VitolaJournalView extends LitElement {
         (g) => html`<div class="card open">
           <div class="grow">
             <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
-            <div class="muted">With ${namesText(peopleNames(this.index, this._users, g))}</div>
+            <div class="muted">${t("gathering.with", { names: namesText(peopleNames(this.index, this._users, g)) })}</div>
           </div>
-          <button class="primary" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>Add my smoke</button>
+          <button class="primary" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>${t("gathering.addMySmoke")}</button>
         </div>`,
       )}
       <div class="filters">
-        <input type="search" placeholder="Search cigars, notes, drinks" .value=${this._q} @input=${(e: InputEvent) => (this._q = (e.target as HTMLInputElement).value)} />
+        <input type="search" placeholder=${t("journal.search")} .value=${this._q} @input=${(e: InputEvent) => (this._q = (e.target as HTMLInputElement).value)} />
         <div class="filter-grid">
           <select @change=${(e: Event) => (this._place = (e.target as HTMLSelectElement).value)}>
-            <option value="">All places</option>
+            <option value="">${t("journal.allPlaces")}</option>
             ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._place}>${p.name}</option>`)}
           </select>
           <select @change=${(e: Event) => (this._min = (e.target as HTMLSelectElement).value)}>
-            <option value="">Any score</option>
+            <option value="">${t("journal.anyScore")}</option>
             ${steps.map((s) => html`<option value=${s} ?selected=${String(s) === this._min}>${s}+</option>`)}
           </select>
           <select @change=${(e: Event) => (this._sort = (e.target as HTMLSelectElement).value as Sort)}>
-            <option value="newest" ?selected=${this._sort === "newest"}>Newest</option>
-            <option value="score" ?selected=${this._sort === "score"}>Best</option>
+            <option value="newest" ?selected=${this._sort === "newest"}>${t("journal.newest")}</option>
+            <option value="score" ?selected=${this._sort === "score"}>${t("journal.best")}</option>
           </select>
           ${this.withFilter()}
           <button class="fav" aria-pressed=${this._favorites ? "true" : "false"} @click=${() => (this._favorites = !this._favorites)}>
-            ${this._favorites ? "★" : "☆"} Favorites
+            ${this._favorites ? "★" : "☆"} ${t("journal.favorites")}
           </button>
         </div>
       </div>
       <div class="muted summary">
-        ${reviews.length} ${reviews.length === 1 ? "smoke" : "smokes"}${average != null
-          ? html` · average ${scale === 100 ? Math.round((average * scale) / 100) : round((average * scale) / 100, 1)}`
+        ${t("journal.smokes", { count: reviews.length })}${average != null
+          ? html` · ${t("journal.average", { score: scale === 100 ? Math.round((average * scale) / 100) : round((average * scale) / 100, 1) })}`
           : nothing}
       </div>
       ${this.entries(reviews).map((e) => ("people" in e ? this.renderGathering(e) : this.renderRow(e)))}
@@ -131,10 +131,10 @@ export class VitolaJournalView extends LitElement {
     const users = this._users;
     const known = guests(this.index);
     if (!gatherings(this.index).length) return nothing;
-    return html`<select aria-label="With" @change=${(e: Event) => (this._with = (e.target as HTMLSelectElement).value)}>
-      <option value="">With anyone</option>
-      ${users.map((u) => html`<option value=${"u:" + u.id} ?selected=${this._with === "u:" + u.id}>With ${u.name}</option>`)}
-      ${known.map((g) => html`<option value=${"g:" + g.id} ?selected=${this._with === "g:" + g.id}>With ${g.name}</option>`)}
+    return html`<select aria-label=${t("journal.withLabel")} @change=${(e: Event) => (this._with = (e.target as HTMLSelectElement).value)}>
+      <option value="">${t("journal.withAnyone")}</option>
+      ${users.map((u) => html`<option value=${"u:" + u.id} ?selected=${this._with === "u:" + u.id}>${t("gathering.with", { names: u.name })}</option>`)}
+      ${known.map((g) => html`<option value=${"g:" + g.id} ?selected=${this._with === "g:" + g.id}>${t("gathering.with", { names: g.name })}</option>`)}
     </select>`;
   }
 
@@ -173,8 +173,8 @@ export class VitolaJournalView extends LitElement {
       </div>
       <div class="grow">
         <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
-        <div class="muted">${[dateText(this.hass, g.started_at.slice(0, 10)), place?.name, `${sticks} ${sticks === 1 ? "stick" : "sticks"}`].filter(Boolean).join(" · ")}</div>
-        <div class="muted clip">With ${namesText(peopleNames(this.index, this._users, g))}</div>
+        <div class="muted">${[dateText(this.hass, g.started_at.slice(0, 10)), place?.name, t("common.sticks", { count: sticks })].filter(Boolean).join(" · ")}</div>
+        <div class="muted clip">${t("gathering.with", { names: namesText(peopleNames(this.index, this._users, g)) })}</div>
       </div>
       <div class="scores">
         ${mine.filter((r) => r.score != null).slice(0, 3).map((r) => html`<span class="score small">${scoreText(this.index.settings, r.score)}</span>`)}

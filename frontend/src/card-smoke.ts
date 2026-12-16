@@ -8,7 +8,7 @@ import { html, css } from "lit";
 import { cigarPhotoId, type Holding, type Index } from "./api";
 import { agingState, restStart, type AgingState } from "./aging";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { cigarName } from "./format";
+import { cigarName, t } from "./format";
 import { navigate } from "./nav";
 
 interface SmokeCardConfig extends BaseConfig {
@@ -45,7 +45,7 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
   }
 
   protected defaultTitle() {
-    return "Smoke one";
+    return t("card.smokeTitle");
   }
 
   private get rowCount(): number {
@@ -98,10 +98,10 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
 
   protected body(index: Index) {
     if (this._config.humidor && !index.humidors.has(this._config.humidor)) {
-      return html`<div class="muted">That humidor is no longer in Vitola.</div>`;
+      return html`<div class="muted">${t("card.humidorGone")}</div>`;
     }
     const rows = this.rows(index);
-    if (!rows.length) return html`<div class="muted">Nothing in stock.</div>`;
+    if (!rows.length) return html`<div class="muted">${t("card.smokeNothing")}</div>`;
     const showWhere = !this._config.humidor && index.data.humidors.filter((h) => !h.archived).length > 1;
     return rows.map((row) => {
       const open = () => navigate(this, { view: "cigar", id: row.cigarId });
@@ -119,9 +119,9 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
           @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}
         >
           <div class="name">${row.name}</div>
-          <div class="muted one">${row.count} ${row.count === 1 ? "stick" : "sticks"}${where ? ` · ${where}` : ""}</div>
+          <div class="muted one">${t("common.sticks", { count: row.count })}${where ? ` · ${where}` : ""}</div>
         </div>
-        <button @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>Smoke</button>
+        <button @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>${t("card.smokeButton")}</button>
       </div>`;
     });
   }
@@ -142,14 +142,14 @@ class VitolaSmokeCardEditor extends VitolaCardEditor<SmokeCardConfig> {
   protected fields() {
     const humidors = this.humidors();
     return html`
-      ${this.text("title", "Title (optional)", "Smoke one")}
-      ${this.select<string>("humidor", "Humidor", [
-        [undefined, "All humidors"],
+      ${this.text("title", t("card.editorTitle"), t("card.smokeTitle"))}
+      ${this.select<string>("humidor", t("card.editorHumidor"), [
+        [undefined, t("card.editorAllHumidors")],
         ...humidors.map((h) => [h.id, h.name] as [string, string]),
       ])}
-      ${this.select<number>("rows", "Rows", [3, 5, 8, 10].map((n) => [n, String(n)] as [number, string]), 5)}
-      ${this.select<string>("sort", "Order", [["recent", "Smoked most lately first"], ["name", "By name"]], "recent")}
-      ${this.check("show_photos", "Show cigar pictures")}
+      ${this.select<number>("rows", t("card.smokeRows"), [3, 5, 8, 10].map((n) => [n, String(n)] as [number, string]), 5)}
+      ${this.select<string>("sort", t("card.smokeOrder"), [["recent", t("card.smokeOrderRecent")], ["name", t("card.smokeOrderName")]], "recent")}
+      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
     `;
   }
 }

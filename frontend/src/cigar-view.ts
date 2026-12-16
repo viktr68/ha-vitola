@@ -5,7 +5,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
-import { cigarName, dateText, errorText, label, money, scoreText, sizeText } from "./format";
+import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
@@ -80,9 +80,14 @@ export class VitolaCigarView extends LitElement {
         if (!values.length) return nothing;
         const humidor = this.index.humidors.get(r.humidor_id);
         const from = values.map((v) => v!.data_from!).sort().pop()!;
+        const texts = values.map((v) => valueText(v!.average, v!.unit));
+        const params = {
+          humidor: humidor?.name ?? t("cigar.aHumidor"),
+          values: texts.length > 1 ? t("cigar.valuesAnd", { first: texts[0], second: texts[1] }) : texts[0],
+          date: shortDate(this.hass, from),
+        };
         return html`<div class="muted rested">
-          Rested in ${humidor?.name ?? "a humidor"} at ${values.map((v) => valueText(v!.average, v!.unit)).join(" and ")} on
-          average${startsLate(from, r.since, 24) ? ` since ${shortDate(this.hass, from)}, when its history starts` : ""}
+          ${startsLate(from, r.since, 24) ? t("cigar.restedInSince", params) : t("cigar.restedIn", params)}
         </div>`;
       });
   }
@@ -102,7 +107,7 @@ export class VitolaCigarView extends LitElement {
 
   render() {
     const cigar = this.index.cigars.get(this.cigarId);
-    if (!cigar) return goneCard(this, "This cigar was deleted", "It is no longer in Vitola, so this link points nowhere now.");
+    if (!cigar) return goneCard(this, t("cigar.goneTitle"), t("cigar.goneText"));
     const holdings = this.index.holdingsOf(cigar.id);
     const stock = holdings.reduce((n, h) => n + h.quantity, 0);
     const inStock = new Set(holdings.map((h) => h.purchase_id));
@@ -112,14 +117,14 @@ export class VitolaCigarView extends LitElement {
       .sort((a, b) => (b.received_on ?? b.created_at).localeCompare(a.received_on ?? a.created_at));
     const specs: [string, string][] = (
       [
-        ["Shape", [label(cigar.shape), cigar.box_pressed ? "box-pressed" : ""].filter(Boolean).join(", ")],
-        ["Cap", label(cigar.cap)],
-        ["Size", sizeText(this.hass, cigar)],
-        ["Wrapper", cigar.wrapper],
-        ["Binder", cigar.binder],
-        ["Filler", cigar.filler.join(", ")],
-        ["Origin", cigar.country_of_origin],
-        ["Strength", label(cigar.strength)],
+        [t("cigar.specShape"), [enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", ")],
+        [t("cigar.specCap"), enumLabel("cap", cigar.cap)],
+        [t("cigar.specSize"), sizeText(this.hass, cigar)],
+        [t("cigar.specWrapper"), cigar.wrapper],
+        [t("cigar.specBinder"), cigar.binder],
+        [t("cigar.specFiller"), cigar.filler.join(", ")],
+        [t("cigar.specOrigin"), cigar.country_of_origin],
+        [t("cigar.specStrength"), enumLabel("strength", cigar.strength)],
       ] as [string, string][]
     ).filter(([, v]) => v);
 
@@ -131,12 +136,12 @@ export class VitolaCigarView extends LitElement {
             : nothing}
           <div class="grow">
             <h2>${cigarName(cigar)}</h2>
-            <span class="muted">${stock} in stock${cigar.low_stock_threshold != null && stock <= cigar.low_stock_threshold
-              ? html` · <span class="bad">low</span>`
+            <span class="muted">${t("cigar.inStock", { count: stock })}${cigar.low_stock_threshold != null && stock <= cigar.low_stock_threshold
+              ? html` · <span class="bad">${t("cigar.low")}</span>`
               : nothing}</span>
             ${agingBadge(state)}
           </div>
-          <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>Edit</button>
+          <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>
         </div>
         ${specs.length
           ? html`<dl>${specs.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
@@ -151,53 +156,53 @@ export class VitolaCigarView extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${this._smoked
         ? html`<div class="card row smoked">
-            <span class="grow">One taken out of stock.</span>
+            <span class="grow">${t("cigar.oneTakenOut")}</span>
             <button class="primary" @click=${() => navigate(this, { view: "review-form", purchaseId: this._smoked!.purchaseId, humidorId: this._smoked!.humidorId })}>
-              Review it
+              ${t("cigar.reviewIt")}
             </button>
           </div>`
         : nothing}
 
       <div class="card">
         <div class="row">
-          <h3 class="grow">Where it is</h3>
-          <button class="link" @click=${() => navigate(this, { view: "purchase", cigarId: cigar.id })}>Add more</button>
+          <h3 class="grow">${t("cigar.whereItIs")}</h3>
+          <button class="link" @click=${() => navigate(this, { view: "purchase", cigarId: cigar.id })}>${t("cigar.addMore")}</button>
         </div>
-        ${holdings.length ? holdings.map((h) => this.renderHolding(h)) : html`<p class="muted">None left.</p>`}
+        ${holdings.length ? holdings.map((h) => this.renderHolding(h)) : html`<p class="muted">${t("cigar.noneLeft")}</p>`}
       </div>
 
       ${this.renderReviews(cigar.id)}
       <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
 
       <div class="card">
-        <h3>Purchases</h3>
+        <h3>${t("cigar.purchases")}</h3>
         ${purchases.map((p) => {
           const store = p.store_id ? this.index.stores.get(p.store_id) : undefined;
           const each = p.price_total != null ? p.price_total / p.quantity : null;
           return html`<div class="purchase">
             <div class="row">
               <span class="grow">
-                ${p.quantity} × ${label(p.packaging)}${store ? html` · ${store.name}` : nothing}
+                ${p.quantity} × ${enumLabel("packaging", p.packaging)}${store ? html` · ${store.name}` : nothing}
                 ${inStock.has(p.id) ? agingBadge(agingState(p)) : nothing}
               </span>
               <span>${money(this.hass, p.price_total, p.currency)}</span>
             </div>
             <div class="muted">
               ${dateText(this.hass, p.received_on ?? p.ordered_on ?? p.created_at.slice(0, 10))}
-              ${each != null ? html` · ${money(this.hass, each, p.currency)} each` : nothing}
-              ${p.smoked_count ? html` · ${p.smoked_count} smoked` : nothing}
+              ${each != null ? html` · ${t("cigar.eachPrice", { price: money(this.hass, each, p.currency) })}` : nothing}
+              ${p.smoked_count ? html` · ${t("cigar.smokedCount", { count: p.smoked_count })}` : nothing}
               ${p.given_away_count ? html` · ${givenText(p)}` : nothing}
-              ${p.written_off_count ? html` · ${p.written_off_count} written off` : nothing}
+              ${p.written_off_count ? html` · ${t("cigar.writtenOffCount", { count: p.written_off_count })}` : nothing}
               ${p.order_id ? html` · ${orderText(this.index, p)}` : nothing}
-              ${p.box_code ? html` · box ${p.box_code}` : nothing}
-              ${p.aging_goal ? html` · rest goal ${goalText(p.aging_goal, p.aging_goal_unit)}` : nothing}
-              ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">link</a>` : nothing}
+              ${p.box_code ? html` · ${t("cigar.boxCode", { code: p.box_code })}` : nothing}
+              ${p.aging_goal ? html` · ${t("cigar.restGoal", { goal: goalText(p.aging_goal, p.aging_goal_unit) })}` : nothing}
+              ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">${t("cigar.link")}</a>` : nothing}
             </div>
             ${this.renderRested(p.id)}
             <div class="actions small">
-              <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>Edit</button>
+              <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>${t("common.edit")}</button>
               <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
-                Delete purchase
+                ${t("cigar.deletePurchase")}
               </button>
             </div>
           </div>`;
@@ -205,7 +210,7 @@ export class VitolaCigarView extends LitElement {
       </div>
       ${!purchases.length && !this.index.reviewsOf(cigar.id).length
         ? html`<div class="actions">
-            <button class="danger" @click=${this.deleteCigar}>Delete cigar</button>
+            <button class="danger" @click=${this.deleteCigar}>${t("cigar.deleteCigar")}</button>
           </div>`
         : nothing}
     `;
@@ -224,16 +229,16 @@ export class VitolaCigarView extends LitElement {
         <span class="count">${h.quantity}</span>
       </div>
       <div class="row wrap buttons">
-        <button class="primary" ?disabled=${this._busy} @click=${() => this.toggle(h, "start")}>Start smoke</button>
+        <button class="primary" ?disabled=${this._busy} @click=${() => this.toggle(h, "start")}>${t("cigar.startSmoke")}</button>
         <button ?disabled=${this._busy} @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>
-          Smoke and review
+          ${t("cigar.smokeAndReview")}
         </button>
         <button class="smoke-one" ?disabled=${this._busy} @click=${() => this.smoke(h)}>
-          ${this._confirmSmoke === h.id ? "Confirm" : "Smoke one"}
+          ${this._confirmSmoke === h.id ? t("cigar.confirm") : t("cigar.smokeOne")}
         </button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>Move</button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>Give away</button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>Fix count</button>
+        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>${t("cigar.move")}</button>
+        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>${t("cigar.giveAway")}</button>
+        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>${t("cigar.fixCount")}</button>
       </div>
       ${open === "start" ? this.renderStart(h) : nothing}
       ${open === "move" ? this.renderMove(h) : nothing}
@@ -263,10 +268,10 @@ export class VitolaCigarView extends LitElement {
     return html`<div class="card">
       <div class="row">
         <h3 class="grow">
-          Reviews${average != null ? html` <span class="muted normal">· average ${scoreText(settings, average)}</span>` : nothing}
+          ${t("cigar.reviews")}${average != null ? html` <span class="muted normal">· ${t("cigar.averageScore", { score: scoreText(settings, average) })}</span>` : nothing}
         </h3>
-        ${reviews.length ? html`<button class="link" @click=${() => navigate(this, { view: "share", cigarId })}>Share</button>` : nothing}
-        <button class="link" @click=${() => navigate(this, { view: "review-form", cigarId })}>Log one</button>
+        ${reviews.length ? html`<button class="link" @click=${() => navigate(this, { view: "share", cigarId })}>${t("cigar.share")}</button>` : nothing}
+        <button class="link" @click=${() => navigate(this, { view: "review-form", cigarId })}>${t("cigar.logOne")}</button>
       </div>
       ${reviews.length
         ? reviews.map(
@@ -280,7 +285,7 @@ export class VitolaCigarView extends LitElement {
               ${r.score != null ? html`<span class="score">${scoreText(settings, r.score)}</span>` : nothing}
             </div>`,
           )
-        : html`<p class="muted">Not smoked yet. "Smoke and review" logs one and takes the stick out of stock.</p>`}
+        : html`<p class="muted">${t("cigar.notSmokedYet")}</p>`}
     </div>`;
   }
 
@@ -322,19 +327,19 @@ export class VitolaCigarView extends LitElement {
     const going = this.index.sessionsFor(this.hass.user?.id).find((s) => s.smoked_by === this.hass.user?.id);
     if (going) {
       return html`<div class="drawer row">
-        <span class="grow">You have a smoke going: ${cigarName(this.index.cigars.get(going.cigar_id))}.</span>
-        <button class="primary" @click=${() => navigate(this, { view: "smoke", id: going.id })}>Open it</button>
+        <span class="grow">${t("cigar.smokeGoing", { name: cigarName(this.index.cigars.get(going.cigar_id)) })}</span>
+        <button class="primary" @click=${() => navigate(this, { view: "smoke", id: going.id })}>${t("cigar.openIt")}</button>
       </div>`;
     }
     return html`<div class="drawer fields">
       <label class="field">
-        Where
+        ${t("cigar.where")}
         <select @change=${(e: Event) => (this._startPlace = (e.target as HTMLSelectElement).value)}>
-          <option value="" ?selected=${!this._startPlace}>Not set</option>
+          <option value="" ?selected=${!this._startPlace}>${t("common.notSet")}</option>
           ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._startPlace}>${p.name}</option>`)}
         </select>
       </label>
-      <p class="muted wide">The timer starts now and one stick comes out of stock. Cancel puts it back.</p>
+      <p class="muted wide">${t("cigar.startHint")}</p>
       <div class="actions wide">
         <button
           class="primary"
@@ -345,7 +350,7 @@ export class VitolaCigarView extends LitElement {
               navigate(this, { view: "smoke", id: session.id });
             })}
         >
-          Start
+          ${t("cigar.start")}
         </button>
       </div>
     </div>`;
@@ -355,7 +360,7 @@ export class VitolaCigarView extends LitElement {
     const target = this.index.humidors.get(this._moveTo.humidorId);
     return html`<div class="drawer fields">
       <label class="field">
-        To humidor
+        ${t("cigar.toHumidor")}
         <select @change=${(e: Event) => (this._moveTo = { ...this._moveTo, humidorId: (e.target as HTMLSelectElement).value, shelf: "", compartment: "" })}>
           ${this.index
             .shownHumidors()
@@ -380,7 +385,7 @@ export class VitolaCigarView extends LitElement {
               ),
             )}
         >
-          Move ${this._moveTo.quantity}
+          ${t("cigar.moveCount", { count: this._moveTo.quantity })}
         </button>
       </div>
     </div>`;
@@ -390,9 +395,9 @@ export class VitolaCigarView extends LitElement {
     return html`<div class="drawer fields">
       ${this.quantityField(h.quantity)}
       <label class="field">
-        To
+        ${t("cigar.giveTo")}
         <input
-          placeholder="Who got them (optional)"
+          placeholder=${t("cigar.giveToPlaceholder")}
           .value=${this._giveTo}
           @input=${(e: InputEvent) => (this._giveTo = (e.target as HTMLInputElement).value)}
         />
@@ -403,7 +408,7 @@ export class VitolaCigarView extends LitElement {
           ?disabled=${this._busy}
           @click=${() => this.run(() => api.takeOut(this.hass, h.id, this._moveTo.quantity, "given_away", this._giveTo.trim()))}
         >
-          Give away ${this._moveTo.quantity}
+          ${t("cigar.giveAwayCount", { count: this._moveTo.quantity })}
         </button>
       </div>
     </div>`;
@@ -412,7 +417,7 @@ export class VitolaCigarView extends LitElement {
   private renderCount(h: Holding) {
     return html`<div class="drawer fields">
       <label class="field">
-        Actual count here
+        ${t("cigar.actualCount")}
         <input
           type="number"
           inputmode="numeric"
@@ -421,10 +426,10 @@ export class VitolaCigarView extends LitElement {
           @input=${(e: InputEvent) => (this._moveTo = { ...this._moveTo, quantity: parseInt((e.target as HTMLInputElement).value, 10) || 0 })}
         />
       </label>
-      <p class="muted wide">For a hand count. The purchase's total changes to match; nothing is marked smoked.</p>
+      <p class="muted wide">${t("cigar.countHint")}</p>
       <div class="actions wide">
         <button class="primary" ?disabled=${this._busy} @click=${() => this.run(() => api.adjust(this.hass, h.id, this._moveTo.quantity))}>
-          Set to ${this._moveTo.quantity}
+          ${t("cigar.setTo", { count: this._moveTo.quantity })}
         </button>
       </div>
     </div>`;
@@ -432,7 +437,7 @@ export class VitolaCigarView extends LitElement {
 
   private quantityField(max: number) {
     return html`<label class="field">
-      How many (of ${max})
+      ${t("cigar.howMany", { max })}
       <input
         type="number"
         inputmode="numeric"
@@ -445,12 +450,12 @@ export class VitolaCigarView extends LitElement {
   }
 
   private deletePurchase(id: string, quantity: number) {
-    if (!confirm(`Delete this purchase? Its ${quantity} sticks and their counts are removed too.`)) return;
+    if (!confirm(t("cigar.confirmDeletePurchase", { count: quantity }))) return;
     this.run(() => api.remove(this.hass, "purchase", id));
   }
 
   private deleteCigar = () => {
-    if (!confirm("Delete this cigar?")) return;
+    if (!confirm(t("cigar.confirmDeleteCigar"))) return;
     this.run(async () => {
       await api.remove(this.hass, "cigar", this.cigarId);
       back(this);
@@ -547,14 +552,15 @@ export class VitolaCigarView extends LitElement {
 /** "5 given away (to Sam)" or "3 given away (to Anna, Sam)". */
 function givenText(p: Purchase): string {
   const names = [...new Set((p.given_away ?? []).map((g) => g.to).filter(Boolean))];
-  return `${p.given_away_count} given away${names.length ? ` (to ${names.join(", ")})` : ""}`;
+  const count = p.given_away_count;
+  return names.length ? t("cigar.givenAwayTo", { count, names: names.join(", ") }) : t("cigar.givenAway", { count });
 }
 
 /** "order A-1, with 2 other cigars". */
 function orderText(index: Index, p: Purchase): string {
   const others = index.data.purchases.filter((o) => o.order_id === p.order_id && o.id !== p.id).length;
-  const order = p.order_number ? `order ${p.order_number}` : "one order";
-  return others ? `${order}, with ${others} other cigar${others === 1 ? "" : "s"}` : order;
+  const order = p.order_number ? t("cigar.orderNumber", { number: p.order_number }) : t("cigar.oneOrder");
+  return others ? t("cigar.orderWithOthers", { order, count: others }) : order;
 }
 
 define("vitola-cigar-view", VitolaCigarView);

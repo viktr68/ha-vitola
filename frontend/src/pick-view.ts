@@ -5,7 +5,8 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
 import { agingBadge, type AgingState } from "./aging";
-import { cigarName, dateText, errorText, label, lengthText, scoreText } from "./format";
+import { cigarName, dateText, enumLabel, errorText, lengthText, scoreText, t, textOf } from "./format";
+import type { Key, Message } from "./i18n/index.ts";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
@@ -33,15 +34,16 @@ export interface Suggestion {
   last_stick: boolean;
   minutes: number | null;
   minutes_source: "reviews" | "size" | "shape" | null;
-  reason: string;
+  /** Why it was picked: a backend message (older servers: plain English). */
+  reason: string | Message;
 }
 
 interface SuggestResult {
   total: number;
   in_stock: number;
   suggestions: Suggestion[];
-  blocked_by: { answer: string; text: string; would_fit: number }[];
-  message: string | null;
+  blocked_by: { answer: string; text: string | Message; would_fit: number }[];
+  message: string | Message | null;
 }
 
 type Time = "short" | "hour" | "long";
@@ -58,16 +60,16 @@ interface Answers {
 
 /** Time you have → the most minutes a cigar may take (null: any length). */
 const TIME_MINUTES: Record<Time, number | null> = { short: 45, hour: 75, long: null };
-const TIME_LABEL: Record<Time, string> = { short: "Under 45 min", hour: "About an hour", long: "90 min or more" };
+const TIME_LABEL: Record<Time, Key> = { short: "pick.timeShort", hour: "pick.timeHour", long: "pick.timeLong" };
 const STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"];
-const STRENGTH_LABEL: Record<string, string> = {
-  mild: "Mild",
-  mild_medium: "Mild–med",
-  medium: "Medium",
-  medium_full: "Med–full",
-  full: "Full",
+const STRENGTH_LABEL: Record<string, Key> = {
+  mild: "pick.strengthMild",
+  mild_medium: "pick.strengthMildMedium",
+  medium: "pick.strengthMedium",
+  medium_full: "pick.strengthMediumFull",
+  full: "pick.strengthFull",
 };
-const PREF_LABEL: Record<Preference, string> = { liked: "Something I like", new: "Something new" };
+const PREF_LABEL: Record<Preference, Key> = { liked: "pick.prefLiked", new: "pick.prefNew" };
 
 /** Shown three at a time; "Surprise me" shows one. */
 const PAGE = 3;
@@ -205,25 +207,25 @@ export class VitolaPickView extends LitElement {
     const humidors = this.index.shownHumidors();
     const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
     return html`<div class="card questions">
-      <h3>How long do you have?</h3>
-      ${segmented(["short", "hour", "long"] as Time[], a.time, (v) => this.set({ time: v }), { label: (v) => TIME_LABEL[v] })}
+      <h3>${t("pick.howLong")}</h3>
+      ${segmented(["short", "hour", "long"] as Time[], a.time, (v) => this.set({ time: v }), { label: (v) => t(TIME_LABEL[v]) })}
 
-      <h3>Strength</h3>
-      <div class="segmented" role="group" aria-label="Strength">
+      <h3>${t("pick.strength")}</h3>
+      <div class="segmented" role="group" aria-label=${t("pick.strength")}>
         ${STRENGTHS.map(
           (s) => html`<button
             type="button"
             aria-pressed=${String(a.strength.includes(s))}
             @click=${() => this.set({ strength: toggle(a.strength, s) })}
           >
-            ${STRENGTH_LABEL[s]}
+            ${t(STRENGTH_LABEL[s])}
           </button>`,
         )}
       </div>
 
       ${humidors.length > 1
-        ? html`<h3>Humidors</h3>
-            <div class="segmented" role="group" aria-label="Humidors">
+        ? html`<h3>${t("pick.humidors")}</h3>
+            <div class="segmented" role="group" aria-label=${t("pick.humidors")}>
               ${humidors.map(
                 (h) => html`<button
                   type="button"
@@ -236,25 +238,25 @@ export class VitolaPickView extends LitElement {
             </div>`
         : nothing}
 
-      <h3>In the mood for</h3>
+      <h3>${t("pick.mood")}</h3>
       ${segmented(["liked", "new"] as Preference[], a.preference, (v) => this.set({ preference: v }), {
-        label: (v) => PREF_LABEL[v],
+        label: (v) => t(PREF_LABEL[v]),
       })}
 
       <label class="check">
         <input type="checkbox" .checked=${a.ready_only} @change=${(e: Event) => this.set({ ready_only: (e.target as HTMLInputElement).checked })} />
-        <span>Only ready to smoke <span class="muted hint">Sticks without a rest goal count as ready.</span></span>
+        <span>${t("pick.readyOnly")} <span class="muted hint">${t("pick.readyHint")}</span></span>
       </label>
       <label class="check">
         <input type="checkbox" .checked=${a.include_last} @change=${(e: Event) => this.set({ include_last: (e.target as HTMLInputElement).checked })} />
-        <span>Include last sticks <span class="muted hint">A cigar you have only one of.</span></span>
+        <span>${t("pick.includeLast")} <span class="muted hint">${t("pick.includeLastHint")}</span></span>
       </label>
 
       <div class="actions">
         <button class="link" ?disabled=${!this.answered} @click=${() => { this._answers = blank(); this._surprise = false; this.fetch(); }}>
-          Clear answers
+          ${t("pick.clear")}
         </button>
-        <button class="primary" ?disabled=${!this._result?.total} @click=${() => this.surprise()}>Surprise me</button>
+        <button class="primary" ?disabled=${!this._result?.total} @click=${() => this.surprise()}>${t("pick.surprise")}</button>
       </div>
     </div>`;
   }
@@ -267,7 +269,7 @@ export class VitolaPickView extends LitElement {
   private renderResults() {
     if (this._error) return html`<div class="error-box">${this._error}</div>`;
     const result = this._result;
-    if (!result) return html`<p class="muted results">Looking…</p>`;
+    if (!result) return html`<p class="muted results">${t("pick.looking")}</p>`;
     if (!result.suggestions.length) return this.renderNothing(result);
     const start = this._page * this.pageSize;
     const shown = result.suggestions.slice(start, start + this.pageSize);
@@ -276,19 +278,15 @@ export class VitolaPickView extends LitElement {
     return html`<div class="results ${this._busy ? "busy" : ""}">
       <div class="row heading">
         <h3 class="grow">
-          ${this._surprise
-            ? "Surprise pick"
-            : result.total === 1
-              ? "1 cigar fits"
-              : `${result.total} cigars fit`}
+          ${this._surprise ? t("pick.surprisePick") : t("pick.fit", { count: result.total })}
         </h3>
-        ${this._surprise ? html`<span class="muted">of ${result.total}</span>` : nothing}
+        ${this._surprise ? html`<span class="muted">${t("pick.ofTotal", { total: result.total })}</span>` : nothing}
       </div>
       ${shown.map((s) => this.renderSuggestion(s))}
       ${more
         ? html`<div class="actions another">
             <button @click=${() => this.another()}>
-              ${this._surprise ? "Another surprise" : end ? "Start over" : "Another"}
+              ${this._surprise ? t("pick.anotherSurprise") : end ? t("pick.startOver") : t("pick.another")}
             </button>
           </div>`
         : nothing}
@@ -298,32 +296,32 @@ export class VitolaPickView extends LitElement {
   private renderNothing(result: SuggestResult) {
     if (!result.in_stock) {
       return html`<div class="card results">
-        <p>Nothing in stock to pick from.</p>
+        <p>${t("pick.nothingInStock")}</p>
         <div class="actions">
-          <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>Add purchase</button>
+          <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>${t("pick.addPurchase")}</button>
         </div>
       </div>`;
     }
     return html`<div class="card results">
-      <p>${result.message}</p>
+      <p>${textOf(result.message)}</p>
       ${result.blocked_by.length
         ? html`<div class="actions">
             ${result.blocked_by.map(
               (b) => html`<button @click=${() => this.clear(b.answer)}>
-                ${b.answer === "include_last" ? "Include last sticks" : `Drop “${b.text}”`}
+                ${b.answer === "include_last" ? t("pick.includeLast") : t("pick.drop", { text: textOf(b.text) })}
               </button>`,
             )}
           </div>`
         : html`<div class="actions">
-            <button @click=${() => { this._answers = blank(); this.fetch(); }}>Clear answers</button>
+            <button @click=${() => { this._answers = blank(); this.fetch(); }}>${t("pick.clear")}</button>
           </div>`}
     </div>`;
   }
 
   private renderSuggestion(s: Suggestion) {
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
-    const size = [lengthText(this.hass, s.length_mm), s.ring_gauge ? `${s.ring_gauge} ring` : ""].filter(Boolean).join(" × ");
-    const facts = [size, label(s.strength)].filter(Boolean).join(" · ");
+    const size = [lengthText(this.hass, s.length_mm), s.ring_gauge ? t("common.ring", { gauge: s.ring_gauge }) : ""].filter(Boolean).join(" × ");
+    const facts = [size, enumLabel("strength", s.strength)].filter(Boolean).join(" · ");
     const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
     const cigar = this.index.cigars.get(s.cigar_id);
     return html`<div class="card suggestion">
@@ -338,15 +336,15 @@ export class VitolaPickView extends LitElement {
         </div>
         ${s.average_score != null ? html`<span class="score">${scoreText(this.index.settings, s.average_score)}</span>` : nothing}
       </div>
-      <p class="why">${s.reason}</p>
+      <p class="why">${textOf(s.reason)}</p>
       <div class="facts muted">
         ${s.aging_state ? html`<span>${agingBadge(s.aging_state)}</span>` : nothing}
-        <span>${s.sticks_left} ${s.sticks_left === 1 ? "stick" : "sticks"} left${s.sticks_here !== s.sticks_left ? ` (${s.sticks_here} here)` : ""}</span>
-        ${s.last_smoked ? html`<span>last smoked ${dateText(this.hass, s.last_smoked.slice(0, 10))}</span>` : nothing}
+        <span>${t("pick.sticksLeft", { count: s.sticks_left })}${s.sticks_here !== s.sticks_left ? " " + t("pick.here", { count: s.sticks_here }) : ""}</span>
+        ${s.last_smoked ? html`<span>${t("pick.lastSmoked", { date: dateText(this.hass, s.last_smoked.slice(0, 10)) })}</span>` : nothing}
       </div>
       <div class="actions">
-        <button class="link" @click=${open}>Cigar page</button>
-        <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>Smoke this</button>
+        <button class="link" @click=${open}>${t("pick.cigarPage")}</button>
+        <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>${t("pick.smokeThis")}</button>
       </div>
     </div>`;
   }

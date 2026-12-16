@@ -1,4 +1,14 @@
 {
+  "words": {
+    "lead": ["my", "the", "a", "an", "some", "any", "all", "of", "our", "those", "these"],
+    "cigar_tail": ["cigar", "cigars", "stick", "sticks", "smoke", "smokes"],
+    "humidor_tail": ["humidor", "humidors"],
+    "shelf_tail": ["shelf", "shelves", "compartment", "compartments"],
+    "endings": ["s", "es"],
+    "same": {"number": "no", "nr": "no", "num": "no"},
+    "humidor_types": {}
+  },
+
   "not_loaded": "Vitola is not set up.",
   "no_cigar": "I found no cigar called {name}.",
   "no_humidor": "I found no humidor called {name}.",

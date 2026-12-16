@@ -4,7 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Place } from "./api";
 import { entitySelect, sensorOf } from "./entities";
-import { errorText } from "./format";
+import { enumLabel, errorText, t } from "./format";
 import { back } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -79,39 +79,40 @@ export class VitolaPlaceForm extends LitElement {
     return html`
       <div class="card">
         <label class="field">
-          Name *
-          <input .value=${v.name} placeholder="Veranda" @input=${(e: InputEvent) => this.set("name", (e.target as HTMLInputElement).value)} />
+          ${t("place.name")}
+          <input .value=${v.name} placeholder=${t("place.namePlaceholder")} @input=${(e: InputEvent) => this.set("name", (e.target as HTMLInputElement).value)} />
         </label>
-        ${segmented(SETTINGS, v.setting as (typeof SETTINGS)[number], (s) => s && this.set("setting", s), { clearable: false })}
+        ${segmented(SETTINGS, v.setting as (typeof SETTINGS)[number], (s) => s && this.set("setting", s), {
+          clearable: false,
+          label: (s) => enumLabel("setting", s),
+        })}
         <label class="check">
           <input type="checkbox" .checked=${v.is_home} @change=${(e: Event) => this.set("is_home", (e.target as HTMLInputElement).checked)} />
-          At home
+          ${t("place.atHome")}
         </label>
       </div>
 
       ${v.is_home
         ? html`<div class="card">
-            <h3>Sensors</h3>
+            <h3>${t("place.sensors")}</h3>
             <p class="muted">
-              Read for the time of each smoke here. ${v.setting === "indoor"
-                ? "Indoors only these are used."
-                : "Outdoors these take precedence over the weather entity set in Vitola's settings."}
+              ${t("place.sensorsText")} ${v.setting === "indoor" ? t("place.sensorsIndoor") : t("place.sensorsOutdoor")}
             </p>
             <div class="fields">
-              ${entitySelect(this.hass, "Temperature", v.temperature_entity, sensorOf("temperature"), (x) => this.set("temperature_entity", x))}
-              ${entitySelect(this.hass, "Humidity", v.humidity_entity, sensorOf("humidity"), (x) => this.set("humidity_entity", x))}
-              ${entitySelect(this.hass, "PM2.5", v.pm25_entity, sensorOf("pm25"), (x) => this.set("pm25_entity", x))}
+              ${entitySelect(this.hass, t("common.conditionTemperature"), v.temperature_entity, sensorOf("temperature"), (x) => this.set("temperature_entity", x))}
+              ${entitySelect(this.hass, t("common.conditionHumidity"), v.humidity_entity, sensorOf("humidity"), (x) => this.set("humidity_entity", x))}
+              ${entitySelect(this.hass, t("common.conditionPm25"), v.pm25_entity, sensorOf("pm25"), (x) => this.set("pm25_entity", x))}
             </div>
           </div>`
         : html`<div class="card">
-            <h3>Location</h3>
-            <p class="muted">Optional. With "Weather away from home" turned on in Vitola's settings, outdoor smokes here get the weather from Open-Meteo for these coordinates. In a map app, press and hold the spot to copy them.</p>
-            <div class="fields">${this.coordinate("latitude", "Latitude")} ${this.coordinate("longitude", "Longitude")}</div>
+            <h3>${t("place.location")}</h3>
+            <p class="muted">${t("place.locationText")}</p>
+            <div class="fields">${this.coordinate("latitude", t("place.latitude"))} ${this.coordinate("longitude", t("place.longitude"))}</div>
           </div>`}
 
       <div class="card">
         <label class="field">
-          Notes
+          ${t("place.notes")}
           <textarea .value=${v.notes} @input=${(e: InputEvent) => this.set("notes", (e.target as HTMLTextAreaElement).value)}></textarea>
         </label>
       </div>
@@ -119,17 +120,17 @@ export class VitolaPlaceForm extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
         ${this.placeId
-          ? html`<button class="danger" ?disabled=${this._busy || used > 0} title=${used ? `${used} reviews were smoked here` : ""} @click=${this.deletePlace}>Delete</button>`
+          ? html`<button class="danger" ?disabled=${this._busy || used > 0} title=${used ? t("place.usedBy", { count: used }) : ""} @click=${this.deletePlace}>${t("common.delete")}</button>`
           : nothing}
         <span class="grow"></span>
-        <button @click=${() => back(this)}>Cancel</button>
-        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${this.placeId ? "Save" : "Add place"}</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${this.placeId ? t("common.save") : t("place.add")}</button>
       </div>
     `;
   }
 
   private save = async () => {
-    if (!this._v.name.trim()) return void (this._error = "Give it a name.");
+    if (!this._v.name.trim()) return void (this._error = t("place.needName"));
     this._busy = true;
     this._error = "";
     try {
@@ -144,7 +145,7 @@ export class VitolaPlaceForm extends LitElement {
   };
 
   private deletePlace = async () => {
-    if (!this.placeId || !confirm(`Delete ${this._v.name}?`)) return;
+    if (!this.placeId || !confirm(t("place.deleteConfirm", { name: this._v.name }))) return;
     this._busy = true;
     try {
       await api.remove(this.hass, "place", this.placeId);

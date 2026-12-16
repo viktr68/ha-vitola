@@ -4,18 +4,18 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
 import {
-  ACTION_LABELS,
   agoText,
   countApi,
   countsOf,
   latestApplied,
+  reasonText,
   openCountOf,
   scopeText,
   spotText,
   type CountDifference,
   type StockCount,
 } from "./count-api";
-import { dateTimeText, errorText } from "./format";
+import { dateTimeText, errorText, t } from "./format";
 import { navigate } from "./nav";
 import { shared } from "./styles";
 
@@ -49,11 +49,11 @@ export class VitolaCountHistory extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${open
         ? html`<div class="card row">
-            <span class="grow">A count is open (${scopeText(open)}, started ${agoText(this.hass, open.started_at)}).</span>
-            <button class="primary" @click=${() => navigate(this, { view: "count", id: open.id })}>Resume</button>
+            <span class="grow">${t("count.openNotice", { scope: scopeText(open), ago: agoText(this.hass, open.started_at) })}</span>
+            <button class="primary" @click=${() => navigate(this, { view: "count", id: open.id })}>${t("count.resume")}</button>
           </div>`
         : nothing}
-      ${done.length ? done.map((c) => this.renderCount(c, c.id === latest?.id)) : html`<p class="muted">No counts yet.</p>`}
+      ${done.length ? done.map((c) => this.renderCount(c, c.id === latest?.id)) : html`<p class="muted">${t("count.noCounts")}</p>`}
     `;
   }
 
@@ -63,18 +63,18 @@ export class VitolaCountHistory extends LitElement {
         <div class="grow">
           <h2>${dateTimeText(this.hass, c.applied_at)}</h2>
           <div class="muted">
-            ${scopeText(c)} · ${c.rows_checked} ${c.rows_checked === 1 ? "row" : "rows"} checked
+            ${scopeText(c)} · ${t("count.rowsChecked", { count: c.rows_checked })}
             ${c.applied_by_name ? html` · ${c.applied_by_name}` : nothing}
           </div>
         </div>
         ${c.status === "undone"
-          ? html`<span class="chip">Undone</span>`
-          : html`<span class="chip">${c.differences.length ? `${c.differences.length} off` : "All matched"}</span>`}
+          ? html`<span class="chip">${t("count.undone")}</span>`
+          : html`<span class="chip">${c.differences.length ? t("count.offChip", { count: c.differences.length }) : t("count.allMatched")}</span>`}
       </div>
       ${c.differences.map((d) => this.renderDifference(d))}
       ${canUndo
         ? html`<div class="actions">
-            <button class="danger" ?disabled=${this._busy} @click=${() => this.undo(c)}>Undo this count</button>
+            <button class="danger" ?disabled=${this._busy} @click=${() => this.undo(c)}>${t("count.undoCount")}</button>
           </div>`
         : nothing}
     </div>`;
@@ -88,7 +88,7 @@ export class VitolaCountHistory extends LitElement {
         <span class="muted">${d.expected} → ${d.counted}</span>
       </div>
       <div class="muted">
-        ${spotText(d.shelf, d.compartment, h)}${d.found ? " · found" : ""}${d.moved_in ? ` · ${d.moved_in} moved here in this count` : ""}
+        ${spotText(d.shelf, d.compartment, h)}${d.found ? ` · ${t("count.found")}` : ""}${d.moved_in ? ` · ${t("count.movedInThisCount", { count: d.moved_in })}` : ""}
       </div>
       ${d.resolutions.length
         ? html`<ul>
@@ -99,30 +99,39 @@ export class VitolaCountHistory extends LitElement {
   }
 
   private partText(p: Part): string {
-    const n = `${p.quantity} ${p.quantity === 1 ? "stick" : "sticks"}`;
+    const n = t("common.sticks", { count: p.quantity });
     switch (p.action) {
       case "smoked":
-        return `${n} smoked without a review${p.on ? `, ${p.on}` : ""}`;
+        return p.on ? t("count.partSmokedOn", { sticks: n, on: p.on }) : t("count.partSmoked", { sticks: n });
       case "given_away":
-        return `${n} given away${p.to ? ` to ${p.to}` : ""}`;
+        return p.to ? t("count.partGivenAwayTo", { sticks: n, to: p.to }) : t("count.partGivenAway", { sticks: n });
       case "written_off":
-        return `${n} written off (${p.reason ?? "unknown"})`;
+        return t("count.partWrittenOff", { sticks: n, reason: reasonText(p.reason ?? "unknown") });
       case "moved":
-        return `${n} moved to ${p.humidor ?? "another humidor"}${p.shelf ? ` · ${spotText(p.shelf, p.compartment ?? null)}` : ""}`;
+        return t("count.partMoved", {
+          sticks: n,
+          where: `${p.humidor ?? t("count.anotherHumidor")}${p.shelf ? ` · ${spotText(p.shelf, p.compartment ?? null)}` : ""}`,
+        });
       case "moved_here": {
         const from = p.from_spot;
-        return `${n} moved here from ${from ? `${from.humidor ?? ""}${from.shelf ? ` · ${spotText(from.shelf, from.compartment)}` : ""}` : "elsewhere"}`;
+        return t("count.partMovedHere", {
+          sticks: n,
+          where: from ? `${from.humidor ?? ""}${from.shelf ? ` · ${spotText(from.shelf, from.compartment)}` : ""}` : t("count.elsewhere"),
+        });
       }
       case "still_here":
-        return `${n} still here, no longer ${(ACTION_LABELS[p.from ?? ""] ?? "").toLowerCase()}`;
+        if (p.from === "smoked") return t("count.partStillHereSmoked", { sticks: n });
+        if (p.from === "given_away") return t("count.partStillHereGivenAway", { sticks: n });
+        if (p.from === "written_off") return t("count.partStillHereWrittenOff", { sticks: n });
+        return t("count.partStillHere", { sticks: n });
       case "quantity":
-        return `${n} more than the purchase said; quantity raised`;
+        return t("count.partQuantity", { sticks: n });
     }
     return n;
   }
 
   private async undo(c: StockCount) {
-    if (!confirm("Undo this count? Every stick it changed goes back to how it was before.")) return;
+    if (!confirm(t("count.undoConfirm"))) return;
     this._busy = true;
     this._error = "";
     try {

@@ -1,6 +1,7 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
 import { sortHumidors } from "./humidor-order";
+import { t } from "./i18n/index.ts";
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
@@ -583,7 +584,7 @@ export const api = {
       const resp = await hass.fetchWithAuth(url, { method: "POST", body: piece });
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));
-        throw new Error(body.message || resp.statusText);
+        throw httpError(body, body.message || resp.statusText);
       }
       progress(Math.min(offset + PIECE, file.size));
       if (file.size === 0) break;
@@ -610,7 +611,7 @@ export const api = {
     const resp = await hass.fetchWithAuth("/api/vitola/photos", { method: "POST", body: form });
     if (!resp.ok) {
       const body = await resp.json().catch(() => ({}));
-      throw new Error(body.message || (resp.status === 413 ? "The photo is too large" : resp.statusText));
+      throw httpError(body, body.message || (resp.status === 413 ? t("panel.photoTooLarge") : resp.statusText));
     }
     return resp.json();
   },
@@ -700,4 +701,11 @@ export class Index {
     const any = reviews.find((r) => home(r));
     return (mine && home(mine)) || (any && home(any)) || homes.find((p) => p.setting === "indoor") || homes[0];
   }
+}
+
+/** An HTTP view's error, keeping Vitola's translation key so errorText() can translate it (SPEC §6c). */
+function httpError(body: Record<string, unknown>, message: string): Error {
+  const err = new Error(message) as Error & Record<string, unknown>;
+  for (const k of ["translation_domain", "translation_key", "translation_placeholders"]) if (body?.[k] !== undefined) err[k] = body[k];
+  return err;
 }
