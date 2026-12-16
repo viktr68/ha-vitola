@@ -89,6 +89,7 @@ HUMIDIFICATION = [
 ]
 STORE_KINDS = ["online", "brick_and_mortar", "duty_free", "private"]
 SHAPES = [
+    "cigarillo",
     "robusto",
     "toro",
     "corona",
@@ -103,11 +104,16 @@ SHAPES = [
     "rothschild",
     "belicoso",
     "torpedo",
+    "pyramid",
     "perfecto",
+    "salomon",
     "figurado",
     "culebra",
+    "cheroot",
     "other",
 ]
+# Unset is a plain cap.
+CAPS = ["triple_cap", "pigtail", "flag", "sweet_tip"]
 STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"]
 PACKAGING = ["single", "pack", "box", "sampler", "gift"]
 
@@ -146,6 +152,8 @@ CIGAR_FIELDS: Fields = {
     "shape": (_optional(vol.In(SHAPES)), None),
     "length_mm": (_non_neg_float, None),
     "ring_gauge": (_pos_int, None),
+    "box_pressed": (cv.boolean, False),
+    "cap": (_optional(vol.In(CAPS)), None),
     "wrapper": (_text, ""),
     "binder": (_text, ""),
     "filler": (_str_list, []),

@@ -2,6 +2,13 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.4.1
+
+- **More shapes:** cigarillo, pyramid, salomon and cheroot.
+- **Box-pressed** (a tick box on the cigar) and **cap** (plain, triple cap, pigtail, flag or sweet tip). The cigar page shows both; the stock CSV has them as columns.
+- **Imports read factory names as shapes:** Laguito No. 1 → lancero, Julieta No. 2 → churchill, Prominente → double corona, Campana → belicoso, Cervantes → lonsdale, Piramides → pyramid, Toscano → cheroot. The name stays as the vitola name.
+- Fixed: an import read "Petit Corona" and "Double Corona" as a plain corona.
+
 ## 0.4.0
 
 - **Export.** Settings → Export: everything as one zip (`vitola.json` plus photos, or without photos), or stock and journal as CSV files for spreadsheets.

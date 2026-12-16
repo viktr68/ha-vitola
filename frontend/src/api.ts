@@ -62,6 +62,9 @@ export interface Cigar extends Base {
   shape: string | null;
   length_mm: number | null;
   ring_gauge: number | null;
+  box_pressed: boolean;
+  /** triple_cap / pigtail / flag / sweet_tip; null is a plain cap. */
+  cap: string | null;
   wrapper: string;
   binder: string;
   filler: string[];

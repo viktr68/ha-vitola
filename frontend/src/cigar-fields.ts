@@ -8,10 +8,12 @@ import "./photos";
 import { shared } from "./styles";
 
 export const SHAPES = [
-  "robusto", "toro", "corona", "petit_corona", "corona_gorda", "churchill", "double_corona",
-  "lancero", "lonsdale", "panatela", "gordo", "rothschild", "belicoso", "torpedo", "perfecto",
-  "figurado", "culebra", "other",
+  "cigarillo", "robusto", "toro", "corona", "petit_corona", "corona_gorda", "churchill", "double_corona",
+  "lancero", "lonsdale", "panatela", "gordo", "rothschild", "belicoso", "torpedo", "pyramid", "perfecto",
+  "salomon", "figurado", "culebra", "cheroot", "other",
 ];
+/** Unset is a plain cap. */
+export const CAPS = ["triple_cap", "pigtail", "flag", "sweet_tip"];
 export const STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"];
 
 export type CigarValues = Partial<Omit<Cigar, "id" | "created_at" | "updated_at">>;
@@ -38,12 +40,12 @@ export class VitolaCigarFields extends LitElement {
     </label>`;
   }
 
-  private select(key: keyof CigarValues, title: string, options: string[]) {
+  private select(key: keyof CigarValues, title: string, options: string[], none = "—") {
     const current = (this.values[key] as string | null) ?? "";
     return html`<label class="field">
       ${title}
       <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || null)}>
-        <option value="" ?selected=${!current}>—</option>
+        <option value="" ?selected=${!current}>${none}</option>
         ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${label(o)}</option>`)}
       </select>
     </label>`;
@@ -83,6 +85,15 @@ export class VitolaCigarFields extends LitElement {
             this.set("ring_gauge", isNaN(n) ? null : n);
           }}
         />
+      </label>
+      ${this.select("cap", "Cap", CAPS, "Plain")}
+      <label class="check">
+        <input
+          type="checkbox"
+          .checked=${this.values.box_pressed ?? false}
+          @change=${(e: Event) => this.set("box_pressed", (e.target as HTMLInputElement).checked)}
+        />
+        Box-pressed
       </label>
       ${this.text("wrapper", "Wrapper", "Habano, Ecuador")} ${this.text("binder", "Binder")}
       <label class="field">
@@ -149,6 +160,18 @@ export class VitolaCigarFields extends LitElement {
   static styles = [
     shared,
     css`
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        align-self: end;
+        min-height: 40px;
+        margin-bottom: 12px;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+      }
       vitola-photos.band {
         max-width: 120px;
       }

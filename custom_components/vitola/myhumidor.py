@@ -76,6 +76,33 @@ MULTI_WORD_BRANDS = [
 _SIZE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:\"|''|in\b|inch(?:es)?\b)?\s*[x×]\s*(\d{2})\b", re.I)
 _PAREN = re.compile(r"\(([^()]*)\)")
 _SHAPE_WORDS = [s for s in SHAPES if s != "other"]
+# Other words for a shape: spellings and the Cuban factory names (vitolas de galera).
+# These stay in the vitola name; they only pick the shape.
+_SHAPE_ALIASES = {
+    "panetela": "panatela",
+    "piramide": "pyramid",
+    "piramides": "pyramid",
+    "pyramide": "pyramid",
+    "double toro": "gordo",
+    "laguito": "lancero",
+    "julieta": "churchill",
+    "prominente": "double_corona",
+    "campana": "belicoso",
+    "cervantes": "lonsdale",
+    "toscano": "cheroot",
+}
+
+
+def _word_pattern(word: str) -> re.Pattern[str]:
+    """'double_corona' or 'double toro' -> matches 'Double Corona(s)', 'double-toro'."""
+    parts = re.split(r"[ _]", word)
+    return re.compile(r"\b" + "[ _-]".join(map(re.escape, parts)) + r"s?\b")
+
+
+_SHAPE_PATTERNS = [
+    (_word_pattern(word), shape)
+    for word, shape in [(s, s) for s in _SHAPE_WORDS] + list(_SHAPE_ALIASES.items())
+]
 _LEADING_WORDS = {"don", "doña", "dona", "la", "el", "los", "las", "le", "the", "san", "santa", "saint", "st.", "old"}
 
 
@@ -392,13 +419,18 @@ def shape_of(text: str) -> dict[str, Any]:
         out["ring_gauge"] = int(size.group(2))
         rest = rest.replace(size.group(0), " ")
 
-    # The last shape word wins: "Corona (Lonsdale)" is a lonsdale.
-    found: list[tuple[int, str]] = []
-    for shape in _SHAPE_WORDS:
-        for match in re.finditer(rf"\b{shape.replace('_', '[ _]')}\b", raw.lower()):
-            found.append((match.start(), shape))
+    # The last shape word wins: "Corona (Lonsdale)" is a lonsdale. A word inside a
+    # longer one does not count: "Double Corona" is a double corona, not a corona.
+    found: list[tuple[int, int, str]] = []
+    for pattern, shape in _SHAPE_PATTERNS:
+        for match in pattern.finditer(raw.lower()):
+            found.append((match.start(), match.end(), shape))
+    found = [
+        f for f in found
+        if not any(o is not f and o[0] <= f[0] and f[1] <= o[1] and o[1] - o[0] > f[1] - f[0] for o in found)
+    ]
     if found:
-        out["shape"] = max(found)[1]
+        out["shape"] = max(found)[2]
 
     # Drop brackets that only held a shape word or the size; keep the rest as the name.
     def keep(match: re.Match[str]) -> str:
