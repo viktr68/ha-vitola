@@ -26,7 +26,16 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
-- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
+- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`.
+
+### Scan a band
+
+When you add a new cigar (on Add purchase, or when logging a smoke of a cigar that isn't in Vitola yet), **Scan band** lets you take or pick a photo of the band. Home Assistant's AI Task reads it and Vitola fills in the brand, line, vitola name, wrapper and country it could read, each marked "from scan" for you to check and change. If the cigar is already in your collection, Vitola offers it instead of making a duplicate. Nothing is saved until you save, and the photo becomes the cigar's band photo either way.
+
+- **It needs an AI Task entity you set up yourself**, one that accepts images, from an AI integration in Home Assistant (Settings → Devices & services). Vitola ships no AI of its own. Without one, the button doesn't show; Settings → Band scan says what is missing and lets you pick which entity to use (default: the one Home Assistant prefers, under Settings → System → AI).
+- **What is sent where:** only when you press Scan band, the band photo (resized, without any location or other metadata) goes to that AI service, which may be a cloud service. Vitola itself sends it nowhere.
+- It reads only what is printed on the band, so size, strength and blend are left for you. A band it can't read just says so and leaves the form as it was.
+- `vitola.scan_band` does the same for automations: give it a Vitola `photo_id` or a `media_content_id` (such as a camera snapshot) and it returns the suggestions and any matching cigars, saving nothing.
 
 ## Install
 
@@ -50,7 +59,7 @@ Requires Home Assistant 2026.11 or newer.
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
 - Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
 - Exports are only served to signed-in users. Files uploaded for an import are kept in `/config/vitola/import` only until the import is saved or cancelled (and deleted after a day if it never finishes).
-- Vitola contacts no outside service on its own. Two exceptions, both your choice:
+- Vitola contacts no outside service on its own. Two exceptions, both your choice (and band scan, which hands a band photo to the AI service you set up in Home Assistant, only when you press it):
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - When using your phone's location arrives, it will be off until you turn it on.

@@ -217,6 +217,25 @@ export interface Settings {
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
   custom_flavors: string[];
+  /** Band scan (SPEC §8): show the button; null entity = Home Assistant's default. */
+  band_scan?: boolean;
+  band_scan_entity?: string | null;
+}
+
+export interface BandScanStatus {
+  available: boolean;
+  enabled: boolean;
+  entity_id: string | null;
+  reason: "" | "no_ai_task" | "no_entity" | "entity_missing" | "pick_entity";
+  entities: { entity_id: string; name: string }[];
+}
+
+/** What a band scan suggests. Untrusted text from a model: show it as text only. */
+export interface BandScanResult {
+  entity_id: string;
+  photo_id: string | null;
+  suggestions: Partial<Record<"brand" | "line" | "vitola_name" | "wrapper" | "country_of_origin" | "shape", string>>;
+  matches: { cigar_id: string; label: string; exact: boolean }[];
 }
 
 export interface VitolaData {
@@ -386,6 +405,8 @@ export const api = {
     hass.callWS<Settings>({ type: "vitola/settings", values }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
   linkImage: (hass: Hass, url: string) => hass.callWS<Photo>({ type: "vitola/link_image", url }),
+  bandScanStatus: (hass: Hass) => hass.callWS<BandScanStatus>({ type: "vitola/band_scan_status" }),
+  scanBand: (hass: Hass, photo_id: string) => hass.callWS<BandScanResult>({ type: "vitola/scan_band", photo_id }),
   importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
   importPreview: (hass: Hass, session: string) =>
     hass.callWS<ImportPreview>({ type: "vitola/import/preview", session }),

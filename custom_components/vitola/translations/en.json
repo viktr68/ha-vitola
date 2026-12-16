@@ -245,6 +245,24 @@
           "description": "A few words about it."
         }
       }
+    },
+    "scan_band": {
+      "name": "Scan band",
+      "description": "Reads a cigar band photo with your AI Task entity and returns suggested brand, line, vitola name, wrapper and country, plus any matching cigars. Saves nothing.",
+      "fields": {
+        "photo_id": {
+          "name": "Photo id",
+          "description": "A photo uploaded to Vitola."
+        },
+        "media_content_id": {
+          "name": "Media",
+          "description": "Instead of a Vitola photo: a media-source image, such as a camera snapshot."
+        },
+        "entity_id": {
+          "name": "AI Task entity",
+          "description": "Defaults to the one picked in Vitola's settings, else Home Assistant's preferred one."
+        }
+      }
     }
   }
 }

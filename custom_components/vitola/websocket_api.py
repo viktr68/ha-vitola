@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader
+from . import bandscan, importer, linkreader
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -74,6 +74,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_undo,
         ws_read_link,
         ws_link_image,
+        ws_band_scan_status,
+        ws_scan_band,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -523,3 +525,25 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         connection.user.id,
     )
     connection.send_result(msg["id"], photo)
+
+
+# ----- band scan (SPEC §8) ------------------------------------------------------------
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/band_scan_status"})
+@callback
+@_with_manager
+def ws_band_scan_status(hass, connection, msg, manager: VitolaManager) -> None:
+    """Whether to show Scan band, and which AI Task entity it would use."""
+    connection.send_result(msg["id"], bandscan.status(hass, manager))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/scan_band", vol.Required("photo_id"): str}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
+    """Ask AI Task to read an uploaded band photo. Saves nothing."""
+    result = await bandscan.async_scan(hass, manager, photo_id=msg["photo_id"])
+    connection.send_result(msg["id"], result)

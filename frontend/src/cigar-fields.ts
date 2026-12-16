@@ -1,8 +1,9 @@
 // The cigar's own fields, shared by "new cigar" in Add purchase and the cigar edit form.
 
 import { define } from "./define";
-import { LitElement, html, css } from "lit";
-import type { Cigar, Hass } from "./api";
+import { LitElement, html, css, nothing } from "lit";
+import type { BandScanResult, Cigar, Hass } from "./api";
+import "./band-scan";
 import { label, round, usesInches } from "./format";
 import "./photos";
 import { shared } from "./styles";
@@ -20,18 +21,47 @@ export type CigarValues = Partial<Omit<Cigar, "id" | "created_at" | "updated_at"
 
 /** Emits `change` with `.values` whenever a field changes. */
 export class VitolaCigarFields extends LitElement {
-  static properties = { hass: { attribute: false }, values: { attribute: false } };
+  static properties = {
+    hass: { attribute: false },
+    values: { attribute: false },
+    scan: { type: Boolean },
+    _fromScan: { state: true },
+  };
   hass!: Hass;
   values: CigarValues = {};
+  /** Offer Scan band (new cigars only; a scan never changes a saved cigar). */
+  scan = false;
+  /** Fields filled by a band scan and not edited since. */
+  _fromScan = new Set<string>();
 
   private set(key: keyof CigarValues, value: unknown) {
+    if (this._fromScan.has(key)) this._fromScan = new Set([...this._fromScan].filter((k) => k !== key));
     this.values = { ...this.values, [key]: value };
     this.dispatchEvent(new Event("change"));
   }
 
+  /** Fill only empty fields from a scan; what the user typed wins. Nothing is saved here. */
+  private applyScan(result: BandScanResult) {
+    const marked = new Set(this._fromScan);
+    const values: CigarValues = { ...this.values };
+    for (const [key, value] of Object.entries(result.suggestions)) {
+      const k = key as keyof CigarValues;
+      if (!value || (values[k] != null && values[k] !== "")) continue;
+      (values as Record<string, unknown>)[k] = value;
+      marked.add(k);
+    }
+    this._fromScan = marked;
+    this.values = values;
+    this.dispatchEvent(new Event("change"));
+  }
+
+  private mark(key: keyof CigarValues) {
+    return this._fromScan.has(key) ? html` <span class="from-scan">from scan</span>` : nothing;
+  }
+
   private text(key: keyof CigarValues, title: string, placeholder = "", wide = false) {
     return html`<label class="field ${wide ? "wide" : ""}">
-      ${title}
+      ${title}${this.mark(key)}
       <input
         .value=${(this.values[key] as string) ?? ""}
         placeholder=${placeholder}
@@ -43,7 +73,7 @@ export class VitolaCigarFields extends LitElement {
   private select(key: keyof CigarValues, title: string, options: string[], none = "—") {
     const current = (this.values[key] as string | null) ?? "";
     return html`<label class="field">
-      ${title}
+      ${title}${this.mark(key)}
       <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || null)}>
         <option value="" ?selected=${!current}>${none}</option>
         ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${label(o)}</option>`)}
@@ -55,7 +85,14 @@ export class VitolaCigarFields extends LitElement {
     const inches = usesInches(this.hass);
     const mm = this.values.length_mm;
     const shown = mm == null ? "" : inches ? String(round(mm / 25.4, 3)) : String(round(mm, 1));
-    return html`<div class="fields">
+    return html`${this.scan
+        ? html`<vitola-band-scan
+            .hass=${this.hass}
+            @band-photo=${(e: CustomEvent<string>) => this.set("band_photo_id", e.detail)}
+            @band-scanned=${(e: CustomEvent<BandScanResult>) => this.applyScan(e.detail)}
+          ></vitola-band-scan>`
+        : nothing}
+      <div class="fields">
       ${this.text("brand", "Brand *", "Padrón")} ${this.text("line", "Line", "1964 Anniversary")}
       ${this.text("vitola_name", "Vitola name", "Exclusivo")} ${this.select("shape", "Shape", SHAPES)}
       <label class="field">
@@ -174,6 +211,16 @@ export class VitolaCigarFields extends LitElement {
       }
       vitola-photos.band {
         max-width: 120px;
+      }
+      .from-scan {
+        align-self: flex-start;
+        width: fit-content;
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 8px;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+        vertical-align: middle;
       }
     `,
   ];

@@ -164,3 +164,16 @@ log_review:
       selector:
         text:
           multiline: true
+scan_band:
+  fields:
+    photo_id:
+      selector:
+        text:
+    media_content_id:
+      selector:
+        text:
+    entity_id:
+      selector:
+        entity:
+          filter:
+            domain: ai_task

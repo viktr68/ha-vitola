@@ -391,6 +391,9 @@ SETTINGS_FIELDS: Fields = {
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
+    # Band scan (SPEC §8): on the user's click only; None = Home Assistant's default AI Task entity.
+    "band_scan": (cv.boolean, True),
+    "band_scan_entity": (_optional(cv.entity_id), None),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

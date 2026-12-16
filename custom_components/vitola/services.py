@@ -11,6 +11,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import bandscan
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
@@ -79,6 +80,19 @@ LOG_REVIEW_SCHEMA = vol.All(
         }
     ),
     cv.has_at_least_one_key("holding_id", "cigar_id"),
+)
+
+
+SCAN_BAND_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("photo_id"): cv.string,
+            vol.Optional("media_content_id"): vol.All(cv.string, vol.Match(r"^media-source://")),
+            vol.Optional("entity_id"): cv.entity_id,
+        }
+    ),
+    cv.has_at_least_one_key("photo_id", "media_content_id"),
+    cv.has_at_most_one_key("photo_id", "media_content_id"),
 )
 
 
@@ -161,6 +175,16 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     return manager.review_summary(review) | {"conditions": review["conditions"]}
 
 
+async def _scan_band(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    return await bandscan.async_scan(
+        manager.hass,
+        manager,
+        photo_id=call.data.get("photo_id"),
+        media_content_id=call.data.get("media_content_id"),
+        entity_id=call.data.get("entity_id"),
+    )
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register Vitola's actions once per HA run."""
@@ -173,3 +197,7 @@ def async_register(hass: HomeAssistant) -> None:
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL
         )
+    # Only answers; it saves nothing, so a call without a response is pointless.
+    hass.services.async_register(
+        DOMAIN, "scan_band", _run(_scan_band), schema=SCAN_BAND_SCHEMA, supports_response=SupportsResponse.ONLY
+    )

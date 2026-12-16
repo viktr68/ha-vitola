@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Scan band.** In the new-cigar form, take or pick a photo of the band and Home Assistant's AI Task reads it: brand, line, vitola name, wrapper and country are filled in as suggestions marked "from scan", or a cigar you already have is offered instead. Nothing is saved until you save; the photo becomes the band photo. Needs an AI Task entity that accepts images (pick it in Settings → Band scan); without one the button doesn't show. The photo goes only to the AI service you set up, only when you press the button. New action `vitola.scan_band`.
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

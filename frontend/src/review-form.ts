@@ -494,8 +494,13 @@ export class VitolaReviewForm extends LitElement {
       ${this._source.startsWith("c:") ? html`<span class="muted">Stock is not changed.</span>` : nothing}
       ${this._source === NEW
         ? html`<vitola-cigar-fields
+            scan
             .hass=${this.hass}
             .values=${this._newCigar}
+            @use-cigar=${(e: CustomEvent<string>) => {
+              this._source = "c:" + e.detail;
+              this.fetchConditions();
+            }}
             @change=${(e: Event) => (this._newCigar = (e.target as any).values)}
           ></vitola-cigar-fields>`
         : nothing}

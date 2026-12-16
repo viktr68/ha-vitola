@@ -31,7 +31,7 @@ const CONVERT = /image\/avif/i;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 /** Big or unusual images are re-encoded in the browser first. */
-async function prepare(file: File): Promise<Blob> {
+export async function prepare(file: File): Promise<Blob> {
   if (!CONVERT.test(file.type) && file.size <= MAX_BYTES) return file;
   try {
     return await toJpeg(file);
