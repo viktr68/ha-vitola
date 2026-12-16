@@ -2,11 +2,15 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
+import "./band-scan-settings";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
+import { goalField, goalValues } from "./aging";
 import { entitySelect } from "./entities";
 import { dateTimeText, errorText, label } from "./format";
 import { navigate } from "./nav";
+import "./restore-card";
 import { segmented } from "./segmented";
+import "./guest-list";
 import { shared } from "./styles";
 
 const SCALES = ["100", "10", "5"] as const;
@@ -103,6 +107,24 @@ export class VitolaSettingsView extends LitElement {
       </div>
 
       <div class="card">
+        <h3>Rest after shipping</h3>
+        <div class="fields">
+          ${goalField(
+            "Default rest goal",
+            { amount: s.default_aging_goal == null ? "" : String(s.default_aging_goal), unit: s.default_aging_goal_unit ?? "weeks" },
+            (amount, unit) => {
+              const goal = goalValues(amount, unit);
+              this.save({ default_aging_goal: goal.aging_goal, default_aging_goal_unit: goal.aging_goal_unit });
+            },
+          )}
+        </div>
+        <p class="muted">
+          New purchases get this rest goal unless their cigar has its own. Each purchase shows fresh, resting or
+          ready, and Home Assistant gets a "ready to smoke" event when the goal is reached.
+        </p>
+      </div>
+
+      <div class="card">
         <h3>Weather at home</h3>
         <div class="fields">
           ${entitySelect(this.hass, "Weather entity", s.weather_entity, (id) => id.startsWith("weather."), (x) => this.save({ weather_entity: x }))}
@@ -128,6 +150,32 @@ export class VitolaSettingsView extends LitElement {
         </p>
       </div>
 
+      <vitola-band-scan-settings .hass=${this.hass} .settings=${s}></vitola-band-scan-settings>
+
+      <div class="card">
+        <h3>Calendar</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!s.calendar_smokes}
+            @change=${(e: Event) => this.save({ calendar_smokes: (e.target as HTMLInputElement).checked })}
+          />
+          Show smokes on the Vitola calendar
+        </label>
+        <p class="muted">
+          The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on,
+          it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h3 class="grow">Labels and tags</h3>
+          <button class="link" @click=${() => navigate(this, { view: "labels" })}>Open</button>
+        </div>
+        <p class="muted">Print QR labels for humidors, shelves and boxes, and link Home Assistant's NFC tags to them.</p>
+      </div>
+
       <div class="card">
         <div class="row">
           <h3 class="grow">Places</h3>
@@ -142,6 +190,8 @@ export class VitolaSettingsView extends LitElement {
         })}
       </div>
 
+      <vitola-guest-list .hass=${this.hass} .index=${this.index}></vitola-guest-list>
+
       <div class="card">
         <h3>Export</h3>
         <p class="muted">Everything as one zip (to keep or move to another Home Assistant), or as spreadsheets.</p>
@@ -150,8 +200,11 @@ export class VitolaSettingsView extends LitElement {
           <button @click=${() => this.download("zip-no-photos")}>Without photos</button>
           <button @click=${() => this.download("stock.csv")}>Stock (CSV)</button>
           <button @click=${() => this.download("journal.csv")}>Journal (CSV)</button>
+          <button @click=${() => navigate(this, { view: "print" })}>Print list</button>
         </div>
       </div>
+
+      <vitola-restore-card .hass=${this.hass} .index=${this.index}></vitola-restore-card>
 
       ${this.renderImports()}
 

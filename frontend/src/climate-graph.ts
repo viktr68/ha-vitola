@@ -1,0 +1,299 @@
+// One humidity or temperature graph, drawn as SVG at the element's own width
+// (no chart library). Theme colors, so it follows light and dark.
+// Behind the line: the target band (humidity) and the lowest–highest envelope;
+// a dashed marker for the day the humidification was changed. Tap or hover
+// for the reading at that time.
+
+import { define } from "./define";
+import { LitElement, html, svg, css, nothing, type PropertyValues } from "lit";
+import type { ClimatePeriod, ClimatePoint } from "./climate-api";
+import { valueText } from "./climate-api";
+
+const HEIGHT = 180;
+const PAD = { left: 40, right: 10, top: 10, bottom: 24 };
+
+// Bucket size per period (as the server sends it), to break the line over gaps.
+const STEP_MS: Record<ClimatePeriod, number> = {
+  "24h": 5 * 60_000,
+  "7d": 30 * 60_000,
+  "30d": 3_600_000,
+  "1y": 86_400_000,
+};
+
+function niceStep(range: number): number {
+  const raw = range / 4;
+  for (const s of [0.2, 0.5, 1, 2, 5, 10, 20, 50]) if (s >= raw) return s;
+  return 100;
+}
+
+export class VitolaClimateGraph extends LitElement {
+  static properties = {
+    points: { attribute: false },
+    period: { attribute: false },
+    start: { attribute: false },
+    end: { attribute: false },
+    unit: { attribute: false },
+    band: { attribute: false },
+    marker: { attribute: false },
+    locale: { attribute: false },
+    color: { attribute: false },
+    label: { attribute: false },
+    _width: { state: true },
+    _picked: { state: true },
+  };
+  points: ClimatePoint[] = [];
+  period: ClimatePeriod = "7d";
+  start = "";
+  end = "";
+  unit: string | null = null;
+  band: { min: number; max: number } | null = null;
+  /** ISO date of the last humidification change. */
+  marker: string | null = null;
+  locale = "en";
+  color = "var(--primary-color)";
+  label = "";
+  _width = 0;
+  _picked: number | null = null;
+  private _observer?: ResizeObserver;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._observer = new ResizeObserver((entries) => {
+      const width = Math.floor(entries[0].contentRect.width);
+      if (width && width !== this._width) this._width = width;
+    });
+    this._observer.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._observer?.disconnect();
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    if (changed.has("points") || changed.has("period")) this._picked = null;
+  }
+
+  render() {
+    const width = this._width;
+    const t0 = new Date(this.start).getTime();
+    const t1 = new Date(this.end).getTime();
+    if (!width || !(t1 > t0)) return html`<div style="height:${HEIGHT}px"></div>`;
+    const pts = this.points;
+    const innerW = width - PAD.left - PAD.right;
+    const innerH = HEIGHT - PAD.top - PAD.bottom;
+
+    // Value range: the data, and for humidity the target band too.
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [, , min, max] of pts) {
+      lo = Math.min(lo, min);
+      hi = Math.max(hi, max);
+    }
+    if (this.band) {
+      lo = Math.min(lo, this.band.min);
+      hi = Math.max(hi, this.band.max);
+    }
+    if (!isFinite(lo)) return nothing;
+    if (hi - lo < 1) {
+      lo -= 0.5;
+      hi += 0.5;
+    }
+    const step = niceStep(hi - lo);
+    lo = Math.floor(lo / step) * step;
+    hi = Math.ceil(hi / step) * step;
+
+    const x = (t: number) => PAD.left + ((t - t0) / (t1 - t0)) * innerW;
+    const y = (v: number) => PAD.top + (1 - (v - lo) / (hi - lo)) * innerH;
+    const half = STEP_MS[this.period] / 2;
+
+    // Runs of points without gaps; each run is one line and one envelope.
+    const runs: ClimatePoint[][] = [];
+    let run: ClimatePoint[] = [];
+    for (const p of pts) {
+      if (run.length && p[0] - run[run.length - 1][0] > STEP_MS[this.period] * 2.5) {
+        runs.push(run);
+        run = [];
+      }
+      run.push(p);
+    }
+    if (run.length) runs.push(run);
+
+    const line = (r: ClimatePoint[]) =>
+      r.map((p, i) => `${i ? "L" : "M"}${x(p[0] + half).toFixed(1)},${y(p[1]).toFixed(1)}`).join("") +
+      (r.length === 1 ? `h2` : "");
+    const envelope = (r: ClimatePoint[]) =>
+      r.map((p, i) => `${i ? "L" : "M"}${x(p[0] + half).toFixed(1)},${y(p[3]).toFixed(1)}`).join("") +
+      [...r].reverse().map((p) => `L${x(p[0] + half).toFixed(1)},${y(p[2]).toFixed(1)}`).join("") +
+      "Z";
+
+    const yTicks: number[] = [];
+    for (let v = lo; v <= hi + 1e-9; v += step) yTicks.push(Math.round(v * 100) / 100);
+    const xTicks = this.xTicks(t0, t1);
+    const markerT = this.marker ? new Date(this.marker + "T00:00:00").getTime() : NaN;
+    const picked = this._picked != null ? pts[this._picked] : null;
+
+    return html`
+      <div class="readout" aria-live="polite">
+        ${picked
+          ? html`<span>${this.when(picked[0] + half)}</span>
+              <b>${valueText(picked[1], this.unit)}</b>
+              ${picked[2] !== picked[3]
+                ? html`<span class="muted">${valueText(picked[2], this.unit)}–${valueText(picked[3], this.unit)}</span>`
+                : nothing}`
+          : html`<span class="muted">${this.label}</span>`}
+      </div>
+      <svg
+        width=${width}
+        height=${HEIGHT}
+        viewBox="0 0 ${width} ${HEIGHT}"
+        role="img"
+        aria-label=${this.label}
+        @pointerdown=${this.pick}
+        @pointermove=${this.pick}
+      >
+        ${this.band
+          ? svg`<rect class="band" x=${PAD.left} width=${innerW}
+              y=${y(this.band.max)} height=${Math.max(y(this.band.min) - y(this.band.max), 0)}></rect>`
+          : nothing}
+        ${yTicks.map(
+          (v) => svg`<line class="grid" x1=${PAD.left} x2=${width - PAD.right} y1=${y(v)} y2=${y(v)}></line>
+            <text class="axis" x=${PAD.left - 6} y=${y(v) + 4} text-anchor="end">${valueText(v, this.unit, 1)}</text>`,
+        )}
+        ${xTicks.map(
+          ([t, text]) => svg`<line class="grid" x1=${x(t)} x2=${x(t)} y1=${PAD.top} y2=${HEIGHT - PAD.bottom}></line>
+            <text class="axis" x=${x(t)} y=${HEIGHT - 6} text-anchor="middle">${text}</text>`,
+        )}
+        ${runs.map(
+          (r) => svg`<path class="envelope" style="fill:${this.color}" d=${envelope(r)}></path>
+            <path class="line" style="stroke:${this.color}" d=${line(r)}></path>`,
+        )}
+        ${markerT >= t0 && markerT <= t1
+          ? svg`<line class="marker" x1=${x(markerT)} x2=${x(markerT)} y1=${PAD.top} y2=${HEIGHT - PAD.bottom}></line>
+              <text class="marker-text" x=${Math.min(x(markerT) + 4, width - PAD.right - 4)} y=${PAD.top + 10}
+                text-anchor=${x(markerT) > width - 90 ? "end" : "start"}>Humidification</text>`
+          : nothing}
+        ${picked
+          ? svg`<line class="pick" x1=${x(picked[0] + half)} x2=${x(picked[0] + half)} y1=${PAD.top} y2=${HEIGHT - PAD.bottom}></line>
+              <circle class="dot" style="fill:${this.color}" cx=${x(picked[0] + half)} cy=${y(picked[1])} r="4"></circle>`
+          : nothing}
+      </svg>
+    `;
+  }
+
+  private pick(e: PointerEvent) {
+    if (e.type === "pointermove" && e.pointerType !== "mouse") return; // a finger scrolls the page
+    const pts = this.points;
+    if (!pts.length) return;
+    const rect = (e.currentTarget as SVGElement).getBoundingClientRect();
+    const t0 = new Date(this.start).getTime();
+    const t1 = new Date(this.end).getTime();
+    const t = t0 + ((e.clientX - rect.left - PAD.left) / (rect.width - PAD.left - PAD.right)) * (t1 - t0);
+    let best = 0;
+    for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - t) < Math.abs(pts[best][0] - t)) best = i;
+    this._picked = best;
+  }
+
+  private when(t: number): string {
+    const d = new Date(t);
+    if (this.period === "1y") return d.toLocaleDateString(this.locale, { month: "short", day: "numeric" });
+    return d.toLocaleString(this.locale, {
+      weekday: this.period === "30d" ? undefined : "short",
+      month: this.period === "30d" ? "short" : undefined,
+      day: this.period === "30d" ? "numeric" : undefined,
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  private xTicks(t0: number, t1: number): [number, string][] {
+    const out: [number, string][] = [];
+    const d = new Date(t0);
+    const fmt = (opts: Intl.DateTimeFormatOptions) => (t: number) => new Date(t).toLocaleString(this.locale, opts);
+    let label: (t: number) => string;
+    let next: (d: Date) => void;
+    if (this.period === "24h") {
+      d.setMinutes(0, 0, 0);
+      d.setHours(Math.ceil(d.getHours() / 6) * 6);
+      label = fmt({ hour: "numeric" });
+      next = (d) => d.setHours(d.getHours() + 6);
+    } else if (this.period === "7d") {
+      d.setHours(24, 0, 0, 0);
+      label = fmt({ weekday: "short" });
+      next = (d) => d.setDate(d.getDate() + 1);
+    } else if (this.period === "30d") {
+      d.setHours(24, 0, 0, 0);
+      label = fmt({ month: "short", day: "numeric" });
+      next = (d) => d.setDate(d.getDate() + 7);
+    } else {
+      d.setHours(0, 0, 0, 0);
+      d.setDate(1);
+      d.setMonth(d.getMonth() + 1);
+      label = fmt({ month: "short" });
+      next = (d) => d.setMonth(d.getMonth() + (this._width < 500 ? 2 : 1));
+    }
+    for (; d.getTime() < t1; next(d)) if (d.getTime() > t0) out.push([d.getTime(), label(d.getTime())]);
+    return out;
+  }
+
+  static styles = css`
+    :host {
+      display: block;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    svg {
+      display: block;
+      overflow: visible;
+    }
+    .readout {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--primary-text-color);
+    }
+    .muted {
+      color: var(--secondary-text-color);
+    }
+    .band {
+      fill: var(--success-color, #43a047);
+      opacity: 0.14;
+    }
+    .grid {
+      stroke: var(--divider-color);
+      stroke-width: 1;
+    }
+    .axis {
+      fill: var(--secondary-text-color);
+      font-size: 11px;
+    }
+    .envelope {
+      opacity: 0.16;
+    }
+    .line {
+      fill: none;
+      stroke-width: 2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .marker {
+      stroke: var(--secondary-text-color);
+      stroke-dasharray: 4 3;
+    }
+    .marker-text {
+      fill: var(--secondary-text-color);
+      font-size: 11px;
+    }
+    .pick {
+      stroke: var(--secondary-text-color);
+      opacity: 0.6;
+    }
+    .dot {
+      stroke: var(--card-background-color, #fff);
+      stroke-width: 2;
+    }
+  `;
+}
+define("vitola-climate-graph", VitolaClimateGraph);

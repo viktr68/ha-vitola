@@ -1,0 +1,60 @@
+# Vitola sentences for Home Assistant's built-in conversation agent.
+#
+# Copy this file to <config>/custom_sentences/en/vitola.yaml and restart
+# Home Assistant. LLM agents don't need it: they get Vitola's intents as tools.
+#
+# Vitola answers from its own data; nothing here is sent anywhere.
+# Add your own ways of asking; keep the slot names (cigar, humidor).
+language: "en"
+intents:
+  VitolaCountSticks:
+    data:
+      - sentences:
+          - "how many (cigars|sticks) [do] I have [in total]"
+          - "how many (cigars|sticks) (do I have|are there) in [all] [my] humidors"
+          - "how many (cigars|sticks) (do I have|are there) in [the|my] {vitola_humidor:humidor}"
+          - "(what's|what is) in [the|my] {vitola_humidor:humidor}"
+          - "how many {vitola_cigar:cigar} do I have"
+          - "how many {vitola_cigar:cigar} do I have in [the|my] {vitola_humidor:humidor}"
+          - "how many {vitola_cigar:cigar} are (left|there)"
+  VitolaWhereIs:
+    data:
+      - sentences:
+          - "where (are|is) my {vitola_cigar:cigar}"
+          - "where do I keep [my|the] {vitola_cigar:cigar}"
+          - "where (are|is) the {vitola_cigar:cigar} cigars"
+  VitolaHumidorStatus:
+    data:
+      - sentences:
+          - "how (are|is) [all] my humidors [doing]"
+          - "humidor status"
+          - "how is [the|my] {vitola_humidor:humidor} doing"
+          - "how is [the|my] {vitola_humidor:humidor} humidor [doing]"
+          - "humidor status (for|of) [the|my] {vitola_humidor:humidor}"
+  VitolaLastSmoke:
+    data:
+      - sentences:
+          - "what did I smoke last"
+          - "what (was|is) my last (smoke|cigar)"
+          - "what was the last cigar I smoked"
+          - "when did I last smoke [a|an|the|my] {vitola_cigar:cigar}"
+          - "when was my last {vitola_cigar:cigar}"
+  VitolaLowStock:
+    data:
+      - sentences:
+          - "what (is|am I) running low on"
+          - "(what|which) cigars are (running|getting) low"
+          - "what's running low"
+          - "am I running low on (anything|cigars)"
+  VitolaSmoke:
+    data:
+      - sentences:
+          - "(I'm|I am) smoking [a|an|one|the|my] {vitola_cigar:cigar} from [the|my] {vitola_humidor:humidor}"
+          - "(I'm|I am) smoking [a|an|one|the|my] {vitola_cigar:cigar}"
+          - "take [a|an|one|the] {vitola_cigar:cigar} (out of|from) [the|my] {vitola_humidor:humidor}"
+          - "(log|mark) [a|an|one] {vitola_cigar:cigar} as smoked"
+lists:
+  vitola_cigar:
+    wildcard: true
+  vitola_humidor:
+    wildcard: true

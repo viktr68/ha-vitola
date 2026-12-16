@@ -5,7 +5,9 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Review } from "./api";
 import { CONDITION_LABELS, cigarName, conditionText, dateTimeText, errorText, label, scoreText } from "./format";
 import { navigate } from "./nav";
+import { gatheringApi, gatheringOf, gatheringTitle, namesText, othersThere, userName, type User } from "./gathering-api";
 import "./photos";
+import "./wishlist-toggle";
 import { shared } from "./styles";
 
 const DRAW = ["Tight", "Firm", "Just right", "Easy", "Loose"];
@@ -18,11 +20,18 @@ export class VitolaReviewView extends LitElement {
     index: { attribute: false },
     reviewId: { attribute: false },
     _error: { state: true },
+    _users: { state: true },
   };
   hass!: Hass;
   index!: Index;
   reviewId!: string;
   _error = "";
+  _users: User[] = [];
+
+  connectedCallback() {
+    super.connectedCallback();
+    gatheringApi.users(this.hass).then((u) => (this._users = u)).catch(() => undefined);
+  }
 
   render() {
     const r = this.index.reviews.get(this.reviewId);
@@ -62,6 +71,8 @@ export class VitolaReviewView extends LitElement {
             <h2><a class="plain" href="#" @click=${(e: Event) => this.go(e, r.cigar_id)}>${cigarName(cigar)}</a></h2>
             <div class="muted">${when.filter(Boolean).join(" · ")}</div>
             <div class="muted">${where.filter(Boolean).join(", ")}</div>
+            ${r.smoked_by ? html`<div class="muted">Smoked by ${userName(this._users, r.smoked_by, this.hass.user?.id)}</div>` : nothing}
+            ${this.renderWith(r)}
           </div>
           ${r.score != null ? html`<span class="score big">${scoreText(settings, r.score)}</span>` : nothing}
         </div>
@@ -73,9 +84,18 @@ export class VitolaReviewView extends LitElement {
           ${r.tags.map((t) => html`<span class="chip">${t}</span>`)}
         </div>
         ${r.summary ? html`<p class="summary">${r.summary}</p>` : nothing}
+        ${r.would_buy_again === "yes"
+          ? html`<vitola-wishlist-toggle class="wish" offer .hass=${this.hass} .index=${this.index} .cigarId=${r.cigar_id}></vitola-wishlist-toggle>`
+          : nothing}
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${r.live?.auto_closed && r.duration_min == null
+        ? html`<div class="card">This smoke was left running, so Vitola closed it. <a href="#" @click=${(e: Event) => {
+            e.preventDefault();
+            navigate(this, { view: "review-form", id: r.id });
+          }}>Add how long it lasted</a>.</div>`
+        : nothing}
 
       ${r.photo_ids.length
         ? html`<div class="card"><vitola-photos .hass=${this.hass} .photoIds=${r.photo_ids}></vitola-photos></div>`
@@ -86,8 +106,9 @@ export class VitolaReviewView extends LitElement {
             ${THIRDS.filter((t) => this.hasThird(r, t)).map((t) => {
               const third = r.thirds[t];
               const sb = [third.strength ? `strength ${STRENGTH[third.strength - 1].toLowerCase()}` : "", third.body ? `body ${BODY[third.body - 1].toLowerCase()}` : ""];
+              const from = t === "second" ? r.live?.second_at : t === "final" ? r.live?.final_at : null;
               return html`<div class="third">
-                <h3>${label(t)} third</h3>
+                <h3>${label(t)} third${from ? html` <span class="since">· from ${new Date(from).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" })}</span>` : nothing}</h3>
                 <div class="flavors">
                   ${[...third.flavors]
                     .sort((a, b) => b.intensity - a.intensity)
@@ -123,10 +144,34 @@ export class VitolaReviewView extends LitElement {
         : nothing}
 
       <div class="actions">
+        <button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>Share as image</button>
+        ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>Smoking with others…</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>Edit</button>
       </div>
     `;
   }
+
+  /** Who else was there, when it was part of a gathering (SPEC §4c). */
+  private renderWith(r: Review) {
+    const g = gatheringOf(this.index, r.gathering_id);
+    if (!g) return nothing;
+    const others = othersThere(this.index, this._users, r, this.hass.user?.id);
+    return html`<div class="muted">
+      <a href="#" @click=${(e: Event) => {
+        e.preventDefault();
+        navigate(this, { view: "gathering", id: g.id });
+      }}>${gatheringTitle(this.hass, this.index, g)}</a>${others.length ? html`, with ${namesText(others)}` : nothing}
+    </div>`;
+  }
+
+  private startGathering = async (r: Review) => {
+    try {
+      const g = await gatheringApi.fromReview(this.hass, r.id);
+      navigate(this, { view: "gathering-form", id: g.id });
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  };
 
   private hasThird(r: Review, t: (typeof THIRDS)[number]): boolean {
     const third = r.thirds[t];
@@ -149,6 +194,11 @@ export class VitolaReviewView extends LitElement {
   static styles = [
     shared,
     css`
+      .since {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 400;
+      }
       .top {
         align-items: flex-start;
       }
@@ -166,6 +216,12 @@ export class VitolaReviewView extends LitElement {
       }
       .tags {
         margin-top: 8px;
+      }
+      .wish {
+        display: block;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider-color);
       }
       .fav {
         color: var(--primary-text-color);

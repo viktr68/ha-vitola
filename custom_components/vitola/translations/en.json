@@ -14,10 +14,18 @@
     "sensor": {
       "sticks": {
         "name": "Sticks",
-        "unit_of_measurement": "sticks"
+        "unit_of_measurement": "sticks",
+        "state_attributes": {
+          "last_counted": {
+            "name": "Last counted"
+          }
+        }
       },
       "humidification_age": {
         "name": "Humidification age"
+      },
+      "humidity_in_range": {
+        "name": "Humidity in range"
       },
       "total_sticks": {
         "name": "Total sticks",
@@ -29,11 +37,22 @@
       },
       "last_review": {
         "name": "Last review"
+      },
+      "ready_to_smoke": {
+        "name": "Ready to smoke",
+        "unit_of_measurement": "purchases"
+      },
+      "wishlist": {
+        "name": "Wishlist",
+        "unit_of_measurement": "cigars"
       }
     },
     "binary_sensor": {
       "humidity_alert": {
         "name": "Humidity alert"
+      },
+      "smoking": {
+        "name": "Smoking"
       }
     },
     "event": {
@@ -45,7 +64,14 @@
               "purchase_added": "Purchase added",
               "stick_smoked": "Stick smoked",
               "low_stock": "Low stock",
-              "review_logged": "Review logged"
+              "review_logged": "Review logged",
+              "ready_to_smoke": "Ready to smoke",
+              "smoke_started": "Smoke started",
+              "smoke_finished": "Smoke finished",
+              "wishlist_added": "Added to wishlist",
+              "tag_scanned": "Tag scanned",
+              "stock_counted": "Stock counted",
+              "gathering_logged": "Gathering logged"
             }
           }
         }
@@ -74,6 +100,35 @@
         "yes": "Yes",
         "maybe": "Maybe",
         "no": "No"
+      }
+    },
+    "aging_goal_unit": {
+      "options": {
+        "days": "Days",
+        "weeks": "Weeks",
+        "months": "Months"
+      }
+    },
+    "strength": {
+      "options": {
+        "mild": "Mild",
+        "mild_medium": "Mild-medium",
+        "medium": "Medium",
+        "medium_full": "Medium-full",
+        "full": "Full"
+      }
+    },
+    "preference": {
+      "options": {
+        "liked": "Something I know I like",
+        "new": "Something I haven't tried"
+      }
+    },
+    "wishlist_priority": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
       }
     }
   },
@@ -141,6 +196,14 @@
         "notes": {
           "name": "Notes",
           "description": "Anything else."
+        },
+        "aging_goal": {
+          "name": "Aging goal",
+          "description": "How long the sticks should rest before they are ready to smoke, in the unit below. Left out: the cigar's default, else the one in Vitola's settings."
+        },
+        "aging_goal_unit": {
+          "name": "Aging goal unit",
+          "description": "Days, weeks or months. Defaults to months."
         }
       }
     },
@@ -243,6 +306,172 @@
         "summary": {
           "name": "Summary",
           "description": "A few words about it."
+        },
+        "gathering_id": {
+          "name": "Gathering ID",
+          "description": "A gathering (smoking with others) this smoke was part of. Place, time and conditions come from it unless given."
+        }
+      }
+    },
+    "suggest_smoke": {
+      "name": "Suggest a smoke",
+      "description": "Suggests cigars from what is in stock now, with where each stick is and why. Every answer is optional. Changes nothing.",
+      "fields": {
+        "minutes": {
+          "name": "Time available",
+          "description": "Minutes you have. Only cigars estimated to take at most this long (from your own smokes, else from their size)."
+        },
+        "strength": {
+          "name": "Strength",
+          "description": "One or more strengths, as set on the cigar."
+        },
+        "humidors": {
+          "name": "Humidors",
+          "description": "Only these humidors, by ID or name."
+        },
+        "ready_only": {
+          "name": "Only ready to smoke",
+          "description": "Leave out sticks still resting toward their aging goal. Purchases without a goal are allowed."
+        },
+        "preference": {
+          "name": "Liked or new",
+          "description": "Something you know you like (favorite, would buy again, or an average score of 85 or more) or something you haven't reviewed yet."
+        },
+        "include_last": {
+          "name": "Include last sticks",
+          "description": "Also suggest a cigar you have only one stick of."
+        },
+        "surprise": {
+          "name": "Surprise me",
+          "description": "Shuffle everything that fits instead of ranking it."
+        },
+        "limit": {
+          "name": "How many",
+          "description": "Most suggestions to return (1-50)."
+        },
+        "offset": {
+          "name": "Skip",
+          "description": "Skip this many, to see the next ones."
+        }
+      }
+    },
+    "start_smoke": {
+      "name": "Start a smoke",
+      "description": "Starts a live smoke session now. A stick from stock leaves stock at once; one session per user.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar lit. Not needed with a holding."
+        },
+        "holding_id": {
+          "name": "Holding ID",
+          "description": "The exact sticks it comes from."
+        },
+        "from_stock": {
+          "name": "Take from stock",
+          "description": "Take the stick from stock (the one that has rested longest). Off for a cigar not from your humidors."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Only take from this humidor."
+        },
+        "place_id": {
+          "name": "Place ID",
+          "description": "Where it is smoked. Defaults to the home place you smoked at last."
+        },
+        "setting": {
+          "name": "Setting",
+          "description": "Indoor or outdoor. Defaults to the place's."
+        }
+      }
+    },
+    "finish_smoke": {
+      "name": "Finish a smoke",
+      "description": "Ends a live smoke session and saves it as a review, with conditions averaged over the smoke.",
+      "fields": {
+        "session_id": {
+          "name": "Session ID",
+          "description": "Which smoke. Defaults to yours, or the only one going."
+        },
+        "duration_min": {
+          "name": "Duration",
+          "description": "How long it lasted, in minutes. Defaults to the time since it was lit."
+        },
+        "score": {
+          "name": "Score",
+          "description": "On the score scale set in Vitola's settings."
+        },
+        "summary": {
+          "name": "Summary",
+          "description": "A few words about it."
+        }
+      }
+    },
+    "cancel_smoke": {
+      "name": "Cancel a smoke",
+      "description": "Drops a live smoke session and puts the stick back in stock.",
+      "fields": {
+        "session_id": {
+          "name": "Session ID",
+          "description": "Which smoke. Defaults to yours, or the only one going."
+        }
+      }
+    },
+    "add_to_wishlist": {
+      "name": "Add to wishlist",
+      "description": "Puts a cigar on the household wishlist. A cigar already on it keeps its one entry; the given fields change it.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar to try or buy again."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Why, or who recommended it."
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Low, normal or high. Defaults to normal."
+        },
+        "product_url": {
+          "name": "Product link",
+          "description": "Where to buy it; Add purchase fills it in."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many sticks you'd like."
+        }
+      }
+    },
+    "remove_from_wishlist": {
+      "name": "Remove from wishlist",
+      "description": "Takes a cigar off the wishlist. Give the cigar, or the entry.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "Remove this cigar's entry."
+        },
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Remove this entry (also a bought one)."
+        }
+      }
+    },
+    "scan_band": {
+      "name": "Scan band",
+      "description": "Reads a cigar band photo with your AI Task entity and returns suggested brand, line, vitola name, wrapper and country, plus any matching cigars. Saves nothing.",
+      "fields": {
+        "photo_id": {
+          "name": "Photo id",
+          "description": "A photo uploaded to Vitola."
+        },
+        "media_content_id": {
+          "name": "Media",
+          "description": "Instead of a Vitola photo: a media-source image, such as a camera snapshot."
+        },
+        "entity_id": {
+          "name": "AI Task entity",
+          "description": "Defaults to the one picked in Vitola's settings, else Home Assistant's preferred one."
         }
       }
     }

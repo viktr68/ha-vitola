@@ -25,6 +25,7 @@ const blank = (): Values => ({
   out_of_range_minutes: 30,
   humidification: "none",
   humidification_changed_on: null,
+  humidification_interval_days: 60,
   notes: "",
   archived: false,
 });
@@ -197,7 +198,20 @@ export class VitolaHumidorForm extends LitElement {
               <div class="field">
                 &nbsp;
                 <button @click=${() => this.set("humidification_changed_on", today())}>Changed today</button>
-              </div>`
+              </div>
+              <label class="field">
+                Change every (days)
+                <input
+                  type="number"
+                  min="1"
+                  max="3650"
+                  .value=${String(v.humidification_interval_days ?? 60)}
+                  @input=${(e: InputEvent) => {
+                    const n = parseInt((e.target as HTMLInputElement).value, 10);
+                    if (n >= 1) this.set("humidification_interval_days", n);
+                  }}
+                />
+              </label>`
             : nothing}
         </div>
         <label class="field">

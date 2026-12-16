@@ -1,3 +1,7 @@
 pytest-homeassistant-custom-component==0.13.375
 home-assistant-frontend==20260930.5
 pillow-heif==1.8.1
+hassil==3.12.1
+home-assistant-intents==2026.10.6
+gazetteer-matcher==1.1.0
+PyTurboJPEG==1.8.3

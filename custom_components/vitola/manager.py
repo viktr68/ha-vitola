@@ -1,7 +1,7 @@
 """All changes to Vitola's records go through here (SPEC §4).
 
 Stock rule: for every purchase,
-    sum(holding quantities) + smoked_count + given_away_count == quantity
+    sum(holding quantities) + smoked_count + given_away_count + written_off_count == quantity
 Every operation below keeps it; `check_stock()` verifies it.
 """
 
@@ -22,6 +22,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
+from . import aging
 from .models import (
     CREATE_SCHEMAS,
     FIELDS_BY_COLLECTION,
@@ -60,6 +61,11 @@ EVENT_PURCHASE_ADDED = "purchase_added"
 EVENT_STICK_SMOKED = "stick_smoked"
 EVENT_LOW_STOCK = "low_stock"
 EVENT_REVIEW_LOGGED = "review_logged"
+EVENT_READY_TO_SMOKE = "ready_to_smoke"
+
+# A change to any of these can move a purchase's ready date (SPEC §4a).
+_AGING_KEYS = {"aging_goal", "aging_goal_unit", "into_humidor_on", "received_on", "ordered_on"}
+EVENT_STOCK_COUNTED = "stock_counted"
 
 _SINGULAR = {
     "humidors": "humidor",
@@ -71,6 +77,11 @@ _SINGULAR = {
     "reviews": "review",
     "photos": "photo",
     "imports": "import",
+    "sessions": "smoke session",
+    "wishlist": "wishlist entry",
+    "counts": "count",
+    "gatherings": "gathering",
+    "guests": "guest",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -110,8 +121,11 @@ _MANAGED_KEYS = {
     "smoked_count",
     "given_away_count",
     "given_away",
+    "written_off_count",
+    "written_off",
     "order_id",
     "import_id",
+    "ready_notified",
 }
 
 
@@ -145,6 +159,8 @@ class VitolaManager:
         self._listeners: list[Callable[[Change], None]] = []
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._fill_defaults()
+        wishlist.fill_defaults(self)
+        gatherings.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -257,13 +273,24 @@ class VitolaManager:
         old = dict(record)
         record.update(clean)
         record["updated_at"] = _now()
+        if collection == "purchases" and any(old.get(k) != record.get(k) for k in _AGING_KEYS):
+            # The panel sends every field on save; only a real change moves the goal.
+            self.settle_ready(record)
         self._sync_photos(collection, record_id, old, record)
         self._changed(Change("updated", collection, record_id))
+        if collection == "reviews":
+            gatherings.review_changed(self, record)
         return record
 
     def delete(self, collection: str, record_id: str) -> None:
         """Delete a record, refusing when sticks or purchases depend on it."""
         record = self.get(collection, record_id)
+        ref = {"cigars": "cigar_id", "places": "place_id", "purchases": "purchase_id"}.get(collection)
+        if ref and any(s[ref] == record_id for s in self.data["sessions"].values()):
+            raise VitolaError("in_use", "A smoke of it is still going; finish or cancel it first")
+        if collection in ("gatherings", "guests"):
+            gatherings.delete(self, collection, record_id)
+            return
         if collection == "humidors" and self.holdings_in(record_id):
             raise VitolaError("in_use", "Move or smoke the sticks in it first")
         if collection == "cigars" and any(
@@ -272,12 +299,15 @@ class VitolaManager:
             raise VitolaError("in_use", "Delete this cigar's purchases first")
         if collection == "cigars" and self.reviews_of(record_id):
             raise VitolaError("in_use", "Delete this cigar's reviews first")
+        if collection == "cigars":
+            wishlist.check_cigar_delete(self, record_id)
         if collection == "places":
             used = sum(1 for r in self.data["reviews"].values() if r["place_id"] == record_id)
             if used:
                 raise VitolaError(
                     "in_use", f"{used} {'review was' if used == 1 else 'reviews were'} smoked here"
                 )
+        gatherings.on_delete(self, collection, record_id)
         if collection == "photos":
             self.delete_photo(record_id)
             return
@@ -298,6 +328,9 @@ class VitolaManager:
                 if h["purchase_id"] == record_id
             ]:
                 del self.data["holdings"][holding_id]
+        if collection == "cigars":
+            # Last, once nothing can refuse the delete any more.
+            wishlist.drop_cigar(self, record_id)
         del self.data[collection][record_id]
         self._changed(Change("deleted", collection, record_id))
 
@@ -428,7 +461,7 @@ class VitolaManager:
         Without it the review can still point at a purchase (a stick already
         marked smoked) or at no stock at all (smoked at a lounge, a gift).
         """
-        values = dict(values)
+        values = gatherings.review_values(self, dict(values))
         holding = None
         if holding_id is not None:
             holding = self.get("holdings", holding_id)
@@ -470,6 +503,7 @@ class VitolaManager:
         self._sync_photos("reviews", review["id"], {}, review)
         self._changed(Change("created", "reviews", review["id"]))
         self._fire(EVENT_REVIEW_LOGGED, self.review_summary(review))
+        gatherings.review_changed(self, review)
         return review
 
     def _check_review(self, review: dict[str, Any]) -> None:
@@ -481,6 +515,8 @@ class VitolaManager:
                 raise VitolaError("invalid", "That purchase is a different cigar")
         if review["humidor_id"]:
             self.get("humidors", review["humidor_id"])
+        if review.get("gathering_id"):
+            self.get("gatherings", review["gathering_id"])
 
     def review_summary(self, review: dict[str, Any]) -> dict[str, Any]:
         place = self.data["places"].get(review["place_id"] or "")
@@ -494,6 +530,7 @@ class VitolaManager:
             "place": place["name"] if place else None,
             "setting": review["setting"],
             "would_buy_again": review["would_buy_again"],
+            "gathering_id": review.get("gathering_id"),
         }
 
     def score_on_scale(self, score: float | None) -> float | None:
@@ -574,7 +611,10 @@ class VitolaManager:
         if not lines:
             raise VitolaError("invalid", "An order needs at least one cigar")
         prepared = [self._prepare_line(line, n, len(lines)) for n, line in enumerate(lines, 1)]
-        self._check_new_photos([("cigars", item[1]) for item in prepared if item[1] is not None])
+        self._check_new_photos(
+            [("cigars", item[1]) for item in prepared if item[1] is not None]
+            + [("purchases", item[0]) for item in prepared]
+        )
 
         # Everything is valid: now write.
         order_id = _new_id() if len(lines) > 1 else None
@@ -628,6 +668,8 @@ class VitolaManager:
             clean["store_id"] = self._store_for_url(clean.get("product_url"), user_id)
         if not clean.get("currency"):
             clean["currency"] = self.hass.config.currency
+        if "aging_goal" not in clean:
+            clean |= self.default_goal(clean["cigar_id"])
 
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= deepcopy(PURCHASE_MANAGED)
@@ -638,7 +680,11 @@ class VitolaManager:
             purchase["given_away"] = [
                 given | {"on": clean.get("received_on") or dt_util.now().date().isoformat()}
             ]
+        self.settle_ready(purchase)
         self.data["purchases"][purchase["id"]] = purchase
+        # Receipt and box photos now belong to the purchase, so the clean-up of
+        # unattached uploads leaves them alone.
+        self._sync_photos("purchases", purchase["id"], {}, purchase)
         for place in placements:
             self._put(
                 purchase["id"],
@@ -648,6 +694,7 @@ class VitolaManager:
                 place.get("compartment"),
             )
         self._changed(Change("created", "purchases", purchase["id"]))
+        wishlist.mark_bought(self, purchase)
         self._fire(
             EVENT_PURCHASE_ADDED,
             {
@@ -917,8 +964,87 @@ class VitolaManager:
         return out
 
     def resting_since(self, purchase_id: str) -> str:
-        p = self.data["purchases"][purchase_id]
-        return p["into_humidor_on"] or p["received_on"] or p["created_at"][:10]
+        return aging.rest_start(self.data["purchases"][purchase_id]).isoformat()
+
+    # ----- aging goals (SPEC §4a) ---------------------------------------------
+
+    @staticmethod
+    def today():
+        return dt_util.now().date()
+
+    def default_goal(self, cigar_id: str) -> dict[str, Any]:
+        """The goal a new purchase gets when none is given: the cigar's, else Settings'."""
+        cigar = self.data["cigars"].get(cigar_id) or {}
+        if cigar.get("aging_goal"):
+            return {"aging_goal": cigar["aging_goal"], "aging_goal_unit": cigar["aging_goal_unit"]}
+        settings = self.settings
+        if settings["default_aging_goal"]:
+            return {
+                "aging_goal": settings["default_aging_goal"],
+                "aging_goal_unit": settings["default_aging_goal_unit"],
+            }
+        return {"aging_goal": None}
+
+    def settle_ready(self, purchase: dict[str, Any]) -> None:
+        """A goal just set or moved: already reached counts as told, so it never fires."""
+        purchase["ready_notified"] = aging.is_ready(purchase, self.today())
+
+    def purchase_sticks(self) -> dict[str, int]:
+        """Sticks left per purchase id."""
+        left: dict[str, int] = {}
+        for h in self.data["holdings"].values():
+            left[h["purchase_id"]] = left.get(h["purchase_id"], 0) + h["quantity"]
+        return left
+
+    def ready_to_smoke(self) -> list[dict[str, Any]]:
+        """Purchases with sticks left that have reached their goal, longest ready first."""
+        today = self.today()
+        left = self.purchase_sticks()
+        out = []
+        for purchase in self.data["purchases"].values():
+            if left.get(purchase["id"]) and aging.is_ready(purchase, today):
+                out.append(self._ready_summary(purchase, left[purchase["id"]]))
+        return sorted(out, key=lambda r: (r["ready_on"], r["cigar"]))
+
+    def _ready_summary(self, purchase: dict[str, Any], sticks: int) -> dict[str, Any]:
+        humidors = sorted(
+            {
+                self.data["humidors"][h["humidor_id"]]["name"]
+                for h in self.data["holdings"].values()
+                if h["purchase_id"] == purchase["id"] and h["humidor_id"] in self.data["humidors"]
+            }
+        )
+        return {
+            "purchase_id": purchase["id"],
+            "cigar_id": purchase["cigar_id"],
+            "cigar": self.cigar_label(purchase["cigar_id"]),
+            "sticks": sticks,
+            "ready_on": aging.ready_on(purchase).isoformat(),
+            "aging_goal": purchase["aging_goal"],
+            "aging_goal_unit": purchase["aging_goal_unit"],
+            "humidors": humidors,
+        }
+
+    def check_ready(self) -> list[dict[str, Any]]:
+        """Fire `ready_to_smoke` for each purchase that reached its goal since the last check.
+
+        Runs at startup and daily. Fires once per goal: the flag is not an edit,
+        so `updated_at` (which undoing an import looks at) stays as it was.
+        """
+        today = self.today()
+        left = self.purchase_sticks()
+        fired = []
+        for purchase in self.data["purchases"].values():
+            if purchase.get("ready_notified") or not left.get(purchase["id"]):
+                continue
+            if aging.is_ready(purchase, today):
+                purchase["ready_notified"] = True
+                fired.append(self._ready_summary(purchase, left[purchase["id"]]))
+        if fired:
+            self._changed(Change("updated", "purchases"))
+            for summary in fired:
+                self._fire(EVENT_READY_TO_SMOKE, summary)
+        return fired
 
     def cigar_label(self, cigar_id: str) -> str:
         cigar = self.data["cigars"].get(cigar_id)
@@ -935,5 +1061,12 @@ class VitolaManager:
         return [
             pid
             for pid, p in self.data["purchases"].items()
-            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] != p["quantity"]
+            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] + p["written_off_count"]
+            != p["quantity"]
         ]
+
+
+# At the end: wishlist imports this module, and is only used at call time.
+from . import wishlist  # noqa: E402
+# Last: gatherings imports this module (SPEC §4c).
+from . import gatherings  # noqa: E402

@@ -11,10 +11,14 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import bandscan, gatherings, sessions
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
-from .models import BUY_AGAIN, PACKAGING, SETTINGS
+from . import picker
+from .aging import GOAL_UNITS
+from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
+from .services_wishlist import WISHLIST_ACTIONS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
     {
@@ -33,6 +37,8 @@ ADD_PURCHASE_SCHEMA = vol.Schema(
         vol.Optional("received_on"): cv.date,
         vol.Optional("into_humidor_on"): cv.date,
         vol.Optional("notes"): cv.string,
+        vol.Optional("aging_goal"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1200)),
+        vol.Optional("aging_goal_unit"): vol.In(GOAL_UNITS),
     }
 )
 
@@ -76,9 +82,97 @@ LOG_REVIEW_SCHEMA = vol.All(
             vol.Optional("pairing_drink"): cv.string,
             vol.Optional("occasion"): cv.string,
             vol.Optional("summary"): cv.string,
+            # Part of a gathering: place, time and conditions come from it (SPEC §4c).
+            vol.Optional("gathering_id"): cv.string,
         }
     ),
     cv.has_at_least_one_key("holding_id", "cigar_id"),
+)
+
+
+# The picker's answers (SPEC §9c); the websocket command `vitola/suggest` takes the same.
+SUGGEST_FIELDS = {
+    vol.Optional("minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=5, max=600))),
+    vol.Optional("strength"): vol.All(cv.ensure_list, [vol.In(STRENGTHS)]),
+    # Humidor ids or names.
+    vol.Optional("humidors"): vol.All(cv.ensure_list, [cv.string]),
+    vol.Optional("ready_only", default=False): cv.boolean,
+    vol.Optional("preference"): vol.Any(None, vol.In(picker.PREFERENCES)),
+    vol.Optional("include_last", default=False): cv.boolean,
+    vol.Optional("surprise", default=False): cv.boolean,
+    vol.Optional("limit", default=picker.DEFAULT_LIMIT): vol.All(
+        vol.Coerce(int), vol.Range(min=1, max=picker.MAX_LIMIT)
+    ),
+    vol.Optional("offset", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+}
+SUGGEST_SCHEMA = vol.Schema(SUGGEST_FIELDS)
+
+
+def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
+    """Run the picker for validated answers; humidors may be given by id or name."""
+    humidors = []
+    by_name = {h["name"].casefold(): h["id"] for h in manager.data["humidors"].values()}
+    for ref in values.get("humidors") or []:
+        if ref in manager.data["humidors"]:
+            humidors.append(ref)
+        elif ref.casefold() in by_name:
+            humidors.append(by_name[ref.casefold()])
+        else:
+            raise VitolaError("not_found", f"No humidor {ref}")
+    answers = picker.Answers(
+        minutes=values.get("minutes"),
+        strength=tuple(values.get("strength") or ()),
+        humidors=tuple(humidors),
+        ready_only=values.get("ready_only", False),
+        preference=values.get("preference"),
+        include_last=values.get("include_last", False),
+    )
+    return picker.suggest(
+        manager.data,
+        manager.today(),
+        answers,
+        score_scale=manager.settings["score_scale"],
+        surprise=values.get("surprise", False),
+        limit=values.get("limit", picker.DEFAULT_LIMIT),
+        offset=values.get("offset", 0),
+    )
+START_SMOKE_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("holding_id"): cv.string,
+            vol.Optional("cigar_id"): cv.string,
+            # Take the stick from stock: the cigar's longest-resting holding (in humidor_id if given).
+            vol.Optional("from_stock", default=True): cv.boolean,
+            vol.Optional("humidor_id"): cv.string,
+            vol.Optional("place_id"): cv.string,
+            vol.Optional("setting"): vol.In(SETTINGS),
+        }
+    ),
+    cv.has_at_least_one_key("holding_id", "cigar_id"),
+)
+
+FINISH_SMOKE_SCHEMA = vol.Schema(
+    {
+        vol.Optional("session_id"): cv.string,
+        vol.Optional("duration_min"): vol.All(vol.Coerce(int), vol.Range(min=0, max=600)),
+        vol.Optional("score"): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+        vol.Optional("summary"): cv.string,
+    }
+)
+
+CANCEL_SMOKE_SCHEMA = vol.Schema({vol.Optional("session_id"): cv.string})
+
+
+SCAN_BAND_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("photo_id"): cv.string,
+            vol.Optional("media_content_id"): vol.All(cv.string, vol.Match(r"^media-source://")),
+            vol.Optional("entity_id"): cv.entity_id,
+        }
+    ),
+    cv.has_at_least_one_key("photo_id", "media_content_id"),
+    cv.has_at_most_one_key("photo_id", "media_content_id"),
 )
 
 
@@ -145,6 +239,13 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     if "score" in data:
         # Actions take the score on the user's scale (Settings), like the panel.
         data["score"] = manager.score_from_scale(data["score"])
+    if data.get("gathering_id") and "started_at" not in data:
+        # Place, time, setting and conditions come from the gathering.
+        data["conditions"] = await gatherings.async_review_conditions(
+            manager.hass, manager, data["gathering_id"], data.get("humidor_id")
+        )
+        review = manager.log_review(data, holding_id=holding_id, user_id=call.context.user_id)
+        return manager.review_summary(review) | {"conditions": review["conditions"]}
     started = data.get("started_at") or dt_util.utcnow()
     if started.tzinfo is None:
         started = started.replace(tzinfo=dt_util.get_default_time_zone())
@@ -161,6 +262,60 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     return manager.review_summary(review) | {"conditions": review["conditions"]}
 
 
+def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    return suggest(manager, dict(call.data))
+def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    holding_id = call.data.get("holding_id")
+    cigar_id = call.data.get("cigar_id")
+    if holding_id is None and call.data["from_stock"]:
+        sessions.check_free(manager, call.context.user_id)
+        holding_id = manager.pick_holding(cigar_id, call.data.get("humidor_id"))
+    session = sessions.start(
+        manager,
+        holding_id=holding_id,
+        cigar_id=cigar_id,
+        place_id=call.data.get("place_id"),
+        setting=call.data.get("setting"),
+        user_id=call.context.user_id,
+    )
+    return sessions.summary(manager, session)
+
+
+async def _finish_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    extra: dict[str, Any] = {}
+    if "score" in call.data:
+        extra["score"] = manager.score_from_scale(call.data["score"])
+    if "summary" in call.data:
+        extra["summary"] = call.data["summary"]
+    review = await sessions.async_finish(
+        manager.hass,
+        manager,
+        session["id"],
+        duration_min=call.data.get("duration_min"),
+        extra=extra,
+    )
+    return manager.review_summary(review) | {
+        "duration_min": review["duration_min"],
+        "conditions": review["conditions"],
+    }
+
+
+def _cancel_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    return sessions.cancel(manager, session["id"])
+
+
+async def _scan_band(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    return await bandscan.async_scan(
+        manager.hass,
+        manager,
+        photo_id=call.data.get("photo_id"),
+        media_content_id=call.data.get("media_content_id"),
+        entity_id=call.data.get("entity_id"),
+    )
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register Vitola's actions once per HA run."""
@@ -169,7 +324,23 @@ def async_register(hass: HomeAssistant) -> None:
         ("move", _move, MOVE_SCHEMA),
         ("smoke", _smoke, SMOKE_SCHEMA),
         ("log_review", _log_review, LOG_REVIEW_SCHEMA),
+        ("start_smoke", _start_smoke, START_SMOKE_SCHEMA),
+        ("finish_smoke", _finish_smoke, FINISH_SMOKE_SCHEMA),
+        ("cancel_smoke", _cancel_smoke, CANCEL_SMOKE_SCHEMA),
+        *WISHLIST_ACTIONS,
     ):
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL
         )
+    # Only asks; its answer is the point, so it must be called with a response.
+    hass.services.async_register(
+        DOMAIN,
+        "suggest_smoke",
+        _run(_suggest_smoke),
+        schema=SUGGEST_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    # Only answers; it saves nothing, so a call without a response is pointless.
+    hass.services.async_register(
+        DOMAIN, "scan_band", _run(_scan_band), schema=SCAN_BAND_SCHEMA, supports_response=SupportsResponse.ONLY
+    )

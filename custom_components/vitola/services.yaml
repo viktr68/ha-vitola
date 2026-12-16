@@ -67,6 +67,20 @@ add_purchase:
       selector:
         text:
           multiline: true
+    aging_goal:
+      selector:
+        number:
+          min: 1
+          max: 1200
+          mode: box
+    aging_goal_unit:
+      selector:
+        select:
+          translation_key: aging_goal_unit
+          options:
+            - days
+            - weeks
+            - months
 
 move:
   fields:
@@ -164,3 +178,173 @@ log_review:
       selector:
         text:
           multiline: true
+    gathering_id:
+      selector:
+        text:
+
+suggest_smoke:
+  fields:
+    minutes:
+      selector:
+        number:
+          min: 5
+          max: 600
+          unit_of_measurement: min
+          mode: box
+    strength:
+      selector:
+        select:
+          translation_key: strength
+          multiple: true
+          options:
+            - mild
+            - mild_medium
+            - medium
+            - medium_full
+            - full
+    humidors:
+      selector:
+        text:
+          multiple: true
+    ready_only:
+      default: false
+      selector:
+        boolean:
+    preference:
+      selector:
+        select:
+          translation_key: preference
+          options:
+            - liked
+            - new
+    include_last:
+      default: false
+      selector:
+        boolean:
+    surprise:
+      default: false
+      selector:
+        boolean:
+    limit:
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    offset:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+
+start_smoke:
+  fields:
+    cigar_id:
+      selector:
+        text:
+    holding_id:
+      selector:
+        text:
+    from_stock:
+      default: true
+      selector:
+        boolean:
+    humidor_id:
+      selector:
+        text:
+    place_id:
+      selector:
+        text:
+    setting:
+      selector:
+        select:
+          translation_key: setting
+          options:
+            - indoor
+            - outdoor
+            - covered_outdoor
+
+finish_smoke:
+  fields:
+    session_id:
+      selector:
+        text:
+    duration_min:
+      selector:
+        number:
+          min: 0
+          max: 600
+          unit_of_measurement: min
+          mode: box
+    score:
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+    summary:
+      selector:
+        text:
+          multiline: true
+
+cancel_smoke:
+  fields:
+    session_id:
+      selector:
+        text:
+
+add_to_wishlist:
+  fields:
+    cigar_id:
+      required: true
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    priority:
+      selector:
+        select:
+          translation_key: wishlist_priority
+          options:
+            - low
+            - normal
+            - high
+    product_url:
+      selector:
+        text:
+          type: url
+    quantity:
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+
+remove_from_wishlist:
+  fields:
+    cigar_id:
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:
+
+scan_band:
+  fields:
+    photo_id:
+      selector:
+        text:
+    media_content_id:
+      selector:
+        text:
+    entity_id:
+      selector:
+        entity:
+          filter:
+            domain: ai_task

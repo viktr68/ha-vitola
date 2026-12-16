@@ -4,19 +4,34 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
+import { firstHolding } from "./box-view";
 import "./cigar-form";
 import "./cigar-view";
+import "./climate-view";
+import "./count-history";
+import "./count-view";
+import "./gathering-form";
+import "./gathering-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
 import "./journal-view";
+import "./pick-view";
+import "./labels-view";
 import "./place-form";
+import "./print-view";
 import "./purchase-form";
 import "./purchase-edit-form";
 import "./review-form";
 import "./review-view";
 import "./settings-view";
+import "./stats-view";
+import "./smoke-view";
+import "./wishlist-view";
+import "./wishlist-add";
+import "./share-view";
 import { cigarName, errorText } from "./format";
+import { gatheringOf, gatheringTitle } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
 
@@ -41,6 +56,9 @@ class VitolaPanel extends LitElement {
 
   private _unsub?: Promise<() => void>;
   private _reloadTimer?: number;
+  /** Records a screen was opened for before the data that has them arrived. */
+  private _awaited = new Map<string, number>();
+  private _boxSmoke?: { path: string; holdingId?: string };
 
   connectedCallback() {
     super.connectedCallback();
@@ -97,8 +115,14 @@ class VitolaPanel extends LitElement {
         return route.id ? "Edit humidor" : "Add humidor";
       case "cigar-form":
         return "Edit cigar";
+      case "climate":
+        return "Climate";
       case "journal":
+      case "stats":
+      case "wishlist":
         return "Vitola";
+      case "wishlist-add":
+        return "Add to wishlist";
       case "settings":
         return "Settings";
       case "import":
@@ -111,12 +135,39 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "pick":
+        return "What should I smoke?";
+      case "smoke": {
+        const session = this._index?.data.sessions.find((s) => s.id === route.id);
+        return session ? cigarName(this._index?.cigars.get(session.cigar_id)) : "Smoke";
+      }
+      case "print":
+        return "Print list";
+      case "share":
+        return "Share as image";
+      case "humidor":
+        return this._index?.humidors.get(route.id)?.name ?? "Humidor";
+      case "box":
+        return route.smoke && this._index && firstHolding(this._index, route.id) ? "Log a smoke" : "Box";
+      case "labels":
+        return "Labels and tags";
+      case "count":
+        return "Stock count";
+      case "count-history":
+        return "Past counts";
+      case "gathering": {
+        const g = this._index && gatheringOf(this._index, route.id);
+        return g ? gatheringTitle(this.hass, this._index!, g) : "Smoking with others";
+      }
+      case "gathering-form":
+        return "Edit gathering";
     }
   }
 
   render() {
     const route = this.current;
-    const home = route.view === "humidors" || route.view === "journal";
+    const home =
+      route.view === "humidors" || route.view === "journal" || route.view === "wishlist" || route.view === "stats";
     return html`
       <header>
         ${home
@@ -135,14 +186,27 @@ class VitolaPanel extends LitElement {
         ? html`<nav class="tabs" role="tablist">
             <button role="tab" aria-selected=${route.view === "humidors" ? "true" : "false"} @click=${() => navigate(this, { view: "humidors" }, true)}>Humidors</button>
             <button role="tab" aria-selected=${route.view === "journal" ? "true" : "false"} @click=${() => navigate(this, { view: "journal" }, true)}>Journal</button>
+            <button role="tab" aria-selected=${route.view === "wishlist" ? "true" : "false"} @click=${() => navigate(this, { view: "wishlist" }, true)}>Wishlist</button>
+            <button role="tab" aria-selected=${route.view === "stats" ? "true" : "false"} @click=${() => navigate(this, { view: "stats" }, true)}>Stats</button>
           </nav>`
         : nothing}
       <main>
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+        ${this.renderSmokeBar(route)}
         ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">Loading…</p>`}
       </main>
       ${this.renderFab(route)}
     `;
+  }
+
+  /** Smokes going, on every screen but their own (SPEC §9d). */
+  private renderSmokeBar(route: Route) {
+    const index = this._index;
+    if (!index) return nothing;
+    const sessions = index.sessionsFor(this.hass.user?.id).filter((s) => route.view !== "smoke" || s.id !== route.id);
+    return sessions.length
+      ? html`<vitola-smoke-bar .hass=${this.hass} .index=${index} .sessions=${sessions}></vitola-smoke-bar>`
+      : nothing;
   }
 
   private renderFab(route: Route) {
@@ -155,10 +219,40 @@ class VitolaPanel extends LitElement {
     if (route.view === "journal" && index.data.reviews.length) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} Log a smoke</button>`;
     }
+    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on)) {
+      return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} Add a cigar</button>`;
+    }
     return nothing;
   }
 
+  /**
+   * True while a record just made elsewhere (a smoke just started or finished) is
+   * not in the data yet: its screen shows "Loading…" for a moment instead of "gone".
+   */
+  private arriving(key: string, present: boolean): boolean {
+    if (present) {
+      this._awaited.delete(key);
+      return false;
+    }
+    const since = this._awaited.get(key) ?? Date.now();
+    if (!this._awaited.has(key)) {
+      this._awaited.set(key, since);
+      window.setTimeout(() => this.requestUpdate(), 3000);
+    }
+    return Date.now() - since < 3000;
+  }
+
   private renderView(route: Route, index: Index) {
+    const loading = html`<p class="muted">Loading…</p>`;
+    if (route.view === "smoke" && this.arriving(`s:${route.id}`, index.data.sessions.some((s) => s.id === route.id))) {
+      return loading;
+    }
+    if (route.view === "review-form" && route.id) {
+      const present = index.reviews.has(route.id);
+      if (this.arriving(`r:${route.id}`, present)) return loading;
+      if (!present) return html`<div class="card">This review was deleted.</div>`;
+    }
+    if (!(route.view === "box" && route.smoke)) this._boxSmoke = undefined;
     switch (route.view) {
       case "humidors":
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
@@ -171,6 +265,7 @@ class VitolaPanel extends LitElement {
           .index=${index}
           .cigarId=${route.cigarId}
           .humidorId=${route.humidorId}
+          .wishlistId=${route.wishlistId}
         ></vitola-purchase-form>`;
       case "purchase-edit":
         return html`<vitola-purchase-edit-form .hass=${this.hass} .index=${index} .purchaseId=${route.id}></vitola-purchase-edit-form>`;
@@ -178,16 +273,63 @@ class VitolaPanel extends LitElement {
         return html`<vitola-humidor-form .hass=${this.hass} .index=${index} .humidorId=${route.id}></vitola-humidor-form>`;
       case "cigar-form":
         return html`<vitola-cigar-form .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-form>`;
+      case "climate":
+        return html`<vitola-climate-view .hass=${this.hass} .index=${index} .humidorId=${route.id}></vitola-climate-view>`;
       case "journal":
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
+      case "stats":
+        return html`<vitola-stats-view .hass=${this.hass} .index=${index}></vitola-stats-view>`;
+      case "wishlist":
+        return html`<vitola-wishlist-view .hass=${this.hass} .index=${index}></vitola-wishlist-view>`;
+      case "wishlist-add":
+        return html`<vitola-wishlist-add .hass=${this.hass} .index=${index}></vitola-wishlist-add>`;
       case "import":
         return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
       case "settings":
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
+      case "pick":
+        return html`<vitola-pick-view .hass=${this.hass} .index=${index}></vitola-pick-view>`;
+      case "print":
+        return html`<vitola-print-view .hass=${this.hass} .index=${index}></vitola-print-view>`;
+      case "share":
+        return html`<vitola-share-view .hass=${this.hass} .index=${index} .reviewId=${route.reviewId} .cigarId=${route.cigarId}></vitola-share-view>`;
+      case "count":
+        return html`<vitola-count-view .hass=${this.hass} .index=${index} .countId=${route.id}></vitola-count-view>`;
+      case "count-history":
+        return html`<vitola-count-history .hass=${this.hass} .index=${index} .humidorId=${route.humidorId}></vitola-count-history>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
+      case "smoke":
+        return keyed(
+          route.id,
+          html`<vitola-smoke-view .hass=${this.hass} .index=${index} .sessionId=${route.id}></vitola-smoke-view>`,
+        );
+      case "humidor":
+        return html`<vitola-humidors-view .hass=${this.hass} .index=${index} .humidorId=${route.id} .shelf=${route.shelf}></vitola-humidors-view>`;
+      case "box": {
+        // "Log a smoke from this box" opens the form with a stick of it; none left: the box page.
+        // The stick is picked once per visit, so saving (which changes the holdings) doesn't swap it.
+        const path = this.route?.path ?? "";
+        if (route.smoke && this._boxSmoke?.path !== path) {
+          this._boxSmoke = { path, holdingId: firstHolding(index, route.id)?.id };
+        }
+        const holding = route.smoke ? this._boxSmoke?.holdingId : undefined;
+        if (holding) {
+          return keyed(
+            this.route?.path ?? "",
+            html`<vitola-review-form .hass=${this.hass} .index=${index} .route=${{ view: "review-form", holdingId: holding }}></vitola-review-form>`,
+          );
+        }
+        return html`<vitola-box-view .hass=${this.hass} .index=${index} .purchaseId=${route.id} ?smoke=${!!route.smoke}></vitola-box-view>`;
+      }
+      case "labels":
+        return html`<vitola-labels-view .hass=${this.hass} .index=${index} .humidorId=${route.humidorId}></vitola-labels-view>`;
+      case "gathering":
+        return html`<vitola-gathering-view .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-view>`;
+      case "gathering-form":
+        return keyed(this.route?.path ?? "", html`<vitola-gathering-form .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-form>`);
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

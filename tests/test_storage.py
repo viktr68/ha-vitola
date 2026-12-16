@@ -133,3 +133,29 @@ async def test_migrates_1_1_store_to_compartments(
     data = entry.runtime_data.store.data
     assert data["humidors"]["abc"]["compartments"] == {}
     assert data["holdings"]["h1"]["compartment"] is None
+
+
+def test_repair_purchase_photos() -> None:
+    """Photos a purchase lists are attached if still there; links to deleted ones are cleared."""
+    from custom_components.vitola.storage import repair_purchase_photos
+
+    data = {
+        "photos": {
+            "receipt": {"id": "receipt", "parent_collection": None, "parent_id": None},
+            "box": {"id": "box", "parent_collection": None, "parent_id": None},
+            "other": {"id": "other", "parent_collection": "cigars", "parent_id": "c1"},
+        },
+        "purchases": {
+            "p1": {"id": "p1", "receipt_photo_id": "receipt", "box_photo_ids": ["box", "deleted"]},
+            "p2": {"id": "p2", "receipt_photo_id": "deleted", "box_photo_ids": ["other"]},
+            "p3": {"id": "p3", "receipt_photo_id": None, "box_photo_ids": []},
+        },
+    }
+    repair_purchase_photos(data)
+    assert data["photos"]["receipt"]["parent_id"] == "p1"
+    assert data["photos"]["box"] == {"id": "box", "parent_collection": "purchases", "parent_id": "p1"}
+    assert data["purchases"]["p1"]["box_photo_ids"] == ["box"]
+    # A deleted photo, and one that belongs to another record, are unlinked and left alone.
+    assert data["purchases"]["p2"] == {"id": "p2", "receipt_photo_id": None, "box_photo_ids": []}
+    assert data["photos"]["other"]["parent_id"] == "c1"
+    assert data["purchases"]["p3"] == {"id": "p3", "receipt_photo_id": None, "box_photo_ids": []}

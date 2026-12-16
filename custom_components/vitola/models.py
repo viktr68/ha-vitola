@@ -18,6 +18,8 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from .aging import GOAL_UNITS
+
 REQUIRED = object()  # marker: no default, must be given on create
 
 
@@ -76,6 +78,9 @@ _pos_int = _optional(vol.All(vol.Coerce(int), vol.Range(min=1)))
 _non_neg_float = _optional(vol.All(vol.Coerce(float), vol.Range(min=0)))
 _percent = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 _id = _optional(cv.string)
+# A rest goal (SPEC §4a): a whole number of days, weeks or months.
+_goal = _optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=1200)))
+_goal_unit = vol.In(GOAL_UNITS)
 
 HUMIDOR_TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"]
 HUMIDIFICATION = [
@@ -132,6 +137,8 @@ HUMIDOR_FIELDS: Fields = {
     "out_of_range_minutes": (vol.All(vol.Coerce(int), vol.Range(min=0)), 30),
     "humidification": (vol.In(HUMIDIFICATION), "none"),
     "humidification_changed_on": (_date_str, None),
+    # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).
+    "humidification_interval_days": (vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)), 60),
     "photo_ids": (_str_list, []),
     "notes": (_text, ""),
     "archived": (cv.boolean, False),
@@ -171,6 +178,9 @@ CIGAR_FIELDS: Fields = {
         _optional(vol.All(vol.Coerce(int), vol.Range(min=0))),
         None,
     ),
+    # Default rest goal for new purchases of this cigar (SPEC §4a).
+    "aging_goal": (_goal, None),
+    "aging_goal_unit": (_goal_unit, "months"),
 }
 
 PURCHASE_FIELDS: Fields = {
@@ -192,6 +202,8 @@ PURCHASE_FIELDS: Fields = {
     "box_photo_ids": (_str_list, []),
     "gifted_by": (_text, ""),
     "notes": (_text, ""),
+    "aging_goal": (_goal, None),
+    "aging_goal_unit": (_goal_unit, "months"),
 }
 
 # Managed by the integration; filled on load for older records.
@@ -201,7 +213,12 @@ PURCHASE_MANAGED = {
     "smoked_count": 0,
     "given_away_count": 0,
     "given_away": [],
+    "written_off_count": 0,
+    "written_off": [],
     "order_id": None,
+    # Set once the "ready_to_smoke" event has fired (or the goal was already
+    # reached when set), so it never fires twice (SPEC §4a).
+    "ready_notified": False,
 }
 
 # ----- journal (phase 2) ------------------------------------------------------
@@ -213,6 +230,8 @@ BURNS = ["even", "some_correction", "canoe", "tunnel"]
 ASH_FIRMNESS = ["flaky", "medium", "firm"]
 BUY_AGAIN = ["yes", "maybe", "no"]
 THIRDS = ("first", "second", "final")
+# Thirds a live session can mark as started (the first starts with the session).
+LIVE_MARKS = ("second", "final")
 
 # Conditions during a smoke (SPEC §5). Each is {value, unit, source}; source is
 # the entity it came from, or "manual".
@@ -310,6 +329,30 @@ def _conditions(value: Any) -> dict[str, Any]:
     return out
 
 
+def _live(value: Any) -> dict[str, Any] | None:
+    """A review made from a live session (SPEC §9d): when thirds were marked, auto-closed."""
+    if value in (None, ""):
+        return None
+    if not isinstance(value, dict):
+        raise vol.Invalid("live must be an object")
+    return {
+        "second_at": _datetime_str(value.get("second_at")),
+        "final_at": _datetime_str(value.get("final_at")),
+        "auto_closed": cv.boolean(value.get("auto_closed", False)),
+    }
+
+
+def _thirds_at(value: Any) -> dict[str, str | None]:
+    """When the second and final thirds were marked in a live session."""
+    value = value or {}
+    if not isinstance(value, dict):
+        raise vol.Invalid("thirds_at must be an object")
+    unknown = set(value) - set(LIVE_MARKS)
+    if unknown:
+        raise vol.Invalid(f"unknown third {', '.join(sorted(unknown))}")
+    return {third: _datetime_str(value.get(third)) for third in LIVE_MARKS}
+
+
 def _score(value: Any) -> float | None:
     """Scores are kept on 0-100 whatever scale the user enters them on (Q4)."""
     if value in (None, ""):
@@ -362,7 +405,24 @@ REVIEW_FIELDS: Fields = {
     "conditions": (_conditions, None),  # filled with {} on create
     "photo_ids": (_str_list, []),
     "tags": (_str_list, []),
+    "live": (_live, None),  # set when the review came from a live session (SPEC §9d)
+    # The gathering this smoke was part of (SPEC §4c).
+    "gathering_id": (_id, None),
 }
+
+# What can change on a running smoke session (SPEC §9d). The stick, the cigar
+# and the smoker are fixed when it starts.
+SESSION_FIELDS: Fields = {
+    "place_id": (_id, None),
+    "setting": (_optional(vol.In(SETTINGS)), None),
+    "started_at": (_datetime_str, None),
+    "thirds_at": (_thirds_at, None),
+    "thirds": (_thirds, None),
+    "photo_ids": (_str_list, []),
+}
+SESSION_UPDATE_SCHEMA = vol.Schema(
+    {vol.Optional(key): v for key, (v, _) in SESSION_FIELDS.items()}
+)
 
 PHOTO_KINDS = ["cigar", "band", "box", "receipt", "smoke", "humidor", "place"]
 
@@ -377,6 +437,8 @@ PHOTO_LIST_FIELDS = {
     "cigars": ("photo_ids",),
     "purchases": ("box_photo_ids",),
     "reviews": ("photo_ids",),
+    "sessions": ("photo_ids",),
+    "gatherings": ("photo_ids",),
 }
 PHOTO_SINGLE_FIELDS = {
     "cigars": ("band_photo_id",),
@@ -391,6 +453,14 @@ SETTINGS_FIELDS: Fields = {
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
+    # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
+    "default_aging_goal": (_goal, None),
+    "default_aging_goal_unit": (_goal_unit, "weeks"),
+    # Smokes on calendar.vitola; off, since a calendar may be shared more widely (SPEC §6a).
+    "calendar_smokes": (cv.boolean, False),
+    # Band scan (SPEC §8): on the user's click only; None = Home Assistant's default AI Task entity.
+    "band_scan": (cv.boolean, True),
+    "band_scan_entity": (_optional(cv.entity_id), None),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

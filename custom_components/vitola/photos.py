@@ -81,14 +81,20 @@ def _enable_heif() -> None:
     _heif_ready = True
 
 
-def process_upload(content: bytes, directory: Path) -> Processed:
-    """Resize, strip metadata and save a photo plus a thumbnail. Runs in the executor."""
+def open_image(content: bytes) -> Image.Image:
+    """Decode an image, whatever its name says; PhotoError if it isn't one. Runs in the executor."""
     _enable_heif()
     try:
         image = Image.open(BytesIO(content))
         image.load()
-    except (UnidentifiedImageError, OSError) as err:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
         raise PhotoError("Not an image Vitola can read. Use JPEG, PNG, WebP or HEIC.") from err
+    return image
+
+
+def process_upload(content: bytes, directory: Path) -> Processed:
+    """Resize, strip metadata and save a photo plus a thumbnail. Runs in the executor."""
+    image = open_image(content)
     taken_at = _taken_at(image)
     image = ImageOps.exif_transpose(image)
     if image.mode != "RGB":

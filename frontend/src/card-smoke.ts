@@ -1,0 +1,156 @@
+// Smoke one card (SPEC §9a): a short list of what is in stock, each row with a
+// Smoke button that opens the panel's Log a smoke form for one stick. A link,
+// not a one-tap write: a dashboard button is easy to hit by accident and the
+// card has no undo, so the form is where the stick leaves stock.
+
+import { define } from "./define";
+import { html, css } from "lit";
+import { cigarPhotoId, type Holding, type Index } from "./api";
+import { agingState, restStart, type AgingState } from "./aging";
+import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
+import { cigarName } from "./format";
+import { navigate } from "./nav";
+
+interface SmokeCardConfig extends BaseConfig {
+  humidor?: string;
+  rows?: number;
+  sort?: "recent" | "name";
+}
+
+interface Row {
+  cigarId: string;
+  name: string;
+  count: number;
+  /** The stick the Smoke button logs. */
+  holding: Holding;
+  recent: number;
+  last: string;
+}
+
+/** Which stick of a cigar to smoke first, as the picker chooses (SPEC §9c). */
+const STATE_ORDER: (AgingState | null)[] = ["ready", null, "resting", "fresh"];
+const DAY = 86_400_000;
+
+class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
+  static getConfigElement() {
+    return document.createElement("vitola-smoke-card-editor");
+  }
+
+  static getStubConfig(): Partial<SmokeCardConfig> {
+    return {};
+  }
+
+  protected defaults() {
+    return { rows: 5, sort: "recent" as const };
+  }
+
+  protected defaultTitle() {
+    return "Smoke one";
+  }
+
+  private get rowCount(): number {
+    return Math.max(1, Math.min(20, Math.round(Number(this._config.rows)) || 5));
+  }
+
+  getCardSize() {
+    return 1 + this.rowCount;
+  }
+
+  private rows(index: Index): Row[] {
+    const humidorId = this._config.humidor;
+    const since = new Date(Date.now() - 90 * DAY).toISOString();
+    const stickKey = (h: Holding): [number, string, string] => {
+      const p = index.purchases.get(h.purchase_id);
+      const where = [index.humidors.get(h.humidor_id)?.name, h.shelf, h.compartment, h.id].join("\u0000");
+      return [STATE_ORDER.indexOf(p ? agingState(p) : null), p ? restStart(p) : "", where];
+    };
+    const better = (a: Holding, b: Holding) => {
+      const [x, y] = [stickKey(a), stickKey(b)];
+      return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2]);
+    };
+    const rows = new Map<string, Row>();
+    for (const h of index.data.holdings) {
+      if (h.quantity <= 0) continue;
+      if (humidorId ? h.humidor_id !== humidorId : index.humidors.get(h.humidor_id)?.archived) continue;
+      const cigar = index.cigarOf(h);
+      if (!cigar) continue;
+      const row = rows.get(cigar.id);
+      if (!row) {
+        rows.set(cigar.id, { cigarId: cigar.id, name: cigarName(cigar), count: h.quantity, holding: h, recent: 0, last: "" });
+      } else {
+        row.count += h.quantity;
+        if (better(h, row.holding) < 0) row.holding = h;
+      }
+    }
+    for (const r of index.data.reviews) {
+      const row = rows.get(r.cigar_id);
+      if (!row) continue;
+      if (r.started_at >= since) row.recent += 1;
+      if (r.started_at > row.last) row.last = r.started_at;
+    }
+    const byName = (a: Row, b: Row) => a.name.localeCompare(b.name) || a.cigarId.localeCompare(b.cigarId);
+    const order =
+      this._config.sort === "name"
+        ? byName
+        : (a: Row, b: Row) => b.recent - a.recent || b.last.localeCompare(a.last) || byName(a, b);
+    return [...rows.values()].sort(order).slice(0, this.rowCount);
+  }
+
+  protected body(index: Index) {
+    if (this._config.humidor && !index.humidors.has(this._config.humidor)) {
+      return html`<div class="muted">That humidor is no longer in Vitola.</div>`;
+    }
+    const rows = this.rows(index);
+    if (!rows.length) return html`<div class="muted">Nothing in stock.</div>`;
+    const showWhere = !this._config.humidor && index.data.humidors.filter((h) => !h.archived).length > 1;
+    return rows.map((row) => {
+      const open = () => navigate(this, { view: "cigar", id: row.cigarId });
+      const h = row.holding;
+      const where = [showWhere ? index.humidors.get(h.humidor_id)?.name : "", h.shelf, h.compartment]
+        .filter(Boolean)
+        .join(" · ");
+      return html`<div class="line">
+        ${this.thumb(cigarPhotoId(index.cigars.get(row.cigarId)))}
+        <div
+          class="grow tap"
+          role="button"
+          tabindex="0"
+          @click=${open}
+          @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}
+        >
+          <div class="name">${row.name}</div>
+          <div class="muted one">${row.count} ${row.count === 1 ? "stick" : "sticks"}${where ? ` · ${where}` : ""}</div>
+        </div>
+        <button @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>Smoke</button>
+      </div>`;
+    });
+  }
+
+  static styles = [
+    VitolaCard.styles,
+    css`
+      .tap {
+        border-radius: 6px;
+        padding: 2px;
+      }
+    `,
+  ];
+}
+define("vitola-smoke-card", VitolaSmokeCard);
+
+class VitolaSmokeCardEditor extends VitolaCardEditor<SmokeCardConfig> {
+  protected fields() {
+    const humidors = this.humidors();
+    return html`
+      ${this.text("title", "Title (optional)", "Smoke one")}
+      ${this.select<string>("humidor", "Humidor", [
+        [undefined, "All humidors"],
+        ...humidors.map((h) => [h.id, h.name] as [string, string]),
+      ])}
+      ${this.select<number>("rows", "Rows", [3, 5, 8, 10].map((n) => [n, String(n)] as [number, string]), 5)}
+      ${this.select<string>("sort", "Order", [["recent", "Smoked most lately first"], ["name", "By name"]], "recent")}
+      ${this.check("show_photos", "Show cigar pictures")}
+    `;
+  }
+}
+define("vitola-smoke-card-editor", VitolaSmokeCardEditor);
