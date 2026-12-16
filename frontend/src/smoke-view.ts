@@ -1,0 +1,402 @@
+// A live smoke (SPEC §9b): the timer, third marks, notes as you go, photos, Finish.
+// The session lives on the server, so this screen can be closed and opened anywhere.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import { api, THIRDS, type Hass, type Index, type Session, type Third, type ThirdName } from "./api";
+import { cigarName, errorText, fromLocalInput, label, toLocalInput } from "./format";
+import { navigate } from "./nav";
+import "./photos";
+import { segmented } from "./segmented";
+import { shared } from "./styles";
+import { thirdFields, thirdStyles } from "./third-fields";
+
+const SETTINGS = ["indoor", "outdoor", "covered_outdoor"] as const;
+const SAVE_DELAY = 800;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** 0:07:12 */
+export function clockText(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+
+/** "7 min", "1 h 12 min" */
+export function elapsedText(ms: number): string {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`;
+}
+
+/** The third being smoked now. */
+export function currentThird(s: Session): ThirdName {
+  if (s.thirds_at.final) return "final";
+  if (s.thirds_at.second) return "second";
+  return "first";
+}
+
+export class VitolaSmokeView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    sessionId: { attribute: false },
+    _tab: { state: true },
+    _thirds: { state: true },
+    _editing: { state: true },
+    _busy: { state: true },
+    _error: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  sessionId!: string;
+  _tab: ThirdName = "first";
+  /** The thirds as typed here; sent to the server shortly after each change. */
+  _thirds: Record<ThirdName, Third> | null = null;
+  _editing = false;
+  _busy = false;
+  _error = "";
+
+  private _tick?: number;
+  private _saveTimer?: number;
+  private _dirty = false;
+  /** The server version the local thirds were last taken from. */
+  private _syncedAt = "";
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._tick = window.setInterval(() => this.requestUpdate(), 1000);
+    const s = this.session;
+    if (s) this._tab = currentThird(s);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._tick);
+    if (this._dirty) void this.saveThirds();
+  }
+
+  private get session(): Session | undefined {
+    return this.index.data.sessions.find((s) => s.id === this.sessionId);
+  }
+
+  protected willUpdate() {
+    // Take the server's thirds (e.g. typed on another device) unless ours are waiting to be sent.
+    const s = this.session;
+    if (s && !this._dirty && s.updated_at !== this._syncedAt) {
+      this._thirds = structuredClone(s.thirds);
+      this._syncedAt = s.updated_at;
+    }
+  }
+
+  private async run(fn: () => Promise<unknown>) {
+    this._busy = true;
+    this._error = "";
+    try {
+      await fn();
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  // ----- thirds ------------------------------------------------------------
+
+  private changeThird(name: ThirdName, change: Partial<Third>) {
+    if (!this._thirds) return;
+    this._thirds = { ...this._thirds, [name]: { ...this._thirds[name], ...change } };
+    this._dirty = true;
+    window.clearTimeout(this._saveTimer);
+    this._saveTimer = window.setTimeout(() => this.saveThirds(), SAVE_DELAY);
+  }
+
+  private async saveThirds() {
+    window.clearTimeout(this._saveTimer);
+    if (!this._dirty || !this._thirds) return;
+    const thirds = this._thirds;
+    this._dirty = false;
+    try {
+      const saved = await api.smokeUpdate(this.hass, this.sessionId, { thirds });
+      this._syncedAt = saved.updated_at;
+    } catch (err) {
+      this._dirty = true;
+      this._error = errorText(err);
+    }
+  }
+
+  // ----- actions ------------------------------------------------------------
+
+  private mark(third: "second" | "final") {
+    const finished: ThirdName = third === "second" ? "first" : "second";
+    this.run(async () => {
+      await this.saveThirds();
+      await api.smokeMark(this.hass, this.sessionId, third);
+      // Open the third just finished, for its flavors and notes.
+      this._tab = finished;
+    });
+  }
+
+  private finish = () =>
+    this.run(async () => {
+      await this.saveThirds();
+      const review = await api.smokeFinish(this.hass, this.sessionId);
+      // The review exists now; the form fills in the rest.
+      navigate(this, { view: "review-form", id: review.id }, true);
+    });
+
+  private cancel = () => {
+    const s = this.session;
+    const back = s?.from_stock ? " The stick goes back in the humidor." : "";
+    if (!confirm(`Cancel this smoke? Nothing is saved to the journal.${back}`)) return;
+    this.run(async () => {
+      window.clearTimeout(this._saveTimer);
+      this._dirty = false;
+      await api.smokeCancel(this.hass, this.sessionId);
+      navigate(this, { view: "humidors" }, true);
+    });
+  };
+
+  private saveSession(values: Record<string, unknown>) {
+    this.run(() => api.smokeUpdate(this.hass, this.sessionId, values));
+  }
+
+  // ----- render ---------------------------------------------------------------
+
+  render() {
+    const s = this.session;
+    if (!s) {
+      return html`<div class="card">
+        <h2>This smoke is over</h2>
+        <p class="muted">It was finished or cancelled, maybe on another device.</p>
+        <button class="primary" @click=${() => navigate(this, { view: "journal" }, true)}>Go to the journal</button>
+      </div>`;
+    }
+    const started = new Date(s.started_at).getTime();
+    const now = Date.now();
+    const place = s.place_id ? this.index.places.get(s.place_id) : undefined;
+    const current = currentThird(s);
+    const time = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" }) : "";
+    const limitHours = Math.round(this.index.data.session_limit_min / 60);
+
+    return html`
+      <div class="card live">
+        <div class="clock" role="timer" aria-label="Time since it was lit">${clockText(now - started)}</div>
+        <div class="now">${label(current)} third${current !== "first" ? html` · since ${time(s.thirds_at[current])}` : nothing}</div>
+        <div class="muted">
+          Lit ${time(s.started_at)}${place ? html` · ${place.name}` : nothing}${s.setting && s.setting !== place?.setting ? html` · ${label(s.setting).toLowerCase()}` : nothing}
+          <button class="link" @click=${() => (this._editing = !this._editing)}>${this._editing ? "Done" : "Change"}</button>
+        </div>
+        ${this._editing ? this.renderEdit(s) : nothing}
+        <div class="marks">
+          ${(["second", "final"] as const).map((third) =>
+            s.thirds_at[third]
+              ? html`<button class="mark done" disabled>✓ ${label(third)} · ${time(s.thirds_at[third])}</button>`
+              : html`<button class="mark" ?disabled=${this._busy} @click=${() => this.mark(third)}>${label(third)} third</button>`,
+          )}
+        </div>
+      </div>
+
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+
+      <div class="actions finish">
+        <button class="primary big" ?disabled=${this._busy} @click=${this.finish}>Finish</button>
+      </div>
+
+      ${this._thirds
+        ? html`<div class="card">
+            <h3>Notes as you go</h3>
+            <div class="tabs" role="tablist">
+              ${THIRDS.map(
+                (t) => html`<button role="tab" aria-selected=${this._tab === t ? "true" : "false"} @click=${() => (this._tab = t)}>
+                  ${label(t)}${this._thirds![t].flavors.length ? html` <span class="chip">${this._thirds![t].flavors.length}</span>` : nothing}
+                </button>`,
+              )}
+            </div>
+            ${thirdFields(this.index, this._thirds[this._tab], (change) => this.changeThird(this._tab, change))}
+          </div>`
+        : nothing}
+
+      <div class="card">
+        <h3>Photos</h3>
+        <vitola-photos
+          .hass=${this.hass}
+          .photoIds=${s.photo_ids}
+          kind="smoke"
+          editable
+          @photos-changed=${(e: CustomEvent<string[]>) => this.saveSession({ photo_ids: e.detail })}
+        ></vitola-photos>
+      </div>
+
+      <p class="muted small">
+        Finish saves it to the journal straight away and opens the review for the rest. Left running, it is closed after
+        ${limitHours} hours.
+      </p>
+      <div class="actions">
+        <button class="danger" ?disabled=${this._busy} @click=${this.cancel}>Cancel smoke</button>
+      </div>
+    `;
+  }
+
+  private renderEdit(s: Session) {
+    return html`<div class="edit">
+      <div class="fields">
+        <label class="field">
+          Lit at
+          <input
+            type="datetime-local"
+            .value=${toLocalInput(s.started_at)}
+            @change=${(e: Event) => {
+              const raw = (e.target as HTMLInputElement).value;
+              if (raw) this.saveSession({ started_at: fromLocalInput(raw) });
+            }}
+          />
+        </label>
+        <label class="field">
+          Place
+          <select @change=${(e: Event) => this.saveSession({ place_id: (e.target as HTMLSelectElement).value || null })}>
+            <option value="" ?selected=${!s.place_id}>Not set</option>
+            ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === s.place_id}>${p.name}</option>`)}
+          </select>
+        </label>
+      </div>
+      ${segmented(SETTINGS, s.setting as (typeof SETTINGS)[number] | null, (x) => this.saveSession({ setting: x }))}
+    </div>`;
+  }
+
+  static styles = [
+    shared,
+    thirdStyles,
+    css`
+      .live {
+        text-align: center;
+      }
+      .clock {
+        font-size: 56px;
+        font-weight: 300;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+        margin: 8px 0 4px;
+      }
+      .now {
+        font-size: 17px;
+        margin-bottom: 4px;
+      }
+      .edit {
+        text-align: left;
+        margin-top: 12px;
+      }
+      .marks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .mark {
+        min-height: 56px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+      .mark.done {
+        opacity: 1;
+        color: var(--secondary-text-color);
+        font-weight: 400;
+      }
+      .finish {
+        margin: 0 0 12px;
+      }
+      .big {
+        width: 100%;
+        min-height: 56px;
+        border-radius: 16px;
+        font-size: 17px;
+      }
+      .small {
+        font-size: 13px;
+        margin: 4px 4px 0;
+      }
+    `,
+  ];
+}
+define("vitola-smoke-view", VitolaSmokeView);
+
+/** The smokes going, at the top of every screen; tap one to open it. */
+export class VitolaSmokeBar extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    sessions: { attribute: false },
+  };
+  hass!: Hass;
+  index!: Index;
+  sessions: Session[] = [];
+  private _tick?: number;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._tick = window.setInterval(() => this.requestUpdate(), 15_000);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._tick);
+  }
+
+  render() {
+    return this.sessions.map(
+      (s) => html`<button class="bar" @click=${() => navigate(this, { view: "smoke", id: s.id })}>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="grow name">${cigarName(this.index.cigars.get(s.cigar_id))}</span>
+        <span class="time">${label(currentThird(s))} third · ${elapsedText(Date.now() - new Date(s.started_at).getTime())}</span>
+      </button>`,
+    );
+  }
+
+  static styles = [
+    shared,
+    css`
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 48px;
+        margin-bottom: 12px;
+        padding: 8px 14px;
+        border-radius: 12px;
+        border: none;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+        text-align: left;
+      }
+      .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .time {
+        font-weight: 400;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: glow 2s ease-in-out infinite;
+      }
+      @keyframes glow {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot {
+          animation: none;
+        }
+      }
+    `,
+  ];
+}
+define("vitola-smoke-bar", VitolaSmokeBar);

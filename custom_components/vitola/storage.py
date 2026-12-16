@@ -75,6 +75,11 @@ class VitolaStore(Store[dict[str, Any]]):
                 for holding in data["holdings"].values():
                     holding.setdefault("compartment", None)
             # 1.2 -> 1.3: the imports collection, added by the setdefault above.
+            if old_minor_version < 4:
+                # 1.3 -> 1.4: live smoke sessions (collection added above) and
+                # the review's `live` field (third marks, auto-closed).
+                for review in data["reviews"].values():
+                    review.setdefault("live", None)
         return data
 
 

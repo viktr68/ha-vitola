@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import export, importer, photos, services, websocket_api
+from . import export, importer, photos, services, sessions, websocket_api
 from .const import (
     CARD_FILENAME,
     DOMAIN,
@@ -86,6 +86,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
     manager.remove_orphan_photos()
     await hass.async_add_executor_job(importer.remove_old_sessions, importer.staging_root(manager))
     entry.async_on_unload(manager.async_add_listener(_device_sync(hass, entry, manager)))
+    # Close smokes left running too long, including any that ran out during a restart.
+    entry.async_on_unload(sessions.SessionWatch(hass, manager).async_start())
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

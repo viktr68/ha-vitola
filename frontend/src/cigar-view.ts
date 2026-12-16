@@ -9,7 +9,7 @@ import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./photos";
 import { shared } from "./styles";
 
-type Action = "move" | "give" | "count";
+type Action = "start" | "move" | "give" | "count";
 
 export class VitolaCigarView extends LitElement {
   static properties = {
@@ -23,6 +23,7 @@ export class VitolaCigarView extends LitElement {
     _giveTo: { state: true },
     _confirmSmoke: { state: true },
     _smoked: { state: true },
+    _startPlace: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -36,6 +37,8 @@ export class VitolaCigarView extends LitElement {
   _confirmSmoke: string | null = null;
   /** The stick just taken out with "Smoke one", so it can still get a review. */
   _smoked: { purchaseId: string; humidorId: string } | null = null;
+  /** Where a live smoke started here will be. */
+  _startPlace = "";
   private _confirmTimer?: number;
 
   private async run(fn: () => Promise<unknown>) {
@@ -166,16 +169,18 @@ export class VitolaCigarView extends LitElement {
         <span class="count">${h.quantity}</span>
       </div>
       <div class="row wrap buttons">
-        <button class="primary" ?disabled=${this._busy} @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>
+        <button class="primary" ?disabled=${this._busy} @click=${() => this.toggle(h, "start")}>Start smoke</button>
+        <button ?disabled=${this._busy} @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>
           Smoke and review
         </button>
-        <button ?disabled=${this._busy} @click=${() => this.smoke(h)}>
+        <button class="smoke-one" ?disabled=${this._busy} @click=${() => this.smoke(h)}>
           ${this._confirmSmoke === h.id ? "Confirm" : "Smoke one"}
         </button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>Move</button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>Give away</button>
         <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>Fix count</button>
       </div>
+      ${open === "start" ? this.renderStart(h) : nothing}
       ${open === "move" ? this.renderMove(h) : nothing}
       ${open === "give" ? this.renderGive(h) : nothing}
       ${open === "count" ? this.renderCount(h) : nothing}
@@ -253,6 +258,41 @@ export class VitolaCigarView extends LitElement {
         : { humidorId: h.humidor_id, shelf: h.shelf ?? "", compartment: h.compartment ?? "" };
     this._moveTo = { ...target, quantity: action === "give" ? 1 : h.quantity };
     this._giveTo = "";
+    this._startPlace = this.index.defaultPlace(this.hass.user?.id)?.id ?? "";
+  }
+
+  /** A live smoke (SPEC §9b): where, then Start. The stick leaves stock now. */
+  private renderStart(h: Holding) {
+    const going = this.index.sessionsFor(this.hass.user?.id).find((s) => s.smoked_by === this.hass.user?.id);
+    if (going) {
+      return html`<div class="drawer row">
+        <span class="grow">You have a smoke going: ${cigarName(this.index.cigars.get(going.cigar_id))}.</span>
+        <button class="primary" @click=${() => navigate(this, { view: "smoke", id: going.id })}>Open it</button>
+      </div>`;
+    }
+    return html`<div class="drawer fields">
+      <label class="field">
+        Where
+        <select @change=${(e: Event) => (this._startPlace = (e.target as HTMLSelectElement).value)}>
+          <option value="" ?selected=${!this._startPlace}>Not set</option>
+          ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._startPlace}>${p.name}</option>`)}
+        </select>
+      </label>
+      <p class="muted wide">The timer starts now and one stick comes out of stock. Cancel puts it back.</p>
+      <div class="actions wide">
+        <button
+          class="primary"
+          ?disabled=${this._busy}
+          @click=${() =>
+            this.run(async () => {
+              const session = await api.smokeStart(this.hass, { holding_id: h.id, place_id: this._startPlace || null });
+              navigate(this, { view: "smoke", id: session.id });
+            })}
+        >
+          Start
+        </button>
+      </div>
+    </div>`;
   }
 
   private renderMove(h: Holding) {
@@ -428,7 +468,7 @@ export class VitolaCigarView extends LitElement {
         margin-top: 8px;
       }
       /* "Smoke one" and "Confirm" keep one width, so the second tap lands. */
-      .buttons button:nth-child(2) {
+      .buttons .smoke-one {
         min-width: 112px;
       }
       .drawer {

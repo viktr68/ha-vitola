@@ -46,7 +46,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 | Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | |
 | Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola (Q2). |
-| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band` — return response data | So automations, scripts and voice can drive it. |
+| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke` (§9b) — return response data | So automations, scripts and voice can drive it. |
 | Entities | See §6 | |
 | Frontend | TypeScript + Lit, built to **one JS file** served from the integration folder and registered with `panel_custom` | Uses HA's own `ha-*` components where they're public enough; follows the user's theme. |
 
@@ -89,6 +89,11 @@ A purchase can be split across humidors. **Count in a humidor = sum of its holdi
 - **Overall:** aroma, retrohale notes, finish, `score` (stored 0–100, entered and shown on the scale picked in settings, Q4), `would_buy_again` (yes / no / maybe), `favorite`, summary.
 - **Conditions** (auto-filled, editable, stored with `source`): see §5.
 - `photo_ids` (smoking photos), `tags`.
+- `live` (only on a review made from a live session, §9b): `{second_at, final_at, auto_closed}` — when the second and final thirds were marked, and whether Vitola closed the session itself.
+
+### Smoke session (live, §9b)
+A smoke still burning, one per HA user at a time. Kept in the store (collection `sessions`), not in the browser, so it survives closing the app, a restart and a second device.
+`smoked_by`, `cigar_id`, `from_stock` + `purchase_id`, `humidor_id`, `shelf`, `compartment` (where the stick came from, so a cancel can put it back), `place_id`, `setting`, `started_at`, `thirds_at` (`{second, final}`, the times they were marked), `thirds` (as on a review), `photo_ids`. Finishing turns it into a review and deletes it. Schema 1.4 adds the collection and the review's `live` field.
 
 ### Photo
 `id`, `file`, `thumb`, `taken_at` (EXIF or upload time), `caption`, `kind` (cigar / band / box / receipt / smoke / humidor / place), attached to exactly one parent record.
@@ -110,6 +115,8 @@ Filled for **`started_at`**, not the time the review is saved — most reviews a
 **Privacy defaults:** using phone location is **off** until the user turns it on; the Open-Meteo lookup is **off** until turned on and says it sends coordinates to an outside service; "store place name only" drops coordinates from the review. Photo EXIF GPS is stripped on upload.
 
 Also stored per review, from the humidor sensors: the humidor's average humidity over the 7 days before the smoke ("how was it kept").
+
+**Over the whole smoke (2026-12-16, with the live session §9b):** when a review has both `started_at` and `duration_min`, every number is the time-weighted **average from `started_at` to `started_at + duration_min`** (cut off at now), stored with its `min` and `max` (so the max gust and the temperature range are kept); the weather condition is the one in effect longest. Same sources as above: the recorder for home places, Open-Meteo's hourly values for away places (one request covering the smoke's hours, only when that setting is on; nothing else is sent). Without a duration, or without the recorder, it is the single reading at `started_at` as before. Each value keeps its `source` and stays editable; changing the duration in the form fills them again unless typed by hand.
 
 **Open-Meteo, as built (decided and built 2026-12-16, the maintainer: "Weather for away smokes"):**
 - One setting, **Weather away from home**, off by default. Its text says it sends the place's coordinates and the smoke's time to open-meteo.com. Nothing is sent while it is off.
@@ -133,7 +140,8 @@ Per humidor (one device per humidor):
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`.
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9b).
+- `binary_sensor.vitola_smoking` — on while any live smoke session runs; attributes: cigar, place, setting, started_at, smoked_by of the latest one, and `sessions` (all running ones).
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
 
 Entity names are translatable (`translations/en.json`). The first release is English only: the panel's text is written into the components with no translation layer, so a backend-only translation would give a half-translated UI. Translations (Swedish first) come later as one piece of work: a translation layer for the panel, then the language for backend and panel together.
@@ -185,7 +193,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page.
 2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months"), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
-4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
+4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding. Or start a live session instead (§9b).
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
 
@@ -202,6 +210,19 @@ show_shelves: true
 show_climate: true
 show_photos: true
 ```
+
+### 9b. Live smoke session (2026-12-16)
+
+Log a smoke while it happens instead of afterwards.
+- **Start smoke:** on a stick in a humidor (cigar page), or from "Log a smoke" with any cigar ("not from my humidor"). One sheet: the place (default: the home place this user smoked at last, else the first home place) and **Start**. `started_at` is now (editable while it runs). A stick from stock leaves stock at start, like saving a review (`stick_smoked` fires), so counts are right while it burns.
+- **While it runs:** a bar at the top of every panel screen shows the cigar and the elapsed time; tapping it opens the live view: a big timer, **Second third** and **Final third** (each stamps the time and opens the third just finished for flavors, strength, body and notes), add a photo, and **Finish**. Everything is optional: Start and Finish are the only taps needed.
+- **Finish:** `duration_min` is the elapsed time. The review is saved right away with what was captured (place, setting, start, duration, thirds, photos, conditions averaged over the smoke, §5) and the normal review form opens on it for the rest (construction, score, summary; the duration is editable there). A session finished without writing anything more is still a review.
+- **Cancel:** deletes the session and its photos, and puts the stick back where it came from (on no shelf if that shelf is gone; refused if its humidor is gone).
+- **Left running:** after 4 hours Vitola closes it itself into a review with no duration (marked `live.auto_closed`, which the review page points out), never deleted. Checked again at startup, so a restart doesn't lose it.
+- **One per user:** each HA user can have one running; starting a second is refused. Actions called without a user (automations) form their own slot.
+- **Actions:** `vitola.start_smoke` (`holding_id`, or `cigar_id` with `from_stock` and optional `humidor_id`; `place_id`, `setting`), `vitola.finish_smoke` (`session_id` optional, `duration_min`, `score`, `summary`), `vitola.cancel_smoke` (`session_id` optional). Without `session_id` they act on the caller's session, or the only one running. All return response data.
+- **Events and entity:** `smoke_started` and `smoke_finished` (`outcome`: `finished` / `cancelled` / `auto_closed`) on `event.vitola_activity`; `binary_sensor.vitola_smoking` on while any session runs (§6), for the user's own automations (lights, fan, do-not-disturb).
+- Websocket: `vitola/smoke/start`, `vitola/smoke/update`, `vitola/smoke/mark`, `vitola/smoke/finish`, `vitola/smoke/cancel`; running sessions come with `vitola/data`.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 

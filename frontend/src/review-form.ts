@@ -31,6 +31,7 @@ import "./photos";
 import { segmented } from "./segmented";
 import { spotText } from "./spot";
 import { shared } from "./styles";
+import { blankThird, thirdFields, thirdStyles } from "./third-fields";
 
 const SETTINGS = ["indoor", "outdoor", "covered_outdoor"] as const;
 const CUTS = ["straight", "v_cut", "punch", "none"] as const;
@@ -40,14 +41,10 @@ const FIRMNESS = ["flaky", "medium", "firm"] as const;
 const BUY_AGAIN = ["yes", "maybe", "no"] as const;
 const ONE_TO_FIVE = [1, 2, 3, 4, 5] as const;
 const DRAW = ["Tight", "Firm", "Right", "Easy", "Loose"];
-const STRENGTH = ["Mild", "Mild–med", "Medium", "Med–full", "Full"];
-const BODY = ["Light", "Light–med", "Medium", "Med–full", "Full"];
 const DRINKS = ["Coffee", "Espresso", "Whisky", "Bourbon", "Rum", "Cognac", "Port", "Beer", "Wine", "Tea", "Water", "Soda"];
 const NEW = "new";
 
-type Values = Omit<Review, "id" | "created_at" | "updated_at" | "created_by" | "smoked_by" | "started_at">;
-
-const blankThird = (): Third => ({ flavors: [], strength: null, body: null, notes: "" });
+type Values = Omit<Review, "id" | "created_at" | "updated_at" | "created_by" | "smoked_by" | "started_at" | "live">;
 
 const blank = (): Values => ({
   cigar_id: "",
@@ -94,6 +91,7 @@ export class VitolaReviewForm extends LitElement {
     _fetching: { state: true },
     _error: { state: true },
     _busy: { state: true },
+    _startError: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -109,6 +107,7 @@ export class VitolaReviewForm extends LitElement {
   _fetching = false;
   _error = "";
   _busy = false;
+  _startError = "";
 
   /** Conditions were filled from HA at least once (else the server fills them on save). */
   private _fetched = false;
@@ -124,12 +123,13 @@ export class VitolaReviewForm extends LitElement {
     if (this._v) return;
     const existing = this.route.id ? this.index.reviews.get(this.route.id) : undefined;
     if (existing) {
-      const { id, created_at, updated_at, created_by, smoked_by, started_at, ...rest } = existing;
+      const { id, created_at, updated_at, created_by, smoked_by, started_at, live, ...rest } = existing;
       this._v = structuredClone({ ...blank(), ...rest });
       this._started = toLocalInput(started_at);
       this._score = scoreToScale(this.index.settings, existing.score);
       this._stored = { score: existing.score, shown: this._score };
-      this._edited = new Set(Object.keys(existing.conditions));
+      // Values filled from HA refill when the time, place or duration changes; typed ones stay.
+      this._edited = new Set(Object.entries(existing.conditions).filter(([, c]) => !c.source || c.source === "manual").map(([k]) => k));
       this._fetched = true;
       return;
     }
@@ -199,9 +199,11 @@ export class VitolaReviewForm extends LitElement {
         holding_id: this.holdingId ?? null,
         humidor_id: this._v.humidor_id,
         setting: this._v.setting,
+        duration_min: this._v.duration_min,
       });
       const next: Record<string, Condition> = {};
-      for (const [key, c] of Object.entries(this._v.conditions)) if (this._edited.has(key)) next[key] = c;
+      // Editing a saved review never loses a value the refill can't find again (history may be gone).
+      for (const [key, c] of Object.entries(this._v.conditions)) if (this._edited.has(key) || (this.editing && !(key in found))) next[key] = c;
       for (const [key, c] of Object.entries(found)) if (!this._edited.has(key)) next[key] = c;
       this.set("conditions", next);
       this._fetched = true;
@@ -250,8 +252,12 @@ export class VitolaReviewForm extends LitElement {
     const place = v.place_id ? this.index.places.get(v.place_id) : undefined;
     const settings = this.index.settings;
     const scale = Number(settings.score_scale);
+    const live = this.editing ? this.index.reviews.get(this.route.id!)?.live : null;
     return html`
       ${this.renderStick()}
+      ${live?.auto_closed && v.duration_min == null
+        ? html`<div class="card note">This smoke was still going after ${Math.round(this.index.data.session_limit_min / 60)} hours, so Vitola closed it. Fill in how many minutes it lasted.</div>`
+        : nothing}
 
       <div class="card">
         <h3>When and where</h3>
@@ -278,6 +284,8 @@ export class VitolaReviewForm extends LitElement {
               @input=${(e: InputEvent) => {
                 const raw = (e.target as HTMLInputElement).value;
                 this.set("duration_min", raw === "" ? null : parseInt(raw, 10));
+                // Over the whole smoke now (SPEC §5).
+                this.fetchConditions(600);
               }}
             />
           </label>
@@ -330,7 +338,7 @@ export class VitolaReviewForm extends LitElement {
                 @change=${(e: Event) => this.editCondition(key, (e.target as HTMLInputElement).value)}
               />
               ${c?.source && c.source !== "manual"
-                ? html`<span class="source">${key === "humidor_humidity_7d" ? conditionText(key, c) + " · " : ""}${c.source === "open-meteo" ? "Open-Meteo" : (this.hass.states[c.source]?.attributes.friendly_name ?? c.source)}</span>`
+                ? html`<span class="source">${key === "humidor_humidity_7d" ? conditionText(key, c) + " · " : c.min != null && c.max != null && c.min !== c.max ? `${c.min}–${c.max} · ` : ""}${c.source === "open-meteo" ? "Open-Meteo" : (this.hass.states[c.source]?.attributes.friendly_name ?? c.source)}</span>`
                 : nothing}
             </label>`;
           })}
@@ -455,6 +463,7 @@ export class VitolaReviewForm extends LitElement {
         <h2>${cigarName(cigar)}</h2>
         ${this.route.purchaseId ? html`<span class="muted">Already taken out of stock.</span>` : nothing}
         ${this.route.cigarId ? html`<span class="muted">Not from your humidors; stock is not changed.</span>` : nothing}
+        ${this.route.cigarId ? this.renderStartNow() : nothing}
       </div>`;
     }
     if (this.route.holdingId) {
@@ -463,6 +472,7 @@ export class VitolaReviewForm extends LitElement {
       return html`<div class="card">
         <h2>${cigarName(this.index.cigarOf(holding))}</h2>
         <span class="muted">${this.holdingText(holding.id, false)} · one stick comes out of stock when you save.</span>
+        ${this.renderStartNow()}
       </div>`;
     }
     const holdings = [...this.index.data.holdings].sort((a, b) =>
@@ -499,8 +509,38 @@ export class VitolaReviewForm extends LitElement {
             @change=${(e: Event) => (this._newCigar = (e.target as any).values)}
           ></vitola-cigar-fields>`
         : nothing}
+      ${this.cigarId || this._source === NEW ? this.renderStartNow() : nothing}
     </div>`;
   }
+
+  /** Smoking it right now: a live session instead of typing it all afterwards (SPEC §9b). */
+  private renderStartNow() {
+    return html`<div class="row start-now">
+      <span class="grow muted">Lighting it now?</span>
+      <button ?disabled=${this._busy} @click=${this.startNow}>Start smoke</button>
+    </div>
+    ${this._startError ? html`<div class="error-box">${this._startError}</div>` : nothing}`;
+  }
+
+  private startNow = async () => {
+    this._startError = "";
+    if (!this.cigarId && this._source !== NEW) return void (this._startError = "Pick what you're smoking.");
+    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._startError = "The new cigar needs a brand.");
+    this._busy = true;
+    try {
+      const holdingId = this.holdingId;
+      const session = await api.smokeStart(this.hass, {
+        ...(holdingId ? { holding_id: holdingId } : this._source === NEW ? { new_cigar: this._newCigar as Record<string, unknown> } : { cigar_id: this.cigarId }),
+        place_id: this._v.place_id,
+        setting: this._v.setting,
+      });
+      navigate(this, { view: "smoke", id: session.id }, true);
+    } catch (err) {
+      this._startError = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
 
   private holdingText(holdingId: string, withCigar: boolean): string {
     const h = this.index.holdings.get(holdingId)!;
@@ -536,38 +576,7 @@ export class VitolaReviewForm extends LitElement {
   }
 
   private renderThird(name: ThirdName) {
-    const third = this._v.thirds[name];
-    const intensity = new Map(third.flavors.map((f) => [f.tag, f.intensity]));
-    const cycle = (tag: string) => {
-      const next = ((intensity.get(tag) ?? 0) + 1) % 4;
-      const flavors = third.flavors.filter((f) => f.tag !== tag);
-      if (next) flavors.push({ tag, intensity: next });
-      this.setThird(name, { flavors });
-    };
-    return html`
-      <p class="muted hint">Tap a flavor once, twice or three times for how strong it is.</p>
-      ${this.index.flavorGroups.map(
-        ([group, tags]) => html`<div class="group">
-          <span class="group-name">${group === "mine" ? "Yours" : label(group.split("_").join(" / "))}</span>
-          <div class="flavors">
-            ${tags.map((tag) => {
-              const n = intensity.get(tag) ?? 0;
-              return html`<button class="flavor level-${n}" aria-pressed=${n ? "true" : "false"} @click=${() => cycle(tag)}>
-                ${tag}${n ? html`<span class="dots">${"•".repeat(n)}</span>` : nothing}
-              </button>`;
-            })}
-          </div>
-        </div>`,
-      )}
-      <div class="field-label">Strength</div>
-      ${segmented(ONE_TO_FIVE, third.strength as (typeof ONE_TO_FIVE)[number] | null, (x) => this.setThird(name, { strength: x }), { label: (n) => STRENGTH[n - 1] })}
-      <div class="field-label">Body</div>
-      ${segmented(ONE_TO_FIVE, third.body as (typeof ONE_TO_FIVE)[number] | null, (x) => this.setThird(name, { body: x }), { label: (n) => BODY[n - 1] })}
-      <label class="field spaced">
-        Notes
-        <textarea .value=${third.notes} @input=${(e: InputEvent) => this.setThird(name, { notes: (e.target as HTMLTextAreaElement).value })}></textarea>
-      </label>
-    `;
+    return thirdFields(this.index, this._v.thirds[name], (change) => this.setThird(name, change));
   }
 
   private text(key: "aroma" | "retrohale" | "finish" | "pairing_notes" | "ash_color" | "ash_hold" | "wrapper_condition", title: string, placeholder = "") {
@@ -638,25 +647,26 @@ export class VitolaReviewForm extends LitElement {
 
   static styles = [
     shared,
+    thirdStyles,
     css`
       h3 {
         margin-top: 0;
       }
-      .spaced {
-        margin-top: 12px;
-      }
       .started {
         grid-column: span 2;
+      }
+      .start-now {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider-color);
+      }
+      .note {
+        border-color: var(--warning-color, #ffa600);
       }
       @media (max-width: 450px) {
         .started {
           grid-column: 1 / -1;
         }
-      }
-      .field-label {
-        font-size: 13px;
-        color: var(--secondary-text-color);
-        margin: 14px 0 6px;
       }
       .source {
         font-size: 12px;
@@ -664,46 +674,6 @@ export class VitolaReviewForm extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      .hint {
-        margin-top: 0;
-      }
-      .group {
-        margin-bottom: 10px;
-      }
-      .group-name {
-        display: block;
-        font-size: 12px;
-        color: var(--secondary-text-color);
-        margin-bottom: 4px;
-      }
-      .flavors {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .flavor {
-        color: var(--primary-text-color);
-        padding: 4px 12px;
-        min-height: 32px;
-        font-weight: 400;
-      }
-      .flavor.level-1 {
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.2);
-        border-color: var(--primary-color);
-      }
-      .flavor.level-2 {
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.45);
-        border-color: var(--primary-color);
-      }
-      .flavor.level-3 {
-        background: var(--primary-color);
-        border-color: var(--primary-color);
-        color: var(--text-primary-color, #fff);
-      }
-      .dots {
-        margin-left: 4px;
-        letter-spacing: -1px;
       }
       .score-row {
         display: flex;

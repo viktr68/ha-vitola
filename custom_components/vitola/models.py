@@ -213,6 +213,8 @@ BURNS = ["even", "some_correction", "canoe", "tunnel"]
 ASH_FIRMNESS = ["flaky", "medium", "firm"]
 BUY_AGAIN = ["yes", "maybe", "no"]
 THIRDS = ("first", "second", "final")
+# Thirds a live session can mark as started (the first starts with the session).
+LIVE_MARKS = ("second", "final")
 
 # Conditions during a smoke (SPEC §5). Each is {value, unit, source}; source is
 # the entity it came from, or "manual".
@@ -310,6 +312,30 @@ def _conditions(value: Any) -> dict[str, Any]:
     return out
 
 
+def _live(value: Any) -> dict[str, Any] | None:
+    """A review made from a live session (SPEC §9b): when thirds were marked, auto-closed."""
+    if value in (None, ""):
+        return None
+    if not isinstance(value, dict):
+        raise vol.Invalid("live must be an object")
+    return {
+        "second_at": _datetime_str(value.get("second_at")),
+        "final_at": _datetime_str(value.get("final_at")),
+        "auto_closed": cv.boolean(value.get("auto_closed", False)),
+    }
+
+
+def _thirds_at(value: Any) -> dict[str, str | None]:
+    """When the second and final thirds were marked in a live session."""
+    value = value or {}
+    if not isinstance(value, dict):
+        raise vol.Invalid("thirds_at must be an object")
+    unknown = set(value) - set(LIVE_MARKS)
+    if unknown:
+        raise vol.Invalid(f"unknown third {', '.join(sorted(unknown))}")
+    return {third: _datetime_str(value.get(third)) for third in LIVE_MARKS}
+
+
 def _score(value: Any) -> float | None:
     """Scores are kept on 0-100 whatever scale the user enters them on (Q4)."""
     if value in (None, ""):
@@ -362,7 +388,22 @@ REVIEW_FIELDS: Fields = {
     "conditions": (_conditions, None),  # filled with {} on create
     "photo_ids": (_str_list, []),
     "tags": (_str_list, []),
+    "live": (_live, None),  # set when the review came from a live session (SPEC §9b)
 }
+
+# What can change on a running smoke session (SPEC §9b). The stick, the cigar
+# and the smoker are fixed when it starts.
+SESSION_FIELDS: Fields = {
+    "place_id": (_id, None),
+    "setting": (_optional(vol.In(SETTINGS)), None),
+    "started_at": (_datetime_str, None),
+    "thirds_at": (_thirds_at, None),
+    "thirds": (_thirds, None),
+    "photo_ids": (_str_list, []),
+}
+SESSION_UPDATE_SCHEMA = vol.Schema(
+    {vol.Optional(key): v for key, (v, _) in SESSION_FIELDS.items()}
+)
 
 PHOTO_KINDS = ["cigar", "band", "box", "receipt", "smoke", "humidor", "place"]
 
@@ -377,6 +418,7 @@ PHOTO_LIST_FIELDS = {
     "cigars": ("photo_ids",),
     "purchases": ("box_photo_ids",),
     "reviews": ("photo_ids",),
+    "sessions": ("photo_ids",),
 }
 PHOTO_SINGLE_FIELDS = {
     "cigars": ("band_photo_id",),
