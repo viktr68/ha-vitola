@@ -19,6 +19,9 @@
       "humidification_age": {
         "name": "Humidification age"
       },
+      "humidity_in_range": {
+        "name": "Humidity in range"
+      },
       "total_sticks": {
         "name": "Total sticks",
         "unit_of_measurement": "sticks"

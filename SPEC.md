@@ -121,6 +121,18 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 - The review form shows "Weather: Open-Meteo.com (CC BY 4.0)" under values that came from it, and says why nothing was filled (setting off, no coordinates, indoor). The README credits Open-Meteo.
 - Not in this step: the phone-location prefill ("Where was I?") and "store place name only".
 
+### 5a. Humidor climate history
+
+*Decided 2026-12-16 (the maintainer's ranked feature list, third). The other humidor apps need their own sensors for this; Vitola reads the humidity and temperature entities each humidor is already linked to.*
+
+- **Graph per humidor.** Opened from the humidor's card ("Climate"). Humidity and temperature over **24 hours, 7 days, 30 days or 1 year**, drawn in the panel as SVG (no chart library, nothing from a CDN, theme colors, light and dark, one-handed at phone width). Behind the humidity line: the target band (`target_humidity_min/max`). A marker on the date the humidification was last changed (`humidification_changed_on`). Units are the sensor's own.
+- **Where the numbers come from.** 24 hours and 7 days: the recorder's raw history (purged after about 10 days by default), drawn in 5- and 30-minute buckets. 30 days and 1 year: long-term statistics (hourly mean/min/max; the year is drawn per day). When raw history has nothing for a short period, statistics are used instead. Long-term statistics exist only for sensors with a `state_class`.
+- **Stability figure** for the chosen period: share of time inside the target range, average, lowest, highest, and the largest swing (the biggest gap between highest and lowest inside any 24 hours, with its date). From raw history it is time-weighted; from statistics it counts hours whose mean was inside the range. Shown in plain words next to the graph ("In range 94 % of the last 7 days. Average 68 %, between 64 and 71 %. Largest swing 5 % on 3 Dec."), and as one short line on the humidor's card (7 days).
+- **The climate a purchase rested in.** On the cigar page, per purchase with sticks in a humidor that has a sensor: the average humidity and temperature since it went in (`into_humidor_on`, else received, else added), from long-term statistics. When statistics start later, it says from which date ("since 2 Mar, when history starts"). No data: nothing is shown, never a guess. Moves between humidors are **not** tracked over time: the humidors used are the ones the purchase's sticks are in now, or, once they are all smoked, the humidors its reviews name. A purchase split across humidors shows one line per humidor.
+- **Server side.** `vitola/climate/history` (humidor, period; series and figures) and `vitola/climate/purchases` (cigar; one entry per purchase and humidor). Any HA user; the panel never needs admin rights or recorder access. The recorder stays in `after_dependencies` (§2): without it, or for a sensor with no statistics, the answer says so (`no_recorder`, `no_statistics`, `no_data`) and the panel says it in words; nothing fails.
+- **Entity**: `sensor.<humidor>_humidity_in_range` (§6).
+- No storage change: everything is read from Home Assistant's history when asked.
+
 ---
 
 ## 6. Home Assistant entities
@@ -129,6 +141,7 @@ Per humidor (one device per humidor):
 - `sensor.<humidor>_sticks` — count; attributes: per-shelf counts, per-compartment counts (`{shelf: {compartment: n}}`), number of distinct cigars.
 - `binary_sensor.<humidor>_humidity_alert` — `problem` device class, on when out of the target range for a configurable time (default 30 min, per humidor). Unavailable when no humidity entity is linked or it has no reading.
 - `sensor.<humidor>_humidification_age` — days since Boveda/beads changed.
+- `sensor.<humidor>_humidity_in_range` — share of the last 7 days inside the target humidity range (%, raw history, refreshed hourly); attributes: average, min, max, largest swing. Unavailable without the recorder or a linked humidity sensor (§5a).
 
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
@@ -182,8 +195,8 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 9. The panel (screens)
 
-1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page.
-2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months"), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
+1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page. A one-line stability figure for the last 7 days; "Climate" opens the humidor's graph (§5a).
+2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months") and the climate each purchase rested in (§5a), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.

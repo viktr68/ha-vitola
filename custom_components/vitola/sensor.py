@@ -1,17 +1,17 @@
-"""Stick counts and humidification age (SPEC §6)."""
+"""Stick counts, humidification age and humidity stability (SPEC §6)."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfTime
+from homeassistant.const import PERCENTAGE, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry
+from . import VitolaConfigEntry, climate
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 
 
@@ -35,6 +35,7 @@ async def async_setup_entry(
         lambda hid: [
             HumidorSticksSensor(manager, entry, hid, "sticks"),
             HumidificationAgeSensor(manager, entry, hid, "humidification_age"),
+            HumidityInRangeSensor(manager, entry, hid, "humidity_in_range"),
         ],
     )
 
@@ -95,6 +96,82 @@ class HumidificationAgeSensor(HumidorEntity, SensorEntity):
             return
         today: date = dt_util.now().date()
         self._attr_native_value = (today - date.fromisoformat(changed)).days
+
+
+class HumidityInRangeSensor(HumidorEntity, SensorEntity):
+    """Share of the last 7 days the humidor's humidity was inside its target range (SPEC §5a)."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_native_value: float | None = None
+
+    def __init__(self, manager, entry, humidor_id: str, key: str) -> None:
+        super().__init__(manager, entry, humidor_id, key)
+        self._inputs: tuple | None = None
+        self._has_figures = False
+        self._alive = False
+        self._attr_extra_state_attributes = {}
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._has_figures
+
+    def _current_inputs(self) -> tuple | None:
+        humidor = self.humidor
+        if humidor is None or not humidor["humidity_entity"]:
+            return None
+        return (humidor["humidity_entity"], humidor["target_humidity_min"], humidor["target_humidity_max"])
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._alive = True
+
+        async def tick(_now=None) -> None:
+            await self._async_update_figures()
+
+        self.async_on_remove(async_track_time_interval(self.hass, tick, timedelta(hours=1)))
+        self.hass.async_create_task(tick(), eager_start=False)
+
+    @callback
+    def _handle_change(self, change) -> None:
+        # Only a new sensor or target range changes the figure; a stick count does not.
+        if self._current_inputs() != self._inputs:
+            self.hass.async_create_task(self._async_update_figures(), eager_start=False)
+
+    async def _async_update_figures(self) -> None:
+        inputs = self._current_inputs()
+        self._inputs = inputs
+        result = None
+        if inputs is not None and climate.recorder_loaded(self.hass):
+            entity_id, low, high = inputs
+            length, source, _ = climate.PERIODS["7d"]
+            end = dt_util.utcnow()
+            data = await climate.async_sensor_climate(
+                self.hass, entity_id, end - length, end, source, None, (float(low), float(high))
+            )
+            result = data["figures"]
+        self._has_figures = result is not None
+        if result is None:
+            self._attr_native_value = None
+            self._attr_extra_state_attributes = {}
+        else:
+            swing = result["swing"] or {}
+            self._attr_native_value = result["in_range"]
+            self._attr_extra_state_attributes = {
+                "average": result["average"],
+                "min": result["min"],
+                "max": result["max"],
+                "largest_swing": swing.get("value"),
+                "largest_swing_at": swing.get("at"),
+                "data_from": result["data_from"],
+            }
+        if self._alive:
+            self.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._alive = False
+        await super().async_will_remove_from_hass()
 
 
 class TotalSticksSensor(VitolaEntity, SensorEntity):

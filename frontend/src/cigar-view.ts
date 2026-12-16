@@ -1,8 +1,9 @@
 // Screen 2: one cigar — specs, where its sticks are (with actions), reviews, purchases.
 
 import { define } from "./define";
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
+import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
@@ -23,6 +24,7 @@ export class VitolaCigarView extends LitElement {
     _giveTo: { state: true },
     _confirmSmoke: { state: true },
     _smoked: { state: true },
+    _rested: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -37,6 +39,46 @@ export class VitolaCigarView extends LitElement {
   /** The stick just taken out with "Smoke one", so it can still get a review. */
   _smoked: { purchaseId: string; humidorId: string } | null = null;
   private _confirmTimer?: number;
+  /** The climate each purchase rested in (SPEC §5a), from long-term statistics. */
+  _rested: PurchaseClimate[] = [];
+  private _restedKey = "";
+
+  protected willUpdate(changed: PropertyValues) {
+    if (!changed.has("index") && !changed.has("cigarId")) return;
+    // Ask again only when something the answer depends on changed.
+    const purchases = this.index.data.purchases.filter((p) => p.cigar_id === this.cigarId);
+    const ids = new Set(purchases.map((p) => p.id));
+    const key = JSON.stringify([
+      this.cigarId,
+      purchases.map((p) => [p.id, p.into_humidor_on, p.received_on]),
+      this.index.data.holdings.filter((h) => ids.has(h.purchase_id)).map((h) => h.humidor_id),
+      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity]),
+    ]);
+    if (key === this._restedKey) return;
+    this._restedKey = key;
+    const cigarId = this.cigarId;
+    climateApi
+      .purchases(this.hass, cigarId)
+      .then((r) => {
+        if (cigarId === this.cigarId) this._rested = r.purchases;
+      })
+      .catch(() => (this._rested = [])); // a nice-to-have; the page works without it
+  }
+
+  private renderRested(purchaseId: string) {
+    return this._rested
+      .filter((r) => r.purchase_id === purchaseId)
+      .map((r) => {
+        const values = [r.humidity, r.temperature].filter((v) => v && v.status === "ok" && v.average != null);
+        if (!values.length) return nothing;
+        const humidor = this.index.humidors.get(r.humidor_id);
+        const from = values.map((v) => v!.data_from!).sort().pop()!;
+        return html`<div class="muted rested">
+          Rested in ${humidor?.name ?? "a humidor"} at ${values.map((v) => valueText(v!.average, v!.unit)).join(" and ")} on
+          average${startsLate(from, r.since, 24) ? ` since ${shortDate(this.hass, from)}, when its history starts` : ""}
+        </div>`;
+      });
+  }
 
   private async run(fn: () => Promise<unknown>) {
     this._busy = true;
@@ -136,6 +178,7 @@ export class VitolaCigarView extends LitElement {
               ${p.box_code ? html` · box ${p.box_code}` : nothing}
               ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">link</a>` : nothing}
             </div>
+            ${this.renderRested(p.id)}
             <div class="actions small">
               <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>Edit</button>
               <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
