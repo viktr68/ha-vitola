@@ -128,6 +128,7 @@ class StockRow:
     box_key: str | None
     strength: str | None
     photo: tuple[str, int, int] | None  # (file, row index, image index) to read it later
+    aging_goal_months: int | None = None  # 0 or missing: no goal
 
 
 @dataclass
@@ -221,6 +222,14 @@ def _sorted_chunks(paths: list[Path]) -> tuple[dict[str, Any], dict[str, list[tu
     return meta, chunks
 
 
+def _goal_months(value: Any) -> int | None:
+    """agingGoalMonths: a whole number of months; 0, blank or nonsense is no goal."""
+    months = _float(value)
+    if months is None or not 0 < months < 10_000:  # also refuses nan and inf
+        return None
+    return min(max(round(months), 1), 1200)
+
+
 def read_backup(paths: list[Path]) -> Backup:
     """Parse and check a whole backup. Photos are not decoded here."""
     meta, chunks = _sorted_chunks(paths)
@@ -248,6 +257,7 @@ def read_backup(paths: list[Path]) -> Backup:
                     box_key=_str(row.get("humidorId")) or None,
                     strength=strength(row.get("strength")),
                     photo=photos[0] if photos else None,
+                    aging_goal_months=_goal_months(row.get("agingGoalMonths")),
                 )
             )
     smokes: list[SmokeRow] = []

@@ -31,7 +31,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import myhumidor
+from . import aging, myhumidor
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate
 from .models import (
     CREATE_SCHEMAS,
@@ -236,6 +236,7 @@ def build_preview(manager: VitolaManager, backup: myhumidor.Backup) -> dict[str,
                 "box_code": row.box_code,
                 "box_date": row.box_date,
                 "comments": row.comments,
+                "aging_goal_months": row.aging_goal_months,
                 "has_photo": row.photo is not None,
             }
             for row in backup.stock
@@ -487,6 +488,8 @@ def _build(
             "box_code": row.box_code,
             "box_date": row.box_date,
             "notes": row.comments,
+            "aging_goal": row.aging_goal_months,
+            "aging_goal_unit": "months",
         }
         try:
             clean = _validate(CREATE_SCHEMAS["purchases"], values)
@@ -494,6 +497,8 @@ def _build(
             raise VitolaError("invalid", f"{row.name}: {err}") from err
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= {k: (list(v) if isinstance(v, list) else v) for k, v in PURCHASE_MANAGED.items()}
+        # A goal already reached in the file is not news: no event for it later.
+        purchase["ready_notified"] = aging.is_ready(purchase, manager.today())
         _stamp(purchase, user_id, import_id)
         plan.purchases.append(purchase)
         box = row.box_key or ""

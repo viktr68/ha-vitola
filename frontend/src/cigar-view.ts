@@ -3,7 +3,8 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
-import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
+import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
+import { cigarName, dateText, errorText, label, money, scoreText, sizeText } from "./format";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./photos";
@@ -56,6 +57,8 @@ export class VitolaCigarView extends LitElement {
     if (!cigar) return html`<div class="card">This cigar was deleted.</div>`;
     const holdings = this.index.holdingsOf(cigar.id);
     const stock = holdings.reduce((n, h) => n + h.quantity, 0);
+    const inStock = new Set(holdings.map((h) => h.purchase_id));
+    const state = bestState([...inStock].map((id) => agingState(this.index.purchases.get(id)!)));
     const purchases = this.index.data.purchases
       .filter((p) => p.cigar_id === cigar.id)
       .sort((a, b) => (b.received_on ?? b.created_at).localeCompare(a.received_on ?? a.created_at));
@@ -83,6 +86,7 @@ export class VitolaCigarView extends LitElement {
             <span class="muted">${stock} in stock${cigar.low_stock_threshold != null && stock <= cigar.low_stock_threshold
               ? html` · <span class="bad">low</span>`
               : nothing}</span>
+            ${agingBadge(state)}
           </div>
           <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>Edit</button>
         </div>
@@ -124,6 +128,7 @@ export class VitolaCigarView extends LitElement {
             <div class="row">
               <span class="grow">
                 ${p.quantity} × ${label(p.packaging)}${store ? html` · ${store.name}` : nothing}
+                ${inStock.has(p.id) ? agingBadge(agingState(p)) : nothing}
               </span>
               <span>${money(this.hass, p.price_total, p.currency)}</span>
             </div>
@@ -134,6 +139,7 @@ export class VitolaCigarView extends LitElement {
               ${p.given_away_count ? html` · ${givenText(p)}` : nothing}
               ${p.order_id ? html` · ${orderText(this.index, p)}` : nothing}
               ${p.box_code ? html` · box ${p.box_code}` : nothing}
+              ${p.aging_goal ? html` · rest goal ${goalText(p.aging_goal, p.aging_goal_unit)}` : nothing}
               ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">link</a>` : nothing}
             </div>
             <div class="actions small">
@@ -161,7 +167,7 @@ export class VitolaCigarView extends LitElement {
       <div class="row">
         <div class="grow">
           <div>${humidor?.name ?? "?"}${h.shelf ? html` · ${spotText(h.shelf, h.compartment)}` : nothing}</div>
-          <div class="muted">${restingText(purchase)}</div>
+          <div class="muted">${agingBadge(agingState(purchase))} ${agingText(this.hass, purchase)}</div>
         </div>
         <span class="count">${h.quantity}</span>
       </div>

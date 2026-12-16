@@ -3,6 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
+import { goalField, goalValues } from "./aging";
 import { entitySelect } from "./entities";
 import { dateTimeText, errorText, label } from "./format";
 import { navigate } from "./nav";
@@ -100,6 +101,24 @@ export class VitolaSettingsView extends LitElement {
           label: (x) => SCALE_LABELS[x],
         })}
         <p class="muted">Changing the scale converts every score; nothing is lost.</p>
+      </div>
+
+      <div class="card">
+        <h3>Rest after shipping</h3>
+        <div class="fields">
+          ${goalField(
+            "Default rest goal",
+            { amount: s.default_aging_goal == null ? "" : String(s.default_aging_goal), unit: s.default_aging_goal_unit ?? "weeks" },
+            (amount, unit) => {
+              const goal = goalValues(amount, unit);
+              this.save({ default_aging_goal: goal.aging_goal, default_aging_goal_unit: goal.aging_goal_unit });
+            },
+          )}
+        </div>
+        <p class="muted">
+          New purchases get this rest goal unless their cigar has its own. Each purchase shows fresh, resting or
+          ready, and Home Assistant gets a "ready to smoke" event when the goal is reached.
+        </p>
       </div>
 
       <div class="card">

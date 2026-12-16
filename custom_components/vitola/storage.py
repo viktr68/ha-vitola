@@ -75,6 +75,16 @@ class VitolaStore(Store[dict[str, Any]]):
                 for holding in data["holdings"].values():
                     holding.setdefault("compartment", None)
             # 1.2 -> 1.3: the imports collection, added by the setdefault above.
+            if old_minor_version < 4:
+                # 1.3 -> 1.4: aging goals (SPEC §4a). No purchase had a goal, so
+                # none has been told it is ready.
+                for cigar in data["cigars"].values():
+                    cigar.setdefault("aging_goal", None)
+                    cigar.setdefault("aging_goal_unit", "months")
+                for purchase in data["purchases"].values():
+                    purchase.setdefault("aging_goal", None)
+                    purchase.setdefault("aging_goal_unit", "months")
+                    purchase.setdefault("ready_notified", False)
         return data
 
 

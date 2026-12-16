@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
+from .aging import GOAL_UNITS
 from .models import BUY_AGAIN, PACKAGING, SETTINGS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
@@ -33,6 +34,8 @@ ADD_PURCHASE_SCHEMA = vol.Schema(
         vol.Optional("received_on"): cv.date,
         vol.Optional("into_humidor_on"): cv.date,
         vol.Optional("notes"): cv.string,
+        vol.Optional("aging_goal"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1200)),
+        vol.Optional("aging_goal_unit"): vol.In(GOAL_UNITS),
     }
 )
 

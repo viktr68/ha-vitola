@@ -29,6 +29,10 @@
       },
       "last_review": {
         "name": "Last review"
+      },
+      "ready_to_smoke": {
+        "name": "Ready to smoke",
+        "unit_of_measurement": "purchases"
       }
     },
     "binary_sensor": {
@@ -45,7 +49,8 @@
               "purchase_added": "Purchase added",
               "stick_smoked": "Stick smoked",
               "low_stock": "Low stock",
-              "review_logged": "Review logged"
+              "review_logged": "Review logged",
+              "ready_to_smoke": "Ready to smoke"
             }
           }
         }
@@ -74,6 +79,13 @@
         "yes": "Yes",
         "maybe": "Maybe",
         "no": "No"
+      }
+    },
+    "aging_goal_unit": {
+      "options": {
+        "days": "Days",
+        "weeks": "Weeks",
+        "months": "Months"
       }
     }
   },
@@ -141,6 +153,14 @@
         "notes": {
           "name": "Notes",
           "description": "Anything else."
+        },
+        "aging_goal": {
+          "name": "Aging goal",
+          "description": "How long the sticks should rest before they are ready to smoke, in the unit below. Left out: the cigar's default, else the one in Vitola's settings."
+        },
+        "aging_goal_unit": {
+          "name": "Aging goal unit",
+          "description": "Days, weeks or months. Defaults to months."
         }
       }
     },

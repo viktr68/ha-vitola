@@ -1,4 +1,4 @@
-"""event.vitola_activity: purchases, smokes, reviews and low stock (SPEC §6)."""
+"""event.vitola_activity: purchases, smokes, reviews, low stock and ready to smoke (SPEC §6)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .entity import collection_device
 from .manager import (
     EVENT_LOW_STOCK,
     EVENT_PURCHASE_ADDED,
+    EVENT_READY_TO_SMOKE,
     EVENT_REVIEW_LOGGED,
     EVENT_STICK_SMOKED,
 )
@@ -27,7 +28,7 @@ async def async_setup_entry(
 
 
 class VitolaEvent(EventEntity):
-    """Fires once per purchase, smoked stick, logged review and low-stock hit."""
+    """Fires once per purchase, smoked stick, logged review, low-stock hit and reached aging goal."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -37,6 +38,7 @@ class VitolaEvent(EventEntity):
         EVENT_STICK_SMOKED,
         EVENT_REVIEW_LOGGED,
         EVENT_LOW_STOCK,
+        EVENT_READY_TO_SMOKE,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:
