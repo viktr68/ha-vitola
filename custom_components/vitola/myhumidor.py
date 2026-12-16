@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+import unicodedata
 import zipfile
 
 from .models import SHAPES, STRENGTHS
@@ -447,5 +448,8 @@ def shape_of(text: str) -> dict[str, Any]:
 
 
 def name_key(text: str) -> str:
-    """For matching names: case, spaces and punctuation ignored."""
-    return re.sub(r"[^0-9a-z]+", " ", text.lower()).strip()
+    """For matching names: case, accents, spaces and punctuation ignored ("Padrón" == "padron")."""
+    folded = "".join(
+        ch for ch in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(ch)
+    )
+    return re.sub(r"[^0-9a-z]+", " ", folded.replace("ß", "ss")).strip()

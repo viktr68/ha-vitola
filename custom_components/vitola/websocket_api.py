@@ -16,7 +16,8 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer
+from . import importer, linkreader
+from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
 _PLACEMENT = vol.Schema(
@@ -71,6 +72,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_commit,
         ws_import_cancel,
         ws_import_undo,
+        ws_read_link,
+        ws_link_image,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -475,3 +478,48 @@ async def ws_import_cancel(hass, connection, msg, manager: VitolaManager) -> Non
 def ws_import_undo(hass, connection, msg, manager: VitolaManager) -> None:
     """Remove what an import made, unless it has been used since."""
     connection.send_result(msg["id"], importer.undo(manager, msg["import_id"]))
+
+
+# ----- fill from link (SPEC §8) ------------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/read_link", vol.Required("url"): vol.All(str, vol.Length(max=2000))}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_read_link(hass, connection, msg, manager: VitolaManager) -> None:
+    """Read one product page's public metadata, on the user's click. Saves nothing."""
+    try:
+        result = await linkreader.async_read_link(manager, msg["url"])
+    except linkreader.LinkError as err:
+        connection.send_error(msg["id"], "link", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/link_image", vol.Required("url"): vol.All(str, vol.Length(max=2000))}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
+    """Download a product picture the user ticked, as an unattached cigar photo."""
+    try:
+        content = await linkreader.async_fetch_image(msg["url"])
+        processed = await hass.async_add_executor_job(process_upload, content, manager.photo_dir)
+    except (linkreader.LinkError, PhotoError) as err:
+        connection.send_error(msg["id"], "link", str(err))
+        return
+    photo = manager.add_photo(
+        {
+            "file": processed.file,
+            "thumb": processed.thumb,
+            "width": processed.width,
+            "height": processed.height,
+            "taken_at": None,
+            "kind": "cigar",
+        },
+        connection.user.id,
+    )
+    connection.send_result(msg["id"], photo)

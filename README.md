@@ -23,6 +23,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Scores** on a 100-point, 10-point or 5-star scale; switching converts every score.
 - **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, and an activity event for automations (purchase added, stick smoked, review logged, low stock).
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
+- **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
 
@@ -48,7 +49,8 @@ Requires Home Assistant 2026.11 or newer.
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
 - Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
 - Exports are only served to signed-in users. Files uploaded for an import are kept in `/config/vitola/import` only until the import is saved or cancelled (and deleted after a day if it never finishes).
-- Vitola contacts no outside service. When weather lookups for smokes away from home (Open-Meteo) and using your phone's location arrive, both will be off until you turn them on.
+- Vitola contacts no outside service on its own. The one exception is **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
+- When weather lookups for smokes away from home (Open-Meteo) and using your phone's location arrive, both will be off until you turn them on.
 
 ## Development
 

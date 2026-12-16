@@ -308,6 +308,21 @@ export interface ImportChoices {
   smokes: string[];
 }
 
+/** What "Fill from link" found on a product page; suggestions only (SPEC §8). */
+export interface LinkSuggestion {
+  name: string;
+  store_id: string | null;
+  store_name: string;
+  cigar_id: string | null;
+  cigar: { brand: string; line: string; shape: string | null; length_mm: number | null; ring_gauge: number | null };
+  packaging: string | null;
+  pack_size: number | null;
+  price: number | null;
+  currency: string | null;
+  image_url: string;
+  facts: { url: string; domain: string | null; site_name: string; product_name: string; brand: string; sku: string };
+}
+
 export type ExportKind = "zip" | "zip-no-photos" | "stock.csv" | "journal.csv";
 
 const PIECE = 8 * 1024 * 1024; // HA refuses requests over 16 MB
@@ -367,6 +382,8 @@ export const api = {
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
+  readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
+  linkImage: (hass: Hass, url: string) => hass.callWS<Photo>({ type: "vitola/link_image", url }),
   importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
   importPreview: (hass: Hass, session: string) =>
     hass.callWS<ImportPreview>({ type: "vitola/import/preview", session }),
