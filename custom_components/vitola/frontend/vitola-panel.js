@@ -884,7 +884,7 @@ function w(a,s){customElements.get(a)||customElements.define(a,s)}var Pt=globalT
       .small {
         font-size: 13px;
       }
-    `]}};w("vitola-climate-view",Ce);var Hs=["cabinet","desktop","tupperdor","coolerdor","walk_in","other"],Ms=["none","boveda_62","boveda_65","boveda_69","boveda_72","beads","active"],Mi=()=>({name:"",type:"cabinet",capacity:null,shelves:[],compartments:{},humidity_entity:null,temperature_entity:null,target_humidity_min:65,target_humidity_max:72,out_of_range_minutes:30,humidification:"none",humidification_changed_on:null,notes:"",archived:!1}),Le=class extends b{constructor(){super(...arguments);this._error="";this._busy=!1;this._comps=[];this.addShelf=()=>{this._comps=[...this._comps,[]],this.set("shelves",[...this._v.shelves,""])};this.save=async()=>{let t=[],e={};this._v.shelves.forEach((r,n)=>{let l=r.trim();if(!l)return;t.push(l);let c=(this._comps[n]??[]).map(d=>d.trim()).filter(Boolean);c.length&&(e[l]=c)});let i={...this._v,shelves:t,compartments:e};if(!i.name.trim())return void(this._error="Give it a name.");this._busy=!0,this._error="";try{this.humidorId?await f.update(this.hass,"humidor",this.humidorId,i):await f.create(this.hass,"humidor",i),H(this)}catch(r){this._error=k(r)}finally{this._busy=!1}};this.deleteHumidor=async()=>{if(!(!this.humidorId||!confirm(`Delete ${this._v.name}?`))){this._busy=!0;try{await f.remove(this.hass,"humidor",this.humidorId),H(this)}catch(t){this._error=k(t)}finally{this._busy=!1}}}}static{this.properties={hass:{attribute:!1},index:{attribute:!1},humidorId:{attribute:!1},_v:{state:!0},_error:{state:!0},_busy:{state:!0},_comps:{state:!0}}}connectedCallback(){if(super.connectedCallback(),this._v)return;let t=this.humidorId?this.index.humidors.get(this.humidorId):void 0;if(t){let{id:e,created_at:i,updated_at:r,...n}=t;this._v={...Mi(),...n,shelves:[...t.shelves],compartments:{...t.compartments??{}}},this._comps=t.shelves.map(l=>[...t.compartments?.[l]??[]])}else this._v=Mi()}set(t,e){this._v={...this._v,[t]:e}}sensors(t){return Object.values(this.hass.states).filter(e=>e.entity_id.startsWith("sensor.")&&e.attributes.device_class===t).map(e=>({id:e.entity_id,name:e.attributes.friendly_name||e.entity_id})).sort((e,i)=>e.name.localeCompare(i.name))}entitySelect(t,e,i){let r=this._v[t],n=this.sensors(i);return r&&!n.some(l=>l.id===r)&&n.unshift({id:r,name:r}),o`<label class="field wide">
+    `]}};w("vitola-climate-view",Ce);var Hs=["cabinet","desktop","tupperdor","coolerdor","walk_in","other"],Ms=["none","boveda_62","boveda_65","boveda_69","boveda_72","beads","active"],Mi=()=>({name:"",type:"cabinet",capacity:null,shelves:[],compartments:{},humidity_entity:null,temperature_entity:null,target_humidity_min:65,target_humidity_max:72,out_of_range_minutes:30,humidification:"none",humidification_changed_on:null,humidification_interval_days:60,notes:"",archived:!1}),Le=class extends b{constructor(){super(...arguments);this._error="";this._busy=!1;this._comps=[];this.addShelf=()=>{this._comps=[...this._comps,[]],this.set("shelves",[...this._v.shelves,""])};this.save=async()=>{let t=[],e={};this._v.shelves.forEach((r,n)=>{let l=r.trim();if(!l)return;t.push(l);let c=(this._comps[n]??[]).map(d=>d.trim()).filter(Boolean);c.length&&(e[l]=c)});let i={...this._v,shelves:t,compartments:e};if(!i.name.trim())return void(this._error="Give it a name.");this._busy=!0,this._error="";try{this.humidorId?await f.update(this.hass,"humidor",this.humidorId,i):await f.create(this.hass,"humidor",i),H(this)}catch(r){this._error=k(r)}finally{this._busy=!1}};this.deleteHumidor=async()=>{if(!(!this.humidorId||!confirm(`Delete ${this._v.name}?`))){this._busy=!0;try{await f.remove(this.hass,"humidor",this.humidorId),H(this)}catch(t){this._error=k(t)}finally{this._busy=!1}}}}static{this.properties={hass:{attribute:!1},index:{attribute:!1},humidorId:{attribute:!1},_v:{state:!0},_error:{state:!0},_busy:{state:!0},_comps:{state:!0}}}connectedCallback(){if(super.connectedCallback(),this._v)return;let t=this.humidorId?this.index.humidors.get(this.humidorId):void 0;if(t){let{id:e,created_at:i,updated_at:r,...n}=t;this._v={...Mi(),...n,shelves:[...t.shelves],compartments:{...t.compartments??{}}},this._comps=t.shelves.map(l=>[...t.compartments?.[l]??[]])}else this._v=Mi()}set(t,e){this._v={...this._v,[t]:e}}sensors(t){return Object.values(this.hass.states).filter(e=>e.entity_id.startsWith("sensor.")&&e.attributes.device_class===t).map(e=>({id:e.entity_id,name:e.attributes.friendly_name||e.entity_id})).sort((e,i)=>e.name.localeCompare(i.name))}entitySelect(t,e,i){let r=this._v[t],n=this.sensors(i);return r&&!n.some(l=>l.id===r)&&n.unshift({id:r,name:r}),o`<label class="field wide">
       ${e}
       <select @change=${l=>this.set(t,l.target.value||null)}>
         <option value="" ?selected=${!r}>None</option>
@@ -977,7 +977,17 @@ function w(a,s){customElements.get(a)||customElements.define(a,s)}var Pt=globalT
               <div class="field">
                 &nbsp;
                 <button @click=${()=>this.set("humidification_changed_on",vt())}>Changed today</button>
-              </div>`:h}
+              </div>
+              <label class="field">
+                Change every (days)
+                <input
+                  type="number"
+                  min="1"
+                  max="3650"
+                  .value=${String(t.humidification_interval_days??60)}
+                  @input=${i=>{let r=parseInt(i.target.value,10);r>=1&&this.set("humidification_interval_days",r)}}
+                />
+              </label>`:h}
         </div>
         <label class="field">
           Notes
@@ -2506,6 +2516,22 @@ function w(a,s){customElements.get(a)||customElements.define(a,s)}var Pt=globalT
           (open-meteo.com), a free weather service, which returns the temperature, humidity, wind and weather for that
           hour. Only for away places with coordinates; nothing is sent while this is off. Weather data by
           Open-Meteo.com, CC BY 4.0.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Calendar</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!t.calendar_smokes}
+            @change=${e=>this.save({calendar_smokes:e.target.checked})}
+          />
+          Show smokes on the Vitola calendar
+        </label>
+        <p class="muted">
+          The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on,
+          it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.
         </p>
       </div>
 

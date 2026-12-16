@@ -148,6 +148,22 @@ export class VitolaSettingsView extends LitElement {
       </div>
 
       <div class="card">
+        <h3>Calendar</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!s.calendar_smokes}
+            @change=${(e: Event) => this.save({ calendar_smokes: (e.target as HTMLInputElement).checked })}
+          />
+          Show smokes on the Vitola calendar
+        </label>
+        <p class="muted">
+          The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on,
+          it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.
+        </p>
+      </div>
+
+      <div class="card">
         <div class="row">
           <h3 class="grow">Places</h3>
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>Add place</button>

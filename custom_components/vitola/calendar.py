@@ -1,0 +1,145 @@
+"""calendar.vitola: ready dates, humidification due dates and (opt-in) smokes (SPEC §6a).
+
+Read-only. Every event is an all-day event computed from stored records when
+asked for; nothing is stored for the calendar.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from . import VitolaConfigEntry, aging
+from .entity import VitolaEntity, collection_device
+from .humidification import due_on, interval_days
+from .manager import VitolaManager
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: VitolaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    async_add_entities([VitolaCalendar(entry.runtime_data.manager, entry)])
+
+
+def _day(start: date, summary: str, uid: str, **extra: Any) -> CalendarEvent:
+    """One all-day event; the end date is exclusive."""
+    return CalendarEvent(
+        start=start, end=start + timedelta(days=1), summary=summary, uid=uid, **extra
+    )
+
+
+def _score(value: float | None) -> str:
+    if value is None:
+        return ""
+    return f", {int(value) if float(value).is_integer() else value}"
+
+
+def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
+    """Every event the calendar holds, in order of start."""
+    data = manager.data
+    events: list[CalendarEvent] = []
+
+    # Purchases with a goal and sticks left: the day they are ready.
+    left = manager.purchase_sticks()
+    humidors_of: dict[str, set[str]] = {}
+    for holding in data["holdings"].values():
+        humidor = data["humidors"].get(holding["humidor_id"])
+        if humidor:
+            humidors_of.setdefault(holding["purchase_id"], set()).add(humidor["name"])
+    for purchase in data["purchases"].values():
+        sticks = left.get(purchase["id"])
+        ready = aging.ready_on(purchase)
+        if not sticks or ready is None:
+            continue
+        where = ", ".join(sorted(humidors_of.get(purchase["id"], ())))
+        unit = purchase["aging_goal_unit"] or "months"
+        goal = purchase["aging_goal"]
+        events.append(
+            _day(
+                ready,
+                f"{manager.cigar_label(purchase['cigar_id'])} ready to smoke",
+                f"ready-{purchase['id']}",
+                description=(
+                    f"{sticks} stick{'s' if sticks != 1 else ''} rested "
+                    f"{goal} {unit[:-1] if goal == 1 else unit}."
+                ),
+                location=where or None,
+            )
+        )
+
+    # Each humidor's next change of packs or beads.
+    for humidor in data["humidors"].values():
+        due = due_on(humidor)
+        if due is None or humidor.get("archived"):
+            continue
+        events.append(
+            _day(
+                due,
+                f"Change humidification: {humidor['name']}",
+                f"humidification-{humidor['id']}",
+                description=(
+                    f"Last changed {humidor['humidification_changed_on']}; "
+                    f"changed every {interval_days(humidor)} days."
+                ),
+            )
+        )
+
+    # Smokes from the journal, only when the user turned it on.
+    if manager.settings.get("calendar_smokes"):
+        for review in data["reviews"].values():
+            started = dt_util.parse_datetime(review["started_at"] or "")
+            if started is None:
+                continue
+            place = data["places"].get(review.get("place_id") or "")
+            score = manager.score_on_scale(review.get("score"))
+            events.append(
+                _day(
+                    dt_util.as_local(started).date(),
+                    f"Smoked {manager.cigar_label(review['cigar_id'])}{_score(score)}",
+                    f"review-{review['id']}",
+                    location=place["name"] if place else None,
+                )
+            )
+
+    events.sort(key=lambda e: (e.start, e.summary))
+    return events
+
+
+def _local(day: date) -> datetime:
+    return dt_util.start_of_local_day(day)
+
+
+class VitolaCalendar(VitolaEntity, CalendarEntity):
+    """Read-only calendar on the Vitola device."""
+
+    # No name of its own: it takes the device's, so it is calendar.vitola.
+    _attr_name = None
+    _attr_initial_color = "#8d6e63"
+
+    def __init__(self, manager: VitolaManager, entry: VitolaConfigEntry) -> None:
+        super().__init__(manager)
+        self._attr_unique_id = f"{entry.entry_id}_calendar"
+        self._attr_device_info = collection_device(entry)
+
+    @property
+    def event(self) -> CalendarEvent | None:
+        """The event going on now, or the next one (computed fresh: dates move at midnight)."""
+        now = dt_util.now()
+        return next((e for e in calendar_events(self.manager) if _local(e.end) > now), None)
+
+    async def async_get_events(
+        self, hass: HomeAssistant, start_date: datetime, end_date: datetime
+    ) -> list[CalendarEvent]:
+        """Events that overlap the range: end after its start, start before its end."""
+        return [
+            e
+            for e in calendar_events(self.manager)
+            if _local(e.end) > start_date and _local(e.start) < end_date
+        ]

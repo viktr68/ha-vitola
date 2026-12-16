@@ -27,6 +27,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
+- **Notifications and a calendar**: four ready-made automation blueprints (humidity alert, humidification due, low stock, ready to smoke) and `calendar.vitola` with ready dates and humidification due dates; see [Notifications](#notifications).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
 
@@ -46,6 +47,21 @@ Or by hand:
 A **Vitola** entry appears in the sidebar.
 
 Requires Home Assistant 2026.11 or newer.
+
+## Notifications
+
+Four automation blueprints send a notification to your phone (through the Home Assistant app) or any other notifier, with no YAML to write. Select a button to import one into your Home Assistant, then create an automation from it: pick the humidors (where it applies) and where to send it. Each has optional quiet hours: a message due then waits until they end. When you add a humidor later, add it to your humidity and humidification automations too.
+
+| Blueprint | Tells you when | Needs | Import |
+|---|---|---|---|
+| Humidity alert | A humidor's humidity has been outside its target range for the time set on the humidor. Says the reading and the range; optionally again when it is back in range, and every N minutes while it stays out. | A humidity sensor linked to the humidor. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fhumidity_alert.yaml) |
+| Humidification due | The Boveda packs or beads reach an age you pick (default 60 days). Once, not every day; again after you mark them changed. | The humidification kind and "Last changed" date set on the humidor. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fhumidification_due.yaml) |
+| Low stock | A cigar falls to its low-stock mark; names it and how many are left. | A low-stock mark on the cigar. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Flow_stock.yaml) |
+| Ready to smoke | A purchase reaches its aging goal; names the cigar, the sticks and where they are. Optionally only for some humidors. | An aging goal on the purchase (or a default one). | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fready_to_smoke.yaml) |
+
+Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes.
+
+**Calendar:** `calendar.vitola` shows the day each purchase is ready to smoke and the day each humidor's humidification is due (set "Change every" on the humidor; 60 days by default). Turn on "Show smokes on the Vitola calendar" in Vitola's settings to add your smokes and their scores too.
 
 ## Your data
 
