@@ -43,6 +43,8 @@ export interface Humidor extends Base {
   out_of_range_minutes: number;
   humidification: string;
   humidification_changed_on: string | null;
+  /** Change the packs or beads every N days; the calendar shows the next change. */
+  humidification_interval_days: number;
   notes: string;
   archived: boolean;
 }
@@ -228,6 +230,8 @@ export interface Settings {
   /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
   default_aging_goal: number | null;
   default_aging_goal_unit: "days" | "weeks" | "months";
+  /** Smokes on calendar.vitola (off by default). */
+  calendar_smokes: boolean;
 }
 
 export interface VitolaData {

@@ -1,0 +1,110 @@
+blueprint:
+  name: Vitola - ready to smoke
+  description: >
+    Sends a notification when a purchase reaches its aging goal in Vitola,
+    naming the cigar, how many sticks and where they are.
+  domain: automation
+  author: Vitola
+  source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/ready_to_smoke.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    activity:
+      name: Vitola activity
+      description: Vitola's activity event entity.
+      default: event.vitola_activity
+      selector:
+        entity:
+          filter:
+            - integration: vitola
+              domain: event
+    humidors:
+      name: Humidors
+      description: Only for sticks in these humidors. Leave empty for all.
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: vitola
+    notify_entities:
+      name: Notify
+      description: Where to send it, such as your phone from the Home Assistant app.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: notify
+    quiet:
+      name: Quiet hours
+      icon: mdi:sleep
+      collapsed: true
+      input:
+        quiet_enabled:
+          name: Use quiet hours
+          description: A message due in quiet hours waits until they end.
+          default: false
+          selector:
+            boolean:
+        quiet_start:
+          name: Quiet from
+          default: "22:00:00"
+          selector:
+            time:
+        quiet_end:
+          name: Quiet until
+          default: "07:00:00"
+          selector:
+            time:
+
+mode: parallel
+max: 20
+
+triggers:
+  - trigger: state
+    entity_id: !input activity
+    # Not when the entity comes back after a restart or reload: that is no new event.
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none }}"
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'ready_to_smoke' }}"
+  - alias: In one of the picked humidors
+    condition: template
+    value_template: >-
+      {% set picked = humidor_names %}
+      {{ picked | count == 0 or (where | select('in', picked) | list | count > 0) }}
+
+variables:
+  quiet_enabled: !input quiet_enabled
+  humidor_devices: !input humidors
+  humidor_names: "{{ humidor_devices | map('device_attr', 'name') | list }}"
+  cigar: "{{ trigger.to_state.attributes.cigar }}"
+  sticks: "{{ trigger.to_state.attributes.sticks | int(0) }}"
+  where: "{{ trigger.to_state.attributes.humidors or [] }}"
+
+actions:
+  - alias: Wait for the end of quiet hours
+    if:
+      - condition: template
+        value_template: "{{ quiet_enabled }}"
+      - condition: time
+        after: !input quiet_start
+        before: !input quiet_end
+    then:
+      - wait_for_trigger:
+          - trigger: time
+            at: !input quiet_end
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_entities
+    data:
+      title: Vitola
+      message: >-
+        {{ cigar }} is ready to smoke: {{ sticks }} stick{{ '' if sticks == 1 else 's' }}{% if where %} in {{ where | join(', ') }}{% endif %}.

@@ -724,7 +724,7 @@ function k(a,i){customElements.get(a)||customElements.define(a,i)}var vt=globalT
         margin-top: 4px;
         justify-content: flex-start;
       }
-    `]}};function Di(a){let i=[...new Set((a.given_away??[]).map(t=>t.to).filter(Boolean))];return`${a.given_away_count} given away${i.length?` (to ${i.join(", ")})`:""}`}function zi(a,i){let t=a.data.purchases.filter(s=>s.order_id===i.order_id&&s.id!==i.id).length,e=i.order_number?`order ${i.order_number}`:"one order";return t?`${e}, with ${t} other cigar${t===1?"":"s"}`:e}k("vitola-cigar-view",le);var qi=["cabinet","desktop","tupperdor","coolerdor","walk_in","other"],Fi=["none","boveda_62","boveda_65","boveda_69","boveda_72","beads","active"],ei=()=>({name:"",type:"cabinet",capacity:null,shelves:[],compartments:{},humidity_entity:null,temperature_entity:null,target_humidity_min:65,target_humidity_max:72,out_of_range_minutes:30,humidification:"none",humidification_changed_on:null,notes:"",archived:!1}),de=class extends b{constructor(){super(...arguments);this._error="";this._busy=!1;this._comps=[];this.addShelf=()=>{this._comps=[...this._comps,[]],this.set("shelves",[...this._v.shelves,""])};this.save=async()=>{let t=[],e={};this._v.shelves.forEach((r,n)=>{let l=r.trim();if(!l)return;t.push(l);let c=(this._comps[n]??[]).map(h=>h.trim()).filter(Boolean);c.length&&(e[l]=c)});let s={...this._v,shelves:t,compartments:e};if(!s.name.trim())return void(this._error="Give it a name.");this._busy=!0,this._error="";try{this.humidorId?await m.update(this.hass,"humidor",this.humidorId,s):await m.create(this.hass,"humidor",s),T(this)}catch(r){this._error=y(r)}finally{this._busy=!1}};this.deleteHumidor=async()=>{if(!(!this.humidorId||!confirm(`Delete ${this._v.name}?`))){this._busy=!0;try{await m.remove(this.hass,"humidor",this.humidorId),T(this)}catch(t){this._error=y(t)}finally{this._busy=!1}}}}static{this.properties={hass:{attribute:!1},index:{attribute:!1},humidorId:{attribute:!1},_v:{state:!0},_error:{state:!0},_busy:{state:!0},_comps:{state:!0}}}connectedCallback(){if(super.connectedCallback(),this._v)return;let t=this.humidorId?this.index.humidors.get(this.humidorId):void 0;if(t){let{id:e,created_at:s,updated_at:r,...n}=t;this._v={...ei(),...n,shelves:[...t.shelves],compartments:{...t.compartments??{}}},this._comps=t.shelves.map(l=>[...t.compartments?.[l]??[]])}else this._v=ei()}set(t,e){this._v={...this._v,[t]:e}}sensors(t){return Object.values(this.hass.states).filter(e=>e.entity_id.startsWith("sensor.")&&e.attributes.device_class===t).map(e=>({id:e.entity_id,name:e.attributes.friendly_name||e.entity_id})).sort((e,s)=>e.name.localeCompare(s.name))}entitySelect(t,e,s){let r=this._v[t],n=this.sensors(s);return r&&!n.some(l=>l.id===r)&&n.unshift({id:r,name:r}),o`<label class="field wide">
+    `]}};function Di(a){let i=[...new Set((a.given_away??[]).map(t=>t.to).filter(Boolean))];return`${a.given_away_count} given away${i.length?` (to ${i.join(", ")})`:""}`}function zi(a,i){let t=a.data.purchases.filter(s=>s.order_id===i.order_id&&s.id!==i.id).length,e=i.order_number?`order ${i.order_number}`:"one order";return t?`${e}, with ${t} other cigar${t===1?"":"s"}`:e}k("vitola-cigar-view",le);var qi=["cabinet","desktop","tupperdor","coolerdor","walk_in","other"],Fi=["none","boveda_62","boveda_65","boveda_69","boveda_72","beads","active"],ei=()=>({name:"",type:"cabinet",capacity:null,shelves:[],compartments:{},humidity_entity:null,temperature_entity:null,target_humidity_min:65,target_humidity_max:72,out_of_range_minutes:30,humidification:"none",humidification_changed_on:null,humidification_interval_days:60,notes:"",archived:!1}),de=class extends b{constructor(){super(...arguments);this._error="";this._busy=!1;this._comps=[];this.addShelf=()=>{this._comps=[...this._comps,[]],this.set("shelves",[...this._v.shelves,""])};this.save=async()=>{let t=[],e={};this._v.shelves.forEach((r,n)=>{let l=r.trim();if(!l)return;t.push(l);let c=(this._comps[n]??[]).map(h=>h.trim()).filter(Boolean);c.length&&(e[l]=c)});let s={...this._v,shelves:t,compartments:e};if(!s.name.trim())return void(this._error="Give it a name.");this._busy=!0,this._error="";try{this.humidorId?await m.update(this.hass,"humidor",this.humidorId,s):await m.create(this.hass,"humidor",s),T(this)}catch(r){this._error=y(r)}finally{this._busy=!1}};this.deleteHumidor=async()=>{if(!(!this.humidorId||!confirm(`Delete ${this._v.name}?`))){this._busy=!0;try{await m.remove(this.hass,"humidor",this.humidorId),T(this)}catch(t){this._error=y(t)}finally{this._busy=!1}}}}static{this.properties={hass:{attribute:!1},index:{attribute:!1},humidorId:{attribute:!1},_v:{state:!0},_error:{state:!0},_busy:{state:!0},_comps:{state:!0}}}connectedCallback(){if(super.connectedCallback(),this._v)return;let t=this.humidorId?this.index.humidors.get(this.humidorId):void 0;if(t){let{id:e,created_at:s,updated_at:r,...n}=t;this._v={...ei(),...n,shelves:[...t.shelves],compartments:{...t.compartments??{}}},this._comps=t.shelves.map(l=>[...t.compartments?.[l]??[]])}else this._v=ei()}set(t,e){this._v={...this._v,[t]:e}}sensors(t){return Object.values(this.hass.states).filter(e=>e.entity_id.startsWith("sensor.")&&e.attributes.device_class===t).map(e=>({id:e.entity_id,name:e.attributes.friendly_name||e.entity_id})).sort((e,s)=>e.name.localeCompare(s.name))}entitySelect(t,e,s){let r=this._v[t],n=this.sensors(s);return r&&!n.some(l=>l.id===r)&&n.unshift({id:r,name:r}),o`<label class="field wide">
       ${e}
       <select @change=${l=>this.set(t,l.target.value||null)}>
         <option value="" ?selected=${!r}>None</option>
@@ -817,7 +817,17 @@ function k(a,i){customElements.get(a)||customElements.define(a,i)}var vt=globalT
               <div class="field">
                 &nbsp;
                 <button @click=${()=>this.set("humidification_changed_on",it())}>Changed today</button>
-              </div>`:d}
+              </div>
+              <label class="field">
+                Change every (days)
+                <input
+                  type="number"
+                  min="1"
+                  max="3650"
+                  .value=${String(t.humidification_interval_days??60)}
+                  @input=${s=>{let r=parseInt(s.target.value,10);r>=1&&this.set("humidification_interval_days",r)}}
+                />
+              </label>`:d}
         </div>
         <label class="field">
           Notes
@@ -2165,6 +2175,22 @@ function k(a,i){customElements.get(a)||customElements.define(a,i)}var vt=globalT
           (open-meteo.com), a free weather service, which returns the temperature, humidity, wind and weather for that
           hour. Only for away places with coordinates; nothing is sent while this is off. Weather data by
           Open-Meteo.com, CC BY 4.0.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Calendar</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!t.calendar_smokes}
+            @change=${e=>this.save({calendar_smokes:e.target.checked})}
+          />
+          Show smokes on the Vitola calendar
+        </label>
+        <p class="muted">
+          The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on,
+          it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.
         </p>
       </div>
 

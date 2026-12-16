@@ -102,6 +102,7 @@ class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):
             except ValueError:
                 self._reading = None
         self._attr_extra_state_attributes = {
+            "humidor": self.humidor["name"] if self.humidor else None,
             "humidity": self._reading,
             "target_min": self.humidor["target_humidity_min"] if self.humidor else None,
             "target_max": self.humidor["target_humidity_max"] if self.humidor else None,

@@ -137,6 +137,8 @@ HUMIDOR_FIELDS: Fields = {
     "out_of_range_minutes": (vol.All(vol.Coerce(int), vol.Range(min=0)), 30),
     "humidification": (vol.In(HUMIDIFICATION), "none"),
     "humidification_changed_on": (_date_str, None),
+    # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).
+    "humidification_interval_days": (vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)), 60),
     "photo_ids": (_str_list, []),
     "notes": (_text, ""),
     "archived": (cv.boolean, False),
@@ -407,6 +409,8 @@ SETTINGS_FIELDS: Fields = {
     # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
     "default_aging_goal": (_goal, None),
     "default_aging_goal_unit": (_goal_unit, "weeks"),
+    # Smokes on calendar.vitola; off, since a calendar may be shared more widely (SPEC §6a).
+    "calendar_smokes": (cv.boolean, False),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

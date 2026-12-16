@@ -1,0 +1,93 @@
+blueprint:
+  name: Vitola - low stock
+  description: >
+    Sends a notification when a cigar's stock falls to its low-stock mark (set
+    on the cigar in Vitola), naming the cigar and how many are left.
+  domain: automation
+  author: Vitola
+  source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/low_stock.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    activity:
+      name: Vitola activity
+      description: Vitola's activity event entity.
+      default: event.vitola_activity
+      selector:
+        entity:
+          filter:
+            - integration: vitola
+              domain: event
+    notify_entities:
+      name: Notify
+      description: Where to send it, such as your phone from the Home Assistant app.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: notify
+    quiet:
+      name: Quiet hours
+      icon: mdi:sleep
+      collapsed: true
+      input:
+        quiet_enabled:
+          name: Use quiet hours
+          description: A message due in quiet hours waits until they end.
+          default: false
+          selector:
+            boolean:
+        quiet_start:
+          name: Quiet from
+          default: "22:00:00"
+          selector:
+            time:
+        quiet_end:
+          name: Quiet until
+          default: "07:00:00"
+          selector:
+            time:
+
+mode: parallel
+max: 20
+
+triggers:
+  - trigger: state
+    entity_id: !input activity
+    # Not when the entity comes back after a restart or reload: that is no new event.
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none }}"
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'low_stock' }}"
+
+variables:
+  quiet_enabled: !input quiet_enabled
+  cigar: "{{ trigger.to_state.attributes.cigar }}"
+  remaining: "{{ trigger.to_state.attributes.remaining | int(0) }}"
+
+actions:
+  - alias: Wait for the end of quiet hours
+    if:
+      - condition: template
+        value_template: "{{ quiet_enabled }}"
+      - condition: time
+        after: !input quiet_start
+        before: !input quiet_end
+    then:
+      - wait_for_trigger:
+          - trigger: time
+            at: !input quiet_end
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_entities
+    data:
+      title: Vitola
+      message: >-
+        {% if remaining == 0 %}{{ cigar }}: none left.{% else %}{{ cigar }}: only {{ remaining }} left.{% endif %}

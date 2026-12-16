@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import VitolaConfigEntry
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
+from .humidification import due_on, interval_days
 
 
 async def async_setup_entry(
@@ -90,7 +91,16 @@ class HumidificationAgeSensor(HumidorEntity, SensorEntity):
     @callback
     def _refresh(self) -> None:
         humidor = self.humidor
-        changed = humidor and humidor["humidification_changed_on"]
+        if humidor is None:
+            return
+        due = due_on(humidor)
+        # For messages and blueprints (SPEC §6a).
+        self._attr_extra_state_attributes = {
+            "humidor": humidor["name"],
+            "change_every_days": interval_days(humidor),
+            "due_on": due.isoformat() if due else None,
+        }
+        changed = humidor["humidification_changed_on"]
         if not changed:
             self._attr_native_value = None
             return

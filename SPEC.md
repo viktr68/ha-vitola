@@ -137,14 +137,32 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 Per humidor (one device per humidor):
 - `sensor.<humidor>_sticks` — count; attributes: per-shelf counts, per-compartment counts (`{shelf: {compartment: n}}`), number of distinct cigars.
 - `binary_sensor.<humidor>_humidity_alert` — `problem` device class, on when out of the target range for a configurable time (default 30 min, per humidor). Unavailable when no humidity entity is linked or it has no reading.
-- `sensor.<humidor>_humidification_age` — days since Boveda/beads changed.
+- `sensor.<humidor>_humidification_age` — days since Boveda/beads changed; attributes `humidor`, `change_every_days`, `due_on` (§6a).
 
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
 - `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`.
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
+- `calendar.vitola` — ready dates, humidification due dates and (opt-in) smokes (§6a).
 - Aging goals (§4a): `event.vitola_activity` also fires `ready_to_smoke` (purchase, cigar, sticks left, ready date) once when a purchase with sticks left reaches its goal. Checked at startup and just after midnight, so a restart catches up. Never twice for the same goal: setting, changing or importing a goal that is already reached marks it as told without firing; moving the goal later arms it again. `sensor.vitola_ready_to_smoke`: state = number of purchases that are ready and have sticks left; attributes `sticks` (their total) and `purchases` (cigar, sticks, ready date, humidors; not recorded in history).
+
+### 6a. Notification blueprints and the calendar (decided 2026-12-16)
+Other humidor apps remind people to check humidity, change packs and smoke what has rested. Vitola has the entities and events for that, but a user had to write their own automations. Now:
+- **Four automation blueprints** in `blueprints/automation/vitola/` in the repo: *humidity alert*, *humidification due*, *low stock*, *ready to smoke*. Each is set up from the UI: pick the humidors (where it applies), one or more **notify entities** (`notify.send_message`; the companion app's phones are notify entities, and so are other notifiers), and optional **quiet hours** (a message due in quiet hours waits until they end; a humidity alert that cleared meanwhile is dropped). Messages are short and plain, and name the humidor or cigar. `min_version` 2026.11.0.
+  - *Humidity alert*: `binary_sensor.<humidor>_humidity_alert` turns on (it already waits the humidor's "out of range for" time): the reading and target range. Optional: tell when it clears; repeat every N minutes while it stays on (0 = never).
+  - *Humidification due*: `sensor.<humidor>_humidification_age` reaches the days picked (default 60). It fires once when the age crosses that number, not every day, and again only after the packs are changed and the age passes it again.
+  - *Low stock*: `low_stock` on `event.vitola_activity`: the cigar and how many are left.
+  - *Ready to smoke*: `ready_to_smoke` on `event.vitola_activity`: the cigar, sticks and where they are; optionally only for some humidors.
+  - *Which humidors*: the humidity and humidification blueprints take a list of entities, because a trigger needs fixed entity ids; "all" means picking all of them, and a humidor added later must be added to the automation. *Ready to smoke* takes humidor devices; left empty, it covers all, new ones included.
+- **How they ship: import links, not files the integration installs.** Home Assistant copies built-in blueprints only from the core `automation` and `script` integrations' own `blueprints/` folder, and only the first time that folder is made (`DomainBlueprints.async_populate`); the docs name no way for another integration, custom or core, to add blueprints, and writing into the user's `/config/blueprints` from Vitola would be outside any supported API. The documented route is import by URL (GitHub is a listed source), so the README has a "My Home Assistant" import link per blueprint pointing at the file on `main` in `viktr68/ha-vitola`. Each file has `source_url`, so re-import picks up fixes. A test loads every file through Home Assistant's blueprint schema, so a broken file fails CI.
+- **Event data:** nothing new is needed: `low_stock` carries `cigar`, `remaining`, `threshold`; `ready_to_smoke` carries `cigar`, `sticks`, `ready_on`, `humidors` (names). The humidity alert and humidification age entities gain a `humidor` attribute (the humidor's name), and the age sensor `change_every_days` and `due_on`, so messages need no name guessing.
+- **`calendar.vitola`** on the "Vitola" device, read-only (no create, edit or delete). All-day events, computed from stored records each time; nothing is stored for it:
+  - "<cigar> ready to smoke" on each purchase's ready date (§4a), for purchases with a goal and sticks left; past dates too, so it reads as a history. Location: the humidors.
+  - "Change humidification: <humidor>" on `humidification_changed_on` + `humidification_interval_days`: a new per-humidor field, **change every N days** (default 60), set in the humidor form next to "Last changed". Only for humidors with Boveda packs or beads, a changed date, and not archived. One event (the next change), on its date even when overdue.
+  - Smokes from the journal as past events ("Smoked <cigar>, 91", the score on the user's scale; no score, no number), only with the setting **Smokes on the calendar** on (off by default: a calendar may be shared more widely than the panel). Location: the place.
+  - No storage migration: a new humidor field or setting with a default is filled in on load, as every added field is (`_fill_defaults`, `settings`).
+  - Entity name: none of its own, so it takes the device's name, "Vitola", and its id is `calendar.vitola`.
 
 Entity names are translatable (`translations/en.json`). The first release is English only: the panel's text is written into the components with no translation layer, so a backend-only translation would give a half-translated UI. Translations (Swedish first) come later as one piece of work: a translation layer for the panel, then the language for backend and panel together.
 
