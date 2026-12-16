@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
@@ -27,16 +27,28 @@ async def test_setup_registers_panel(hass: HomeAssistant, loaded_entry) -> None:
     assert len(module_url.split("?v=")[1]) == 12
 
 
+def _card_urls(hass: HomeAssistant) -> list[str]:
+    return [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if "vitola-card.js" in u]
+
+
+async def test_setup_adds_card_to_dashboards(hass: HomeAssistant, loaded_entry) -> None:
+    (url,) = _card_urls(hass)
+    assert url.startswith("/vitola_static/vitola-card.js?v=")
+    assert len(url.split("?v=")[1]) == 12
+
+
 async def test_unload_removes_panel(hass: HomeAssistant, loaded_entry) -> None:
     assert await hass.config_entries.async_unload(loaded_entry.entry_id)
     await hass.async_block_till_done()
     assert loaded_entry.state is ConfigEntryState.NOT_LOADED
     assert PANEL_URL_PATH not in hass.data[DATA_PANELS]
+    assert _card_urls(hass) == []
 
     # And it comes back on reload.
     assert await hass.config_entries.async_setup(loaded_entry.entry_id)
     await hass.async_block_till_done()
     assert PANEL_URL_PATH in hass.data[DATA_PANELS]
+    assert len(_card_urls(hass)) == 1
 
 
 async def test_ws_info(hass: HomeAssistant, hass_ws_client, loaded_entry) -> None:

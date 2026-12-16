@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/vitola-panel.ts --bundle --format=esm --minify --target=es2022 --outfile=../custom_components/vitola/frontend/vitola-panel.js",
-    "watch": "esbuild src/vitola-panel.ts --bundle --format=esm --target=es2022 --outfile=../custom_components/vitola/frontend/vitola-panel.js --watch",
+    "build": "tsc --noEmit && esbuild src/vitola-panel.ts src/vitola-card.ts --bundle --format=esm --minify --target=es2022 --outdir=../custom_components/vitola/frontend",
+    "watch": "esbuild src/vitola-panel.ts src/vitola-card.ts --bundle --format=esm --target=es2022 --outdir=../custom_components/vitola/frontend --watch",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

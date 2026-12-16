@@ -17,6 +17,7 @@ from homeassistant.loader import async_get_integration
 
 from . import export, importer, photos, services, websocket_api
 from .const import (
+    CARD_FILENAME,
     DOMAIN,
     PANEL_COMPONENT,
     PANEL_FILENAME,
@@ -95,11 +96,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
         # ?v= is a hash of the file, so browsers fetch it again whenever it changes.
-        module_url=f"{PANEL_STATIC_URL}/{PANEL_FILENAME}?v={await _panel_hash(hass)}",
+        module_url=f"{PANEL_STATIC_URL}/{PANEL_FILENAME}?v={await _file_hash(hass, PANEL_FILENAME)}",
         require_admin=False,
         config={},
     )
+    # The humidor card, on every dashboard.
+    card_url = _card_url(await _file_hash(hass, CARD_FILENAME))
+    frontend.add_extra_js_url(hass, card_url)
+    entry.async_on_unload(lambda: frontend.remove_extra_js_url(hass, card_url))
     return True
+
+
+def _card_url(version: str) -> str:
+    return f"{PANEL_STATIC_URL}/{CARD_FILENAME}?v={version}"
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bool:
@@ -109,11 +118,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> b
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def _panel_hash(hass: HomeAssistant) -> str:
-    """Short content hash of the panel bundle."""
+async def _file_hash(hass: HomeAssistant, filename: str) -> str:
+    """Short content hash of a bundle, so browsers fetch it again whenever it changes."""
 
     def read() -> str:
-        return hashlib.sha256((FRONTEND_DIR / PANEL_FILENAME).read_bytes()).hexdigest()[:12]
+        return hashlib.sha256((FRONTEND_DIR / filename).read_bytes()).hexdigest()[:12]
 
     return await hass.async_add_executor_job(read)
 
