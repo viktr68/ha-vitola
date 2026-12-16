@@ -1,0 +1,21 @@
+name: Release
+
+# A release's tag must equal manifest.json "version" (no leading "v").
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches manifest version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          manifest=$(jq -r .version custom_components/vitola/manifest.json)
+          tag="${GITHUB_REF_NAME}"
+          echo "tag=$tag manifest=$manifest"
+          test "$tag" = "$manifest"

@@ -1,0 +1,389 @@
+"""Websocket commands for the panel (SPEC §3). Any HA user may call them (Q2)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import wraps
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
+
+from .conditions import async_conditions
+from .const import DOMAIN
+from .flavors import FLAVOR_WHEEL
+from .manager import Change, VitolaError, VitolaManager
+
+_PLACEMENT = vol.Schema(
+    {
+        vol.Required("humidor_id"): str,
+        vol.Optional("shelf"): vol.Any(None, str),
+        vol.Optional("compartment"): vol.Any(None, str),
+        vol.Required("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    }
+)
+
+_GIVEN_AWAY = vol.Schema(
+    {
+        vol.Required("quantity"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Optional("to", default=""): vol.Any(None, str),
+    }
+)
+
+# Record types the panel edits with plain create/update/delete.
+_EDITABLE = {
+    "humidor": "humidors",
+    "place": "places",
+    "store": "stores",
+    "cigar": "cigars",
+    "purchase": "purchases",
+    "review": "reviews",
+    "photo": "photos",
+}
+_CREATABLE = ["humidor", "place", "store", "cigar"]
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    """Register Vitola's websocket commands once per HA run."""
+    for handler in (
+        ws_info,
+        ws_data,
+        ws_subscribe,
+        ws_create,
+        ws_update,
+        ws_delete,
+        ws_add_purchase,
+        ws_add_order,
+        ws_move,
+        ws_remove,
+        ws_adjust,
+        ws_log_review,
+        ws_conditions,
+        ws_settings,
+    ):
+        websocket_api.async_register_command(hass, handler)
+
+
+def _manager(hass: HomeAssistant) -> VitolaManager | None:
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    return entries[0].runtime_data.manager if entries else None
+
+
+def _with_manager(
+    func: Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any], VitolaManager], None],
+) -> Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any]], None]:
+    """Find the manager and turn VitolaError into a websocket error."""
+
+    @wraps(func)
+    def handler(
+        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        manager = _manager(hass)
+        if manager is None:
+            connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+            return
+        try:
+            func(hass, connection, msg, manager)
+        except VitolaError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+
+    return handler
+
+
+def _with_manager_async(func):
+    """_with_manager for coroutine handlers."""
+
+    @wraps(func)
+    async def handler(
+        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        manager = _manager(hass)
+        if manager is None:
+            connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+            return
+        try:
+            await func(hass, connection, msg, manager)
+        except VitolaError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+
+    return handler
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/info"})
+@callback
+def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return the installed version and record counts."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+        return
+    runtime = entries[0].runtime_data
+    connection.send_result(
+        msg["id"], {"version": runtime.version, "counts": runtime.store.counts()}
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/data"})
+@callback
+@_with_manager
+def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
+    """Everything the panel shows, in one go."""
+    data = manager.data
+    connection.send_result(
+        msg["id"],
+        {
+            "humidors": list(data["humidors"].values()),
+            "stores": list(data["stores"].values()),
+            "cigars": list(data["cigars"].values()),
+            "purchases": list(data["purchases"].values()),
+            "holdings": list(data["holdings"].values()),
+            "places": list(data["places"].values()),
+            "reviews": list(data["reviews"].values()),
+            "photos": list(data["photos"].values()),
+            "settings": manager.settings,
+            "flavor_wheel": FLAVOR_WHEEL,
+            "recorder": "recorder" in hass.config.components,
+            "currency": hass.config.currency,
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+@_with_manager
+def ws_subscribe(hass, connection, msg, manager: VitolaManager) -> None:
+    """Tell the panel whenever anything changes, so open screens refresh."""
+
+    @callback
+    def forward(change: Change) -> None:
+        connection.send_message(
+            websocket_api.event_message(
+                msg["id"],
+                {"kind": change.kind, "collection": change.collection, "id": change.record_id},
+            )
+        )
+
+    connection.subscriptions[msg["id"]] = manager.async_add_listener(forward)
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/create",
+        vol.Required("record_type"): vol.In(_CREATABLE),
+        vol.Required("values"): dict,
+    }
+)
+@callback
+@_with_manager
+def ws_create(hass, connection, msg, manager: VitolaManager) -> None:
+    record = manager.create(_EDITABLE[msg["record_type"]], msg["values"], connection.user.id)
+    connection.send_result(msg["id"], record)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/update",
+        vol.Required("record_type"): vol.In(list(_EDITABLE)),
+        vol.Required("record_id"): str,
+        vol.Required("values"): dict,
+    }
+)
+@callback
+@_with_manager
+def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
+    record = manager.update(_EDITABLE[msg["record_type"]], msg["record_id"], msg["values"])
+    connection.send_result(msg["id"], record)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/delete",
+        vol.Required("record_type"): vol.In(list(_EDITABLE)),
+        vol.Required("record_id"): str,
+    }
+)
+@callback
+@_with_manager
+def ws_delete(hass, connection, msg, manager: VitolaManager) -> None:
+    manager.delete(_EDITABLE[msg["record_type"]], msg["record_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/add_purchase",
+        vol.Required("purchase"): dict,
+        vol.Required("placements"): [_PLACEMENT],
+        vol.Optional("new_cigar"): dict,
+        vol.Optional("given_away"): _GIVEN_AWAY,
+    }
+)
+@callback
+@_with_manager
+def ws_add_purchase(hass, connection, msg, manager: VitolaManager) -> None:
+    purchase = manager.add_purchase(
+        msg["purchase"],
+        msg["placements"],
+        new_cigar=msg.get("new_cigar"),
+        given_away=msg.get("given_away"),
+        user_id=connection.user.id,
+    )
+    connection.send_result(msg["id"], purchase)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/add_order",
+        vol.Required("lines"): vol.All(
+            [
+                {
+                    vol.Required("purchase"): dict,
+                    vol.Optional("placements", default=list): [_PLACEMENT],
+                    vol.Optional("new_cigar"): dict,
+                    vol.Optional("given_away"): _GIVEN_AWAY,
+                }
+            ],
+            vol.Length(min=1),
+        ),
+    }
+)
+@callback
+@_with_manager
+def ws_add_order(hass, connection, msg, manager: VitolaManager) -> None:
+    purchases = manager.add_order(msg["lines"], user_id=connection.user.id)
+    connection.send_result(msg["id"], {"purchases": purchases})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/move",
+        vol.Required("holding_id"): str,
+        vol.Required("humidor_id"): str,
+        vol.Optional("shelf"): vol.Any(None, str),
+        vol.Optional("compartment"): vol.Any(None, str),
+        vol.Optional("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    }
+)
+@callback
+@_with_manager
+def ws_move(hass, connection, msg, manager: VitolaManager) -> None:
+    holding = manager.move(
+        msg["holding_id"],
+        msg["humidor_id"],
+        msg.get("shelf"),
+        msg.get("quantity"),
+        msg.get("compartment"),
+    )
+    connection.send_result(msg["id"], holding)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/remove",
+        vol.Required("holding_id"): str,
+        vol.Optional("quantity", default=1): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional("reason", default="smoked"): vol.In(["smoked", "given_away"]),
+        vol.Optional("to"): vol.Any(None, str),
+    }
+)
+@callback
+@_with_manager
+def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
+    result = manager.remove_sticks(
+        msg["holding_id"], msg["quantity"], msg["reason"], msg.get("to")
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/adjust",
+        vol.Required("holding_id"): str,
+        vol.Required("quantity"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    }
+)
+@callback
+@_with_manager
+def ws_adjust(hass, connection, msg, manager: VitolaManager) -> None:
+    connection.send_result(msg["id"], manager.adjust(msg["holding_id"], msg["quantity"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/log_review",
+        vol.Required("review"): dict,
+        vol.Optional("holding_id"): str,
+        vol.Optional("new_cigar"): dict,
+        # Fill conditions from HA when the panel sends none.
+        vol.Optional("fill_conditions", default=True): bool,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_log_review(hass, connection, msg, manager: VitolaManager) -> None:
+    """Log a smoke; with a holding the stick is taken out of stock."""
+    values = dict(msg["review"])
+    if msg["fill_conditions"] and not values.get("conditions"):
+        values["conditions"] = await _conditions_for(hass, manager, values, msg.get("holding_id"))
+    review = manager.log_review(
+        values,
+        holding_id=msg.get("holding_id"),
+        new_cigar=msg.get("new_cigar"),
+        user_id=connection.user.id,
+    )
+    connection.send_result(msg["id"], review)
+
+
+async def _conditions_for(
+    hass: HomeAssistant, manager: VitolaManager, values: dict[str, Any], holding_id: str | None
+) -> dict[str, Any]:
+    started = dt_util.parse_datetime(str(values.get("started_at") or "")) or dt_util.utcnow()
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=dt_util.get_default_time_zone())
+    humidor_id = values.get("humidor_id")
+    if holding_id and holding_id in manager.data["holdings"]:
+        humidor_id = manager.data["holdings"][holding_id]["humidor_id"]
+    return await async_conditions(
+        hass,
+        manager,
+        place_id=values.get("place_id"),
+        started_at=dt_util.as_utc(started),
+        humidor_id=humidor_id,
+        setting=values.get("setting"),
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/conditions",
+        vol.Optional("place_id"): vol.Any(None, str),
+        vol.Optional("started_at"): vol.Any(None, cv.string),
+        vol.Optional("humidor_id"): vol.Any(None, str),
+        vol.Optional("holding_id"): vol.Any(None, str),
+        vol.Optional("setting"): vol.Any(None, str),
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_conditions(hass, connection, msg, manager: VitolaManager) -> None:
+    """What Vitola would fill in, so the form can show it before saving."""
+    conditions = await _conditions_for(hass, manager, msg, msg.get("holding_id"))
+    connection.send_result(msg["id"], conditions)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/settings",
+        vol.Required("values"): dict,
+    }
+)
+@callback
+@_with_manager
+def ws_settings(hass, connection, msg, manager: VitolaManager) -> None:
+    connection.send_result(msg["id"], manager.update_settings(msg["values"]))

@@ -1,0 +1,238 @@
+// Photos: shown through signed paths (the views need auth; <img> can't send a header),
+// added straight from the phone camera or library.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import { api, type Hass } from "./api";
+import { errorText } from "./format";
+import { shared } from "./styles";
+
+const SIGN_FOR = 24 * 3600; // seconds a signed path is valid
+const REUSE_FOR = 12 * 3600 * 1000; // ms we reuse one before asking again
+const signed = new Map<string, { at: number; url: Promise<string> }>();
+
+export function photoUrl(hass: Hass, id: string, size: "thumb" | "full"): Promise<string> {
+  const path = `/api/vitola/photos/${id}${size === "thumb" ? "/thumb" : ""}`;
+  const hit = signed.get(path);
+  if (hit && Date.now() - hit.at < REUSE_FOR) return hit.url;
+  const url = hass
+    .callWS<{ path: string }>({ type: "auth/sign_path", path, expires: SIGN_FOR })
+    .then((r) => r.path);
+  url.catch(() => signed.delete(path));
+  signed.set(path, { at: Date.now(), url });
+  return url;
+}
+
+// Browsers that can decode these get them turned into JPEG before upload;
+// the server reads JPEG, PNG and WebP.
+const CONVERT = /image\/(heic|heif|avif)/i;
+const MAX_BYTES = 15 * 1024 * 1024;
+
+/** Big or unusual images are re-encoded in the browser first. */
+async function prepare(file: File): Promise<Blob> {
+  if (!CONVERT.test(file.type) && file.size <= MAX_BYTES) return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read the photo"))), "image/jpeg", 0.9),
+  );
+}
+
+/** One photo; tap to see it full size. */
+export class VitolaPhoto extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    photoId: { attribute: false },
+    _src: { state: true },
+    _full: { state: true },
+  };
+  hass!: Hass;
+  photoId!: string;
+  _src = "";
+  _full = "";
+  private _loaded = "";
+
+  protected willUpdate() {
+    if (this.photoId && this._loaded !== this.photoId) {
+      this._loaded = this.photoId;
+      this._src = "";
+      photoUrl(this.hass, this.photoId, "thumb")
+        .then((u) => (this._src = u))
+        .catch(() => undefined);
+    }
+  }
+
+  private async open() {
+    this._full = await photoUrl(this.hass, this.photoId, "full");
+  }
+
+  render() {
+    return html`
+      ${this._src
+        ? html`<img src=${this._src} alt="" loading="lazy" @click=${this.open} />`
+        : html`<div class="blank"></div>`}
+      ${this._full
+        ? html`<div class="lightbox" @click=${() => (this._full = "")}><img src=${this._full} alt="" /></div>`
+        : nothing}
+    `;
+  }
+
+  static styles = css`
+    :host {
+      display: block;
+    }
+    img,
+    .blank {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      cursor: zoom-in;
+      background: var(--secondary-background-color);
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox img {
+      max-width: 100vw;
+      max-height: 100vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 0;
+      background: none;
+    }
+  `;
+}
+define("vitola-photo", VitolaPhoto);
+
+/** A grid of photos; read-only, or with add and remove when `editable`. */
+export class VitolaPhotos extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    photoIds: { attribute: false },
+    kind: {},
+    editable: { type: Boolean },
+    _busy: { state: true },
+    _error: { state: true },
+  };
+  hass!: Hass;
+  photoIds: string[] = [];
+  kind = "smoke";
+  editable = false;
+  _busy = 0;
+  _error = "";
+
+  private emit(ids: string[]) {
+    this.photoIds = ids;
+    this.dispatchEvent(new CustomEvent("photos-changed", { detail: ids }));
+  }
+
+  private async picked(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    this._error = "";
+    for (const file of files) {
+      this._busy++;
+      try {
+        const photo = await api.upload(this.hass, await prepare(file), this.kind, file.name);
+        this.emit([...this.photoIds, photo.id]);
+      } catch (err) {
+        this._error = errorText(err);
+      } finally {
+        this._busy--;
+      }
+    }
+  }
+
+  render() {
+    if (!this.editable && !this.photoIds.length) return nothing;
+    return html`
+      <div class="grid">
+        ${this.photoIds.map(
+          (id) => html`<div class="cell">
+            <vitola-photo .hass=${this.hass} .photoId=${id}></vitola-photo>
+            ${this.editable
+              ? html`<button class="remove" aria-label="Remove photo" @click=${() => this.emit(this.photoIds.filter((p) => p !== id))}>✕</button>`
+              : nothing}
+          </div>`,
+        )}
+        ${this._busy ? html`<div class="cell busy muted">Uploading…</div>` : nothing}
+        ${this.editable
+          ? html`<label class="cell add">
+              <input type="file" accept="image/*" multiple @change=${this.picked} />
+              <svg viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z" /></svg>
+              <span>Add photo</span>
+            </label>`
+          : nothing}
+      </div>
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+    `;
+  }
+
+  static styles = [
+    shared,
+    css`
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
+      }
+      .cell {
+        position: relative;
+        aspect-ratio: 1;
+      }
+      vitola-photo {
+        height: 100%;
+      }
+      .remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        min-height: 0;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border-radius: 50%;
+        border: none;
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+      }
+      .add,
+      .busy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border: 1px dashed var(--divider-color);
+        border-radius: 8px;
+        color: var(--primary-color);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .add input {
+        display: none;
+      }
+      .add svg {
+        width: 28px;
+        height: 28px;
+        fill: currentColor;
+      }
+    `,
+  ];
+}
+define("vitola-photos", VitolaPhotos);

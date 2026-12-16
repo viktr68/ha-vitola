@@ -1,0 +1,325 @@
+// Add or edit a humidor: sensors, target range, shelves and their compartments, humidification.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import { api, type Hass, type Humidor, type Index } from "./api";
+import { errorText, label, today } from "./format";
+import { back } from "./nav";
+import { shared } from "./styles";
+
+const TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"];
+const HUMIDIFICATION = ["none", "boveda_62", "boveda_65", "boveda_69", "boveda_72", "beads", "active"];
+
+type Values = Omit<Humidor, "id" | "created_at" | "updated_at">;
+
+const blank = (): Values => ({
+  name: "",
+  type: "cabinet",
+  capacity: null,
+  shelves: [],
+  compartments: {},
+  humidity_entity: null,
+  temperature_entity: null,
+  target_humidity_min: 65,
+  target_humidity_max: 72,
+  out_of_range_minutes: 30,
+  humidification: "none",
+  humidification_changed_on: null,
+  notes: "",
+  archived: false,
+});
+
+export class VitolaHumidorForm extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    humidorId: { attribute: false },
+    _v: { state: true },
+    _error: { state: true },
+    _busy: { state: true },
+    _comps: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  humidorId?: string;
+  _v!: Values;
+  _error = "";
+  _busy = false;
+  /** Compartment names per shelf, by shelf position, so renaming a shelf keeps them. */
+  _comps: string[][] = [];
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._v) return;
+    const existing = this.humidorId ? this.index.humidors.get(this.humidorId) : undefined;
+    if (existing) {
+      const { id, created_at, updated_at, ...rest } = existing as Humidor & Record<string, unknown>;
+      this._v = {
+        ...blank(),
+        ...(rest as Values),
+        shelves: [...existing.shelves],
+        compartments: { ...(existing.compartments ?? {}) },
+      };
+      this._comps = existing.shelves.map((s) => [...(existing.compartments?.[s] ?? [])]);
+    } else {
+      this._v = blank();
+    }
+  }
+
+  private set<K extends keyof Values>(key: K, value: Values[K]) {
+    this._v = { ...this._v, [key]: value };
+  }
+
+  private sensors(deviceClass: string) {
+    return Object.values(this.hass.states)
+      .filter((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === deviceClass)
+      .map((s) => ({ id: s.entity_id, name: (s.attributes.friendly_name as string) || s.entity_id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private entitySelect(key: "humidity_entity" | "temperature_entity", title: string, deviceClass: string) {
+    const current = this._v[key];
+    const options = this.sensors(deviceClass);
+    if (current && !options.some((o) => o.id === current)) options.unshift({ id: current, name: current });
+    return html`<label class="field wide">
+      ${title}
+      <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || null)}>
+        <option value="" ?selected=${!current}>None</option>
+        ${options.map((o) => html`<option value=${o.id} ?selected=${o.id === current}>${o.name}</option>`)}
+      </select>
+    </label>`;
+  }
+
+  private number(key: "target_humidity_min" | "target_humidity_max" | "out_of_range_minutes" | "capacity", title: string, placeholder = "") {
+    const value = this._v[key];
+    return html`<label class="field">
+      ${title}
+      <input
+        type="number"
+        inputmode="decimal"
+        min="0"
+        placeholder=${placeholder}
+        .value=${value == null ? "" : String(value)}
+        @input=${(e: InputEvent) => {
+          const raw = (e.target as HTMLInputElement).value;
+          this.set(key, (raw === "" ? (key === "capacity" ? null : 0) : Number(raw)) as never);
+        }}
+      />
+    </label>`;
+  }
+
+  render() {
+    const v = this._v;
+    const editing = Boolean(this.humidorId);
+    return html`
+      <div class="card">
+        <div class="fields">
+          <label class="field">
+            Name *
+            <input .value=${v.name} placeholder="Cabinet" @input=${(e: InputEvent) => this.set("name", (e.target as HTMLInputElement).value)} />
+          </label>
+          <label class="field">
+            Type
+            <select @change=${(e: Event) => this.set("type", (e.target as HTMLSelectElement).value)}>
+              ${TYPES.map((t) => html`<option value=${t} ?selected=${t === v.type}>${label(t)}</option>`)}
+            </select>
+          </label>
+          ${this.number("capacity", "Capacity (sticks)", "Optional")}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Climate</h3>
+        <div class="fields">
+          ${this.entitySelect("humidity_entity", "Humidity sensor", "humidity")}
+          ${this.entitySelect("temperature_entity", "Temperature sensor", "temperature")}
+          ${this.number("target_humidity_min", "Target min %")} ${this.number("target_humidity_max", "Target max %")}
+          ${this.number("out_of_range_minutes", "Alert after (minutes)")}
+        </div>
+        <p class="muted">The humidity alert turns on when humidity stays outside the target range this long.</p>
+      </div>
+
+      <div class="card">
+        <h3>Shelves</h3>
+        ${v.shelves.map(
+          (shelf, i) => html`<div class="shelf">
+            <div class="row">
+              <input
+                class="grow"
+                .value=${shelf}
+                placeholder="Shelf name"
+                @input=${(e: InputEvent) => {
+                  const shelves = [...v.shelves];
+                  shelves[i] = (e.target as HTMLInputElement).value;
+                  this.set("shelves", shelves);
+                }}
+              />
+              <button class="link" ?disabled=${i === 0} aria-label="Move up" @click=${() => this.moveShelf(i, -1)}>↑</button>
+              <button class="link danger" aria-label="Remove shelf" @click=${() => this.removeShelf(i)}>✕</button>
+            </div>
+            ${(this._comps[i] ?? []).map(
+              (name, j) => html`<div class="row compartment">
+                <span class="muted" aria-hidden="true">›</span>
+                <input
+                  class="grow"
+                  .value=${name}
+                  placeholder="Compartment name"
+                  @input=${(e: InputEvent) => this.setComp(i, j, (e.target as HTMLInputElement).value)}
+                />
+                <button class="link" ?disabled=${j === 0} aria-label="Move up" @click=${() => this.moveComp(i, j)}>↑</button>
+                <button class="link danger" aria-label="Remove compartment" @click=${() => this.removeComp(i, j)}>✕</button>
+              </div>`,
+            )}
+            <button class="link compartment-add" @click=${() => this.addComp(i)}>Add compartment</button>
+          </div>`,
+        )}
+        <button class="link" @click=${this.addShelf}>Add shelf</button>
+      </div>
+
+      <div class="card">
+        <h3>Humidification</h3>
+        <div class="fields">
+          <label class="field">
+            Kind
+            <select @change=${(e: Event) => this.set("humidification", (e.target as HTMLSelectElement).value)}>
+              ${HUMIDIFICATION.map((h) => html`<option value=${h} ?selected=${h === v.humidification}>${label(h).replace("Boveda ", "Boveda ")}</option>`)}
+            </select>
+          </label>
+          ${v.humidification !== "none" && v.humidification !== "active"
+            ? html`<label class="field">
+                Last changed
+                <input
+                  type="date"
+                  .value=${v.humidification_changed_on ?? ""}
+                  @input=${(e: InputEvent) => this.set("humidification_changed_on", (e.target as HTMLInputElement).value || null)}
+                />
+              </label>
+              <div class="field">
+                &nbsp;
+                <button @click=${() => this.set("humidification_changed_on", today())}>Changed today</button>
+              </div>`
+            : nothing}
+        </div>
+        <label class="field">
+          Notes
+          <textarea .value=${v.notes} @input=${(e: InputEvent) => this.set("notes", (e.target as HTMLTextAreaElement).value)}></textarea>
+        </label>
+      </div>
+
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      <div class="actions">
+        ${editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteHumidor}>Delete</button>` : nothing}
+        <span class="grow"></span>
+        <button @click=${() => back(this)}>Cancel</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${editing ? "Save" : "Add humidor"}</button>
+      </div>
+    `;
+  }
+
+  private moveShelf(i: number, by: number) {
+    const shelves = [...this._v.shelves];
+    [shelves[i + by], shelves[i]] = [shelves[i], shelves[i + by]];
+    const comps = [...this._comps];
+    [comps[i + by], comps[i]] = [comps[i] ?? [], comps[i + by] ?? []];
+    this._comps = comps;
+    this.set("shelves", shelves);
+  }
+
+  private addShelf = () => {
+    this._comps = [...this._comps, []];
+    this.set("shelves", [...this._v.shelves, ""]);
+  };
+
+  private removeShelf(i: number) {
+    this._comps = this._comps.filter((_, j) => j !== i);
+    this.set("shelves", this._v.shelves.filter((_, j) => j !== i));
+  }
+
+  private setComps(i: number, names: string[]) {
+    const comps = [...this._comps];
+    while (comps.length <= i) comps.push([]);
+    comps[i] = names;
+    this._comps = comps;
+  }
+
+  private addComp(i: number) {
+    this.setComps(i, [...(this._comps[i] ?? []), ""]);
+  }
+
+  private setComp(i: number, j: number, name: string) {
+    this.setComps(i, (this._comps[i] ?? []).map((n, k) => (k === j ? name : n)));
+  }
+
+  private moveComp(i: number, j: number) {
+    const names = [...(this._comps[i] ?? [])];
+    [names[j - 1], names[j]] = [names[j], names[j - 1]];
+    this.setComps(i, names);
+  }
+
+  private removeComp(i: number, j: number) {
+    this.setComps(i, (this._comps[i] ?? []).filter((_, k) => k !== j));
+  }
+
+  private save = async () => {
+    const shelves: string[] = [];
+    const compartments: Record<string, string[]> = {};
+    this._v.shelves.forEach((raw, i) => {
+      const shelf = raw.trim();
+      if (!shelf) return;
+      shelves.push(shelf);
+      const names = (this._comps[i] ?? []).map((n) => n.trim()).filter(Boolean);
+      if (names.length) compartments[shelf] = names;
+    });
+    const values = { ...this._v, shelves, compartments };
+    if (!values.name.trim()) return void (this._error = "Give it a name.");
+    this._busy = true;
+    this._error = "";
+    try {
+      if (this.humidorId) await api.update(this.hass, "humidor", this.humidorId, values);
+      else await api.create(this.hass, "humidor", values);
+      back(this);
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
+
+  private deleteHumidor = async () => {
+    if (!this.humidorId || !confirm(`Delete ${this._v.name}?`)) return;
+    this._busy = true;
+    try {
+      await api.remove(this.hass, "humidor", this.humidorId);
+      back(this);
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
+
+  static styles = [
+    shared,
+    css`
+      h3 {
+        margin-top: 0;
+      }
+      .shelf {
+        margin-bottom: 12px;
+      }
+      .shelf > .row {
+        margin-bottom: 4px;
+      }
+      .compartment {
+        margin-left: 16px;
+      }
+      .compartment-add {
+        margin-left: 16px;
+      }
+      .actions .grow {
+        flex: 1;
+      }
+    `,
+  ];
+}
+define("vitola-humidor-form", VitolaHumidorForm);

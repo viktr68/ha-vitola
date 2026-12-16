@@ -1,0 +1,56 @@
+"""event.vitola_activity: purchases, smokes, reviews and low stock (SPEC §6)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.event import EventEntity
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import VitolaConfigEntry
+from .entity import collection_device
+from .manager import (
+    EVENT_LOW_STOCK,
+    EVENT_PURCHASE_ADDED,
+    EVENT_REVIEW_LOGGED,
+    EVENT_STICK_SMOKED,
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: VitolaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    async_add_entities([VitolaEvent(entry)])
+
+
+class VitolaEvent(EventEntity):
+    """Fires once per purchase, smoked stick, logged review and low-stock hit."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "activity"
+    _attr_event_types = [
+        EVENT_PURCHASE_ADDED,
+        EVENT_STICK_SMOKED,
+        EVENT_REVIEW_LOGGED,
+        EVENT_LOW_STOCK,
+    ]
+
+    def __init__(self, entry: VitolaConfigEntry) -> None:
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_activity"
+        self._attr_device_info = collection_device(entry)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self._entry.runtime_data.manager.async_add_event_listener(self._fired)
+        )
+
+    @callback
+    def _fired(self, event_type: str, data: dict[str, Any]) -> None:
+        self._trigger_event(event_type, data)
+        self.async_write_ha_state()

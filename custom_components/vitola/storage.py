@@ -1,0 +1,112 @@
+"""Vitola's data store: one schema-versioned JSON file (SPEC §3)."""
+
+from __future__ import annotations
+
+from typing import Any
+import uuid
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
+
+SAVE_DELAY = 2  # seconds; batches bursts of edits into one write
+
+
+def _now() -> str:
+    return dt_util.utcnow().isoformat()
+
+
+def _default_places() -> dict[str, dict[str, Any]]:
+    """The two places every install starts with (SPEC §4, Place)."""
+    places: dict[str, dict[str, Any]] = {}
+    for name, setting in (("Home (indoor)", "indoor"), ("Home (outdoor)", "outdoor")):
+        place_id = uuid.uuid4().hex
+        places[place_id] = {
+            "id": place_id,
+            "name": name,
+            "setting": setting,
+            "is_home": True,
+            "latitude": None,
+            "longitude": None,
+            "temperature_entity": None,
+            "humidity_entity": None,
+            "notes": "",
+            "created_at": _now(),
+            "updated_at": _now(),
+            "created_by": None,
+        }
+    return places
+
+
+def empty_data() -> dict[str, Any]:
+    """Return the shape of a fresh store."""
+    data: dict[str, Any] = {name: {} for name in COLLECTIONS}
+    data["places"] = _default_places()
+    data["settings"] = {}
+    return data
+
+
+class VitolaStore(Store[dict[str, Any]]):
+    """Store with Vitola's migrations.
+
+    Bump STORAGE_MINOR_VERSION for additive changes (new keys, new collections)
+    and STORAGE_VERSION for breaking ones. Every step is applied in order, so a
+    file from any older version reaches the current shape.
+    """
+
+    async def _async_migrate_func(
+        self,
+        old_major_version: int,
+        old_minor_version: int,
+        old_data: dict[str, Any],
+    ) -> dict[str, Any]:
+        data = dict(old_data)
+        if old_major_version == 1:
+            # 1.0 -> 1.1: make sure every collection and settings exist.
+            for name in COLLECTIONS:
+                data.setdefault(name, {})
+            data.setdefault("settings", {})
+            if old_minor_version < 2:
+                # 1.1 -> 1.2: compartments inside shelves.
+                for humidor in data["humidors"].values():
+                    humidor.setdefault("compartments", {})
+                for holding in data["holdings"].values():
+                    holding.setdefault("compartment", None)
+        return data
+
+
+class VitolaData:
+    """In-memory copy of the store, saved back with a short delay."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._store = VitolaStore(
+            hass,
+            STORAGE_VERSION,
+            STORAGE_KEY,
+            minor_version=STORAGE_MINOR_VERSION,
+            atomic_writes=True,
+        )
+        self.data: dict[str, Any] = {}
+
+    async def async_load(self) -> None:
+        """Load from disk, creating a fresh store on first run."""
+        stored = await self._store.async_load()
+        if stored is None:
+            self.data = empty_data()
+            await self._store.async_save(self.data)
+        else:
+            self.data = stored
+
+    def async_schedule_save(self) -> None:
+        """Save soon; call after any change to self.data."""
+        self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
+
+    async def async_flush(self) -> None:
+        """Write now, e.g. before unloading, so nothing waits on the delay."""
+        await self._store.async_save(self.data)
+
+    def counts(self) -> dict[str, int]:
+        """Number of records per collection."""
+        return {name: len(self.data.get(name, {})) for name in COLLECTIONS}

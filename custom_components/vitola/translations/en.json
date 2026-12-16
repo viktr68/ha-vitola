@@ -1,0 +1,250 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Vitola",
+        "description": "Vitola adds a sidebar panel for your humidors and tasting journal. Everything else is set up there."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vitola is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "sticks": {
+        "name": "Sticks",
+        "unit_of_measurement": "sticks"
+      },
+      "humidification_age": {
+        "name": "Humidification age"
+      },
+      "total_sticks": {
+        "name": "Total sticks",
+        "unit_of_measurement": "sticks"
+      },
+      "distinct_cigars": {
+        "name": "Distinct cigars",
+        "unit_of_measurement": "cigars"
+      },
+      "last_review": {
+        "name": "Last review"
+      }
+    },
+    "binary_sensor": {
+      "humidity_alert": {
+        "name": "Humidity alert"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "purchase_added": "Purchase added",
+              "stick_smoked": "Stick smoked",
+              "low_stock": "Low stock",
+              "review_logged": "Review logged"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "packaging": {
+      "options": {
+        "single": "Single",
+        "pack": "Pack",
+        "box": "Box",
+        "sampler": "Sampler",
+        "gift": "Gift"
+      }
+    },
+    "setting": {
+      "options": {
+        "indoor": "Indoor",
+        "outdoor": "Outdoor",
+        "covered_outdoor": "Covered outdoor"
+      }
+    },
+    "would_buy_again": {
+      "options": {
+        "yes": "Yes",
+        "maybe": "Maybe",
+        "no": "No"
+      }
+    }
+  },
+  "services": {
+    "add_purchase": {
+      "name": "Add purchase",
+      "description": "Adds a purchase and puts its sticks in a humidor.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar that was bought."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Number of sticks."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Where the sticks go."
+        },
+        "shelf": {
+          "name": "Shelf",
+          "description": "Shelf in that humidor."
+        },
+        "compartment": {
+          "name": "Compartment",
+          "description": "Compartment on that shelf."
+        },
+        "store_id": {
+          "name": "Store ID",
+          "description": "Where it was bought. Filled from the product link when left out."
+        },
+        "product_url": {
+          "name": "Product link",
+          "description": "Direct link to the product page."
+        },
+        "packaging": {
+          "name": "Packaging",
+          "description": "How it was sold."
+        },
+        "pack_size": {
+          "name": "Pack size",
+          "description": "Sticks per pack or box."
+        },
+        "price_total": {
+          "name": "Total price",
+          "description": "What the whole purchase cost."
+        },
+        "currency": {
+          "name": "Currency",
+          "description": "Defaults to Home Assistant's currency."
+        },
+        "ordered_on": {
+          "name": "Ordered on",
+          "description": "Order date."
+        },
+        "received_on": {
+          "name": "Received on",
+          "description": "Delivery date."
+        },
+        "into_humidor_on": {
+          "name": "Into humidor on",
+          "description": "When resting started."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Anything else."
+        }
+      }
+    },
+    "move": {
+      "name": "Move sticks",
+      "description": "Moves sticks to another humidor, shelf or compartment.",
+      "fields": {
+        "holding_id": {
+          "name": "Holding ID",
+          "description": "The sticks to move."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Where they go."
+        },
+        "shelf": {
+          "name": "Shelf",
+          "description": "Shelf in that humidor."
+        },
+        "compartment": {
+          "name": "Compartment",
+          "description": "Compartment on that shelf."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many. Leave out to move all."
+        }
+      }
+    },
+    "smoke": {
+      "name": "Smoke a stick",
+      "description": "Takes one stick out of stock. Give a holding, or a cigar to take the one that has rested longest.",
+      "fields": {
+        "holding_id": {
+          "name": "Holding ID",
+          "description": "The exact sticks to take from."
+        },
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "Which cigar, when no holding is given."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Only take from this humidor."
+        }
+      }
+    },
+    "log_review": {
+      "name": "Log a review",
+      "description": "Logs a smoke in the journal. Conditions at home are filled from Home Assistant's history.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "The cigar smoked. Not needed with a holding."
+        },
+        "holding_id": {
+          "name": "Holding ID",
+          "description": "The sticks it came from; one is taken out of stock."
+        },
+        "from_stock": {
+          "name": "Take from stock",
+          "description": "Take one of this cigar out of stock (the one that has rested longest)."
+        },
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "Only take from this humidor."
+        },
+        "place_id": {
+          "name": "Place ID",
+          "description": "Where it was smoked."
+        },
+        "setting": {
+          "name": "Setting",
+          "description": "Indoor or outdoor. Defaults to the place's."
+        },
+        "started_at": {
+          "name": "Started at",
+          "description": "When the smoke started. Defaults to now."
+        },
+        "duration_min": {
+          "name": "Duration",
+          "description": "How long it lasted, in minutes."
+        },
+        "score": {
+          "name": "Score",
+          "description": "On the score scale set in Vitola's settings."
+        },
+        "would_buy_again": {
+          "name": "Would buy again",
+          "description": "Yes, maybe or no."
+        },
+        "pairing_drink": {
+          "name": "Drink",
+          "description": "What you drank with it."
+        },
+        "occasion": {
+          "name": "Occasion",
+          "description": "What the occasion was."
+        },
+        "summary": {
+          "name": "Summary",
+          "description": "A few words about it."
+        }
+      }
+    }
+  }
+}

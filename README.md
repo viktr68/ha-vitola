@@ -1,0 +1,70 @@
+# Vitola
+
+**Cigar humidor & tasting journal for Home Assistant.**
+
+Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
+
+> **Status: early (0.3).** Humidors with shelves and compartments, cigars, purchases, where every stick is, and a tasting journal with conditions from Home Assistant and photos. Weather for smokes away from home and band scanning come later. English only for now. See [SPEC.md](SPEC.md) for the plan.
+
+<p>
+  <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
+  <img src="docs/screenshots/cigar.jpg" alt="A cigar: where its sticks are, how long they have rested, reviews and purchases" width="200">
+  <img src="docs/screenshots/review.jpg" alt="A review: flavors by third, construction and the weather during the smoke" width="200">
+  <img src="docs/screenshots/journal.jpg" alt="The journal: every smoke, searchable, with scores and favorites" width="200">
+</p>
+
+## What it does
+
+- **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed.
+- **Purchases**, a whole order at a time: the store, order number and dates once, then each cigar in it. Paste the product link and the store fills in; pick or add the cigar; box, packs or singles; price per stick; put the sticks on one or more shelves, or mark some given away (bought two packs and handed one to a friend).
+- **Where every stick is**: smoke one, move some, give some away (and to whom), or fix a count after a hand count. For each purchase, sticks in humidors + smoked + given away always equals what you bought.
+- **Journal**: smoke a stick and review it in one go, or review one you had somewhere else. Where and when, indoor or outdoor, drink, cut and light, construction, flavors by third from a flavor wheel (plus your own tags), score, would buy again, favorites and photos from the phone camera.
+- **Conditions filled in for you**: for smokes at home, the temperature and humidity of the room, or outdoors the weather entity's temperature, humidity, wind, gusts and dew point, read for the time the smoke started (from history, so a review written the next day still gets them). Plus how humid the humidor was over the 7 days before.
+- **Scores** on a 100-point, 10-point or 5-star scale; switching converts every score.
+- **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, and an activity event for automations (purchase added, stick smoked, review logged, low stock).
+- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
+
+## Install
+
+Vitola is not in the default HACS list yet. Until it is, add it to HACS as a custom repository:
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=viktr68&repository=ha-vitola&category=integration)
+
+Or by hand:
+
+1. In Home Assistant, open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/viktr68/ha-vitola` with the type **Integration**.
+3. Install **Vitola**, then restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration → Vitola**.
+
+A **Vitola** entry appears in the sidebar.
+
+Requires Home Assistant 2026.11 or newer.
+
+## Your data
+
+- All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
+- Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
+- Vitola contacts no outside service. When weather lookups for smokes away from home (Open-Meteo) and using your phone's location arrive, both will be off until you turn them on.
+
+## Development
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+```
+
+The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (HACS installs straight from the repo):
+
+```bash
+cd frontend && npm ci && npm run build
+```
+
+CI runs the HACS action, hassfest, the tests and a check that the committed panel bundle matches the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
+
+The screenshots use made-up brands and a local demo instance.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

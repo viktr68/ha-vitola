@@ -1,0 +1,24 @@
+{
+  "domain": "vitola",
+  "name": "Vitola",
+  "after_dependencies": [
+    "recorder"
+  ],
+  "codeowners": [
+    "@viktr68"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/viktr68/ha-vitola",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/viktr68/ha-vitola/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.3.0"
+}
