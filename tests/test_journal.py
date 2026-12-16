@@ -156,7 +156,8 @@ async def test_photos_attach_and_detach(manager: VitolaManager, ids, tmp_path: P
 async def test_photo_files_removed(hass: HomeAssistant, manager: VitolaManager, tmp_path) -> None:
     photo = _photo(manager, tmp_path, "c")
     manager.delete("photos", photo["id"])
-    await hass.async_block_till_done()
+    # Called outside a tracked task, the file removal is a background job.
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert not (tmp_path / "c.jpg").exists()
     assert not (tmp_path / "c_thumb.jpg").exists()
 
