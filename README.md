@@ -31,6 +31,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, and a short "smoke one" list. See [Dashboard cards](#dashboard-cards).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
+- **Ask Assist** about your humidor, by voice or text (see below).
 
 ## Dashboard cards
 
@@ -91,6 +92,25 @@ Four automation blueprints send a notification to your phone (through the Home A
 Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes.
 
 **Calendar:** `calendar.vitola` shows the day each purchase is ready to smoke and the day each humidor's humidification is due (set "Change every" on the humidor; 60 days by default). Turn on "Show smokes on the Vitola calendar" in Vitola's settings to add your smokes and their scores too.
+
+## Ask Assist
+
+Vitola works with your own Assist setup. It adds intents to Home Assistant; your conversation agent does the talking. Vitola itself makes no AI calls and sends nothing anywhere. English only for now.
+
+You can ask:
+
+- "How many cigars do I have?", "How many Padróns do I have?", "What's in the cabinet?"
+- "Where are my Hemingways?" (humidor, shelf, compartment and how many)
+- "How is the cabinet doing?", "How are my humidors?" (humidity and temperature against the target range, and days since the humidification was changed)
+- "What did I smoke last?", "When did I last smoke a Padrón 1964?" (with your score)
+- "What's running low?" (cigars at or under their low-stock level)
+- "I'm smoking a Padrón Exclusivo from the desk" takes one stick out of stock, like the `vitola.smoke` action. If the name fits more than one cigar, or the cigar is in more than one place, it changes nothing and tells you the choices.
+
+Names are matched ignoring case, accents and punctuation, on brand, line and vitola name, and plurals are fine. Vitola never guesses a near-miss: a name it doesn't know gets "I found no cigar called …". "What did I smoke" uses the Home Assistant user you are signed in as; from a voice satellite, where there is no user, it uses everyone's reviews and says whose smoke it was. Nothing is deleted, bought or moved by voice.
+
+**With an AI agent** (OpenAI, Anthropic, Google, Ollama and others), allow it to control Home Assistant with **Assist**: Vitola's intents are offered to it as tools. Nothing else to set up.
+
+**With the built-in Home Assistant agent**, add the sentences: copy [`docs/assist/en/vitola.yaml`](docs/assist/en/vitola.yaml) to `custom_sentences/en/vitola.yaml` in your config folder and restart Home Assistant. (Integrations from the Marketplace can't add sentences to the built-in agent themselves.) Edit the file to add your own ways of asking.
 
 ## Your data
 

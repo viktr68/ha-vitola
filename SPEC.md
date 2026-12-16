@@ -47,6 +47,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 | Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola (Q2). |
 | Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.suggest_smoke` (§9c), `vitola.scan_band` — return response data | So automations, scripts and voice can drive it. |
+| Assist intents | `VitolaCountSticks`, `VitolaWhereIs`, `VitolaHumidorStatus`, `VitolaLastSmoke`, `VitolaLowStock`, `VitolaSmoke` (`intent.py`), offered to LLM agents as `vitola__*` tools (`llm.py`) | See §6b. No AI calls from Vitola. |
 | Entities | See §6 | |
 | Frontend | TypeScript + Lit, built to **one JS file** served from the integration folder and registered with `panel_custom` | Uses HA's own `ha-*` components where they're public enough; follows the user's theme. |
 
@@ -176,6 +177,32 @@ Other humidor apps remind people to check humidity, change packs and smoke what 
   - Smokes from the journal as past events ("Smoked <cigar>, 91", the score on the user's scale; no score, no number), only with the setting **Smokes on the calendar** on (off by default: a calendar may be shared more widely than the panel). Location: the place.
   - No storage migration: a new humidor field or setting with a default is filled in on load, as every added field is (`_fill_defaults`, `settings`).
   - Entity name: none of its own, so it takes the device's name, "Vitola", and its id is `calendar.vitola`.
+
+### 6b. Assist and voice (built 2026-12-16)
+
+Vitola offers its data to the user's own Assist setup as **intents**. It makes no AI calls and no outside requests itself: whatever conversation agent the user already has (the built-in one, or an LLM agent with "Assist" control) does the talking.
+
+**Mechanism (checked against the developer docs for 2026.12 and HA's own source):**
+- `intent.py` platform: `async_setup_intents` registers one `IntentHandler` per intent. The `intent` integration sets these platforms up; it loads with `conversation` (default config). Vitola does not list `intent`, `conversation` or `llm` in its manifest, so it loads without them and the intents simply aren't there.
+- `llm.py` platform: `async_get_tools` returns an `IntentTool` per intent, named `vitola__<Intent>`, for the `assist` API only. Since 2026.10 registering an intent no longer makes it a tool; each integration picks its own, and unprefixed tool names stop working in 2027.3. Hassfest allows `llm.py` to import `homeassistant.components.llm` because it is that integration's platform.
+- **Sentences for the built-in agent:** a custom integration has no supported way to ship them (they come from the OHF-Voice intents repository). The README gives a `custom_sentences/en/vitola.yaml` file the user copies into their config folder; it is kept in the repo (`docs/assist/en/vitola.yaml`) and tested. LLM agents need nothing extra.
+
+**Intents** (answers are one or two short spoken sentences):
+
+| Intent | Slots | Answers |
+|---|---|---|
+| `VitolaCountSticks` | `cigar`, `humidor` (both optional) | total sticks; or a humidor's count and its biggest few cigars; or how many of a cigar / brand (also within one humidor) |
+| `VitolaWhereIs` | `cigar` | each place it sits: humidor, shelf, compartment, count |
+| `VitolaHumidorStatus` | `humidor` (optional; every humidor when left out and there are several) | humidity and temperature from the linked sensors, against the target range; days since the humidification was changed |
+| `VitolaLastSmoke` | `cigar` (optional) | the last smoke (or the last of that cigar): when and the score, on the user's scale |
+| `VitolaLowStock` | — | cigars at or under their low-stock threshold, with what's left |
+| `VitolaSmoke` | `cigar`, `humidor`, `shelf`, `compartment` (place optional) | takes **one** stick out of stock, as `vitola.smoke` does |
+
+- **Name matching:** names are compared with the same key as imports and fill-from-link (case, accents and punctuation ignored). Each spoken word must equal a word of the cigar's brand, line or vitola name, allowing a plain plural ("Padróns", "Hemingways"). Leading "my/the/a" and trailing "cigars/sticks" are dropped only when the full phrase matches nothing (so "My Father" still works). A cigar whose whole name is the phrase wins over looser matches. No fuzzy matching: speech-to-text mangles names, and "I found no cigar called X" is better than a wrong cigar. Humidors match by name, else by type when only one humidor has it ("the cabinet").
+- **Smoke never guesses.** It changes nothing and answers with the choices when the name matches more than one cigar, or the cigar sits in more than one place (humidor + shelf + compartment) after the given place narrows it. Within one place it takes from the longest-resting purchase, as `vitola.smoke` does. It fires `stick_smoked` (and `low_stock`) like the action. No other intent writes: no purchases, deletes or moves by voice.
+- **Who is asking:** "what did I smoke" uses the HA user from the conversation. A voice satellite has no user; then it uses everyone's reviews and says whose smoke it was (the HA user's name), since a household humidor is shared and guessing one person would be wrong more often.
+- **Language:** English only, like the rest of the first release. The spoken texts live in `assist_responses/<language>.json` and the sentences in `docs/assist/<language>/vitola.yaml`, so Swedish is two new files.
+- No new stored fields, no schema change.
 
 Entity names are translatable (`translations/en.json`). The first release is English only: the panel's text is written into the components with no translation layer, so a backend-only translation would give a half-translated UI. Translations (Swedish first) come later as one piece of work: a translation layer for the panel, then the language for backend and panel together.
 
