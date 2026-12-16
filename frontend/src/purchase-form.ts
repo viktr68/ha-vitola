@@ -4,7 +4,7 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import { api, type Hass, type Index, type OrderLine, type Placement } from "./api";
+import { api, type Hass, type Index, type LinkSuggestion, type OrderLine, type Placement } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
 import { cigarName, domainOf, errorText, label, money, today } from "./format";
@@ -25,6 +25,8 @@ interface OrderForm {
   store: string; // AUTO (from a link, or none) | NEW | store id
   new_store_name: string;
   new_store_kind: string;
+  /** The new store's website, when Fill from link named the store. */
+  new_store_website: string;
   order_number: string;
   currency: string;
   ordered_on: string;
@@ -57,6 +59,17 @@ interface Line {
   gifted_by: string;
   notes: string;
   places: Place[];
+  /** Fill from link: reading, what it found, and which suggestions are ticked. */
+  link?: LinkState;
+}
+
+type LinkPart = "store" | "cigar" | "pack" | "price" | "image";
+
+interface LinkState {
+  busy: boolean;
+  error: string;
+  found?: LinkSuggestion;
+  ticks: Record<LinkPart, boolean>;
 }
 
 let nextKey = 1;
@@ -90,6 +103,7 @@ export class VitolaPurchaseForm extends LitElement {
       store: AUTO,
       new_store_name: "",
       new_store_kind: "brick_and_mortar",
+      new_store_website: "",
       order_number: "",
       currency: this.index.data.currency || this.hass.config.currency || "USD",
       ordered_on: "",
@@ -286,6 +300,142 @@ export class VitolaPurchaseForm extends LitElement {
     `;
   }
 
+  // ----- fill from link ----------------------------------------------------
+
+  private setLink(i: number, change: Partial<LinkState>) {
+    const current = this._lines[i].link ?? { busy: false, error: "", ticks: {} as Record<LinkPart, boolean> };
+    this._lines = this._lines.map((l, j) => (j === i ? { ...l, link: { ...current, ...change } } : l));
+  }
+
+  private async readLink(i: number) {
+    const url = this._lines[i].product_url.trim();
+    if (!/^https?:\/\//i.test(url)) return this.setLink(i, { error: "Paste a link starting with https://", found: undefined });
+    this.setLink(i, { busy: true, error: "", found: undefined });
+    try {
+      const found = await api.readLink(this.hass, url);
+      const line = this._lines[i];
+      const ticks: Record<LinkPart, boolean> = {
+        store: this._order.store === AUTO && !!(found.store_id || found.store_name),
+        cigar: !!(found.cigar_id || found.cigar.brand) && (line.cigar === "" || line.cigar === NEW),
+        pack: !!found.packaging && !line.quantityTyped,
+        price: found.price != null && !line.price_total,
+        image: false,
+      };
+      this.setLink(i, { busy: false, found, ticks });
+    } catch (err) {
+      this.setLink(i, { busy: false, error: errorText(err) });
+    }
+  }
+
+  /** Put the ticked suggestions into the form. Nothing is saved until Save. */
+  private async applyLink(i: number) {
+    const state = this._lines[i].link;
+    const f = state?.found;
+    if (!state || !f) return;
+    const t = state.ticks;
+    const line = this._lines[i];
+    const change: Partial<Line> = {};
+    if (t.cigar) {
+      if (f.cigar_id) {
+        change.cigar = f.cigar_id;
+      } else {
+        const values: CigarValues = { ...line.newCigar };
+        for (const [k, v] of Object.entries(f.cigar)) {
+          const key = k as keyof CigarValues;
+          if (v != null && v !== "" && (values[key] == null || values[key] === "")) (values as any)[key] = v;
+        }
+        change.cigar = NEW;
+        change.newCigar = values;
+      }
+    }
+    if (t.pack && f.packaging) {
+      change.packaging = f.packaging;
+      if (f.packaging === "single") {
+        change.quantity = "1";
+      } else if (f.pack_size) {
+        change.pack_size = String(f.pack_size);
+        change.packs = line.packs || "1";
+      }
+    }
+    if (t.price && f.price != null) change.price_total = String(f.price);
+    this.setLine(i, change);
+    if (t.price && f.currency && f.currency !== this._order.currency) {
+      const otherPrices = this._lines.some((l, j) => j !== i && l.price_total);
+      if (!otherPrices) this.setOrder("currency", f.currency);
+    }
+    if (t.store && this._order.store === AUTO) {
+      if (f.store_id) this.setOrder("store", f.store_id);
+      else if (f.store_name) {
+        this._order = {
+          ...this._order,
+          store: NEW,
+          new_store_name: f.store_name,
+          new_store_kind: "online",
+          new_store_website: f.facts.domain ?? "",
+        };
+      }
+    }
+    if (t.image && f.image_url && (change.cigar ?? line.cigar) === NEW) {
+      this.setLink(i, { busy: true });
+      try {
+        const photo = await api.linkImage(this.hass, f.image_url);
+        const current = this._lines[i];
+        this.setLine(i, {
+          newCigar: { ...current.newCigar, photo_ids: [...(current.newCigar.photo_ids ?? []), photo.id] },
+        });
+        this.setLink(i, { busy: false, found: undefined });
+      } catch (err) {
+        this.setLink(i, { busy: false, error: `The picture couldn't be fetched: ${errorText(err)}`, found: undefined });
+      }
+      return;
+    }
+    this.setLink(i, { found: undefined });
+  }
+
+  private renderLink(line: Line, i: number) {
+    const state = line.link;
+    const f = state?.found;
+    const button = html`<div class="wide row link-row">
+      <button class="link" ?disabled=${!line.product_url.trim() || state?.busy} @click=${() => this.readLink(i)}>
+        ${state?.busy ? "Reading…" : "Fill from link"}
+      </button>
+      <span class="muted small">Vitola opens this one page and reads its public product details.</span>
+    </div>`;
+    if (!f) {
+      return html`${button}${state?.error ? html`<div class="wide error-box">${state.error}</div>` : nothing}`;
+    }
+    const tick = (part: LinkPart, text: unknown, disabled = false) => html`<label class="tick">
+      <input
+        type="checkbox"
+        .checked=${state!.ticks[part] && !disabled}
+        ?disabled=${disabled}
+        @change=${(e: Event) => this.setLink(i, { ticks: { ...state!.ticks, [part]: (e.target as HTMLInputElement).checked } })}
+      />
+      <span>${text}</span>
+    </label>`;
+    const existing = f.cigar_id ? this.index.cigars.get(f.cigar_id) : undefined;
+    const storeName = f.store_id ? this.index.stores.get(f.store_id)?.name : f.store_name;
+    const c = f.cigar;
+    const cigarText = existing
+      ? html`Cigar: <strong>${cigarName(existing)}</strong> (already in Vitola)`
+      : html`New cigar: <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${label(c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`;
+    const willBeNew = !f.cigar_id && (state!.ticks.cigar || line.cigar === NEW);
+    return html`<div class="wide found">
+      <div class="muted small">Found on ${f.facts.domain}: “${f.name || f.facts.product_name}”. Tick what to use:</div>
+      ${storeName ? tick("store", html`Store: <strong>${storeName}</strong>${f.store_id ? "" : " (new)"}`, this._order.store !== AUTO) : nothing}
+      ${c.brand || existing ? tick("cigar", cigarText) : nothing}
+      ${f.packaging ? tick("pack", html`${label(f.packaging)}${f.pack_size && f.packaging !== "single" ? ` of ${f.pack_size}` : ""}`) : nothing}
+      ${f.price != null ? tick("price", html`Price: <strong>${money(this.hass, f.price, f.currency ?? this._order.currency)}</strong>`) : nothing}
+      ${f.image_url ? tick("image", html`Use the store's picture as a cigar photo${willBeNew ? "" : " (only for a new cigar)"}`, !willBeNew) : nothing}
+      <div class="row">
+        <button class="link" @click=${() => this.setLink(i, { found: undefined })}>Dismiss</button>
+        <span class="grow"></span>
+        <button class="primary" ?disabled=${state!.busy} @click=${() => this.applyLink(i)}>${state!.busy ? "Fetching picture…" : "Use these"}</button>
+      </div>
+      <div class="muted small">The form is only filled in; nothing is saved until you save the purchase.</div>
+    </div>`;
+  }
+
   private renderLine(line: Line, i: number, many: boolean) {
     const cigars = [...this.index.data.cigars].sort((a, b) => cigarName(a).localeCompare(cigarName(b)));
     const quantity = int(line.quantity);
@@ -304,6 +454,7 @@ export class VitolaPurchaseForm extends LitElement {
         </div>
         <div class="fields">
           ${this.lineInput(i, "product_url", "Product link", "url", { class: "wide", placeholder: "https://…", inputmode: "url" })}
+          ${this.renderLink(line, i)}
           <label class="field wide">
             Cigar *
             <select @change=${(e: Event) => this.setLine(i, { cigar: (e.target as HTMLSelectElement).value })}>
@@ -469,6 +620,7 @@ export class VitolaPurchaseForm extends LitElement {
         const store = await api.create<{ id: string }>(this.hass, "store", {
           name: o.new_store_name,
           kind: o.new_store_kind,
+          ...(o.new_store_website ? { website: o.new_store_website } : {}),
         });
         lines.forEach((l) => (l.purchase.store_id = store.id));
         // A retry after a failed save must not create the store twice.
@@ -488,6 +640,38 @@ export class VitolaPurchaseForm extends LitElement {
   static styles = [
     shared,
     css`
+      .link-row {
+        margin: -6px 0 10px;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .link-row .link {
+        padding-left: 0;
+      }
+      .small {
+        font-size: 13px;
+      }
+      .found {
+        border: 1px solid var(--divider-color);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .found .tick {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .found .tick input {
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        flex: none;
+      }
       h3 {
         margin: 0 0 8px;
       }

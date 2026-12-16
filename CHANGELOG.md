@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.5.0
+
+- **Fill from link.** On Add purchase, paste a product link and press Fill from link. Vitola opens that one page and reads its public product details (name, brand, price, currency, pack size, picture), then suggests the store, the cigar (an existing one when it matches), packaging, sticks per pack and price, each with a tick box. Nothing is saved until you save the purchase; the store's picture is downloaded only if you tick it. Only public web pages are read, never an address on your own network. Many stores block automated requests; then it says so and you fill in by hand.
+- Fixed: names with accents (Padrón, Año) never matched an existing cigar in an import; matching now ignores accents.
+
 ## 0.4.1
 
 - **More shapes:** cigarillo, pyramid, salomon and cheroot.
