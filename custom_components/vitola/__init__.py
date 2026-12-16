@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -88,6 +89,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
     entry.async_on_unload(manager.async_add_listener(_device_sync(hass, entry, manager)))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Aging goals reached while HA was off fire now; then just after each midnight.
+    manager.check_ready()
+
+    @callback
+    def daily_check(_now) -> None:
+        manager.check_ready()
+
+    entry.async_on_unload(
+        async_track_time_change(hass, daily_check, hour=0, minute=0, second=30)
+    )
 
     await panel_custom.async_register_panel(
         hass,

@@ -22,6 +22,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
+from . import aging
 from .models import (
     CREATE_SCHEMAS,
     FIELDS_BY_COLLECTION,
@@ -60,6 +61,10 @@ EVENT_PURCHASE_ADDED = "purchase_added"
 EVENT_STICK_SMOKED = "stick_smoked"
 EVENT_LOW_STOCK = "low_stock"
 EVENT_REVIEW_LOGGED = "review_logged"
+EVENT_READY_TO_SMOKE = "ready_to_smoke"
+
+# A change to any of these can move a purchase's ready date (SPEC §4a).
+_AGING_KEYS = {"aging_goal", "aging_goal_unit", "into_humidor_on", "received_on", "ordered_on"}
 
 _SINGULAR = {
     "humidors": "humidor",
@@ -112,6 +117,7 @@ _MANAGED_KEYS = {
     "given_away",
     "order_id",
     "import_id",
+    "ready_notified",
 }
 
 
@@ -257,6 +263,9 @@ class VitolaManager:
         old = dict(record)
         record.update(clean)
         record["updated_at"] = _now()
+        if collection == "purchases" and any(old.get(k) != record.get(k) for k in _AGING_KEYS):
+            # The panel sends every field on save; only a real change moves the goal.
+            self.settle_ready(record)
         self._sync_photos(collection, record_id, old, record)
         self._changed(Change("updated", collection, record_id))
         return record
@@ -628,6 +637,8 @@ class VitolaManager:
             clean["store_id"] = self._store_for_url(clean.get("product_url"), user_id)
         if not clean.get("currency"):
             clean["currency"] = self.hass.config.currency
+        if "aging_goal" not in clean:
+            clean |= self.default_goal(clean["cigar_id"])
 
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= deepcopy(PURCHASE_MANAGED)
@@ -638,6 +649,7 @@ class VitolaManager:
             purchase["given_away"] = [
                 given | {"on": clean.get("received_on") or dt_util.now().date().isoformat()}
             ]
+        self.settle_ready(purchase)
         self.data["purchases"][purchase["id"]] = purchase
         for place in placements:
             self._put(
@@ -917,8 +929,87 @@ class VitolaManager:
         return out
 
     def resting_since(self, purchase_id: str) -> str:
-        p = self.data["purchases"][purchase_id]
-        return p["into_humidor_on"] or p["received_on"] or p["created_at"][:10]
+        return aging.rest_start(self.data["purchases"][purchase_id]).isoformat()
+
+    # ----- aging goals (SPEC §4a) ---------------------------------------------
+
+    @staticmethod
+    def today():
+        return dt_util.now().date()
+
+    def default_goal(self, cigar_id: str) -> dict[str, Any]:
+        """The goal a new purchase gets when none is given: the cigar's, else Settings'."""
+        cigar = self.data["cigars"].get(cigar_id) or {}
+        if cigar.get("aging_goal"):
+            return {"aging_goal": cigar["aging_goal"], "aging_goal_unit": cigar["aging_goal_unit"]}
+        settings = self.settings
+        if settings["default_aging_goal"]:
+            return {
+                "aging_goal": settings["default_aging_goal"],
+                "aging_goal_unit": settings["default_aging_goal_unit"],
+            }
+        return {"aging_goal": None}
+
+    def settle_ready(self, purchase: dict[str, Any]) -> None:
+        """A goal just set or moved: already reached counts as told, so it never fires."""
+        purchase["ready_notified"] = aging.is_ready(purchase, self.today())
+
+    def purchase_sticks(self) -> dict[str, int]:
+        """Sticks left per purchase id."""
+        left: dict[str, int] = {}
+        for h in self.data["holdings"].values():
+            left[h["purchase_id"]] = left.get(h["purchase_id"], 0) + h["quantity"]
+        return left
+
+    def ready_to_smoke(self) -> list[dict[str, Any]]:
+        """Purchases with sticks left that have reached their goal, longest ready first."""
+        today = self.today()
+        left = self.purchase_sticks()
+        out = []
+        for purchase in self.data["purchases"].values():
+            if left.get(purchase["id"]) and aging.is_ready(purchase, today):
+                out.append(self._ready_summary(purchase, left[purchase["id"]]))
+        return sorted(out, key=lambda r: (r["ready_on"], r["cigar"]))
+
+    def _ready_summary(self, purchase: dict[str, Any], sticks: int) -> dict[str, Any]:
+        humidors = sorted(
+            {
+                self.data["humidors"][h["humidor_id"]]["name"]
+                for h in self.data["holdings"].values()
+                if h["purchase_id"] == purchase["id"] and h["humidor_id"] in self.data["humidors"]
+            }
+        )
+        return {
+            "purchase_id": purchase["id"],
+            "cigar_id": purchase["cigar_id"],
+            "cigar": self.cigar_label(purchase["cigar_id"]),
+            "sticks": sticks,
+            "ready_on": aging.ready_on(purchase).isoformat(),
+            "aging_goal": purchase["aging_goal"],
+            "aging_goal_unit": purchase["aging_goal_unit"],
+            "humidors": humidors,
+        }
+
+    def check_ready(self) -> list[dict[str, Any]]:
+        """Fire `ready_to_smoke` for each purchase that reached its goal since the last check.
+
+        Runs at startup and daily. Fires once per goal: the flag is not an edit,
+        so `updated_at` (which undoing an import looks at) stays as it was.
+        """
+        today = self.today()
+        left = self.purchase_sticks()
+        fired = []
+        for purchase in self.data["purchases"].values():
+            if purchase.get("ready_notified") or not left.get(purchase["id"]):
+                continue
+            if aging.is_ready(purchase, today):
+                purchase["ready_notified"] = True
+                fired.append(self._ready_summary(purchase, left[purchase["id"]]))
+        if fired:
+            self._changed(Change("updated", "purchases"))
+            for summary in fired:
+                self._fire(EVENT_READY_TO_SMOKE, summary)
+        return fired
 
     def cigar_label(self, cigar_id: str) -> str:
         cigar = self.data["cigars"].get(cigar_id)

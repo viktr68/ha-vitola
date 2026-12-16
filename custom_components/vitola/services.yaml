@@ -67,6 +67,20 @@ add_purchase:
       selector:
         text:
           multiline: true
+    aging_goal:
+      selector:
+        number:
+          min: 1
+          max: 1200
+          mode: box
+    aging_goal_unit:
+      selector:
+        select:
+          translation_key: aging_goal_unit
+          options:
+            - days
+            - weeks
+            - months
 
 move:
   fields:

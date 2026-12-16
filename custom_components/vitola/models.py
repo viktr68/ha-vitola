@@ -18,6 +18,8 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from .aging import GOAL_UNITS
+
 REQUIRED = object()  # marker: no default, must be given on create
 
 
@@ -76,6 +78,9 @@ _pos_int = _optional(vol.All(vol.Coerce(int), vol.Range(min=1)))
 _non_neg_float = _optional(vol.All(vol.Coerce(float), vol.Range(min=0)))
 _percent = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 _id = _optional(cv.string)
+# A rest goal (SPEC §4a): a whole number of days, weeks or months.
+_goal = _optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=1200)))
+_goal_unit = vol.In(GOAL_UNITS)
 
 HUMIDOR_TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"]
 HUMIDIFICATION = [
@@ -171,6 +176,9 @@ CIGAR_FIELDS: Fields = {
         _optional(vol.All(vol.Coerce(int), vol.Range(min=0))),
         None,
     ),
+    # Default rest goal for new purchases of this cigar (SPEC §4a).
+    "aging_goal": (_goal, None),
+    "aging_goal_unit": (_goal_unit, "months"),
 }
 
 PURCHASE_FIELDS: Fields = {
@@ -192,6 +200,8 @@ PURCHASE_FIELDS: Fields = {
     "box_photo_ids": (_str_list, []),
     "gifted_by": (_text, ""),
     "notes": (_text, ""),
+    "aging_goal": (_goal, None),
+    "aging_goal_unit": (_goal_unit, "months"),
 }
 
 # Managed by the integration; filled on load for older records.
@@ -202,6 +212,9 @@ PURCHASE_MANAGED = {
     "given_away_count": 0,
     "given_away": [],
     "order_id": None,
+    # Set once the "ready_to_smoke" event has fired (or the goal was already
+    # reached when set), so it never fires twice (SPEC §4a).
+    "ready_notified": False,
 }
 
 # ----- journal (phase 2) ------------------------------------------------------
@@ -391,6 +404,9 @@ SETTINGS_FIELDS: Fields = {
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
+    # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
+    "default_aging_goal": (_goal, None),
+    "default_aging_goal_unit": (_goal_unit, "weeks"),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

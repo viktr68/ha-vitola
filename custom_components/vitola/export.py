@@ -22,6 +22,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
 from .const import COLLECTIONS, DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from . import aging
 from .manager import VitolaManager
 
 EXPORT_URL = "/api/vitola/export/{kind}"
@@ -74,13 +75,14 @@ STOCK_COLUMNS = [
     "humidor", "shelf", "compartment", "sticks", "brand", "line", "vitola_name", "shape",
     "box_pressed", "cap", "length_mm", "ring_gauge", "wrapper", "strength", "store", "packaging", "bought",
     "price_total", "price_per_stick", "currency", "received_on", "into_humidor_on",
-    "box_code", "box_date", "notes",
+    "box_code", "box_date", "notes", "aging_goal", "aging_goal_unit", "ready_on", "aging_state",
 ]
 
 
 def stock_csv(manager: VitolaManager) -> bytes:
     """One row per holding: where sticks are, with their cigar and purchase."""
     data = manager.data
+    today = manager.today()
     rows = []
     for holding in data["holdings"].values():
         purchase = data["purchases"][holding["purchase_id"]]
@@ -112,6 +114,10 @@ def stock_csv(manager: VitolaManager) -> bytes:
                 "box_code": purchase.get("box_code") or "",
                 "box_date": purchase.get("box_date") or "",
                 "notes": purchase.get("notes") or "",
+                "aging_goal": purchase.get("aging_goal") or "",
+                "aging_goal_unit": purchase.get("aging_goal_unit") if purchase.get("aging_goal") else "",
+                "ready_on": (ready.isoformat() if (ready := aging.ready_on(purchase)) else ""),
+                "aging_state": aging.state(purchase, today) or "",
             }
         )
     rows.sort(key=lambda r: (r["humidor"], r["shelf"], r["brand"], r["line"]))

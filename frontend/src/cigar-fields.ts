@@ -3,6 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css } from "lit";
 import type { Cigar, Hass } from "./api";
+import { goalField, goalValues } from "./aging";
 import { label, round, usesInches } from "./format";
 import "./photos";
 import { shared } from "./styles";
@@ -124,6 +125,16 @@ export class VitolaCigarFields extends LitElement {
           }}
         />
       </label>
+      ${goalField(
+        "Rest goal for new purchases",
+        { amount: this.values.aging_goal == null ? "" : String(this.values.aging_goal), unit: this.values.aging_goal_unit ?? "months" },
+        (amount, unit) => {
+          const goal = goalValues(amount, unit);
+          this.values = { ...this.values, ...goal };
+          this.dispatchEvent(new Event("change"));
+        },
+        "Settings' default",
+      )}
       <div class="field">
         Band
         <vitola-photos

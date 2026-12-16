@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Aging goals and "ready to smoke".** A purchase can have a rest goal in days, weeks or months, counted from when it went into the humidor. New purchases take the cigar's default goal, else one set in Settings ("rest after shipping"). Each purchase with sticks left shows **fresh**, **resting** or **ready** on the cigar page and in humidor lists, with its ready date; the Humidors screen has a "Ready to smoke" filter. For automations, `event.vitola_activity` fires `ready_to_smoke` once when a goal is reached, and the new `sensor.vitola_ready_to_smoke` counts ready purchases. `vitola.add_purchase` takes `aging_goal` and `aging_goal_unit`; My Humidor's aging goal now imports; the stock CSV has the goal, ready date and state.
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

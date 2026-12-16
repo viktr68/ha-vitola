@@ -3,15 +3,16 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
+import { agingBadge, agingState, readyOn } from "./aging";
 import { cardLine, climateApi } from "./climate-api";
-import { label } from "./format";
+import { cigarName, dateText, label } from "./format";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
 import { shared } from "./styles";
 
 export class VitolaHumidorsView extends LitElement {
-  static properties = { hass: { attribute: false }, index: { attribute: false }, _climate: { state: true } };
+  static properties = { hass: { attribute: false }, index: { attribute: false }, _climate: { state: true }, _ready: { state: true } };
   hass!: Hass;
   index!: Index;
   /** The 7-day stability line per humidor, keyed by what it depends on (SPEC §5a). */
@@ -32,6 +33,8 @@ export class VitolaHumidorsView extends LitElement {
         .catch(() => undefined); // the line is a nice-to-have
     }
   }
+  /** Show only what is ready to smoke (SPEC §4a). */
+  _ready = false;
 
   render() {
     const humidors = this.index.data.humidors.filter((h) => !h.archived);
@@ -45,13 +48,66 @@ export class VitolaHumidorsView extends LitElement {
       </div>`;
     }
     const total = this.index.data.holdings.reduce((n, h) => n + h.quantity, 0);
+    const ready = this.index.data.holdings.filter((h) => {
+      const p = this.index.purchases.get(h.purchase_id);
+      return p && agingState(p) === "ready";
+    });
+    const goals = this.index.data.holdings.some((h) => this.index.purchases.get(h.purchase_id)?.aging_goal);
+    const readyCount = ready.reduce((n, h) => n + h.quantity, 0);
     return html`
       <div class="row summary">
         <span class="muted grow">${total} sticks in ${humidors.length} ${humidors.length === 1 ? "humidor" : "humidors"}</span>
         <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
       </div>
-      ${humidors.map((h) => this.renderHumidor(h))}
+      ${goals || this._ready
+        ? html`<div class="segmented filter" role="group" aria-label="Show">
+            <button aria-pressed=${String(!this._ready)} @click=${() => (this._ready = false)}>All</button>
+            <button aria-pressed=${String(this._ready)} @click=${() => (this._ready = true)}>
+              Ready to smoke${readyCount ? ` (${readyCount})` : ""}
+            </button>
+          </div>`
+        : nothing}
+      ${this._ready ? this.renderReady(ready) : humidors.map((h) => this.renderHumidor(h))}
     `;
+  }
+
+  /** Sticks that reached their rest goal, longest ready first, with where they are. */
+  private renderReady(holdings: Index["data"]["holdings"]) {
+    if (!holdings.length) {
+      return html`<div class="card"><p class="muted">
+        Nothing has reached its rest goal yet. Set a goal on a purchase (or a default on the cigar or in Settings)
+        to see it here once it is ready.
+      </p></div>`;
+    }
+    const rows = holdings
+      .map((h) => ({ h, p: this.index.purchases.get(h.purchase_id)!, cigar: this.index.cigarOf(h) }))
+      .sort((a, b) => (readyOn(a.p) ?? "").localeCompare(readyOn(b.p) ?? "") || cigarName(a.cigar).localeCompare(cigarName(b.cigar)));
+    const anyPhoto = rows.some(({ cigar }) => cigarPhotoId(cigar));
+    return html`<div class="card">
+      ${rows.map(({ h, p, cigar }) => {
+        const humidor = this.index.humidors.get(h.humidor_id);
+        const where = [humidor?.name, h.shelf, h.compartment].filter(Boolean).join(" · ");
+        const photo = cigarPhotoId(cigar);
+        return html`<div
+          class="line"
+          role="button"
+          tabindex="0"
+          @click=${() => navigate(this, { view: "cigar", id: p.cigar_id })}
+          @keydown=${(e: KeyboardEvent) => e.key === "Enter" && navigate(this, { view: "cigar", id: p.cigar_id })}
+        >
+          ${anyPhoto
+            ? photo
+              ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo}></vitola-photo>`
+              : html`<span class="thumb"></span>`
+            : nothing}
+          <span class="grow">
+            ${cigarName(cigar)}
+            <span class="muted sub">${where} · ready since ${dateText(this.hass, readyOn(p))}</span>
+          </span>
+          <span class="count">${h.quantity}</span>
+        </div>`;
+      })}
+    </div>`;
   }
 
   private renderHumidor(h: Humidor) {
@@ -116,7 +172,7 @@ export class VitolaHumidorsView extends LitElement {
               ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
               : html`<span class="thumb"></span>`
             : nothing}
-          <span class="grow">${line.name}</span><span class="count">${line.count}</span>
+          <span class="grow">${line.name} ${agingBadge(line.aging)}</span><span class="count">${line.count}</span>
         </div>`,
       );
   }
@@ -150,6 +206,13 @@ export class VitolaHumidorsView extends LitElement {
       .climate {
         margin: 0 0 4px;
         min-height: 32px;
+      }
+      .filter {
+        margin: 0 4px 12px;
+      }
+      .sub {
+        display: block;
+        font-size: 13px;
       }
       .stats {
         display: flex;

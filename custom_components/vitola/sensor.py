@@ -1,4 +1,4 @@
-"""Stick counts, humidification age and humidity stability (SPEC §6)."""
+"""Stick counts, humidification age, humidity stability and ready to smoke (SPEC §6)."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ async def async_setup_entry(
             TotalSticksSensor(manager, entry),
             DistinctCigarsSensor(manager, entry),
             LastReviewSensor(manager, entry),
+            ReadyToSmokeSensor(manager, entry),
         ]
     )
     add_per_humidor(
@@ -228,3 +229,37 @@ class LastReviewSensor(VitolaEntity, SensorEntity):
         # Entity states are capped at 255 characters.
         self._attr_native_value = summary.pop("cigar")[:255]
         self._attr_extra_state_attributes = summary
+
+
+class ReadyToSmokeSensor(VitolaEntity, SensorEntity):
+    """Purchases that reached their aging goal and still have sticks (SPEC §4a)."""
+
+    _attr_translation_key = "ready_to_smoke"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    # The list can be long; history only needs the count.
+    _unrecorded_attributes = frozenset({"purchases"})
+
+    def __init__(self, manager, entry) -> None:
+        super().__init__(manager)
+        self._attr_unique_id = f"{entry.entry_id}_ready_to_smoke"
+        self._attr_device_info = collection_device(entry)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def tick(_now) -> None:
+            self._refresh()
+            self.async_write_ha_state()
+
+        # A goal reached on a purchase already told (set when past) changes no record.
+        self.async_on_remove(async_track_time_interval(self.hass, tick, timedelta(hours=1)))
+
+    @callback
+    def _refresh(self) -> None:
+        ready = self.manager.ready_to_smoke()
+        self._attr_native_value = len(ready)
+        self._attr_extra_state_attributes = {
+            "sticks": sum(r["sticks"] for r in ready),
+            "purchases": ready,
+        }

@@ -77,6 +77,9 @@ export interface Cigar extends Base {
   notes: string;
   tags: string[];
   low_stock_threshold: number | null;
+  /** Default rest goal for new purchases of this cigar (SPEC §4a). */
+  aging_goal: number | null;
+  aging_goal_unit: "days" | "weeks" | "months";
   /** The band; doubles as the cigar's logo and thumbnail. */
   band_photo_id: string | null;
   photo_ids: string[];
@@ -108,6 +111,11 @@ export interface Purchase extends Base {
   given_away_count: number;
   given_away: { quantity: number; to: string; on: string }[];
   order_id: string | null;
+  /** Rest goal (SPEC §4a); null is none. */
+  aging_goal: number | null;
+  aging_goal_unit: "days" | "weeks" | "months";
+  /** Set once "ready to smoke" was announced; managed by the integration. */
+  ready_notified: boolean;
 }
 
 /** One cigar of an order: the purchase, where its sticks go, and any given away. */
@@ -217,6 +225,9 @@ export interface Settings {
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
   custom_flavors: string[];
+  /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
+  default_aging_goal: number | null;
+  default_aging_goal_unit: "days" | "weeks" | "months";
 }
 
 export interface VitolaData {
@@ -288,6 +299,8 @@ export interface ImportPreview {
     box_code: string;
     box_date: string | null;
     comments: string;
+    /** My Humidor's agingGoalMonths; null is none. */
+    aging_goal_months: number | null;
     has_photo: boolean;
   }[];
   smokes: {
