@@ -3774,7 +3774,10 @@ body.menu .c-score { font-size: 11pt; vertical-align: middle; }
             @change=${i=>this._newCigar=i.target.values}
           ></vitola-cigar-fields>`:h}
       ${this.cigarId||this._source===st?this.renderStartNow():h}
-    </div>`}renderStartNow(){return o`<div class="row start-now">
+    </div>`}renderStartNow(){if(this.route.gatheringId||this._with)return h;let t=this.index.sessionsFor(this.hass.user?.id).find(e=>e.smoked_by===this.hass.user?.id);return t?o`<div class="row start-now">
+        <span class="grow muted">You have a smoke going: ${v(this.index.cigars.get(t.cigar_id))}.</span>
+        <button @click=${()=>f(this,{view:"smoke",id:t.id})}>Open it</button>
+      </div>`:o`<div class="row start-now">
       <span class="grow muted">Lighting it now?</span>
       <button ?disabled=${this._busy} @click=${this.startNow}>Start smoke</button>
     </div>
@@ -3915,7 +3918,7 @@ body.menu .c-score { font-size: 11pt; vertical-align: middle; }
           </div>`:h}
 
       <div class="actions">
-        <button @click=${()=>f(this,{view:"share",reviewId:t.id})}>Share as image</button>
+        <button class="link" @click=${()=>f(this,{view:"share",reviewId:t.id})}>Share as image</button>
         ${t.gathering_id?h:o`<button @click=${()=>this.startGathering(t)}>Smoking with others…</button>`}
         <button class="primary" @click=${()=>f(this,{view:"review-form",id:t.id})}>Edit</button>
       </div>
@@ -5022,6 +5025,8 @@ body.menu .c-score { font-size: 11pt; vertical-align: middle; }
         ${this._cigar===_t?o`<vitola-cigar-fields
               .hass=${this.hass}
               .values=${this._newCigar}
+              scan
+              @use-cigar=${i=>this._cigar=i.detail}
               @change=${i=>this._newCigar=i.target.values}
             ></vitola-cigar-fields>`:h}
       </div>

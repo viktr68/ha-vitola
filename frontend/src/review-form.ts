@@ -579,6 +579,15 @@ export class VitolaReviewForm extends LitElement {
 
   /** Smoking it right now: a live session instead of typing it all afterwards (SPEC §9d). */
   private renderStartNow() {
+    // A gathering is logged afterwards for everyone; a live smoke would leave it behind.
+    if (this.route.gatheringId || this._with) return nothing;
+    const going = this.index.sessionsFor(this.hass.user?.id).find((s) => s.smoked_by === this.hass.user?.id);
+    if (going) {
+      return html`<div class="row start-now">
+        <span class="grow muted">You have a smoke going: ${cigarName(this.index.cigars.get(going.cigar_id))}.</span>
+        <button @click=${() => navigate(this, { view: "smoke", id: going.id })}>Open it</button>
+      </div>`;
+    }
     return html`<div class="row start-now">
       <span class="grow muted">Lighting it now?</span>
       <button ?disabled=${this._busy} @click=${this.startNow}>Start smoke</button>

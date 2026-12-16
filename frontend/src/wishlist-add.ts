@@ -177,6 +177,8 @@ export class VitolaWishlistAdd extends LitElement {
           ? html`<vitola-cigar-fields
               .hass=${this.hass}
               .values=${this._newCigar}
+              scan
+              @use-cigar=${(e: CustomEvent<string>) => (this._cigar = e.detail)}
               @change=${(e: Event) => (this._newCigar = (e.target as any).values)}
             ></vitola-cigar-fields>`
           : nothing}

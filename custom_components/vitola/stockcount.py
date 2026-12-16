@@ -644,6 +644,14 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
             available -= sum(
                 1 for r in manager.data["reviews"].values() if r["purchase_id"] == purchase["id"]
             )
+            # So does the stick of a smoke that is still going: it comes back
+            # only by cancelling that smoke.
+            available -= sum(
+                1 for s in manager.data["sessions"].values() if s["purchase_id"] == purchase["id"]
+            )
+        if what == "given_away":
+            # A stick a guest smoked at a gathering stays with the gathering.
+            available -= sum(e["quantity"] for e in purchase[what] if e.get("gathering_id"))
         if available < k:
             work.fail(f"only {max(available, 0)} of that purchase can be taken back from {what.replace('_', ' ')}")
         purchase[f"{what}_count"] -= k
@@ -653,10 +661,14 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
 
 
 def _shorten(entries: list[dict[str, Any]], k: int) -> None:
-    """Take k sticks off a give-away or write-off list, newest first."""
+    """Take k sticks off a give-away or write-off list, newest first.
+
+    Give-aways made at a gathering are left alone."""
     for entry in reversed(list(entries)):
         if not k:
             return
+        if entry.get("gathering_id"):
+            continue
         n = min(k, entry["quantity"])
         entry["quantity"] -= n
         k -= n

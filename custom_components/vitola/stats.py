@@ -66,7 +66,8 @@ def purchase_date(p: dict[str, Any]) -> date | None:
 
 
 def resting_since(p: dict[str, Any]) -> date | None:
-    for key in ("into_humidor_on", "received_on"):
+    """As aging counts it (aging.rest_start): into humidor, else received, else ordered, else saved."""
+    for key in ("into_humidor_on", "received_on", "ordered_on"):
         if p.get(key):
             return _local_date(p[key])
     return _local_date(p.get("created_at"))

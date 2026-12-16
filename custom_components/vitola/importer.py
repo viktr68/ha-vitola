@@ -711,6 +711,14 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             problems.append(f"{manager.cigar_label(cigar_id)} has purchases or reviews added since")
         if any(e["cigar_id"] == cigar_id for e in data.get("wishlist", {}).values()):
             problems.append(f"{manager.cigar_label(cigar_id)} is on the wishlist")
+        if any(s["cigar_id"] == cigar_id for s in data.get("sessions", {}).values()):
+            problems.append(f"a smoke of {manager.cigar_label(cigar_id)} is still going")
+        if any(
+            line.get("cigar_id") == cigar_id
+            for g in data.get("gatherings", {}).values()
+            for line in g["people"]
+        ):
+            problems.append(f"a guest smoked {manager.cigar_label(cigar_id)} at a gathering")
     for humidor_id in records["humidors"]:
         if any(h["humidor_id"] == humidor_id and h["id"] not in ours["holdings"] for h in data["holdings"].values()):
             problems.append(f"{data['humidors'].get(humidor_id, {}).get('name', humidor_id)} holds sticks added since")

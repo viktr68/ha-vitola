@@ -301,7 +301,6 @@ class VitolaManager:
             raise VitolaError("in_use", "Delete this cigar's reviews first")
         if collection == "cigars":
             wishlist.check_cigar_delete(self, record_id)
-            wishlist.drop_cigar(self, record_id)
         if collection == "places":
             used = sum(1 for r in self.data["reviews"].values() if r["place_id"] == record_id)
             if used:
@@ -329,6 +328,9 @@ class VitolaManager:
                 if h["purchase_id"] == record_id
             ]:
                 del self.data["holdings"][holding_id]
+        if collection == "cigars":
+            # Last, once nothing can refuse the delete any more.
+            wishlist.drop_cigar(self, record_id)
         del self.data[collection][record_id]
         self._changed(Change("deleted", collection, record_id))
 
