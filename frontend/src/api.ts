@@ -325,6 +325,64 @@ export interface LinkSuggestion {
   facts: { url: string; domain: string | null; site_name: string; product_name: string; brand: string; sku: string };
 }
 
+export type StatsPeriod = "12m" | "year" | "all";
+export type StatsGroup = "brand" | "country" | "wrapper" | "strength" | "shape";
+
+/** What `vitola/stats` returns (SPEC §9b). Scores are on the user's scale; money is per currency. */
+export interface Stats {
+  period: StatsPeriod;
+  start: string | null;
+  end: string;
+  bucket: "month" | "year";
+  buckets: string[];
+  score_scale: number;
+  empty: boolean;
+  collection: {
+    sticks: number;
+    cigars: number;
+    value: { currency: string; amount: number; sticks: number }[];
+    unpriced_sticks: number;
+    by: Record<StatsGroup, { key: string; sticks: number; value: Record<string, number> }[]>;
+  };
+  smoking: {
+    smokes: number;
+    scored: number;
+    average_score: number | null;
+    from_stock: number;
+    elsewhere: number;
+    series: { key: string; smokes: number; average_score: number | null }[];
+    places: { key: string; label: string; smokes: number }[];
+    settings: { key: string; smokes: number }[];
+    pairings: { key: string; label: string; smokes: number }[];
+  };
+  taste: {
+    reviews_with_flavors: number;
+    flavors: { key: string; label: string; reviews: number }[];
+    score_by: Record<"brand" | "wrapper" | "strength", { key: string; average_score: number | null; smokes: number }[]>;
+  };
+  money: {
+    currencies: string[];
+    series: Record<string, number[]>;
+    per_currency: { currency: string; spent: number; sticks: number; per_stick: number | null }[];
+    unpriced_purchases: number;
+    best_value: {
+      cigar_id: string;
+      currency: string;
+      price_per_stick: number;
+      average_score: number | null;
+      smokes: number;
+      value: number | null;
+    }[];
+  };
+  aging: {
+    stock: { label: string; min_days: number; max_days: number | null; sticks: number }[];
+    median_days: number | null;
+    oldest_days: number | null;
+    score_by_rest: { label: string; average_score: number | null; smokes: number }[];
+    points: { days: number; score: number; cigar_id: string }[];
+  };
+}
+
 export type ExportKind = "zip" | "zip-no-photos" | "stock.csv" | "journal.csv";
 
 const PIECE = 8 * 1024 * 1024; // HA refuses requests over 16 MB
@@ -384,6 +442,7 @@ export const api = {
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
+  stats: (hass: Hass, period: StatsPeriod) => hass.callWS<Stats>({ type: "vitola/stats", period }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
   linkImage: (hass: Hass, url: string) => hass.callWS<Photo>({ type: "vitola/link_image", url }),
   importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
