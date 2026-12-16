@@ -24,7 +24,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 
 ## 2. Distribution
 
-- **Marketplace type: Integration** (one repo, one install). The integration ships its own frontend and registers a **sidebar panel** ("Vitola"), the same pattern Alarmo uses. A dashboard **card** for "what's in this humidor" ships in the same integration (§9a).
+- **Marketplace type: Integration** (one repo, one install). The integration ships its own frontend and registers a **sidebar panel** ("Vitola"), the same pattern Alarmo uses. Dashboard **cards** (what's in a humidor, the last review, tonight's pick, smoke one) ship in the same integration (§9a).
 - Domain: `vitola`. Repo: `ha-vitola` (public GitHub, personal account; the catalog PR must come from a personal account).
 - Catalog requirements, built in from the first commit:
   - `hacs.json` (`name`, `homeassistant` minimum version) and `README.md` in the root; GitHub description, topics, issues on.
@@ -231,11 +231,11 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
 7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
 
-### 9a. Humidor card
+### 9a. Dashboard cards
 
 `custom:vitola-humidor-card`, a small separate JS file the integration registers for every dashboard (`frontend.add_extra_js_url`) and lists in the card picker. Options: humidor, show shelves (default on), show humidity and temperature (default on). It shows the humidor's name, live humidity and temperature (red when out of range), stick count, and per shelf (and compartment) the cigars with their counts and thumbnails. Tapping a cigar opens the Vitola panel on its page. Read-only; it uses the panel's websocket commands, so any HA user can see it. The card editor has a humidor picker.
 
-*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file is about 40 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
+*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file (all four cards) is about 55 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
 
 ```yaml
 type: custom:vitola-humidor-card
@@ -244,6 +244,35 @@ show_shelves: true
 show_climate: true
 show_photos: true
 ```
+
+**More cards (built 2026-12-16).** Three more cards live in the same file (`vitola-card.js`) and work the same way: read-only, the panel's websocket commands, the one shared data load and change subscription, a visual editor with pickers (no YAML needed), a name, description and preview in the card picker, the HA theme (light and dark), phone width, and a plain message when Vitola is not set up. Every tap goes into the panel; no card writes anything.
+
+- **Last review** (`custom:vitola-last-review-card`): the newest review, or the newest few. Each row shows a thumbnail (the review's first photo, else the cigar's), the cigar's name, the score on the user's scale, the date, the place and the first line of the summary. Options: `title` (default "Last review"), `count` (1–10, default 1), `only_mine` (only the reviews the viewing HA user smoked, by `smoked_by`; default off: the household's), `show_photos` (default on). Tapping a row opens that review in the panel. With none: "No reviews yet" (or "You have no reviews yet").
+- **Tonight's pick** (`custom:vitola-pick-card`): one suggestion from the picker (§9c, `vitola/suggest`): thumbnail, name, where the stick is (humidor · shelf · compartment), the aging badge and the picker's reason line. Options are the picker's own filters, set once in the editor: `title` (default "Tonight's pick"), `humidors` (ids; none = all), `minutes` (45 or 75; unset = any length), `strength` (list), `ready_only`, `preference` (`liked` / `new`), `include_last`, `show_photos`. **Stays put through a day:** the card asks for the ranked list (not "Surprise me") and shows one of the top five, picked from the date and the options, so a dashboard refresh shows the same cigar and tomorrow may show another of the best ones. **Another** steps down the ranked list (and wraps); the step is kept in the browser for that day and those options. Tapping the cigar opens its page; **Smoke this** opens the panel's Log a smoke form for that exact stick (the same route as the picker's button). When nothing fits it shows the picker's own message ("Nothing fits under 45 min; without that answer, 4 would"); with nothing in stock it says so.
+- **Smoke one** (`custom:vitola-smoke-card`): a short list of what is in stock, one row per cigar with its stick count, and a **Smoke** button per row that opens the panel's Log a smoke form for one stick of it: the same stick the picker would choose (best aging state, then the oldest purchase). Options: `title` (default "Smoke one"), `humidor` (unset = all), `rows` (default 5), `sort` (`recent`: the cigars smoked most often in the last 90 days first, then the most recently smoked, then by name; `name`: A–Z), `show_photos`. Tapping the name opens the cigar page. With nothing in stock: "Nothing in stock".
+  - *Why a link and not a one-tap smoke:* a button on a wall tablet or phone dashboard is easy to tap by accident, and taking a stick out of stock has no undo from the card. So the card opens the form, where the user confirms (and can log the review); saving there takes the stick out, as everywhere else.
+
+```yaml
+type: custom:vitola-last-review-card
+count: 3
+only_mine: true
+```
+
+```yaml
+type: custom:vitola-pick-card
+title: Tonight's pick
+minutes: 75
+strength: [medium, medium_full]
+ready_only: true
+```
+
+```yaml
+type: custom:vitola-smoke-card
+rows: 5
+sort: recent
+```
+
+Not yet: a stats card (it needs the Stats screen's data command).
 
 ### 9b. Stats
 

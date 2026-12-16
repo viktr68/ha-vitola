@@ -1,0 +1,95 @@
+// Last review card (SPEC §9a): the newest review, or the newest few. Read-only;
+// a tap opens the review in the Vitola panel.
+
+import { define } from "./define";
+import { html, nothing } from "lit";
+import { cigarPhotoId, type Index, type Review } from "./api";
+import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
+import { cigarName, scoreText } from "./format";
+import { navigate } from "./nav";
+
+interface ReviewCardConfig extends BaseConfig {
+  count?: number;
+  only_mine?: boolean;
+}
+
+const MAX = 10;
+
+class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
+  static getConfigElement() {
+    return document.createElement("vitola-last-review-card-editor");
+  }
+
+  static getStubConfig(): Partial<ReviewCardConfig> {
+    return {};
+  }
+
+  protected defaults() {
+    return { count: 1 };
+  }
+
+  protected defaultTitle() {
+    return this.count > 1 ? "Last reviews" : "Last review";
+  }
+
+  private get count(): number {
+    return Math.max(1, Math.min(MAX, Math.round(Number(this._config.count)) || 1));
+  }
+
+  getCardSize() {
+    return 1 + this.count;
+  }
+
+  private reviews(index: Index): Review[] {
+    const me = this.hass.user?.id;
+    return index
+      .reviewsOf()
+      .filter((r) => !this._config.only_mine || (r.smoked_by ?? r.created_by) === me)
+      .slice(0, this.count);
+  }
+
+  protected body(index: Index) {
+    const reviews = this.reviews(index);
+    if (!reviews.length) {
+      return html`<div class="muted">${this._config.only_mine ? "You have no reviews yet." : "No reviews yet."}</div>`;
+    }
+    return reviews.map((r) => this.row(index, r));
+  }
+
+  private row(index: Index, r: Review) {
+    const cigar = index.cigars.get(r.cigar_id);
+    const open = () => navigate(this, { view: "review", id: r.id });
+    const lang = this.hass.locale?.language || this.hass.language;
+    const date = new Date(r.started_at).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
+    const place = r.place_id ? index.places.get(r.place_id)?.name : undefined;
+    const summary = r.summary.trim().split("\n")[0];
+    return html`<div
+      class="line tap"
+      role="button"
+      tabindex="0"
+      @click=${open}
+      @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}
+    >
+      ${this.thumb(r.photo_ids[0] ?? cigarPhotoId(cigar))}
+      <div class="grow">
+        <div class="name">${cigarName(cigar)}</div>
+        <div class="muted one">${[date, place].filter(Boolean).join(" · ")}</div>
+        ${summary ? html`<div class="one">${summary}</div>` : nothing}
+      </div>
+      ${r.score != null ? html`<span class="score">${scoreText(index.settings, r.score)}</span>` : nothing}
+    </div>`;
+  }
+}
+define("vitola-last-review-card", VitolaLastReviewCard);
+
+class VitolaLastReviewCardEditor extends VitolaCardEditor<ReviewCardConfig> {
+  protected fields() {
+    return html`
+      ${this.text("title", "Title (optional)", "Last review")}
+      ${this.select<number>("count", "How many", [1, 2, 3, 5, MAX].map((n) => [n, n === 1 ? "The last one" : `The last ${n}`] as [number, string]), 1)}
+      ${this.check("only_mine", "Only my reviews (the signed-in user's)", false)}
+      ${this.check("show_photos", "Show cigar pictures")}
+    `;
+  }
+}
+define("vitola-last-review-card-editor", VitolaLastReviewCardEditor);

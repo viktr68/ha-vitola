@@ -1,6 +1,6 @@
-function k(r,t){customElements.get(r)||customElements.define(r,t)}var N=globalThis,z=N.ShadowRoot&&(N.ShadyCSS===void 0||N.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,V=Symbol(),gt=new WeakMap,P=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==V)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o,e=this.t;if(z&&t===void 0){let i=e!==void 0&&e.length===1;i&&(t=gt.get(e)),t===void 0&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&gt.set(e,t))}return t}toString(){return this.cssText}},pt=r=>new P(typeof r=="string"?r:r+"",void 0,V),f=(r,...t)=>{let e=r.length===1?r[0]:t.reduce((i,n,s)=>i+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(n)+r[s+1],r[0]);return new P(e,r,V)},mt=(r,t)=>{if(z)r.adoptedStyleSheets=t.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of t){let i=document.createElement("style"),n=N.litNonce;n!==void 0&&i.setAttribute("nonce",n),i.textContent=e.cssText,r.appendChild(i)}},K=z?r=>r:r=>r instanceof CSSStyleSheet?(t=>{let e="";for(let i of t.cssRules)e+=i.cssText;return pt(e)})(r):r;var{is:Jt,defineProperty:Xt,getOwnPropertyDescriptor:Zt,getOwnPropertyNames:Qt,getOwnPropertySymbols:te,getPrototypeOf:ee}=Object,j=globalThis,ft=j.trustedTypes,re=ft?ft.emptyScript:"",ie=j.reactiveElementPolyfillSupport,T=(r,t)=>r,Y={toAttribute(r,t){switch(t){case Boolean:r=r?re:null;break;case Object:case Array:r=r==null?r:JSON.stringify(r)}return r},fromAttribute(r,t){let e=r;switch(t){case Boolean:e=r!==null;break;case Number:e=r===null?null:Number(r);break;case Object:case Array:try{e=JSON.parse(r)}catch{e=null}}return e}},vt=(r,t)=>!Jt(r,t),_t={attribute:!0,type:String,converter:Y,reflect:!1,useDefault:!1,hasChanged:vt};Symbol.metadata??=Symbol("metadata"),j.litPropertyMetadata??=new WeakMap;var _=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=_t){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){let i=Symbol(),n=this.getPropertyDescriptor(t,i,e);n!==void 0&&Xt(this.prototype,t,n)}}static getPropertyDescriptor(t,e,i){let{get:n,set:s}=Zt(this.prototype,t)??{get(){return this[e]},set(o){this[e]=o}};return{get:n,set(o){let c=n?.call(this);s?.call(this,o),this.requestUpdate(t,c,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??_t}static _$Ei(){if(this.hasOwnProperty(T("elementProperties")))return;let t=ee(this);t.finalize(),t.l!==void 0&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(T("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(T("properties"))){let e=this.properties,i=[...Qt(e),...te(e)];for(let n of i)this.createProperty(n,e[n])}let t=this[Symbol.metadata];if(t!==null){let e=litPropertyMetadata.get(t);if(e!==void 0)for(let[i,n]of e)this.elementProperties.set(i,n)}this._$Eh=new Map;for(let[e,i]of this.elementProperties){let n=this._$Eu(e,i);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){let e=[];if(Array.isArray(t)){let i=new Set(t.flat(1/0).reverse());for(let n of i)e.unshift(K(n))}else t!==void 0&&e.push(K(t));return e}static _$Eu(t,e){let i=e.attribute;return i===!1?void 0:typeof i=="string"?i:typeof t=="string"?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),this.renderRoot!==void 0&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){let t=new Map,e=this.constructor.elementProperties;for(let i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){let t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return mt(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){let i=this.constructor.elementProperties.get(t),n=this.constructor._$Eu(t,i);if(n!==void 0&&i.reflect===!0){let s=(i.converter?.toAttribute!==void 0?i.converter:Y).toAttribute(e,i.type);this._$Em=t,s==null?this.removeAttribute(n):this.setAttribute(n,s),this._$Em=null}}_$AK(t,e){let i=this.constructor,n=i._$Eh.get(t);if(n!==void 0&&this._$Em!==n){let s=i.getPropertyOptions(n),o=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:Y;this._$Em=n;let c=o.fromAttribute(e,s.type);this[n]=c??this._$Ej?.get(n)??c,this._$Em=null}}requestUpdate(t,e,i,n=!1,s){if(t!==void 0){let o=this.constructor;if(n===!1&&(s=this[t]),i??=o.getPropertyOptions(t),!((i.hasChanged??vt)(s,e)||i.useDefault&&i.reflect&&s===this._$Ej?.get(t)&&!this.hasAttribute(o._$Eu(t,i))))return;this.C(t,e,i)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:n,wrapped:s},o){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,o??e??this[t]),s!==!0||o!==void 0)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),n===!0&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let t=this.scheduleUpdate();return t!=null&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[n,s]of this._$Ep)this[n]=s;this._$Ep=void 0}let i=this.constructor.elementProperties;if(i.size>0)for(let[n,s]of i){let{wrapped:o}=s,c=this[n];o!==!0||this._$AL.has(n)||c===void 0||this.C(n,void 0,s,c)}}let t=!1,e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(i=>i.hostUpdate?.()),this.update(e)):this._$EM()}catch(i){throw t=!1,this._$EM(),i}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(t){}firstUpdated(t){}};_.elementStyles=[],_.shadowRootOptions={mode:"open"},_[T("elementProperties")]=new Map,_[T("finalized")]=new Map,ie?.({ReactiveElement:_}),(j.reactiveElementVersions??=[]).push("2.1.2");var rt=globalThis,bt=r=>r,B=rt.trustedTypes,yt=B?B.createPolicy("lit-html",{createHTML:r=>r}):void 0,At="$lit$",b=`lit$${Math.random().toFixed(9).slice(2)}$`,Et="?"+b,ne=`<${Et}>`,w=document,R=()=>w.createComment(""),M=r=>r===null||typeof r!="object"&&typeof r!="function",it=Array.isArray,se=r=>it(r)||typeof r?.[Symbol.iterator]=="function",J=`[ 	
-\f\r]`,I=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,xt=/-->/g,wt=/>/g,y=RegExp(`>|${J}(?:([^\\s"'>=/]+)(${J}*=${J}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),$t=/'/g,St=/"/g,Ct=/^(?:script|style|textarea|title)$/i,nt=r=>(t,...e)=>({_$litType$:r,strings:t,values:e}),d=nt(1),Ce=nt(2),He=nt(3),$=Symbol.for("lit-noChange"),l=Symbol.for("lit-nothing"),kt=new WeakMap,x=w.createTreeWalker(w,129);function Ht(r,t){if(!it(r)||!r.hasOwnProperty("raw"))throw Error("invalid template strings array");return yt!==void 0?yt.createHTML(t):t}var oe=(r,t)=>{let e=r.length-1,i=[],n,s=t===2?"<svg>":t===3?"<math>":"",o=I;for(let c=0;c<e;c++){let a=r[c],h,g,u=-1,m=0;for(;m<a.length&&(o.lastIndex=m,g=o.exec(a),g!==null);)m=o.lastIndex,o===I?g[1]==="!--"?o=xt:g[1]!==void 0?o=wt:g[2]!==void 0?(Ct.test(g[2])&&(n=RegExp("</"+g[2],"g")),o=y):g[3]!==void 0&&(o=y):o===y?g[0]===">"?(o=n??I,u=-1):g[1]===void 0?u=-2:(u=o.lastIndex-g[2].length,h=g[1],o=g[3]===void 0?y:g[3]==='"'?St:$t):o===St||o===$t?o=y:o===xt||o===wt?o=I:(o=y,n=void 0);let v=o===y&&r[c+1].startsWith("/>")?" ":"";s+=o===I?a+ne:u>=0?(i.push(h),a.slice(0,u)+At+a.slice(u)+b+v):a+b+(u===-2?c:v)}return[Ht(r,s+(r[e]||"<?>")+(t===2?"</svg>":t===3?"</math>":"")),i]},L=class r{constructor({strings:t,_$litType$:e},i){let n;this.parts=[];let s=0,o=0,c=t.length-1,a=this.parts,[h,g]=oe(t,e);if(this.el=r.createElement(h,i),x.currentNode=this.el.content,e===2||e===3){let u=this.el.content.firstChild;u.replaceWith(...u.childNodes)}for(;(n=x.nextNode())!==null&&a.length<c;){if(n.nodeType===1){if(n.hasAttributes())for(let u of n.getAttributeNames())if(u.endsWith(At)){let m=g[o++],v=n.getAttribute(u).split(b),U=/([.?@])?(.*)/.exec(m);a.push({type:1,index:s,name:U[2],strings:v,ctor:U[1]==="."?Z:U[1]==="?"?Q:U[1]==="@"?tt:E}),n.removeAttribute(u)}else u.startsWith(b)&&(a.push({type:6,index:s}),n.removeAttribute(u));if(Ct.test(n.tagName)){let u=n.textContent.split(b),m=u.length-1;if(m>0){n.textContent=B?B.emptyScript:"";for(let v=0;v<m;v++)n.append(u[v],R()),x.nextNode(),a.push({type:2,index:++s});n.append(u[m],R())}}}else if(n.nodeType===8)if(n.data===Et)a.push({type:2,index:s});else{let u=-1;for(;(u=n.data.indexOf(b,u+1))!==-1;)a.push({type:7,index:s}),u+=b.length-1}s++}}static createElement(t,e){let i=w.createElement("template");return i.innerHTML=t,i}};function A(r,t,e=r,i){if(t===$)return t;let n=i!==void 0?e._$Co?.[i]:e._$Cl,s=M(t)?void 0:t._$litDirective$;return n?.constructor!==s&&(n?._$AO?.(!1),s===void 0?n=void 0:(n=new s(r),n._$AT(r,e,i)),i!==void 0?(e._$Co??=[])[i]=n:e._$Cl=n),n!==void 0&&(t=A(r,n._$AS(r,t.values),n,i)),t}var X=class{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){let{el:{content:e},parts:i}=this._$AD,n=(t?.creationScope??w).importNode(e,!0);x.currentNode=n;let s=x.nextNode(),o=0,c=0,a=i[0];for(;a!==void 0;){if(o===a.index){let h;a.type===2?h=new O(s,s.nextSibling,this,t):a.type===1?h=new a.ctor(s,a.name,a.strings,this,t):a.type===6&&(h=new et(s,this,t)),this._$AV.push(h),a=i[++c]}o!==a?.index&&(s=x.nextNode(),o++)}return x.currentNode=w,n}p(t){let e=0;for(let i of this._$AV)i!==void 0&&(i.strings!==void 0?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}},O=class r{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,n){this.type=2,this._$AH=l,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=n,this._$Cv=n?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode,e=this._$AM;return e!==void 0&&t?.nodeType===11&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=A(this,t,e),M(t)?t===l||t==null||t===""?(this._$AH!==l&&this._$AR(),this._$AH=l):t!==this._$AH&&t!==$&&this._(t):t._$litType$!==void 0?this.$(t):t.nodeType!==void 0?this.T(t):se(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==l&&M(this._$AH)?this._$AA.nextSibling.data=t:this.T(w.createTextNode(t)),this._$AH=t}$(t){let{values:e,_$litType$:i}=t,n=typeof i=="number"?this._$AC(t):(i.el===void 0&&(i.el=L.createElement(Ht(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===n)this._$AH.p(e);else{let s=new X(n,this),o=s.u(this.options);s.p(e),this.T(o),this._$AH=s}}_$AC(t){let e=kt.get(t.strings);return e===void 0&&kt.set(t.strings,e=new L(t)),e}k(t){it(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,i,n=0;for(let s of t)n===e.length?e.push(i=new r(this.O(R()),this.O(R()),this,this.options)):i=e[n],i._$AI(s),n++;n<e.length&&(this._$AR(i&&i._$AB.nextSibling,n),e.length=n)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){let i=bt(t).nextSibling;bt(t).remove(),t=i}}setConnected(t){this._$AM===void 0&&(this._$Cv=t,this._$AP?.(t))}},E=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,n,s){this.type=1,this._$AH=l,this._$AN=void 0,this.element=t,this.name=e,this._$AM=n,this.options=s,i.length>2||i[0]!==""||i[1]!==""?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=l}_$AI(t,e=this,i,n){let s=this.strings,o=!1;if(s===void 0)t=A(this,t,e,0),o=!M(t)||t!==this._$AH&&t!==$,o&&(this._$AH=t);else{let c=t,a,h;for(t=s[0],a=0;a<s.length-1;a++)h=A(this,c[i+a],e,a),h===$&&(h=this._$AH[a]),o||=!M(h)||h!==this._$AH[a],h===l?t=l:t!==l&&(t+=(h??"")+s[a+1]),this._$AH[a]=h}o&&!n&&this.j(t)}j(t){t===l?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}},Z=class extends E{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===l?void 0:t}},Q=class extends E{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==l)}},tt=class extends E{constructor(t,e,i,n,s){super(t,e,i,n,s),this.type=5}_$AI(t,e=this){if((t=A(this,t,e,0)??l)===$)return;let i=this._$AH,n=t===l&&i!==l||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,s=t!==l&&(i===l||n);n&&this.element.removeEventListener(this.name,this,i),s&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}},et=class{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){A(this,t)}};var ae=rt.litHtmlPolyfillSupport;ae?.(L,O),(rt.litHtmlVersions??=[]).push("3.3.3");var Pt=(r,t,e)=>{let i=e?.renderBefore??t,n=i._$litPart$;if(n===void 0){let s=e?.renderBefore??null;i._$litPart$=n=new O(t.insertBefore(R(),s),s,void 0,e??{})}return n._$AI(r),n};var st=globalThis,p=class extends _{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=Pt(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return $}};p._$litElement$=!0,p.finalized=!0,st.litElementHydrateSupport?.({LitElement:p});var le=st.litElementPolyfillSupport;le?.({LitElement:p});(st.litElementVersions??=[]).push("4.2.2");function Tt(r){return r?.band_photo_id??r?.photo_ids?.[0]}var ot=8*1024*1024,C={data:r=>r.callWS({type:"vitola/data"}),subscribe:(r,t)=>r.connection.subscribeMessage(t,{type:"vitola/subscribe"}),create:(r,t,e)=>r.callWS({type:"vitola/create",record_type:t,values:e}),update:(r,t,e,i)=>r.callWS({type:"vitola/update",record_type:t,record_id:e,values:i}),remove:(r,t,e)=>r.callWS({type:"vitola/delete",record_type:t,record_id:e}),addPurchase:(r,t,e,i)=>r.callWS({type:"vitola/add_purchase",purchase:t,placements:e,...i?{new_cigar:i}:{}}),addOrder:(r,t)=>r.callWS({type:"vitola/add_order",lines:t}),move:(r,t,e,i,n,s)=>r.callWS({type:"vitola/move",holding_id:t,humidor_id:e,shelf:i,compartment:n,quantity:s}),takeOut:(r,t,e,i,n)=>r.callWS({type:"vitola/remove",holding_id:t,quantity:e,reason:i,...n?{to:n}:{}}),adjust:(r,t,e)=>r.callWS({type:"vitola/adjust",holding_id:t,quantity:e}),logReview:(r,t,e={})=>r.callWS({type:"vitola/log_review",review:t,...e}),conditions:(r,t)=>r.callWS({type:"vitola/conditions",...t}),settings:(r,t)=>r.callWS({type:"vitola/settings",values:t}),stats:(r,t)=>r.callWS({type:"vitola/stats",period:t}),readLink:(r,t)=>r.callWS({type:"vitola/read_link",url:t}),linkImage:(r,t)=>r.callWS({type:"vitola/link_image",url:t}),importStart:r=>r.callWS({type:"vitola/import/start"}),importPreview:(r,t)=>r.callWS({type:"vitola/import/preview",session:t}),importCommit:(r,t,e)=>r.callWS({type:"vitola/import/commit",session:t,...e}),importCancel:(r,t)=>r.callWS({type:"vitola/import/cancel",session:t}),importUndo:(r,t)=>r.callWS({type:"vitola/import/undo",import_id:t}),async importFile(r,t,e,i){for(let n=0;n<e.size||n===0;n+=ot){let s=e.slice(n,n+ot),o=`/api/vitola/import/${t}?name=${encodeURIComponent(e.name)}&offset=${n}`,c=await r.fetchWithAuth(o,{method:"POST",body:s});if(!c.ok){let a=await c.json().catch(()=>({}));throw new Error(a.message||c.statusText)}if(i(Math.min(n+ot,e.size)),e.size===0)break}},async download(r,t){let{path:e}=await r.callWS({type:"auth/sign_path",path:`/api/vitola/export/${t}`,expires:60}),i=document.createElement("a");i.href=e,i.download="",document.body.appendChild(i),i.click(),i.remove()},async upload(r,t,e,i="photo.jpg"){let n=new FormData;n.append("file",t,i),n.append("kind",e);let s=await r.fetchWithAuth("/api/vitola/photos",{method:"POST",body:n});if(!s.ok){let o=await s.json().catch(()=>({}));throw new Error(o.message||(s.status===413?"The photo is too large":s.statusText))}return s.json()}},W=class{constructor(t){this.data=t;this.humidors=new Map;this.stores=new Map;this.cigars=new Map;this.purchases=new Map;this.places=new Map;this.reviews=new Map;this.photos=new Map;this.holdings=new Map;t.humidors.forEach(e=>this.humidors.set(e.id,e)),t.stores.forEach(e=>this.stores.set(e.id,e)),t.cigars.forEach(e=>this.cigars.set(e.id,e)),t.purchases.forEach(e=>this.purchases.set(e.id,e)),t.places.forEach(e=>this.places.set(e.id,e)),t.reviews.forEach(e=>this.reviews.set(e.id,e)),t.photos.forEach(e=>this.photos.set(e.id,e)),t.holdings.forEach(e=>this.holdings.set(e.id,e))}get settings(){return this.data.settings}reviewsOf(t){return this.data.reviews.filter(e=>!t||e.cigar_id===t).sort((e,i)=>i.started_at.localeCompare(e.started_at))}averageScore(t){let e=t.filter(i=>i.score!=null);return e.length?e.reduce((i,n)=>i+(n.score??0),0)/e.length:null}get flavorGroups(){let t=Object.entries(this.data.flavor_wheel),e=this.settings.custom_flavors;return e.length?[...t,["mine",e]]:t}cigarOf(t){let e=this.purchases.get(t.purchase_id);return e?this.cigars.get(e.cigar_id):void 0}holdingsIn(t){return this.data.holdings.filter(e=>e.humidor_id===t)}holdingsOf(t){return this.data.holdings.filter(e=>this.cigarOf(e)?.id===t)}stock(t){return this.holdingsOf(t).reduce((e,i)=>e+i.quantity,0)}};var It=r=>r?[r.brand,r.line,r.vitola_name].filter(Boolean).join(" "):"Unknown cigar";function Rt(r){return r&&typeof r=="object"&&"message"in r?String(r.message):String(r)}var ce=14,de=864e5,F=r=>new Date(r+"T00:00:00"),Mt=r=>`${r.getFullYear()}-${String(r.getMonth()+1).padStart(2,"0")}-${String(r.getDate()).padStart(2,"0")}`,ue=(r,t)=>Math.round((t.getTime()-r.getTime())/de),he=()=>F(Mt(new Date));function ge(r,t,e){if(e==="days"||e==="weeks"){let c=new Date(r);return c.setDate(c.getDate()+t*(e==="weeks"?7:1)),c}let i=r.getMonth()+t,n=r.getFullYear()+Math.floor(i/12),s=i%12,o=new Date(n,s+1,0).getDate();return new Date(n,s,Math.min(r.getDate(),o))}var Lt=r=>r.into_humidor_on||r.received_on||r.ordered_on||r.created_at.slice(0,10);function pe(r){return r.aging_goal?Mt(ge(F(Lt(r)),r.aging_goal,r.aging_goal_unit||"months")):null}function Ot(r){let t=pe(r);if(!t)return null;let e=he();return e>=F(t)?"ready":ue(F(Lt(r)),e)<ce?"fresh":"resting"}function Dt(r){for(let t of["ready","resting","fresh"])if(r.includes(t))return t;return null}var Ut=(r,t)=>t&&r?.compartments?.[t]||[];var Nt=r=>[...r.values()].sort((t,e)=>t.name.localeCompare(e.name));function zt(r,t){let e=new Map;for(let i of[...t.shelves,""]){let n=new Map([["",new Map]]);for(let s of Ut(t,i))n.set(s,new Map);e.set(i,n)}for(let i of r.holdingsIn(t.id)){let n=r.cigarOf(i);if(!n)continue;let s=e.get(i.shelf??"")??e.get(""),o=s.get(i.compartment??"")??s.get(""),c=o.get(n.id)??{cigarId:n.id,name:It(n),count:0,aging:null};c.count+=i.quantity;let a=r.purchases.get(i.purchase_id);c.aging=Dt([c.aging,a?Ot(a):null]),o.set(n.id,c)}return[...e.entries()].filter(([i,n])=>i!==""||n.get("").size).map(([i,n])=>({name:i,loose:Nt(n.get("")),compartments:[...n.entries()].filter(([s])=>s!=="").map(([s,o])=>({name:s,lines:Nt(o)}))}))}var jt=(r,t)=>r.holdingsIn(t.id).reduce((e,i)=>e+i.quantity,0);function Bt(r,t){if(!t.humidity_entity)return null;let e=parseFloat(r[t.humidity_entity]?.state??"");return{value:e,out:!isNaN(e)&&(e<t.target_humidity_min||e>t.target_humidity_max)}}function Wt(r,t){if(!t.temperature_entity)return null;let e=r[t.temperature_entity];return{value:parseFloat(e?.state??""),unit:e?.attributes.unit_of_measurement??""}}var me="/vitola";function fe(r){switch(r.view){case"humidors":return"";case"cigar":return`/cigar/${r.id}`;case"purchase":return r.cigarId?`/purchase/cigar/${r.cigarId}`:r.humidorId?`/purchase/humidor/${r.humidorId}`:"/purchase";case"purchase-edit":return`/purchase/${r.id}/edit`;case"humidor-form":return r.id?`/humidor/${r.id}`:"/humidor/new";case"climate":return`/humidor/${r.id}/climate`;case"cigar-form":return`/cigar/${r.id}/edit`;case"journal":return"/journal";case"stats":return"/stats";case"settings":return"/settings";case"import":return"/settings/import";case"place-form":return r.id?`/place/${r.id}`:"/place/new";case"review":return`/review/${r.id}`;case"pick":return"/pick";case"review-form":return r.id?`/review/${r.id}/edit`:r.holdingId?`/review/new/holding/${r.holdingId}`:r.purchaseId?`/review/new/purchase/${r.purchaseId}${r.humidorId?`/${r.humidorId}`:""}`:r.cigarId?`/review/new/cigar/${r.cigarId}`:"/review/new"}}function at(r,t,e=!1){let i=me+fe(t);e?history.replaceState(history.state,"",i):history.pushState({vitola:!0},"",i),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:e}}))}var Ft=f`
+function p(i,t){customElements.get(i)||customElements.define(i,t)}var V=globalThis,G=V.ShadowRoot&&(V.ShadyCSS===void 0||V.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,it=Symbol(),Et=new WeakMap,O=class{constructor(t,e,r){if(this._$cssResult$=!0,r!==it)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o,e=this.t;if(G&&t===void 0){let r=e!==void 0&&e.length===1;r&&(t=Et.get(e)),t===void 0&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),r&&Et.set(e,t))}return t}toString(){return this.cssText}},It=i=>new O(typeof i=="string"?i:i+"",void 0,it),m=(i,...t)=>{let e=i.length===1?i[0]:t.reduce((r,n,s)=>r+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(n)+i[s+1],i[0]);return new O(e,i,it)},Tt=(i,t)=>{if(G)i.adoptedStyleSheets=t.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of t){let r=document.createElement("style"),n=V.litNonce;n!==void 0&&r.setAttribute("nonce",n),r.textContent=e.cssText,i.appendChild(r)}},rt=G?i=>i:i=>i instanceof CSSStyleSheet?(t=>{let e="";for(let r of t.cssRules)e+=r.cssText;return It(e)})(i):i;var{is:ce,defineProperty:de,getOwnPropertyDescriptor:ue,getOwnPropertyNames:he,getOwnPropertySymbols:ge,getPrototypeOf:pe}=Object,q=globalThis,Ht=q.trustedTypes,me=Ht?Ht.emptyScript:"",fe=q.reactiveElementPolyfillSupport,L=(i,t)=>i,nt={toAttribute(i,t){switch(t){case Boolean:i=i?me:null;break;case Object:case Array:i=i==null?i:JSON.stringify(i)}return i},fromAttribute(i,t){let e=i;switch(t){case Boolean:e=i!==null;break;case Number:e=i===null?null:Number(i);break;case Object:case Array:try{e=JSON.parse(i)}catch{e=null}}return e}},Rt=(i,t)=>!ce(i,t),Pt={attribute:!0,type:String,converter:nt,reflect:!1,useDefault:!1,hasChanged:Rt};Symbol.metadata??=Symbol("metadata"),q.litPropertyMetadata??=new WeakMap;var x=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=Pt){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){let r=Symbol(),n=this.getPropertyDescriptor(t,r,e);n!==void 0&&de(this.prototype,t,n)}}static getPropertyDescriptor(t,e,r){let{get:n,set:s}=ue(this.prototype,t)??{get(){return this[e]},set(o){this[e]=o}};return{get:n,set(o){let d=n?.call(this);s?.call(this,o),this.requestUpdate(t,d,r)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??Pt}static _$Ei(){if(this.hasOwnProperty(L("elementProperties")))return;let t=pe(this);t.finalize(),t.l!==void 0&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(L("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(L("properties"))){let e=this.properties,r=[...he(e),...ge(e)];for(let n of r)this.createProperty(n,e[n])}let t=this[Symbol.metadata];if(t!==null){let e=litPropertyMetadata.get(t);if(e!==void 0)for(let[r,n]of e)this.elementProperties.set(r,n)}this._$Eh=new Map;for(let[e,r]of this.elementProperties){let n=this._$Eu(e,r);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){let e=[];if(Array.isArray(t)){let r=new Set(t.flat(1/0).reverse());for(let n of r)e.unshift(rt(n))}else t!==void 0&&e.push(rt(t));return e}static _$Eu(t,e){let r=e.attribute;return r===!1?void 0:typeof r=="string"?r:typeof t=="string"?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),this.renderRoot!==void 0&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){let t=new Map,e=this.constructor.elementProperties;for(let r of e.keys())this.hasOwnProperty(r)&&(t.set(r,this[r]),delete this[r]);t.size>0&&(this._$Ep=t)}createRenderRoot(){let t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return Tt(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,r){this._$AK(t,r)}_$ET(t,e){let r=this.constructor.elementProperties.get(t),n=this.constructor._$Eu(t,r);if(n!==void 0&&r.reflect===!0){let s=(r.converter?.toAttribute!==void 0?r.converter:nt).toAttribute(e,r.type);this._$Em=t,s==null?this.removeAttribute(n):this.setAttribute(n,s),this._$Em=null}}_$AK(t,e){let r=this.constructor,n=r._$Eh.get(t);if(n!==void 0&&this._$Em!==n){let s=r.getPropertyOptions(n),o=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:nt;this._$Em=n;let d=o.fromAttribute(e,s.type);this[n]=d??this._$Ej?.get(n)??d,this._$Em=null}}requestUpdate(t,e,r,n=!1,s){if(t!==void 0){let o=this.constructor;if(n===!1&&(s=this[t]),r??=o.getPropertyOptions(t),!((r.hasChanged??Rt)(s,e)||r.useDefault&&r.reflect&&s===this._$Ej?.get(t)&&!this.hasAttribute(o._$Eu(t,r))))return;this.C(t,e,r)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(t,e,{useDefault:r,reflect:n,wrapped:s},o){r&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,o??e??this[t]),s!==!0||o!==void 0)||(this._$AL.has(t)||(this.hasUpdated||r||(e=void 0),this._$AL.set(t,e)),n===!0&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let t=this.scheduleUpdate();return t!=null&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[n,s]of this._$Ep)this[n]=s;this._$Ep=void 0}let r=this.constructor.elementProperties;if(r.size>0)for(let[n,s]of r){let{wrapped:o}=s,d=this[n];o!==!0||this._$AL.has(n)||d===void 0||this.C(n,void 0,s,d)}}let t=!1,e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(r=>r.hostUpdate?.()),this.update(e)):this._$EM()}catch(r){throw t=!1,this._$EM(),r}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(t){}firstUpdated(t){}};x.elementStyles=[],x.shadowRootOptions={mode:"open"},x[L("elementProperties")]=new Map,x[L("finalized")]=new Map,fe?.({ReactiveElement:x}),(q.reactiveElementVersions??=[]).push("2.1.2");var ut=globalThis,Mt=i=>i,K=ut.trustedTypes,Ot=K?K.createPolicy("lit-html",{createHTML:i=>i}):void 0,Bt="$lit$",$=`lit$${Math.random().toFixed(9).slice(2)}$`,jt="?"+$,ve=`<${jt}>`,A=document,D=()=>A.createComment(""),z=i=>i===null||typeof i!="object"&&typeof i!="function",ht=Array.isArray,_e=i=>ht(i)||typeof i?.[Symbol.iterator]=="function",st=`[ 	
+\f\r]`,N=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Lt=/-->/g,Nt=/>/g,S=RegExp(`>|${st}(?:([^\\s"'>=/]+)(${st}*=${st}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),Dt=/'/g,zt=/"/g,Wt=/^(?:script|style|textarea|title)$/i,gt=i=>(t,...e)=>({_$litType$:i,strings:t,values:e}),a=gt(1),Ke=gt(2),Ye=gt(3),E=Symbol.for("lit-noChange"),u=Symbol.for("lit-nothing"),Ut=new WeakMap,C=A.createTreeWalker(A,129);function Ft(i,t){if(!ht(i)||!i.hasOwnProperty("raw"))throw Error("invalid template strings array");return Ot!==void 0?Ot.createHTML(t):t}var be=(i,t)=>{let e=i.length-1,r=[],n,s=t===2?"<svg>":t===3?"<math>":"",o=N;for(let d=0;d<e;d++){let c=i[d],l,h,g=-1,v=0;for(;v<c.length&&(o.lastIndex=v,h=o.exec(c),h!==null);)v=o.lastIndex,o===N?h[1]==="!--"?o=Lt:h[1]!==void 0?o=Nt:h[2]!==void 0?(Wt.test(h[2])&&(n=RegExp("</"+h[2],"g")),o=S):h[3]!==void 0&&(o=S):o===S?h[0]===">"?(o=n??N,g=-1):h[1]===void 0?g=-2:(g=o.lastIndex-h[2].length,l=h[1],o=h[3]===void 0?S:h[3]==='"'?zt:Dt):o===zt||o===Dt?o=S:o===Lt||o===Nt?o=N:(o=S,n=void 0);let w=o===S&&i[d+1].startsWith("/>")?" ":"";s+=o===N?c+ve:g>=0?(r.push(l),c.slice(0,g)+Bt+c.slice(g)+$+w):c+$+(g===-2?d:w)}return[Ft(i,s+(i[e]||"<?>")+(t===2?"</svg>":t===3?"</math>":"")),r]},U=class i{constructor({strings:t,_$litType$:e},r){let n;this.parts=[];let s=0,o=0,d=t.length-1,c=this.parts,[l,h]=be(t,e);if(this.el=i.createElement(l,r),C.currentNode=this.el.content,e===2||e===3){let g=this.el.content.firstChild;g.replaceWith(...g.childNodes)}for(;(n=C.nextNode())!==null&&c.length<d;){if(n.nodeType===1){if(n.hasAttributes())for(let g of n.getAttributeNames())if(g.endsWith(Bt)){let v=h[o++],w=n.getAttribute(g).split($),F=/([.?@])?(.*)/.exec(v);c.push({type:1,index:s,name:F[2],strings:w,ctor:F[1]==="."?at:F[1]==="?"?lt:F[1]==="@"?ct:P}),n.removeAttribute(g)}else g.startsWith($)&&(c.push({type:6,index:s}),n.removeAttribute(g));if(Wt.test(n.tagName)){let g=n.textContent.split($),v=g.length-1;if(v>0){n.textContent=K?K.emptyScript:"";for(let w=0;w<v;w++)n.append(g[w],D()),C.nextNode(),c.push({type:2,index:++s});n.append(g[v],D())}}}else if(n.nodeType===8)if(n.data===jt)c.push({type:2,index:s});else{let g=-1;for(;(g=n.data.indexOf($,g+1))!==-1;)c.push({type:7,index:s}),g+=$.length-1}s++}}static createElement(t,e){let r=A.createElement("template");return r.innerHTML=t,r}};function H(i,t,e=i,r){if(t===E)return t;let n=r!==void 0?e._$Co?.[r]:e._$Cl,s=z(t)?void 0:t._$litDirective$;return n?.constructor!==s&&(n?._$AO?.(!1),s===void 0?n=void 0:(n=new s(i),n._$AT(i,e,r)),r!==void 0?(e._$Co??=[])[r]=n:e._$Cl=n),n!==void 0&&(t=H(i,n._$AS(i,t.values),n,r)),t}var ot=class{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){let{el:{content:e},parts:r}=this._$AD,n=(t?.creationScope??A).importNode(e,!0);C.currentNode=n;let s=C.nextNode(),o=0,d=0,c=r[0];for(;c!==void 0;){if(o===c.index){let l;c.type===2?l=new B(s,s.nextSibling,this,t):c.type===1?l=new c.ctor(s,c.name,c.strings,this,t):c.type===6&&(l=new dt(s,this,t)),this._$AV.push(l),c=r[++d]}o!==c?.index&&(s=C.nextNode(),o++)}return C.currentNode=A,n}p(t){let e=0;for(let r of this._$AV)r!==void 0&&(r.strings!==void 0?(r._$AI(t,r,e),e+=r.strings.length-2):r._$AI(t[e])),e++}},B=class i{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,r,n){this.type=2,this._$AH=u,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=r,this.options=n,this._$Cv=n?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode,e=this._$AM;return e!==void 0&&t?.nodeType===11&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=H(this,t,e),z(t)?t===u||t==null||t===""?(this._$AH!==u&&this._$AR(),this._$AH=u):t!==this._$AH&&t!==E&&this._(t):t._$litType$!==void 0?this.$(t):t.nodeType!==void 0?this.T(t):_e(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==u&&z(this._$AH)?this._$AA.nextSibling.data=t:this.T(A.createTextNode(t)),this._$AH=t}$(t){let{values:e,_$litType$:r}=t,n=typeof r=="number"?this._$AC(t):(r.el===void 0&&(r.el=U.createElement(Ft(r.h,r.h[0]),this.options)),r);if(this._$AH?._$AD===n)this._$AH.p(e);else{let s=new ot(n,this),o=s.u(this.options);s.p(e),this.T(o),this._$AH=s}}_$AC(t){let e=Ut.get(t.strings);return e===void 0&&Ut.set(t.strings,e=new U(t)),e}k(t){ht(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,r,n=0;for(let s of t)n===e.length?e.push(r=new i(this.O(D()),this.O(D()),this,this.options)):r=e[n],r._$AI(s),n++;n<e.length&&(this._$AR(r&&r._$AB.nextSibling,n),e.length=n)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){let r=Mt(t).nextSibling;Mt(t).remove(),t=r}}setConnected(t){this._$AM===void 0&&(this._$Cv=t,this._$AP?.(t))}},P=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,r,n,s){this.type=1,this._$AH=u,this._$AN=void 0,this.element=t,this.name=e,this._$AM=n,this.options=s,r.length>2||r[0]!==""||r[1]!==""?(this._$AH=Array(r.length-1).fill(new String),this.strings=r):this._$AH=u}_$AI(t,e=this,r,n){let s=this.strings,o=!1;if(s===void 0)t=H(this,t,e,0),o=!z(t)||t!==this._$AH&&t!==E,o&&(this._$AH=t);else{let d=t,c,l;for(t=s[0],c=0;c<s.length-1;c++)l=H(this,d[r+c],e,c),l===E&&(l=this._$AH[c]),o||=!z(l)||l!==this._$AH[c],l===u?t=u:t!==u&&(t+=(l??"")+s[c+1]),this._$AH[c]=l}o&&!n&&this.j(t)}j(t){t===u?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}},at=class extends P{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===u?void 0:t}},lt=class extends P{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==u)}},ct=class extends P{constructor(t,e,r,n,s){super(t,e,r,n,s),this.type=5}_$AI(t,e=this){if((t=H(this,t,e,0)??u)===E)return;let r=this._$AH,n=t===u&&r!==u||t.capture!==r.capture||t.once!==r.once||t.passive!==r.passive,s=t!==u&&(r===u||n);n&&this.element.removeEventListener(this.name,this,r),s&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}},dt=class{constructor(t,e,r){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=r}get _$AU(){return this._$AM._$AU}_$AI(t){H(this,t)}};var ye=ut.litHtmlPolyfillSupport;ye?.(U,B),(ut.litHtmlVersions??=[]).push("3.3.3");var Vt=(i,t,e)=>{let r=e?.renderBefore??t,n=r._$litPart$;if(n===void 0){let s=e?.renderBefore??null;r._$litPart$=n=new B(t.insertBefore(D(),s),s,void 0,e??{})}return n._$AI(i),n};var pt=globalThis,f=class extends x{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=Vt(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return E}};f._$litElement$=!0,f.finalized=!0,pt.litElementHydrateSupport?.({LitElement:f});var xe=pt.litElementPolyfillSupport;xe?.({LitElement:f});(pt.litElementVersions??=[]).push("4.2.2");function R(i){return i?.band_photo_id??i?.photo_ids?.[0]}var mt=8*1024*1024,I={data:i=>i.callWS({type:"vitola/data"}),subscribe:(i,t)=>i.connection.subscribeMessage(t,{type:"vitola/subscribe"}),create:(i,t,e)=>i.callWS({type:"vitola/create",record_type:t,values:e}),update:(i,t,e,r)=>i.callWS({type:"vitola/update",record_type:t,record_id:e,values:r}),remove:(i,t,e)=>i.callWS({type:"vitola/delete",record_type:t,record_id:e}),addPurchase:(i,t,e,r)=>i.callWS({type:"vitola/add_purchase",purchase:t,placements:e,...r?{new_cigar:r}:{}}),addOrder:(i,t)=>i.callWS({type:"vitola/add_order",lines:t}),move:(i,t,e,r,n,s)=>i.callWS({type:"vitola/move",holding_id:t,humidor_id:e,shelf:r,compartment:n,quantity:s}),takeOut:(i,t,e,r,n)=>i.callWS({type:"vitola/remove",holding_id:t,quantity:e,reason:r,...n?{to:n}:{}}),adjust:(i,t,e)=>i.callWS({type:"vitola/adjust",holding_id:t,quantity:e}),logReview:(i,t,e={})=>i.callWS({type:"vitola/log_review",review:t,...e}),conditions:(i,t)=>i.callWS({type:"vitola/conditions",...t}),settings:(i,t)=>i.callWS({type:"vitola/settings",values:t}),stats:(i,t)=>i.callWS({type:"vitola/stats",period:t}),readLink:(i,t)=>i.callWS({type:"vitola/read_link",url:t}),linkImage:(i,t)=>i.callWS({type:"vitola/link_image",url:t}),importStart:i=>i.callWS({type:"vitola/import/start"}),importPreview:(i,t)=>i.callWS({type:"vitola/import/preview",session:t}),importCommit:(i,t,e)=>i.callWS({type:"vitola/import/commit",session:t,...e}),importCancel:(i,t)=>i.callWS({type:"vitola/import/cancel",session:t}),importUndo:(i,t)=>i.callWS({type:"vitola/import/undo",import_id:t}),async importFile(i,t,e,r){for(let n=0;n<e.size||n===0;n+=mt){let s=e.slice(n,n+mt),o=`/api/vitola/import/${t}?name=${encodeURIComponent(e.name)}&offset=${n}`,d=await i.fetchWithAuth(o,{method:"POST",body:s});if(!d.ok){let c=await d.json().catch(()=>({}));throw new Error(c.message||d.statusText)}if(r(Math.min(n+mt,e.size)),e.size===0)break}},async download(i,t){let{path:e}=await i.callWS({type:"auth/sign_path",path:`/api/vitola/export/${t}`,expires:60}),r=document.createElement("a");r.href=e,r.download="",document.body.appendChild(r),r.click(),r.remove()},async upload(i,t,e,r="photo.jpg"){let n=new FormData;n.append("file",t,r),n.append("kind",e);let s=await i.fetchWithAuth("/api/vitola/photos",{method:"POST",body:n});if(!s.ok){let o=await s.json().catch(()=>({}));throw new Error(o.message||(s.status===413?"The photo is too large":s.statusText))}return s.json()}},Y=class{constructor(t){this.data=t;this.humidors=new Map;this.stores=new Map;this.cigars=new Map;this.purchases=new Map;this.places=new Map;this.reviews=new Map;this.photos=new Map;this.holdings=new Map;t.humidors.forEach(e=>this.humidors.set(e.id,e)),t.stores.forEach(e=>this.stores.set(e.id,e)),t.cigars.forEach(e=>this.cigars.set(e.id,e)),t.purchases.forEach(e=>this.purchases.set(e.id,e)),t.places.forEach(e=>this.places.set(e.id,e)),t.reviews.forEach(e=>this.reviews.set(e.id,e)),t.photos.forEach(e=>this.photos.set(e.id,e)),t.holdings.forEach(e=>this.holdings.set(e.id,e))}get settings(){return this.data.settings}reviewsOf(t){return this.data.reviews.filter(e=>!t||e.cigar_id===t).sort((e,r)=>r.started_at.localeCompare(e.started_at))}averageScore(t){let e=t.filter(r=>r.score!=null);return e.length?e.reduce((r,n)=>r+(n.score??0),0)/e.length:null}get flavorGroups(){let t=Object.entries(this.data.flavor_wheel),e=this.settings.custom_flavors;return e.length?[...t,["mine",e]]:t}cigarOf(t){let e=this.purchases.get(t.purchase_id);return e?this.cigars.get(e.cigar_id):void 0}holdingsIn(t){return this.data.holdings.filter(e=>e.humidor_id===t)}holdingsOf(t){return this.data.holdings.filter(e=>this.cigarOf(e)?.id===t)}stock(t){return this.holdingsOf(t).reduce((e,r)=>e+r.quantity,0)}};var k=i=>i?[i.brand,i.line,i.vitola_name].filter(Boolean).join(" "):"Unknown cigar";var we=(i,t)=>{let e=10**t;return Math.round(i*e)/e};var J=()=>{let i=new Date,t=e=>String(e).padStart(2,"0");return`${i.getFullYear()}-${t(i.getMonth()+1)}-${t(i.getDate())}`};function Gt(i){return i&&typeof i=="object"&&"message"in i?String(i.message):String(i)}function qt(i,t){if(t==null)return"";let e=Number(i.score_scale),r=we(t*e/100,e===100?0:1);return e===5?`${r} \u2605`:String(r)}var Kt=m`
   :host {
     display: block;
     color: var(--primary-text-color);
@@ -227,10 +227,10 @@ function k(r,t){customElements.get(r)||customElements.define(r,t)}var N=globalTh
     background: var(--success-color, #43a047);
     border-color: var(--success-color, #43a047);
   }
-`;var _e=24*3600,ve=12*3600*1e3,lt=new Map;function qt(r,t,e){let i=`/api/vitola/photos/${t}${e==="thumb"?"/thumb":""}`,n=lt.get(i);if(n&&Date.now()-n.at<ve)return n.url;let s=r.callWS({type:"auth/sign_path",path:i,expires:_e}).then(o=>o.path);return s.catch(()=>lt.delete(i)),lt.set(i,{at:Date.now(),url:s}),s}var be=/image\/avif/i,ye=15*1024*1024;async function xe(r){if(!be.test(r.type)&&r.size<=ye)return r;try{return await we(r)}catch{return r}}async function we(r){let t=await createImageBitmap(r),e=Math.min(1,3e3/Math.max(t.width,t.height)),i=document.createElement("canvas");return i.width=Math.round(t.width*e),i.height=Math.round(t.height*e),i.getContext("2d").drawImage(t,0,0,i.width,i.height),new Promise((n,s)=>i.toBlob(o=>o?n(o):s(new Error("Could not read the photo")),"image/jpeg",.9))}var ct=class extends p{constructor(){super(...arguments);this._src="";this._full="";this._loaded=""}static{this.properties={hass:{attribute:!1},photoId:{attribute:!1},_src:{state:!0},_full:{state:!0}}}willUpdate(){this.photoId&&this._loaded!==this.photoId&&(this._loaded=this.photoId,this._src="",qt(this.hass,this.photoId,"thumb").then(e=>this._src=e).catch(()=>{}))}async open(){this._full=await qt(this.hass,this.photoId,"full")}render(){return d`
-      ${this._src?d`<img src=${this._src} alt="" loading="lazy" @click=${this.open} />`:d`<div class="blank"></div>`}
-      ${this._full?d`<div class="lightbox" @click=${()=>this._full=""}><img src=${this._full} alt="" /></div>`:l}
-    `}static{this.styles=f`
+`;var $e=24*3600,ke=12*3600*1e3,ft=new Map;function Yt(i,t,e){let r=`/api/vitola/photos/${t}${e==="thumb"?"/thumb":""}`,n=ft.get(r);if(n&&Date.now()-n.at<ke)return n.url;let s=i.callWS({type:"auth/sign_path",path:r,expires:$e}).then(o=>o.path);return s.catch(()=>ft.delete(r)),ft.set(r,{at:Date.now(),url:s}),s}var Se=/image\/avif/i,Ce=15*1024*1024;async function Ae(i){if(!Se.test(i.type)&&i.size<=Ce)return i;try{return await Ee(i)}catch{return i}}async function Ee(i){let t=await createImageBitmap(i),e=Math.min(1,3e3/Math.max(t.width,t.height)),r=document.createElement("canvas");return r.width=Math.round(t.width*e),r.height=Math.round(t.height*e),r.getContext("2d").drawImage(t,0,0,r.width,r.height),new Promise((n,s)=>r.toBlob(o=>o?n(o):s(new Error("Could not read the photo")),"image/jpeg",.9))}var vt=class extends f{constructor(){super(...arguments);this._src="";this._full="";this._loaded=""}static{this.properties={hass:{attribute:!1},photoId:{attribute:!1},_src:{state:!0},_full:{state:!0}}}willUpdate(){this.photoId&&this._loaded!==this.photoId&&(this._loaded=this.photoId,this._src="",Yt(this.hass,this.photoId,"thumb").then(e=>this._src=e).catch(()=>{}))}async open(){this._full=await Yt(this.hass,this.photoId,"full")}render(){return a`
+      ${this._src?a`<img src=${this._src} alt="" loading="lazy" @click=${this.open} />`:a`<div class="blank"></div>`}
+      ${this._full?a`<div class="lightbox" @click=${()=>this._full=""}><img src=${this._full} alt="" /></div>`:u}
+    `}static{this.styles=m`
     :host {
       display: block;
     }
@@ -263,21 +263,21 @@ function k(r,t){customElements.get(r)||customElements.define(r,t)}var N=globalTh
       border-radius: 0;
       background: none;
     }
-  `}};k("vitola-photo",ct);var dt=class extends p{constructor(){super(...arguments);this.photoIds=[];this.kind="smoke";this.editable=!1;this.max=0;this.addLabel="Add photo";this._busy=0;this._error=""}static{this.properties={hass:{attribute:!1},photoIds:{attribute:!1},kind:{},editable:{type:Boolean},max:{type:Number},addLabel:{},_busy:{state:!0},_error:{state:!0}}}emit(e){this.photoIds=e,this.dispatchEvent(new CustomEvent("photos-changed",{detail:e}))}async picked(e){let i=e.target,n=[...i.files??[]];this.max&&(n=n.slice(0,Math.max(0,this.max-this.photoIds.length))),i.value="",this._error="";for(let s of n){this._busy++;try{let o=await C.upload(this.hass,await xe(s),this.kind,s.name);this.emit([...this.photoIds,o.id])}catch(o){this._error=Rt(o)}finally{this._busy--}}}render(){return!this.editable&&!this.photoIds.length?l:d`
+  `}};p("vitola-photo",vt);var _t=class extends f{constructor(){super(...arguments);this.photoIds=[];this.kind="smoke";this.editable=!1;this.max=0;this.addLabel="Add photo";this._busy=0;this._error=""}static{this.properties={hass:{attribute:!1},photoIds:{attribute:!1},kind:{},editable:{type:Boolean},max:{type:Number},addLabel:{},_busy:{state:!0},_error:{state:!0}}}emit(e){this.photoIds=e,this.dispatchEvent(new CustomEvent("photos-changed",{detail:e}))}async picked(e){let r=e.target,n=[...r.files??[]];this.max&&(n=n.slice(0,Math.max(0,this.max-this.photoIds.length))),r.value="",this._error="";for(let s of n){this._busy++;try{let o=await I.upload(this.hass,await Ae(s),this.kind,s.name);this.emit([...this.photoIds,o.id])}catch(o){this._error=Gt(o)}finally{this._busy--}}}render(){return!this.editable&&!this.photoIds.length?u:a`
       <div class="grid">
-        ${this.photoIds.map(e=>d`<div class="cell">
+        ${this.photoIds.map(e=>a`<div class="cell">
             <vitola-photo .hass=${this.hass} .photoId=${e}></vitola-photo>
-            ${this.editable?d`<button class="remove" aria-label="Remove photo" @click=${()=>this.emit(this.photoIds.filter(i=>i!==e))}>✕</button>`:l}
+            ${this.editable?a`<button class="remove" aria-label="Remove photo" @click=${()=>this.emit(this.photoIds.filter(r=>r!==e))}>✕</button>`:u}
           </div>`)}
-        ${this._busy?d`<div class="cell busy muted">Uploading…</div>`:l}
-        ${this.editable&&!(this.max&&this.photoIds.length+this._busy>=this.max)?d`<label class="cell add">
+        ${this._busy?a`<div class="cell busy muted">Uploading…</div>`:u}
+        ${this.editable&&!(this.max&&this.photoIds.length+this._busy>=this.max)?a`<label class="cell add">
               <input type="file" accept="image/*" ?multiple=${this.max!==1} @change=${this.picked} />
               <svg viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z" /></svg>
               <span>${this.addLabel}</span>
-            </label>`:l}
+            </label>`:u}
       </div>
-      ${this._error?d`<div class="error-box">${this._error}</div>`:l}
-    `}static{this.styles=[Ft,f`
+      ${this._error?a`<div class="error-box">${this._error}</div>`:u}
+    `}static{this.styles=[Kt,m`
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -324,47 +324,324 @@ function k(r,t){customElements.get(r)||customElements.define(r,t)}var N=globalTh
         height: 28px;
         fill: currentColor;
       }
-    `]}};k("vitola-photos",dt);var q=new Set,D,H="",S,Gt;async function Vt(r){try{D=new W(await C.data(r)),H=""}catch(t){H=t?.code==="not_loaded"||t?.code==="unknown_command"?"Vitola is not set up. Add it under Settings \u2192 Devices & services.":t?.message??String(t)}q.forEach(t=>t(D,H))}function Yt(r,t){return q.add(t),(D||H)&&t(D,H),S||(S=C.subscribe(r,()=>{window.clearTimeout(Gt),Gt=window.setTimeout(()=>Vt(r),200)}),S.catch(()=>S=void 0),Vt(r)),()=>{q.delete(t),!q.size&&S&&(S.then(e=>e()).catch(()=>{}),S=void 0,D=void 0,H="")}}function Kt(r,t){let e=r.data.humidors.filter(i=>!i.archived);return t.humidor?r.humidors.get(t.humidor):e.length===1?e[0]:void 0}var ut=class extends p{constructor(){super(...arguments);this._error=""}static{this.properties={hass:{attribute:!1},_config:{state:!0},_index:{state:!0},_error:{state:!0}}}static getConfigElement(){return document.createElement("vitola-humidor-card-editor")}static async getStubConfig(e){try{let n=(await C.data(e)).humidors.find(s=>!s.archived);return n?{humidor:n.id}:{}}catch{return{}}}setConfig(e){if(!e)throw new Error("Invalid configuration");this._config={show_shelves:!0,show_climate:!0,show_photos:!0,...e}}getCardSize(){let e=this._index&&Kt(this._index,this._config);return!e||this._config.show_shelves===!1?2:2+Math.ceil(new Set(this._index.holdingsIn(e.id).map(i=>i.purchase_id)).size/2)+e.shelves.length}getGridOptions(){return{columns:6,min_columns:4,rows:"auto"}}connectedCallback(){super.connectedCallback(),this.hass&&this.start()}disconnectedCallback(){super.disconnectedCallback(),this._detach?.(),this._detach=void 0}updated(e){e.has("hass")&&this.hass&&!this._detach&&this.start()}start(){this._detach||(this._detach=Yt(this.hass,(e,i)=>{this._index=e,this._error=i}))}open(e){at(this,{view:"cigar",id:e})}render(){if(!this._config)return l;if(this._error)return d`<ha-card><div class="pad muted">${this._error}</div></ha-card>`;if(!this._index)return d`<ha-card><div class="pad muted">Loading…</div></ha-card>`;let e=Kt(this._index,this._config);if(!e)return d`<ha-card><div class="pad muted">
+    `]}};p("vitola-photos",_t);var X=new Set,j,M="",T,Jt,bt=i=>i?.code==="not_loaded"||i?.code==="unknown_command"?"Vitola is not set up. Add it under Settings \u2192 Devices & services.":i?.message??String(i);async function Xt(i){try{j=new Y(await I.data(i)),M=""}catch(t){M=bt(t)}X.forEach(t=>t(j,M))}function Z(i,t){return X.add(t),(j||M)&&t(j,M),T||(T=I.subscribe(i,()=>{window.clearTimeout(Jt),Jt=window.setTimeout(()=>Xt(i),200)}),T.catch(()=>T=void 0),Xt(i)),()=>{X.delete(t),!X.size&&T&&(T.then(e=>e()).catch(()=>{}),T=void 0,j=void 0,M="")}}var b=class extends f{constructor(){super(...arguments);this._error=""}static{this.properties={hass:{attribute:!1},_config:{state:!0},_index:{state:!0},_error:{state:!0}}}setConfig(e){if(!e)throw new Error("Invalid configuration");this._config={show_photos:!0,...this.defaults(),...e}}getGridOptions(){return{columns:6,min_columns:4,rows:"auto"}}connectedCallback(){super.connectedCallback(),this.hass&&this.start()}disconnectedCallback(){super.disconnectedCallback(),this._detach?.(),this._detach=void 0}updated(e){e.has("hass")&&this.hass&&!this._detach&&this.start()}start(){this._detach||(this._detach=Z(this.hass,(e,r)=>{this._index=e,this._error=r,e&&this.indexChanged()}))}indexChanged(){}thumb(e){return this._config.show_photos===!1?u:e?a`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${e}></vitola-photo>`:a`<span class="thumb blank"></span>`}render(){if(!this._config)return u;let e=this._error?a`<div class="muted">${this._error}</div>`:this._index?this.body(this._index):a`<div class="muted">Loading…</div>`;return a`<ha-card>
+      <div class="title">${this._config.title||this.defaultTitle()}</div>
+      ${e}
+    </ha-card>`}static{this.styles=m`
+    :host {
+      display: block;
+    }
+    ha-card {
+      padding: 12px 16px;
+      height: 100%;
+      box-sizing: border-box;
+    }
+    .title {
+      font-size: 20px;
+      line-height: 28px;
+      margin-bottom: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .muted {
+      color: var(--secondary-text-color);
+      font-size: 14px;
+    }
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 2px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    .line:last-child {
+      border-bottom: none;
+    }
+    .tap {
+      cursor: pointer;
+    }
+    .tap:hover {
+      background: var(--secondary-background-color);
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+    }
+    .name,
+    .one {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .name {
+      font-weight: 500;
+    }
+    .thumb {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      pointer-events: none;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .thumb.blank {
+      background: var(--secondary-background-color);
+    }
+    .score {
+      font-size: 18px;
+      font-weight: 500;
+      flex: none;
+    }
+    button {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 18px;
+      padding: 6px 14px;
+      min-height: 36px;
+      cursor: pointer;
+      border: 1px solid var(--divider-color);
+      background: transparent;
+      color: var(--primary-color);
+      flex: none;
+    }
+    button.primary {
+      background: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+      border-color: var(--primary-color);
+    }
+    .aging {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16px;
+      padding: 1px 7px;
+      border-radius: 9px;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+    }
+    .aging.fresh {
+      color: var(--info-color, #039be5);
+    }
+    .aging.resting {
+      color: var(--warning-color, #ffa600);
+    }
+    .aging.ready {
+      color: var(--text-primary-color, #fff);
+      background: var(--success-color, #43a047);
+      border-color: var(--success-color, #43a047);
+    }
+  `}},y=class extends f{constructor(){super(...arguments);this._error=""}static{this.properties={hass:{attribute:!1},_config:{state:!0},_index:{state:!0},_error:{state:!0}}}setConfig(e){this._config=e}disconnectedCallback(){super.disconnectedCallback(),this._detach?.(),this._detach=void 0}updated(){this.hass&&!this._detach&&(this._detach=Z(this.hass,(e,r)=>{this._index=e,this._error=r}))}change(e){let r={...this._config,...e};for(let[n,s]of Object.entries(e))(s===void 0||s===""||Array.isArray(s)&&!s.length)&&delete r[n];this._config=r,this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:r},bubbles:!0,composed:!0}))}humidors(){return this._index?.data.humidors.filter(e=>!e.archived)??[]}text(e,r,n){return a`<label class="field">
+      ${r}
+      <input
+        .value=${this._config[e]??""}
+        placeholder=${n}
+        @input=${s=>this.change({[e]:s.target.value||void 0})}
+      />
+    </label>`}check(e,r,n=!0){let s=this._config[e];return a`<label class="check">
+      <input
+        type="checkbox"
+        .checked=${s??n}
+        @change=${o=>this.change({[e]:o.target.checked})}
+      />
+      ${r}
+    </label>`}select(e,r,n,s){let o=this._config[e]??s,d=o==null||n.some(([c])=>c===o)?n:[...n,[o,String(o)]];return a`<label class="field">
+      ${r}
+      <select @change=${c=>this.change({[e]:d[c.target.selectedIndex][0]})}>
+        ${d.map(([c,l])=>a`<option ?selected=${c===o}>${l}</option>`)}
+      </select>
+    </label>`}ticks(e,r,n){let s=this._config[e]??[];return a`<div class="field">
+      ${r}
+      <div class="ticks">
+        ${n.map(([o,d])=>a`<label class="check">
+            <input
+              type="checkbox"
+              .checked=${s.includes(o)}
+              @change=${c=>this.change({[e]:c.target.checked?[...s,o]:s.filter(l=>l!==o)})}
+            />
+            ${d}
+          </label>`)}
+      </div>
+    </div>`}render(){return this._config?this._error?a`<p>${this._error}</p>`:this.fields(this._index):u}static{this.styles=m`
+    :host {
+      display: block;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--secondary-text-color);
+    }
+    select,
+    input:not([type]) {
+      font: inherit;
+      font-size: 16px;
+      color: var(--primary-text-color);
+      background: var(--input-fill-color, var(--secondary-background-color));
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--primary-text-color);
+    }
+    .check input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+    .ticks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 16px;
+      padding-top: 4px;
+    }
+  `}};function W(i,t,e,r=!0){let n=window;n.customCards=n.customCards||[],n.customCards.some(s=>s.type===i)||n.customCards.push({type:i,name:t,description:e,preview:r,documentationURL:"https://github.com/viktr68/ha-vitola"})}var Ie="/vitola";function Te(i){switch(i.view){case"humidors":return"";case"cigar":return`/cigar/${i.id}`;case"purchase":return i.cigarId?`/purchase/cigar/${i.cigarId}`:i.humidorId?`/purchase/humidor/${i.humidorId}`:"/purchase";case"purchase-edit":return`/purchase/${i.id}/edit`;case"humidor-form":return i.id?`/humidor/${i.id}`:"/humidor/new";case"climate":return`/humidor/${i.id}/climate`;case"cigar-form":return`/cigar/${i.id}/edit`;case"journal":return"/journal";case"stats":return"/stats";case"settings":return"/settings";case"import":return"/settings/import";case"place-form":return i.id?`/place/${i.id}`:"/place/new";case"review":return`/review/${i.id}`;case"pick":return"/pick";case"review-form":return i.id?`/review/${i.id}/edit`:i.holdingId?`/review/new/holding/${i.holdingId}`:i.purchaseId?`/review/new/purchase/${i.purchaseId}${i.humidorId?`/${i.humidorId}`:""}`:i.cigarId?`/review/new/cigar/${i.cigarId}`:"/review/new"}}function _(i,t,e=!1){let r=Ie+Te(t);e?history.replaceState(history.state,"",r):history.pushState({vitola:!0},"",r),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:e}}))}var Zt=10,yt=class extends b{static getConfigElement(){return document.createElement("vitola-last-review-card-editor")}static getStubConfig(){return{}}defaults(){return{count:1}}defaultTitle(){return this.count>1?"Last reviews":"Last review"}get count(){return Math.max(1,Math.min(Zt,Math.round(Number(this._config.count))||1))}getCardSize(){return 1+this.count}reviews(t){let e=this.hass.user?.id;return t.reviewsOf().filter(r=>!this._config.only_mine||(r.smoked_by??r.created_by)===e).slice(0,this.count)}body(t){let e=this.reviews(t);return e.length?e.map(r=>this.row(t,r)):a`<div class="muted">${this._config.only_mine?"You have no reviews yet.":"No reviews yet."}</div>`}row(t,e){let r=t.cigars.get(e.cigar_id),n=()=>_(this,{view:"review",id:e.id}),s=this.hass.locale?.language||this.hass.language,o=new Date(e.started_at).toLocaleDateString(s,{year:"numeric",month:"short",day:"numeric"}),d=e.place_id?t.places.get(e.place_id)?.name:void 0,c=e.summary.trim().split(`
+`)[0];return a`<div
+      class="line tap"
+      role="button"
+      tabindex="0"
+      @click=${n}
+      @keydown=${l=>l.key==="Enter"&&n()}
+    >
+      ${this.thumb(e.photo_ids[0]??R(r))}
+      <div class="grow">
+        <div class="name">${k(r)}</div>
+        <div class="muted one">${[o,d].filter(Boolean).join(" \xB7 ")}</div>
+        ${c?a`<div class="one">${c}</div>`:u}
+      </div>
+      ${e.score!=null?a`<span class="score">${qt(t.settings,e.score)}</span>`:u}
+    </div>`}};p("vitola-last-review-card",yt);var xt=class extends y{fields(){return a`
+      ${this.text("title","Title (optional)","Last review")}
+      ${this.select("count","How many",[1,2,3,5,Zt].map(t=>[t,t===1?"The last one":`The last ${t}`]),1)}
+      ${this.check("only_mine","Only my reviews (the signed-in user's)",!1)}
+      ${this.check("show_photos","Show cigar pictures")}
+    `}};p("vitola-last-review-card-editor",xt);var He=14,Pe=864e5,Q=i=>new Date(i+"T00:00:00"),Qt=i=>`${i.getFullYear()}-${String(i.getMonth()+1).padStart(2,"0")}-${String(i.getDate()).padStart(2,"0")}`,Re=(i,t)=>Math.round((t.getTime()-i.getTime())/Pe),Me=()=>Q(Qt(new Date));function Oe(i,t,e){if(e==="days"||e==="weeks"){let d=new Date(i);return d.setDate(d.getDate()+t*(e==="weeks"?7:1)),d}let r=i.getMonth()+t,n=i.getFullYear()+Math.floor(r/12),s=r%12,o=new Date(n,s+1,0).getDate();return new Date(n,s,Math.min(i.getDate(),o))}var tt=i=>i.into_humidor_on||i.received_on||i.ordered_on||i.created_at.slice(0,10);function Le(i){return i.aging_goal?Qt(Oe(Q(tt(i)),i.aging_goal,i.aging_goal_unit||"months")):null}function et(i){let t=Le(i);if(!t)return null;let e=Me();return e>=Q(t)?"ready":Re(Q(tt(i)),e)<He?"fresh":"resting"}var Ne={fresh:"Fresh",resting:"Resting",ready:"Ready"};function te(i){return i?a`<span class="aging ${i}">${Ne[i]}</span>`:u}function ee(i){for(let t of["ready","resting","fresh"])if(i.includes(t))return t;return null}var De=5,ze=[["mild","Mild"],["mild_medium","Mild\u2013medium"],["medium","Medium"],["medium_full","Medium\u2013full"],["full","Full"]];function Ue(i){let t=2166136261;for(let e=0;e<i.length;e++)t=Math.imul(t^i.charCodeAt(e),16777619);return t>>>0}var wt=class extends b{constructor(){super(...arguments);this._askError="";this._step=0;this._ask=0}static{this.properties={_result:{state:!0},_askError:{state:!0},_step:{state:!0}}}static getConfigElement(){return document.createElement("vitola-pick-card-editor")}static getStubConfig(){return{}}defaults(){return{}}defaultTitle(){return"Tonight's pick"}getCardSize(){return 4}setConfig(e){super.setConfig(e),this._step=this.savedStep(),this._index&&this.ask()}indexChanged(){this.ask()}filters(){let e=this._config;return{minutes:e.minutes??null,strength:e.strength??[],humidors:(e.humidors??[]).filter(r=>this._index?.humidors.has(r)),ready_only:!!e.ready_only,preference:e.preference??null,include_last:!!e.include_last}}async ask(){let e=++this._ask;try{let r=await this.hass.callWS({type:"vitola/suggest",...this.filters(),limit:50});if(e!==this._ask)return;this._result=r,this._askError=""}catch(r){e===this._ask&&(this._askError=bt(r))}}get key(){let{type:e,title:r,show_photos:n,...s}=this._config;return`vitola-pick-card:${JSON.stringify(s)}`}savedStep(){try{let e=JSON.parse(localStorage.getItem(this.key)||"null");return e?.day===J()&&Number(e.step)||0}catch{return 0}}another(){this._step+=1;try{localStorage.setItem(this.key,JSON.stringify({day:J(),step:this._step}))}catch{}}body(e){if(this._askError)return a`<div class="muted">${this._askError}</div>`;let r=this._result;if(!r)return a`<div class="muted">Looking…</div>`;let n=r.suggestions;if(!n.length)return a`<div class="muted">${r.in_stock?r.message||"Nothing fits these filters.":"Nothing in stock to pick from."}</div>`;let s=Ue(`${J()}|${this.key}`)%Math.min(De,n.length),o=n[(s+this._step)%n.length],d=e.cigars.get(o.cigar_id),c=[o.humidor,o.shelf,o.compartment].filter(Boolean).join(" \xB7 "),l=()=>_(this,{view:"cigar",id:o.cigar_id});return a`<div
+        class="line tap pick"
+        role="button"
+        tabindex="0"
+        @click=${l}
+        @keydown=${h=>h.key==="Enter"&&l()}
+      >
+        ${this.thumb(o.photo_id)}
+        <div class="grow">
+          <div class="name">${d?k(d):o.cigar}</div>
+          <div class="muted one">${c}</div>
+          ${o.aging_state?a`<div>${te(o.aging_state)}</div>`:u}
+        </div>
+      </div>
+      <div class="why">${o.reason}</div>
+      <div class="buttons">
+        ${n.length>1?a`<button @click=${()=>this.another()}>Another</button>`:u}
+        <button class="primary" @click=${()=>_(this,{view:"review-form",holdingId:o.holding_id})}>
+          Smoke this
+        </button>
+      </div>`}static{this.styles=[b.styles,m`
+      .pick {
+        border-bottom: none;
+        align-items: flex-start;
+      }
+      .pick .thumb {
+        width: 56px;
+        height: 56px;
+      }
+      .pick .name {
+        font-size: 16px;
+        white-space: normal;
+      }
+      .aging {
+        margin-top: 4px;
+      }
+      .why {
+        margin: 2px 2px 10px;
+      }
+      .buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+    `]}};p("vitola-pick-card",wt);var $t=class extends y{fields(){let t=this.humidors();return a`
+      ${this.text("title","Title (optional)","Tonight's pick")}
+      ${t.length>1?this.ticks("humidors","Humidors (none ticked: all)",t.map(e=>[e.id,e.name])):u}
+      ${this.select("minutes","Time you have",[[void 0,"Any length"],[45,"Under 45 min"],[75,"About an hour"]])}
+      ${this.ticks("strength","Strength (none ticked: any)",ze)}
+      ${this.select("preference","In the mood for",[[void 0,"Anything"],["liked","Something I like"],["new","Something new"]])}
+      ${this.check("ready_only","Only ready to smoke (sticks without a rest goal count as ready)",!1)}
+      ${this.check("include_last","Include last sticks (a cigar you have only one of)",!1)}
+      ${this.check("show_photos","Show cigar picture")}
+    `}};p("vitola-pick-card-editor",$t);var Be=["ready",null,"resting","fresh"],je=864e5,kt=class extends b{static getConfigElement(){return document.createElement("vitola-smoke-card-editor")}static getStubConfig(){return{}}defaults(){return{rows:5,sort:"recent"}}defaultTitle(){return"Smoke one"}get rowCount(){return Math.max(1,Math.min(20,Math.round(Number(this._config.rows))||5))}getCardSize(){return 1+this.rowCount}rows(t){let e=this._config.humidor,r=new Date(Date.now()-90*je).toISOString(),n=l=>{let h=t.purchases.get(l.purchase_id),g=[t.humidors.get(l.humidor_id)?.name,l.shelf,l.compartment,l.id].join("\0");return[Be.indexOf(h?et(h):null),h?tt(h):"",g]},s=(l,h)=>{let[g,v]=[n(l),n(h)];return g[0]-v[0]||g[1].localeCompare(v[1])||g[2].localeCompare(v[2])},o=new Map;for(let l of t.data.holdings){if(l.quantity<=0||(e?l.humidor_id!==e:t.humidors.get(l.humidor_id)?.archived))continue;let h=t.cigarOf(l);if(!h)continue;let g=o.get(h.id);g?(g.count+=l.quantity,s(l,g.holding)<0&&(g.holding=l)):o.set(h.id,{cigarId:h.id,name:k(h),count:l.quantity,holding:l,recent:0,last:""})}for(let l of t.data.reviews){let h=o.get(l.cigar_id);h&&(l.started_at>=r&&(h.recent+=1),l.started_at>h.last&&(h.last=l.started_at))}let d=(l,h)=>l.name.localeCompare(h.name)||l.cigarId.localeCompare(h.cigarId),c=this._config.sort==="name"?d:(l,h)=>h.recent-l.recent||h.last.localeCompare(l.last)||d(l,h);return[...o.values()].sort(c).slice(0,this.rowCount)}body(t){if(this._config.humidor&&!t.humidors.has(this._config.humidor))return a`<div class="muted">That humidor is no longer in Vitola.</div>`;let e=this.rows(t);if(!e.length)return a`<div class="muted">Nothing in stock.</div>`;let r=!this._config.humidor&&t.data.humidors.filter(n=>!n.archived).length>1;return e.map(n=>{let s=()=>_(this,{view:"cigar",id:n.cigarId}),o=n.holding,d=[r?t.humidors.get(o.humidor_id)?.name:"",o.shelf,o.compartment].filter(Boolean).join(" \xB7 ");return a`<div class="line">
+        ${this.thumb(R(t.cigars.get(n.cigarId)))}
+        <div
+          class="grow tap"
+          role="button"
+          tabindex="0"
+          @click=${s}
+          @keydown=${c=>c.key==="Enter"&&s()}
+        >
+          <div class="name">${n.name}</div>
+          <div class="muted one">${n.count} ${n.count===1?"stick":"sticks"}${d?` \xB7 ${d}`:""}</div>
+        </div>
+        <button @click=${()=>_(this,{view:"review-form",holdingId:o.id})}>Smoke</button>
+      </div>`})}static{this.styles=[b.styles,m`
+      .tap {
+        border-radius: 6px;
+        padding: 2px;
+      }
+    `]}};p("vitola-smoke-card",kt);var St=class extends y{fields(){let t=this.humidors();return a`
+      ${this.text("title","Title (optional)","Smoke one")}
+      ${this.select("humidor","Humidor",[[void 0,"All humidors"],...t.map(e=>[e.id,e.name])])}
+      ${this.select("rows","Rows",[3,5,8,10].map(e=>[e,String(e)]),5)}
+      ${this.select("sort","Order",[["recent","Smoked most lately first"],["name","By name"]],"recent")}
+      ${this.check("show_photos","Show cigar pictures")}
+    `}};p("vitola-smoke-card-editor",St);var ie=(i,t)=>t&&i?.compartments?.[t]||[];var re=i=>[...i.values()].sort((t,e)=>t.name.localeCompare(e.name));function ne(i,t){let e=new Map;for(let r of[...t.shelves,""]){let n=new Map([["",new Map]]);for(let s of ie(t,r))n.set(s,new Map);e.set(r,n)}for(let r of i.holdingsIn(t.id)){let n=i.cigarOf(r);if(!n)continue;let s=e.get(r.shelf??"")??e.get(""),o=s.get(r.compartment??"")??s.get(""),d=o.get(n.id)??{cigarId:n.id,name:k(n),count:0,aging:null};d.count+=r.quantity;let c=i.purchases.get(r.purchase_id);d.aging=ee([d.aging,c?et(c):null]),o.set(n.id,d)}return[...e.entries()].filter(([r,n])=>r!==""||n.get("").size).map(([r,n])=>({name:r,loose:re(n.get("")),compartments:[...n.entries()].filter(([s])=>s!=="").map(([s,o])=>({name:s,lines:re(o)}))}))}var se=(i,t)=>i.holdingsIn(t.id).reduce((e,r)=>e+r.quantity,0);function oe(i,t){if(!t.humidity_entity)return null;let e=parseFloat(i[t.humidity_entity]?.state??"");return{value:e,out:!isNaN(e)&&(e<t.target_humidity_min||e>t.target_humidity_max)}}function ae(i,t){if(!t.temperature_entity)return null;let e=i[t.temperature_entity];return{value:parseFloat(e?.state??""),unit:e?.attributes.unit_of_measurement??""}}function le(i,t){let e=i.data.humidors.filter(r=>!r.archived);return t.humidor?i.humidors.get(t.humidor):e.length===1?e[0]:void 0}var Ct=class extends f{constructor(){super(...arguments);this._error=""}static{this.properties={hass:{attribute:!1},_config:{state:!0},_index:{state:!0},_error:{state:!0}}}static getConfigElement(){return document.createElement("vitola-humidor-card-editor")}static async getStubConfig(e){try{let n=(await I.data(e)).humidors.find(s=>!s.archived);return n?{humidor:n.id}:{}}catch{return{}}}setConfig(e){if(!e)throw new Error("Invalid configuration");this._config={show_shelves:!0,show_climate:!0,show_photos:!0,...e}}getCardSize(){let e=this._index&&le(this._index,this._config);return!e||this._config.show_shelves===!1?2:2+Math.ceil(new Set(this._index.holdingsIn(e.id).map(r=>r.purchase_id)).size/2)+e.shelves.length}getGridOptions(){return{columns:6,min_columns:4,rows:"auto"}}connectedCallback(){super.connectedCallback(),this.hass&&this.start()}disconnectedCallback(){super.disconnectedCallback(),this._detach?.(),this._detach=void 0}updated(e){e.has("hass")&&this.hass&&!this._detach&&this.start()}start(){this._detach||(this._detach=Z(this.hass,(e,r)=>{this._index=e,this._error=r}))}open(e){_(this,{view:"cigar",id:e})}render(){if(!this._config)return u;if(this._error)return a`<ha-card><div class="pad muted">${this._error}</div></ha-card>`;if(!this._index)return a`<ha-card><div class="pad muted">Loading…</div></ha-card>`;let e=le(this._index,this._config);if(!e)return a`<ha-card><div class="pad muted">
         ${this._config.humidor?"That humidor is no longer in Vitola.":"Pick a humidor in the card's settings."}
-      </div></ha-card>`;let i=jt(this._index,e),n=this._config.show_climate!==!1?Bt(this.hass.states,e):null,s=this._config.show_climate!==!1?Wt(this.hass.states,e):null;return d`<ha-card>
+      </div></ha-card>`;let r=se(this._index,e),n=this._config.show_climate!==!1?oe(this.hass.states,e):null,s=this._config.show_climate!==!1?ae(this.hass.states,e):null;return a`<ha-card>
       <div class="head">
         <div class="title">${this._config.title||e.name}</div>
-        <button class="open" @click=${()=>at(this,{view:"humidors"})} title="Open Vitola">Vitola</button>
+        <button class="open" @click=${()=>_(this,{view:"humidors"})} title="Open Vitola">Vitola</button>
       </div>
       <div class="stats">
-        ${n?d`<div class="stat">
+        ${n?a`<div class="stat">
               <span class="value ${n.out?"bad":""}">${isNaN(n.value)?"\u2014":`${Math.round(n.value)}%`}</span>
               <span class="muted">humidity</span>
-            </div>`:l}
-        ${s?d`<div class="stat">
+            </div>`:u}
+        ${s?a`<div class="stat">
               <span class="value">${isNaN(s.value)?"\u2014":`${Math.round(s.value*10)/10}${s.unit}`}</span>
               <span class="muted">temperature</span>
-            </div>`:l}
+            </div>`:u}
         <div class="stat">
-          <span class="value">${i}${e.capacity?d`<small> / ${e.capacity}</small>`:l}</span>
+          <span class="value">${r}${e.capacity?a`<small> / ${e.capacity}</small>`:u}</span>
           <span class="muted">sticks</span>
         </div>
       </div>
-      ${this._config.show_shelves===!1?l:this.renderShelves(e)}
-    </ha-card>`}renderShelves(e){let i=zt(this._index,e);return i.some(n=>n.loose.length||n.compartments.some(s=>s.lines.length))?d`<div class="shelves">
-      ${i.map(n=>d`
-          ${e.shelves.length?d`<div class="shelf">${n.name||"No shelf"}</div>`:l}
-          ${n.loose.length||!n.compartments.length?this.renderLines(n.loose):l}
-          ${n.compartments.map(s=>d`<div class="compartment">
+      ${this._config.show_shelves===!1?u:this.renderShelves(e)}
+    </ha-card>`}renderShelves(e){let r=ne(this._index,e);return r.some(n=>n.loose.length||n.compartments.some(s=>s.lines.length))?a`<div class="shelves">
+      ${r.map(n=>a`
+          ${e.shelves.length?a`<div class="shelf">${n.name||"No shelf"}</div>`:u}
+          ${n.loose.length||!n.compartments.length?this.renderLines(n.loose):u}
+          ${n.compartments.map(s=>a`<div class="compartment">
               <div class="sub">${s.name}</div>
               ${this.renderLines(s.lines)}
             </div>`)}
         `)}
-    </div>`:d`<div class="pad muted">Empty</div>`}renderLines(e){if(!e.length)return d`<div class="muted empty">Empty</div>`;let i=this._config.show_photos!==!1,n=o=>i?Tt(this._index.cigars.get(o.cigarId)):void 0,s=e.some(n);return e.map(o=>d`<div
+    </div>`:a`<div class="pad muted">Empty</div>`}renderLines(e){if(!e.length)return a`<div class="muted empty">Empty</div>`;let r=this._config.show_photos!==!1,n=o=>r?R(this._index.cigars.get(o.cigarId)):void 0,s=e.some(n);return e.map(o=>a`<div
         class="line"
         role="button"
         tabindex="0"
         @click=${()=>this.open(o.cigarId)}
-        @keydown=${c=>c.key==="Enter"&&this.open(o.cigarId)}
+        @keydown=${d=>d.key==="Enter"&&this.open(o.cigarId)}
       >
-        ${s?n(o)?d`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${n(o)}></vitola-photo>`:d`<span class="thumb"></span>`:l}
+        ${s?n(o)?a`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${n(o)}></vitola-photo>`:a`<span class="thumb"></span>`:u}
         <span class="name">${o.name}</span><span class="count">${o.count}</span>
-      </div>`)}static{this.styles=f`
+      </div>`)}static{this.styles=m`
     :host {
       display: block;
     }
@@ -476,61 +753,13 @@ function k(r,t){customElements.get(r)||customElements.define(r,t)}var N=globalTh
       padding: 2px;
       font-size: 13px;
     }
-  `}};k("vitola-humidor-card",ut);var ht=class extends p{constructor(){super(...arguments);this._error=""}static{this.properties={hass:{attribute:!1},_config:{state:!0},_index:{state:!0},_error:{state:!0}}}setConfig(e){this._config=e}disconnectedCallback(){super.disconnectedCallback(),this._detach?.(),this._detach=void 0}updated(){this.hass&&!this._detach&&(this._detach=Yt(this.hass,(e,i)=>{this._index=e,this._error=i}))}change(e){this._config={...this._config,...e};for(let[i,n]of Object.entries(e))(n===void 0||n==="")&&delete this._config[i];this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this._config},bubbles:!0,composed:!0}))}render(){if(!this._config)return l;if(this._error)return d`<p>${this._error}</p>`;let e=this._index?.data.humidors.filter(n=>!n.archived)??[],i=(n,s)=>d`<label class="check">
-      <input
-        type="checkbox"
-        .checked=${this._config[n]!==!1}
-        @change=${o=>this.change({[n]:o.target.checked})}
-      />
-      ${s}
-    </label>`;return d`
-      <label class="field">
-        Humidor
-        <select @change=${n=>this.change({humidor:n.target.value||void 0})}>
-          <option value="" ?selected=${!this._config.humidor}>${e.length===1?"The only humidor":"Pick a humidor"}</option>
-          ${e.map(n=>d`<option value=${n.id} ?selected=${n.id===this._config.humidor}>${n.name}</option>`)}
-        </select>
-      </label>
-      <label class="field">
-        Title (optional)
-        <input .value=${this._config.title??""} placeholder="The humidor's name" @input=${n=>this.change({title:n.target.value||void 0})} />
-      </label>
-      ${i("show_climate","Show humidity and temperature")}
-      ${i("show_shelves","Show shelves and cigars")}
-      ${i("show_photos","Show cigar pictures")}
-    `}static{this.styles=f`
-    :host {
-      display: block;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 12px;
-      font-size: 13px;
-      color: var(--secondary-text-color);
-    }
-    select,
-    input:not([type]) {
-      font: inherit;
-      font-size: 16px;
-      color: var(--primary-text-color);
-      background: var(--input-fill-color, var(--secondary-background-color));
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .check input {
-      width: 18px;
-      height: 18px;
-    }
-  `}};k("vitola-humidor-card-editor",ht);var G=window;G.customCards=G.customCards||[];G.customCards.some(r=>r.type==="vitola-humidor-card")||G.customCards.push({type:"vitola-humidor-card",name:"Vitola humidor",description:"What's in a humidor: humidity, temperature, sticks and the cigars on each shelf.",preview:!1,documentationURL:"https://github.com/viktr68/ha-vitola"});
+  `}};p("vitola-humidor-card",Ct);var At=class extends y{fields(){let t=this.humidors();return a`
+      ${this.select("humidor","Humidor",[[void 0,t.length===1?"The only humidor":"Pick a humidor"],...t.map(e=>[e.id,e.name])])}
+      ${this.text("title","Title (optional)","The humidor's name")}
+      ${this.check("show_climate","Show humidity and temperature")}
+      ${this.check("show_shelves","Show shelves and cigars")}
+      ${this.check("show_photos","Show cigar pictures")}
+    `}};p("vitola-humidor-card-editor",At);W("vitola-humidor-card","Vitola humidor","What's in a humidor: humidity, temperature, sticks and the cigars on each shelf.",!1);W("vitola-last-review-card","Vitola last review","The newest review (or the last few): cigar, score, date, place and the first line of the summary.");W("vitola-pick-card","Vitola tonight's pick","One cigar from your stock for tonight, with where it is and why; the same all day, with Another and Smoke this.");W("vitola-smoke-card","Vitola smoke one","A short list of what's in stock, each with a Smoke button that opens Log a smoke for that stick.");
 /*! Bundled license information:
 
 @lit/reactive-element/css-tag.js:

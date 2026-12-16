@@ -28,8 +28,37 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
 - **Notifications and a calendar**: four ready-made automation blueprints (humidity alert, humidification due, low stock, ready to smoke) and `calendar.vitola` with ready dates and humidification due dates; see [Notifications](#notifications).
+- **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, and a short "smoke one" list. See [Dashboard cards](#dashboard-cards).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
+
+## Dashboard cards
+
+Vitola adds four cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there.
+
+- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf.
+- **Vitola last review**: the newest review (or the last few, yours or everyone's) with the cigar, score, date, place and the first line of the summary. Tap one to open it.
+- **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
+- **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately or by name, each with a **Smoke** button that opens Log a smoke for that stick.
+
+```yaml
+type: custom:vitola-last-review-card
+count: 3
+only_mine: true
+```
+
+```yaml
+type: custom:vitola-pick-card
+minutes: 75
+strength: [medium, medium_full]
+ready_only: true
+```
+
+```yaml
+type: custom:vitola-smoke-card
+rows: 5
+sort: recent
+```
 
 ## Install
 
