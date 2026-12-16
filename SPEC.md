@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: draft v0.4, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan was set aside that morning and then chosen the same day (§8).
+Status: draft v0.5, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan was set aside that morning and then chosen the same day (§8). Later the same day: fifteen more features were built side by side and go out together as **0.8.0** (Phase 6, §10); storage 1.4 is one step from 1.3 for all of them.
 
 ---
 
@@ -407,8 +407,8 @@ In the phone apps the print screen says so and offers Save (and Share on iPhone)
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding. Or start a live session instead (§9d).
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites; "with <person>" (§4c). A gathering is one entry (title or place, who, how many sticks) that opens to the **gathering page**: everyone's sticks side by side (who smoked what, each score, guests' verdicts apart) and, when two or more smoked the same cigar, their flavors per third compared. A review in a gathering shows who else was there. Open gatherings from the last 24 hours the viewer hasn't joined show at the top with "Add my smoke". A review can be turned into an image to share (§8b).
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity, band scan (show it, which AI Task entity), guests' names (rename, merge, remove; §4c). Export also offers "Print list" (§8b).
-7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
-8. **Wishlist** — a tab next to Humidors and Journal (§9e).
+7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). The tabs are Humidors, Journal, Wishlist, Stats, in that order.
+8. **Wishlist** — its own tab (§9e).
 9. **Print list** and **Share as image** — §8b.
 10. **Labels** — QR labels to print and Home Assistant NFC tags to link (§9f). From Settings, and from a humidor's card ("Labels").
 
@@ -569,6 +569,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | 3 Outside data | Compartments inside shelves (0.3.0), Open-Meteo, person-location prefill, band scan via AI Task | An away-from-home outdoor review fills its weather correctly |
 | 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only; translations later, §6) | `hacs/default` PR open. *Done 2026-12-15: 0.3.0 released, installed through the Marketplace on the maintainer's box, catalog PR [hacs/default#16511](https://github.com/hacs/default/pull/16511) open (review takes months).* |
 | 5 Next features (decided 2026-12-16) | In this order: export/import (§8a; first, because it also protects people's data), fill from link (§8), humidor card (§9a), lookup provider (§8, only once a source is named). Band scan was set aside, then chosen the same day and built with the next batch of features (§8). Still open from Phase 3: Open-Meteo and person-location prefill. | Each ships as its own release. The maintainer moves a real collection in through a CSV and gets the same counts back out in an export; a store link fills a purchase line; the card shows on his dashboard |
+| 6 Release 0.8.0 (built 2026-12-16) | One release: stats (§9b), aging goals (§4a), picker (§9c), live smoke session (§9d), climate history (§5a), wishlist (§9e), smoking with others (§4c), stock count (§4b, §9g), blueprints and calendar (§6a), Assist (§6b), three more cards (§9a), labels and tags (§9f), band scan (§8), print and share (§8b), restore (§8a). Next, in this order: translations (Swedish first, §6), then 1.0 after a stretch of real use. | Installed on the maintainer's box through the Marketplace as a pre-release and used for real; CI green; then released |
 
 
 ---
