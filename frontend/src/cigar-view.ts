@@ -6,6 +6,7 @@ import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
 import { cigarName, dateText, errorText, label, money, scoreText, sizeText } from "./format";
+import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./photos";
@@ -100,7 +101,7 @@ export class VitolaCigarView extends LitElement {
 
   render() {
     const cigar = this.index.cigars.get(this.cigarId);
-    if (!cigar) return html`<div class="card">This cigar was deleted.</div>`;
+    if (!cigar) return goneCard(this, "This cigar was deleted", "It is no longer in Vitola, so this link points nowhere now.");
     const holdings = this.index.holdingsOf(cigar.id);
     const stock = holdings.reduce((n, h) => n + h.quantity, 0);
     const inStock = new Set(holdings.map((h) => h.purchase_id));

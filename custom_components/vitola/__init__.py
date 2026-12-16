@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import export, importer, photos, services, sessions, websocket_api
+from . import export, importer, photos, services, sessions, tags, websocket_api
 from .const import (
     CARD_FILENAME,
     DOMAIN,
@@ -53,6 +53,7 @@ type VitolaConfigEntry = ConfigEntry[VitolaRuntime]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register things that live for the whole HA run (no way to remove them)."""
     websocket_api.async_register(hass)
+    tags.async_register(hass)
     services.async_register(hass)
     hass.http.register_view(photos.PhotoUploadView())
     hass.http.register_view(photos.PhotoView())
@@ -89,6 +90,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
     entry.async_on_unload(manager.async_add_listener(_device_sync(hass, entry, manager)))
     # Close smokes left running too long, including any that ran out during a restart.
     entry.async_on_unload(sessions.SessionWatch(hass, manager).async_start())
+    # Scans of HA tags linked to a humidor, shelf, cigar or box (SPEC §9f).
+    entry.async_on_unload(tags.async_listen(hass, manager))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

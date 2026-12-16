@@ -19,6 +19,7 @@ from .manager import (
 )
 from .sessions import EVENT_SMOKE_FINISHED, EVENT_SMOKE_STARTED
 from .wishlist import EVENT_WISHLIST_ADDED
+from .tags import EVENT_TAG_SCANNED
 
 
 async def async_setup_entry(
@@ -30,7 +31,7 @@ async def async_setup_entry(
 
 
 class VitolaEvent(EventEntity):
-    """Fires once per purchase, smoked stick, logged review, low-stock hit and reached aging goal."""
+    """Fires once per purchase, smoked stick, logged review, low-stock hit, reached aging goal and linked tag scan."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -44,6 +45,7 @@ class VitolaEvent(EventEntity):
         EVENT_SMOKE_STARTED,
         EVENT_SMOKE_FINISHED,
         EVENT_WISHLIST_ADDED,
+        EVENT_TAG_SCANNED,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:

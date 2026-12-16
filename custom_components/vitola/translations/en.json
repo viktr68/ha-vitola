@@ -63,7 +63,8 @@
               "ready_to_smoke": "Ready to smoke",
               "smoke_started": "Smoke started",
               "smoke_finished": "Smoke finished",
-              "wishlist_added": "Added to wishlist"
+              "wishlist_added": "Added to wishlist",
+              "tag_scanned": "Tag scanned"
             }
           }
         }

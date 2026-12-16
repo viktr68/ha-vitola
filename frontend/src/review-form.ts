@@ -26,6 +26,7 @@ import {
   scoreToScale,
   toLocalInput,
 } from "./format";
+import { goneCard } from "./gone";
 import { back, navigate, type ReviewFormRoute } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
@@ -248,6 +249,10 @@ export class VitolaReviewForm extends LitElement {
   // ----- render ---------------------------------------------------------------
 
   render() {
+    // A stale link (an old tag or bookmark) to sticks that are gone: say so instead of a form (SPEC §9f).
+    if (this.route.holdingId && !this._busy && !this.index.holdings.has(this.route.holdingId)) {
+      return goneCard(this, "Those sticks are gone", "They were smoked, given away or moved since this link was made. Pick a cigar from your humidors.");
+    }
     const v = this._v;
     const place = v.place_id ? this.index.places.get(v.place_id) : undefined;
     const settings = this.index.settings;

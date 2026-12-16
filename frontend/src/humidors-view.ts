@@ -6,13 +6,21 @@ import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
 import { agingBadge, agingState, readyOn } from "./aging";
 import { cardLine, climateApi } from "./climate-api";
 import { cigarName, dateText, label } from "./format";
+import { goneCard } from "./gone";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
 import { shared } from "./styles";
 
 export class VitolaHumidorsView extends LitElement {
-  static properties = { hass: { attribute: false }, index: { attribute: false }, _climate: { state: true }, _ready: { state: true } };
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    humidorId: { attribute: false },
+    shelf: { attribute: false },
+    _climate: { state: true },
+    _ready: { state: true },
+  };
   hass!: Hass;
   index!: Index;
   /** The 7-day stability line per humidor, keyed by what it depends on (SPEC §5a). */
@@ -35,8 +43,16 @@ export class VitolaHumidorsView extends LitElement {
   }
   /** Show only what is ready to smoke (SPEC §4a). */
   _ready = false;
+  /** Set by a deep link (a label or tag, SPEC §9f): show this humidor alone, this shelf marked. */
+  humidorId?: string;
+  shelf?: string;
+
+  protected firstUpdated() {
+    this.renderRoot.querySelector(".marked")?.scrollIntoView({ block: "center" });
+  }
 
   render() {
+    if (this.humidorId) return this.renderOne(this.humidorId);
     const humidors = this.index.data.humidors.filter((h) => !h.archived);
     if (!humidors.length) {
       return html`<div class="card empty">
@@ -112,6 +128,24 @@ export class VitolaHumidorsView extends LitElement {
     </div>`;
   }
 
+  private renderOne(id: string) {
+    const h = this.index.humidors.get(id);
+    if (!h) return goneCard(this, "This humidor is no longer in Vitola", "It was deleted, so the label or tag points nowhere now.");
+    const missingShelf = this.shelf != null && !h.shelves.includes(this.shelf);
+    return html`
+      <div class="row summary">
+        <span class="muted grow">${h.archived ? "Archived humidor" : ""}</span>
+        <button class="link" @click=${() => navigate(this, { view: "humidors" }, true)}>All humidors</button>
+      </div>
+      ${missingShelf
+        ? html`<div class="card notice">
+            ${h.name} has no shelf called “${this.shelf}” any more; it was renamed or removed. Here is the whole humidor.
+          </div>`
+        : nothing}
+      ${this.renderHumidor(h)}
+    `;
+  }
+
   private renderHumidor(h: Humidor) {
     const count = humidorCount(this.index, h);
 
@@ -123,6 +157,7 @@ export class VitolaHumidorsView extends LitElement {
             ? html`<span class="muted">${label(h.type)}</span>`
             : nothing}
         </div>
+        <button class="link" @click=${() => navigate(this, { view: "labels", humidorId: h.id })}>Labels</button>
         <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: h.id })}>Edit</button>
       </div>
       <div class="stats">
@@ -140,7 +175,9 @@ export class VitolaHumidorsView extends LitElement {
         : nothing}
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
-          ${h.shelves.length ? html`<h3>${shelf.name || "No shelf"}</h3>` : nothing}
+          ${h.shelves.length
+            ? html`<h3 class=${this.humidorId && this.shelf != null && shelf.name === this.shelf ? "marked" : ""}>${shelf.name || "No shelf"}</h3>`
+            : nothing}
           ${shelf.loose.length || !shelf.compartments.length ? this.renderLines(shelf.loose) : nothing}
           ${shelf.compartments.map(
             (c) => html`<div class="compartment">
@@ -221,6 +258,14 @@ export class VitolaHumidorsView extends LitElement {
       .sub {
         display: block;
         font-size: 13px;
+      }
+      h3.marked {
+        color: var(--primary-color);
+        border-left: 4px solid var(--primary-color);
+        padding-left: 8px;
+      }
+      .notice {
+        color: var(--secondary-text-color);
       }
       .stats {
         display: flex;

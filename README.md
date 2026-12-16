@@ -24,7 +24,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Live smoke**: tap Start smoke on a stick and a timer runs while it burns, on any device and through a restart. Mark the second and final thirds, note flavors as you go, add photos, then Finish: it is saved to the journal with the conditions averaged over the whole smoke, and the review opens for the rest. Cancel puts the stick back.
 - **Conditions filled in for you**: for smokes at home, the temperature and humidity of the room, or outdoors the weather entity's temperature, humidity, wind, gusts and dew point, read for the time the smoke started (from history, so a review written the next day still gets them). Away from home, outdoors, the weather for that hour from [Open-Meteo](https://open-meteo.com/) if you turn it on. Plus how humid the humidor was over the 7 days before.
 - **Scores** on a 100-point, 10-point or 5-star scale; switching converts every score.
-- **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, the wishlist count, an activity event for automations (purchase added, stick smoked, review logged, low stock, smoke started, smoke finished, added to wishlist), and a "smoking" sensor that is on while a smoke is going (for lights, a fan or do-not-disturb).
+- **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, and the humidification age. For the collection: total sticks, distinct cigars, the last review, the wishlist count, an activity event for automations (purchase added, stick smoked, review logged, low stock, smoke started, smoke finished, added to wishlist, tag scanned), and a "smoking" sensor that is on while a smoke is going (for lights, a fan or do-not-disturb).
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Wishlist** of cigars to try or buy again, shared by the household: a note, priority and link per cigar, your average score and current stock beside it. "Buy" opens Add purchase already filled in, and saving the purchase ticks it off.
@@ -32,6 +32,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Notifications and a calendar**: four ready-made automation blueprints (humidity alert, humidification due, low stock, ready to smoke) and `calendar.vitola` with ready dates and humidification due dates; see [Notifications](#notifications).
 - **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, and a short "smoke one" list. See [Dashboard cards](#dashboard-cards).
 - **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
+- **Labels and tags**: print QR labels for humidors, shelves and boxes, or link Home Assistant's NFC tags to them; scanning one opens that place in Vitola (see below).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`.
 - **Ask Assist** about your humidor, by voice or text (see below).
@@ -115,6 +116,31 @@ Names are matched ignoring case, accents and punctuation, on brand, line and vit
 
 **With the built-in Home Assistant agent**, add the sentences: copy [`docs/assist/en/vitola.yaml`](docs/assist/en/vitola.yaml) to `custom_sentences/en/vitola.yaml` in your config folder and restart Home Assistant. (Integrations from the Marketplace can't add sentences to the built-in agent themselves.) Edit the file to add your own ways of asking.
 
+## Labels and tags
+
+Stick a QR label or an NFC tag on a humidor, a shelf or a box of cigars; scanning it opens that place in Vitola: the humidor, the shelf, or the box with **Log a smoke from this box** one tap away. Scanning only opens a page. It never changes your stock.
+
+**Print labels.** Open **Labels** on a humidor's card (or **Settings → Labels and tags**), tick what to label, pick a size (40×25, 60×35 or 90×50 mm) and press **Print**. Your browser's print dialog opens with a sheet of labels, black on white, with dashed lines to cut along. Printing works best from a computer's browser. Tap any label to see it large, save it as a picture or copy its link.
+
+**What a code opens** is your choice:
+
+- **Home Assistant app** (default): a `homeassistant://navigate/vitola/…` link. Opens in the Home Assistant app on iPhone and Android, at home or away, wherever the app is set up. A phone without the app can't open it.
+- **Web address**: the address you have Vitola open on, or Home Assistant's internal or external URL. Opens in any phone's camera or browser, but only where that address works (an internal address only at home).
+
+**A label holds no secret.** The code is only an address and a page path: no password, no token. Opening it still asks for your Home Assistant login if the phone isn't signed in, then opens the page. If what a label points at is gone (a deleted humidor, a renamed shelf, a box smoked down), it opens on a short note with a way onward.
+
+**NFC tags.** Vitola uses Home Assistant's own tags:
+
+1. Write a tag with the Home Assistant app: **Settings → Tags → Add tag → Write** (an NFC-capable phone; on iPhone an XS/XR or newer).
+2. In Vitola's **Labels and tags**, link that tag to a humidor, shelf, cigar or box.
+3. When the tag is scanned, Vitola fires **Tag scanned** on its Activity event (`event.vitola_activity`, with the target and the page's path), so you can automate on it.
+
+A tag scan doesn't open a page by itself. On **iPhone**, the phone shows a notification; tapping it opens the Home Assistant app, which records the scan. On **Android**, the app records the scan right away. So, unless you turn it off per tag, Vitola then sends the phone that scanned it a notification, **Open … in Vitola**; tap it and the page opens. This uses the companion app's notification link and that phone's `notify.mobile_app_…` action. Scans from anything that isn't a companion-app phone only fire the event.
+
+Prefer the page to open straight away, with no event? Write a label's link (**Copy link** in the large view) onto a tag with any NFC writer app instead. The phone then opens the link itself, the way it opens any link on a tag. How that looks differs by phone and isn't something Home Assistant documents; on iPhone a web link shows up as a notification to tap.
+
+Vitola works without Home Assistant's tag integration; then the tag part of the screen is hidden.
+
 ## Your data
 
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
@@ -123,6 +149,7 @@ Names are matched ignoring case, accents and punctuation, on brand, line and vit
 - Vitola contacts no outside service on its own. Two exceptions, both your choice:
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- QR labels are made on your own device; nothing is sent anywhere to make them.
 - When using your phone's location arrives, it will be off until you turn it on.
 
 ## Development
@@ -136,8 +163,10 @@ python3 -m venv .venv
 The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (the Marketplace installs straight from the repo):
 
 ```bash
-cd frontend && npm ci && npm run build
+cd frontend && npm ci && npm run build && npm test
 ```
+
+`npm test` checks the panel's QR encoder against codes made by the Python `qrcode` library (`frontend/test/make_qr_fixtures.py` makes the fixtures).
 
 CI runs the HACS action, hassfest, the tests and a check that the committed panel bundle matches the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
 
