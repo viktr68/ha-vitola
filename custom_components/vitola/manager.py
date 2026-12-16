@@ -1,7 +1,7 @@
 """All changes to Vitola's records go through here (SPEC §4).
 
 Stock rule: for every purchase,
-    sum(holding quantities) + smoked_count + given_away_count == quantity
+    sum(holding quantities) + smoked_count + given_away_count + written_off_count == quantity
 Every operation below keeps it; `check_stock()` verifies it.
 """
 
@@ -60,6 +60,7 @@ EVENT_PURCHASE_ADDED = "purchase_added"
 EVENT_STICK_SMOKED = "stick_smoked"
 EVENT_LOW_STOCK = "low_stock"
 EVENT_REVIEW_LOGGED = "review_logged"
+EVENT_STOCK_COUNTED = "stock_counted"
 
 _SINGULAR = {
     "humidors": "humidor",
@@ -71,6 +72,7 @@ _SINGULAR = {
     "reviews": "review",
     "photos": "photo",
     "imports": "import",
+    "counts": "count",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -110,6 +112,8 @@ _MANAGED_KEYS = {
     "smoked_count",
     "given_away_count",
     "given_away",
+    "written_off_count",
+    "written_off",
     "order_id",
     "import_id",
 }
@@ -935,5 +939,6 @@ class VitolaManager:
         return [
             pid
             for pid, p in self.data["purchases"].items()
-            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] != p["quantity"]
+            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] + p["written_off_count"]
+            != p["quantity"]
         ]

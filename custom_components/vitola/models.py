@@ -201,6 +201,8 @@ PURCHASE_MANAGED = {
     "smoked_count": 0,
     "given_away_count": 0,
     "given_away": [],
+    "written_off_count": 0,
+    "written_off": [],
     "order_id": None,
 }
 

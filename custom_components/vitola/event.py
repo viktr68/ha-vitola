@@ -15,6 +15,7 @@ from .manager import (
     EVENT_PURCHASE_ADDED,
     EVENT_REVIEW_LOGGED,
     EVENT_STICK_SMOKED,
+    EVENT_STOCK_COUNTED,
 )
 
 
@@ -37,6 +38,7 @@ class VitolaEvent(EventEntity):
         EVENT_STICK_SMOKED,
         EVENT_REVIEW_LOGGED,
         EVENT_LOW_STOCK,
+        EVENT_STOCK_COUNTED,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:

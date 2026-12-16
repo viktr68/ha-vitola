@@ -6,6 +6,8 @@ import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
 import "./cigar-form";
 import "./cigar-view";
+import "./count-history";
+import "./count-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
@@ -111,6 +113,10 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "count":
+        return "Stock count";
+      case "count-history":
+        return "Past counts";
     }
   }
 
@@ -186,6 +192,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
+      case "count":
+        return html`<vitola-count-view .hass=${this.hass} .index=${index} .countId=${route.id}></vitola-count-view>`;
+      case "count-history":
+        return html`<vitola-count-history .hass=${this.hass} .index=${index} .humidorId=${route.humidorId}></vitola-count-history>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
       case "review-form":

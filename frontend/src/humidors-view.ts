@@ -6,6 +6,7 @@ import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
 import { label } from "./format";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
+import "./count-start";
 import "./photos";
 import { shared } from "./styles";
 
@@ -55,6 +56,7 @@ export class VitolaHumidorsView extends LitElement {
           <span class="muted">sticks</span>
         </div>
       </div>
+      <vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
           ${h.shelves.length ? html`<h3>${shelf.name || "No shelf"}</h3>` : nothing}

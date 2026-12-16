@@ -1,5 +1,7 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import type { StockCount } from "./count-api";
+
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -107,6 +109,9 @@ export interface Purchase extends Base {
   smoked_count: number;
   given_away_count: number;
   given_away: { quantity: number; to: string; on: string }[];
+  /** Lost, damaged or unknown, from a stock count (SPEC §4b). */
+  written_off_count: number;
+  written_off: { quantity: number; reason: string; on: string; count_id?: string }[];
   order_id: string | null;
 }
 
@@ -229,6 +234,7 @@ export interface VitolaData {
   reviews: Review[];
   photos: Photo[];
   imports: ImportEntry[];
+  counts: StockCount[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
