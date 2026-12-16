@@ -12,10 +12,10 @@
 - [x] Repository owner: `viktr68` (manifest `codeowners`, `documentation`, `issue_tracker`; README My link and install steps).
 - [x] License: MIT (`LICENSE`).
 - [ ] Name check for "Vitola" done (SPEC Q7).
-- [ ] Repository public, with a description, topics (`home-assistant`, `hacs`, `homeassistant-integration`, `cigar`, `humidor`) and issues turned on.
-- [ ] CI green on `main` with no `ignore` in the HACS action.
-- [ ] Release `0.3.0` published as above.
-- [ ] Installed from the custom repository on a real Home Assistant, set up, and the panel opens.
+- [x] Repository public, with a description, topics (`home-assistant`, `hacs`, `homeassistant-integration`, `cigar`, `humidor`) and issues turned on.
+- [x] CI green on `main` with no `ignore` in the HACS action.
+- [x] Release `0.3.0` published as above.
+- [x] Installed through Settings → Marketplace → Add from link on a real Home Assistant (2026.11), set up, and the panel opens.
 
 ## Catalog PR (`hacs/default`)
 
@@ -32,4 +32,4 @@ The PR must come from the repository owner's account.
    > - HACS action and hassfest: passing on `main`, no ignores.
    > - Brand images: shipped in `custom_components/vitola/brand/`.
 
-Review can take months. Until it is merged, users install through the custom repository link in the README.
+Review can take months. Until it is merged, users install through the Marketplace's Add from link, as the README says.
