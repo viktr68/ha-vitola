@@ -16,7 +16,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 
 ### Non-goals (v1)
 - Not a public cigar database. No scraping of retailers or review sites.
-- No social features, sharing, or cloud sync. Data stays on the HA box.
+- No social features, sharing, or cloud sync. Data stays on the HA box. (A printout or a picture the user makes on their own device and hands over themselves is not this: §8b.)
 - No purchasing, price tracking, or store integrations.
 - No humidor *control* (humidifiers, fans). Vitola reads sensors; automations stay the user's.
 
@@ -266,16 +266,56 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ---
 
+## 8b. Print list and review cards (decided 2026-12-16)
+
+Two ways to hand something to another person with no service in between: a printout or a file made on the user's own box and phone. **Vitola itself shares nothing and uploads nothing.** Both read what the panel already has; there are no new stored fields, no server code and no outside requests (no fonts, scripts or libraries from anywhere). The user decides where the file or paper goes. This is not the "social features or sharing" of §1's non-goals: there is no account, feed, link or upload, only a file the user hands over themselves.
+
+**Print list** (Humidors screen → "Print list", and Settings → Export → "Print list"):
+- What is in stock, from the humidors picked (all by default; archived ones never). Three styles:
+  - **Where it is:** by humidor, then shelf and compartment in the humidor's own order, then sticks on no shelf. A list for the humidor door.
+  - **By brand:** a collector's master list, one row per cigar wherever its sticks are, with the locations in one column. Brands match ignoring case and accents, as everywhere else ("Padrón" = "Padron").
+  - **Menu:** brand, cigar, size, wrapper, strength and the user's own average score, set like a restaurant menu. Never prices, counts, dates or locations.
+- Columns to pick: size, wrapper, strength, count, location (brand list only), date in, how long rested, my average score; thumbnails on or off; a title (each style has a default) and a date line.
+- **Prices are off by default** and never in the menu. When on: price per stick (averaged over the sticks in that row, one figure per currency) and in the totals the value at purchase price **per currency, never added across currencies**, plus how many sticks have no price. Totals always give sticks and distinct cigars (not on the menu).
+- The choices are remembered per HA user in this browser (local storage), nowhere else.
+- The list is its own HTML document with its own print stylesheet, shown in an iframe: the preview is the page that prints, the styles stay inside that iframe (they cannot clash with any other print stylesheet), and HA's sidebar and header are not on the paper. Black on white whatever the HA theme; no page size is forced, so A4 and US Letter both fit (checked in Chrome's print-to-PDF at both). Rows never split across pages, and a heading stays with its first row. The title and column names repeat on each page and page numbers print where the browser supports it (see the table). Several hundred rows build in tens of milliseconds; nothing is paged or drawn in script.
+- "Save as file" makes the same list as one `.html` file with the thumbnails inside it (small JPEGs, no signed links, so the file works anywhere and gives nobody access to HA). "Share file…" hands that file to the system share sheet where the browser can do that.
+
+**Share as image** (a review → "Share as image"; a cigar's reviews → "Share"):
+- One JPEG drawn on a canvas on the device: the cigar's name and size, the score on the user's scale, the date, a photo (the review's, else the cigar's; another can be picked, or none), the top flavors across the thirds, the summary (fits what room is left, cut only between words with "…"), the drink it was paired with, and a small "Vitola" mark. **Square** (1080 × 1080) or **tall** (1080 × 1920, for stories); **light** or **dark**, fixed colours that do not follow the HA theme. Shape and style are remembered in this browser.
+- For a cigar: name, size, wrapper, origin, strength, the average score and how many reviews it averages, and the top flavors across them.
+- **Private by default, because this picture leaves the house.** Where it was smoked (the place's name only), the weather and temperature, and who smoked it are each a tick box, **off every time** the screen opens and for each review (not remembered). Never on the card: coordinates, humidor names, prices, stores, and any notes other than the summary (pairing notes and per-third notes stay out; the drink's name is shown). Who smoked it is the name of the person entity linked to that HA user; when there is none the tick box is not offered.
+- Names wrap, then shrink within limits, then trim at a word ("…"). System fonts only, so accents ("Padrón", "Söder") render as typed.
+- Photos come through the signed-path photo view (§3), fetched as a blob: same origin, so the canvas is never tainted. A photo that does not load is left out and the card is laid out without it, with a note saying so.
+- The image carries no metadata: the canvas encoder writes a JFIF header and an sRGB colour profile, no EXIF, no GPS, no text. The preview *is* the file: the same blob is shown, shared and saved. File name: `vitola-<cigar>-<date>.jpg` in plain ASCII.
+- Getting it out, in this order: **Share…** (Web Share API with the file, shown only when `navigator.canShare({files})` says yes); **Save image** (a normal download link to the image); on iPhone and iPad, press and hold the picture to save it to Photos.
+
+**What works where** (checked 2026-12-16 against the companion apps' source, WebKit and MDN's compatibility data; not yet on a real phone):
+
+| | Print list | Save as file | Share (file) | Save image | Hold to save |
+|---|---|---|---|---|---|
+| HA app, iPhone/iPad (WKWebView) | No: WKWebView ignores `window.print()` unless the app adds it, and the HA app does not. Print is hidden there | Yes on iOS 17+ (the app's download sheet: Share, Files) | Yes (WKWebView shows the share sheet, iOS 14+); the first choice there | Yes on iOS 17+ | Likely (WebKit's menu is not turned off); not tested |
+| HA app, Android (Android WebView) | No: Android WebView does not print from script, and the app adds nothing. Print is hidden there | Yes, through the app's download manager (the file name may be lost on older app versions) | No: Android WebView has no Web Share; the button is not shown | Yes (same download path) | No |
+| Safari on iPhone, Chrome on Android (outside the app) | Yes, the system print dialog (also "Save to PDF") | Yes | Yes | Yes | iPhone yes |
+| Desktop Chrome / Edge | Yes; page numbers and repeated headers | Yes | Yes on Windows, ChromeOS and macOS (Chrome 128+); Linux not stated | Yes | — |
+| Desktop Safari | Yes; no page numbers and the header does not repeat on each page (WebKit bug 17205) | Yes | Yes | Yes | — |
+| Desktop Firefox | Yes; header repeats, no page numbers from the page (the browser's own footer can add them) | Yes | No (not supported); the button is not shown | Yes | — |
+
+In the phone apps the print screen says so and offers Save (and Share on iPhone), to open the file in Safari or Chrome and print from there, or to open Vitola in the phone's browser and print there.
+
+---
+
 ## 9. The panel (screens)
 
 1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page. A one-line stability figure for the last 7 days; "Climate" opens the humidor's graph (§5a). A **What should I smoke?** button opens the picker (§9c).
 2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months") and the climate each purchase rested in (§5a), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding. Or start a live session instead (§9d).
-5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
-6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
+5. **Journal** — reviews list, filter by brand, score, place, date; favorites. A review can be turned into an image to share (§8b).
+6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity. Export also offers "Print list" (§8b).
 7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
 8. **Wishlist** — a tab next to Humidors and Journal (§9e).
+9. **Print list** and **Share as image** — §8b.
 
 ### 9a. Dashboard cards
 

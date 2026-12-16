@@ -261,6 +261,7 @@ export class VitolaCigarView extends LitElement {
         <h3 class="grow">
           Reviews${average != null ? html` <span class="muted normal">· average ${scoreText(settings, average)}</span>` : nothing}
         </h3>
+        ${reviews.length ? html`<button class="link" @click=${() => navigate(this, { view: "share", cigarId })}>Share</button>` : nothing}
         <button class="link" @click=${() => navigate(this, { view: "review-form", cigarId })}>Log one</button>
       </div>
       ${reviews.length

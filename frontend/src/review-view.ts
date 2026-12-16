@@ -134,6 +134,7 @@ export class VitolaReviewView extends LitElement {
         : nothing}
 
       <div class="actions">
+        <button @click=${() => navigate(this, { view: "share", reviewId: r.id })}>Share as image</button>
         <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>Edit</button>
       </div>
     `;

@@ -13,6 +13,7 @@ import "./import-view";
 import "./journal-view";
 import "./pick-view";
 import "./place-form";
+import "./print-view";
 import "./purchase-form";
 import "./purchase-edit-form";
 import "./review-form";
@@ -22,6 +23,7 @@ import "./stats-view";
 import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
+import "./share-view";
 import { cigarName, errorText } from "./format";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -131,6 +133,10 @@ class VitolaPanel extends LitElement {
         const session = this._index?.data.sessions.find((s) => s.id === route.id);
         return session ? cigarName(this._index?.cigars.get(session.cigar_id)) : "Smoke";
       }
+      case "print":
+        return "Print list";
+      case "share":
+        return "Share as image";
     }
   }
 
@@ -260,6 +266,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
       case "pick":
         return html`<vitola-pick-view .hass=${this.hass} .index=${index}></vitola-pick-view>`;
+      case "print":
+        return html`<vitola-print-view .hass=${this.hass} .index=${index}></vitola-print-view>`;
+      case "share":
+        return html`<vitola-share-view .hass=${this.hass} .index=${index} .reviewId=${route.reviewId} .cigarId=${route.cigarId}></vitola-share-view>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
       case "smoke":

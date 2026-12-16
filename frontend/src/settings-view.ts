@@ -185,6 +185,7 @@ export class VitolaSettingsView extends LitElement {
           <button @click=${() => this.download("zip-no-photos")}>Without photos</button>
           <button @click=${() => this.download("stock.csv")}>Stock (CSV)</button>
           <button @click=${() => this.download("journal.csv")}>Journal (CSV)</button>
+          <button @click=${() => navigate(this, { view: "print" })}>Print list</button>
         </div>
       </div>
 
