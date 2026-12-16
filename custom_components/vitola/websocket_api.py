@@ -87,6 +87,7 @@ def async_register(hass: HomeAssistant) -> None:
     ):
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
+    websocket_restore.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -704,3 +705,4 @@ def ws_smoke_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], sessions.cancel(manager, msg["session_id"]))
 # At the end: it imports _with_manager from this module.
 from . import websocket_wishlist  # noqa: E402
+from . import websocket_restore  # noqa: E402
