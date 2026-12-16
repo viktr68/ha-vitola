@@ -331,3 +331,17 @@ remove_from_wishlist:
     entry_id:
       selector:
         text:
+
+scan_band:
+  fields:
+    photo_id:
+      selector:
+        text:
+    media_content_id:
+      selector:
+        text:
+    entity_id:
+      selector:
+        entity:
+          filter:
+            domain: ai_task

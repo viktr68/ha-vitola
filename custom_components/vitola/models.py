@@ -453,6 +453,9 @@ SETTINGS_FIELDS: Fields = {
     "default_aging_goal_unit": (_goal_unit, "weeks"),
     # Smokes on calendar.vitola; off, since a calendar may be shared more widely (SPEC §6a).
     "calendar_smokes": (cv.boolean, False),
+    # Band scan (SPEC §8): on the user's click only; None = Home Assistant's default AI Task entity.
+    "band_scan": (cv.boolean, True),
+    "band_scan_entity": (_optional(cv.entity_id), None),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

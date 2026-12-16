@@ -34,7 +34,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
 - **Labels and tags**: print QR labels for humidors, shelves and boxes, or link Home Assistant's NFC tags to them; scanning one opens that place in Vitola (see below).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
-- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`.
+- **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`.
 - **Ask Assist** about your humidor, by voice or text (see below).
 
 ## Dashboard cards
@@ -64,6 +64,16 @@ type: custom:vitola-smoke-card
 rows: 5
 sort: recent
 ```
+
+## Scan a band
+
+When you add a new cigar (on Add purchase, or when logging a smoke of a cigar that isn't in Vitola yet), **Scan band** lets you take or pick a photo of the band. Home Assistant's AI Task reads it and Vitola fills in the brand, line, vitola name, wrapper and country it could read, each marked "from scan" for you to check and change. If the cigar is already in your collection, Vitola offers it instead of making a duplicate. Nothing is saved until you save, and the photo becomes the cigar's band photo either way.
+
+- **It needs an AI Task entity you set up yourself**, one that accepts images, from an AI integration in Home Assistant (Settings → Devices & services). Vitola ships no AI of its own. Without one, the button doesn't show; Settings → Band scan says what is missing and lets you pick which entity to use (default: the one Home Assistant prefers, under Settings → System → AI).
+- **What is sent where:** only when you press Scan band, the band photo (resized, without any location or other metadata) goes to that AI service, which may be a cloud service. Vitola itself sends it nowhere.
+- It reads only what is printed on the band, so size, strength and blend are left for you. A band it can't read just says so and leaves the form as it was.
+- `vitola.scan_band` does the same for automations: give it a Vitola `photo_id` or a `media_content_id` (such as a camera snapshot) and it returns the suggestions and any matching cigars, saving nothing.
+
 
 ## Install
 
@@ -146,7 +156,7 @@ Vitola works without Home Assistant's tag integration; then the tag part of the 
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
 - Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
 - Exports are only served to signed-in users. Files uploaded for an import are kept in `/config/vitola/import` only until the import is saved or cancelled (and deleted after a day if it never finishes).
-- Vitola contacts no outside service on its own. Two exceptions, both your choice:
+- Vitola contacts no outside service on its own. Two exceptions, both your choice (and band scan, which hands a band photo to the AI service you set up in Home Assistant, only when you press it):
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - QR labels are made on your own device; nothing is sent anywhere to make them.

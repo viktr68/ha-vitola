@@ -488,8 +488,10 @@ export class VitolaPurchaseForm extends LitElement {
         </div>
         ${line.cigar === NEW
           ? html`<vitola-cigar-fields
+              scan
               .hass=${this.hass}
               .values=${line.newCigar}
+              @use-cigar=${(e: CustomEvent<string>) => this.setLine(i, { cigar: e.detail })}
               @change=${(e: Event) => this.setLine(i, { newCigar: (e.target as any).values })}
             ></vitola-cigar-fields>`
           : nothing}

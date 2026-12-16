@@ -2,6 +2,7 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
+import "./band-scan-settings";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
 import { goalField, goalValues } from "./aging";
 import { entitySelect } from "./entities";
@@ -146,6 +147,8 @@ export class VitolaSettingsView extends LitElement {
           Open-Meteo.com, CC BY 4.0.
         </p>
       </div>
+
+      <vitola-band-scan-settings .hass=${this.hass} .settings=${s}></vitola-band-scan-settings>
 
       <div class="card">
         <h3>Calendar</h3>

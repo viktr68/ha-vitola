@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader, services, sessions, stats
+from . import bandscan, importer, linkreader, services, sessions, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -84,6 +84,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_smoke_mark,
         ws_smoke_finish,
         ws_smoke_cancel,
+        ws_band_scan_status,
+        ws_scan_band,
     ):
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
@@ -704,3 +706,25 @@ def ws_smoke_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], sessions.cancel(manager, msg["session_id"]))
 # At the end: it imports _with_manager from this module.
 from . import websocket_wishlist  # noqa: E402
+
+
+# ----- band scan (SPEC §8) ------------------------------------------------------------
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/band_scan_status"})
+@callback
+@_with_manager
+def ws_band_scan_status(hass, connection, msg, manager: VitolaManager) -> None:
+    """Whether to show Scan band, and which AI Task entity it would use."""
+    connection.send_result(msg["id"], bandscan.status(hass, manager))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/scan_band", vol.Required("photo_id"): str}
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
+    """Ask AI Task to read an uploaded band photo. Saves nothing."""
+    result = await bandscan.async_scan(hass, manager, photo_id=msg["photo_id"])
+    connection.send_result(msg["id"], result)
