@@ -44,7 +44,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 | Storage | `helpers.storage.Store` JSON at `.storage/vitola.data`, schema-versioned with migrations | One file; hundreds of cigars and reviews is small. Revisit SQLite only if it measures slow. |
 | Photos | Files under `/config/vitola/photos/<uuid>.<ext>` + generated thumbnails | **Never under `www/`** — `/local` is served without auth. Included in HA backups automatically. |
 | Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | |
-| Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/AVIF and files over 15 MB are converted to JPEG in the browser before upload (iOS usually sends JPEG anyway). Uploads not attached to a record within a day are deleted at startup. |
+| Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola (Q2). |
 | Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band` — return response data | So automations, scripts and voice can drive it. |
 | Entities | See §6 | |
@@ -147,7 +147,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 ## 9. The panel (screens)
 
 1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page.
-2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months"), all reviews with average score.
+2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months"), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
@@ -165,7 +165,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | 1 Organizer | Humidors, stores, cigars, purchases, holdings, move/smoke, entities, panel screens 1–3 | The maintainer's five boxes and current stock are in, counts match a hand count |
 | 2 Journal | Places, reviews, thirds, flavor wheel, conditions (home sources), photo upload/serving | The maintainer logs three real smokes from the phone, photos included. *Built in 0.2.0; awaiting the maintainer's three smokes.* |
 | 3 Outside data | Compartments inside shelves (0.3.0), Open-Meteo, person-location prefill, band scan via AI Task | An away-from-home outdoor review fills its weather correctly |
-| 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only; translations later, §6) | `hacs/default` PR open. *Local prep done (README, screenshots, changelog, docs/RELEASING.md); repo is viktr68/ha-vitola; waiting on name check (Q7), then release and catalog PR.* |
+| 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only; translations later, §6) | `hacs/default` PR open. *Done 2026-12-15: 0.3.0 released, installed through the Marketplace on the maintainer's box, catalog PR [hacs/default#16511](https://github.com/hacs/default/pull/16511) open (review takes months).* |
 
 
 ---
@@ -178,5 +178,5 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 - **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them (default 100), so averages stay simple and switching loses nothing. The maintainer to confirm the default.
 - **Q5** Ship "fill from link" at all, given store terms vary?
 - **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users.
-- **Q7** Trademark check on "Vitola" (USPTO) before the first public release.
+- **Q7** Trademark check on "Vitola" (USPTO) before the first public release. *Checked 2026-12-15 (web search, not legal advice): one pending US application, serial 99928254, "VITOLA SMOKE, SHARE, CONNECT" (VDV Entertainment, LLC, filed 2026-07-08), covering API software and online social networking in the field of cigars. Not registered; not yet examined. "Vitola" itself is a common cigar term. Decided: keep the name Vitola.*
 - **Q8** GitHub owner for the public repo: personal account or an org? *Decided: the maintainer's personal account (the catalog PR must come from it).*

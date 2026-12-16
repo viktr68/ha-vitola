@@ -185,6 +185,34 @@ def test_purchase_quantity_not_editable(manager: VitolaManager, setup) -> None:
     assert purchase["notes"] == "Birthday box"
 
 
+def test_edit_purchase_details(manager: VitolaManager, setup) -> None:
+    """The panel's edit form sends these; stock stays as it was."""
+    purchase = _box(manager, setup, price_total=300)
+    store = manager.create("stores", {"name": "Corner shop", "kind": "brick_and_mortar"})
+    manager.update(
+        "purchases",
+        purchase["id"],
+        {
+            "store_id": store["id"],
+            "price_total": 280,
+            "currency": "EUR",
+            "packaging": "box",
+            "pack_size": 20,
+            "box_code": "ABC 123",
+            "box_date": "2026-03-01",
+            "received_on": "2026-11-02",
+            "product_url": None,
+        },
+    )
+    assert purchase["store_id"] == store["id"]
+    assert purchase["price_total"] == 280
+    assert purchase["box_code"] == "ABC 123"
+    assert purchase["quantity"] == 20
+    assert manager.check_stock() == []
+    with pytest.raises(VitolaError):
+        manager.update("purchases", purchase["id"], {"store_id": "missing"})
+
+
 def test_delete_rules(manager: VitolaManager, setup) -> None:
     purchase = _box(manager, setup)
     with pytest.raises(VitolaError, match="Move or smoke"):
