@@ -609,7 +609,10 @@ class VitolaManager:
         if not lines:
             raise VitolaError("invalid", "An order needs at least one cigar")
         prepared = [self._prepare_line(line, n, len(lines)) for n, line in enumerate(lines, 1)]
-        self._check_new_photos([("cigars", item[1]) for item in prepared if item[1] is not None])
+        self._check_new_photos(
+            [("cigars", item[1]) for item in prepared if item[1] is not None]
+            + [("purchases", item[0]) for item in prepared]
+        )
 
         # Everything is valid: now write.
         order_id = _new_id() if len(lines) > 1 else None
@@ -677,6 +680,9 @@ class VitolaManager:
             ]
         self.settle_ready(purchase)
         self.data["purchases"][purchase["id"]] = purchase
+        # Receipt and box photos now belong to the purchase, so the clean-up of
+        # unattached uploads leaves them alone.
+        self._sync_photos("purchases", purchase["id"], {}, purchase)
         for place in placements:
             self._put(
                 purchase["id"],

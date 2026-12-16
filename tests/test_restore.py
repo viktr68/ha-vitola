@@ -290,6 +290,11 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     old_entry = await _install(hass, tmp_path / "old")
     old = old_entry.runtime_data.manager
     ids = populate(hass, old)
+    # As an export from 0.7.0 has them: before 0.8.0, adding a purchase left its
+    # receipt and box photos unattached. Restore attaches them.
+    bought = old.data["purchases"][ids["first"]]
+    for photo_id in (bought["receipt_photo_id"], *bought["box_photo_ids"]):
+        old.data["photos"][photo_id] |= {"parent_collection": None, "parent_id": None}
     source = deepcopy(old.data)
     old_photos = old.photo_dir
     zip_path = _export(old, tmp_path / "vitola.zip")
@@ -317,7 +322,7 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     assert preview["smokes_closed"] == 1
     assert preview["photos"] == len(source["photos"]) and preview["photos_dropped"] == 0
     assert preview["thumbnails_made"] == 0 and preview["files_ignored"] == 0
-    # The purchase's receipt and box photos, which adding a purchase left unattached.
+    # The purchase's receipt and box photos, unattached as in an export from before 0.8.0.
     first = source["purchases"][ids["first"]]
     unattached = {first["receipt_photo_id"], *first["box_photo_ids"]}
     assert all(source["photos"][p]["parent_id"] is None for p in unattached)

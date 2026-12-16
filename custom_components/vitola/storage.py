@@ -61,6 +61,23 @@ def migrate_stock_count(data: dict[str, Any]) -> None:
         purchase.setdefault("written_off", [])
 
 
+def repair_purchase_photos(data: dict[str, Any]) -> None:
+    """Before 0.8.0 a new purchase's receipt and box photos were never attached
+    to it, so the clean-up of unattached uploads deleted them a day later and
+    left the link. Attach the ones still there; clear the links to the rest."""
+    photos = data.get("photos", {})
+    for purchase in data["purchases"].values():
+        kept = []
+        for photo_id in [purchase.get("receipt_photo_id"), *purchase.get("box_photo_ids", [])]:
+            photo = photos.get(photo_id) if photo_id else None
+            if photo is not None and photo.get("parent_id") in (None, purchase["id"]):
+                photo["parent_collection"], photo["parent_id"] = "purchases", purchase["id"]
+                kept.append(photo_id)
+        if purchase.get("receipt_photo_id") not in kept:
+            purchase["receipt_photo_id"] = None
+        purchase["box_photo_ids"] = [p for p in purchase.get("box_photo_ids", []) if p in kept]
+
+
 def migrate_gatherings(data: dict[str, Any]) -> None:
     """1.3 -> 1.4: gatherings and guests (collections, added by the setdefault
     in the migration), and every review gets an empty `gathering_id`."""
@@ -117,6 +134,8 @@ class VitolaStore(Store[dict[str, Any]]):
                 migrate_stock_count(data)
             if old_minor_version < GATHERINGS_MINOR:
                 migrate_gatherings(data)
+            if old_minor_version < 4:
+                repair_purchase_photos(data)
         return data
 
 

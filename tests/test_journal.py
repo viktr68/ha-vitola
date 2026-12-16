@@ -245,3 +245,35 @@ async def test_new_cigar_photos_checked_first(manager: VitolaManager, ids, tmp_p
     review = manager.log_review({}, new_cigar={"brand": "Padrón", "band_photo_id": photo["id"]})
     assert manager.data["cigars"][review["cigar_id"]]["band_photo_id"] == photo["id"]
     assert manager.data["photos"][photo["id"]]["parent_id"] == review["cigar_id"]
+
+
+async def test_purchase_photos_attach(manager: VitolaManager, ids, tmp_path: Path) -> None:
+    """A new purchase's receipt and box photos are attached, so the clean-up keeps them."""
+    receipt, box = _photo(manager, tmp_path, "receipt"), _photo(manager, tmp_path, "box")
+    (purchase,) = manager.add_order(
+        [
+            {
+                "purchase": {
+                    "cigar_id": ids["cigar"],
+                    "quantity": 1,
+                    "receipt_photo_id": receipt["id"],
+                    "box_photo_ids": [box["id"]],
+                },
+                "placements": [{"humidor_id": ids["humidor"], "quantity": 1}],
+            }
+        ]
+    )
+    for photo in (receipt, box):
+        assert manager.data["photos"][photo["id"]]["parent_collection"] == "purchases"
+        assert manager.data["photos"][photo["id"]]["parent_id"] == purchase["id"]
+
+    # A photo that already belongs to a purchase can't go on another one.
+    with pytest.raises(VitolaError, match="another record"):
+        manager.add_order(
+            [
+                {
+                    "purchase": {"cigar_id": ids["cigar"], "quantity": 1, "receipt_photo_id": receipt["id"]},
+                    "placements": [{"humidor_id": ids["humidor"], "quantity": 1}],
+                }
+            ]
+        )
