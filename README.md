@@ -26,15 +26,15 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 ## Install
 
-Vitola is not in the default HACS list yet. Until it is, add it to HACS as a custom repository:
+Vitola is not listed in the Home Assistant Marketplace yet. Until it is, add it from its GitHub link:
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=viktr68&repository=ha-vitola&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=viktr68&repository=ha-vitola&category=integration)
 
 Or by hand:
 
-1. In Home Assistant, open **HACS → ⋮ → Custom repositories**.
-2. Add `https://github.com/viktr68/ha-vitola` with the type **Integration**.
-3. Install **Vitola**, then restart Home Assistant.
+1. In Home Assistant, open **Settings → Marketplace → Add from link**.
+2. Paste `https://github.com/viktr68/ha-vitola` and select **Add**.
+3. Open **Vitola**, select **Install**, then restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration → Vitola**.
 
 A **Vitola** entry appears in the sidebar.
@@ -55,7 +55,7 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (HACS installs straight from the repo):
+The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (the Marketplace installs straight from the repo):
 
 ```bash
 cd frontend && npm ci && npm run build
