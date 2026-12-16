@@ -160,6 +160,8 @@ export class VitolaRestoreCard extends LitElement {
       notes.push(html`<li>${p.photos_attached} receipt or box photo${p.photos_attached > 1 ? "s" : ""} that an older
         Vitola left loose will be kept with ${p.photos_attached > 1 ? "their purchases" : "its purchase"}.</li>`);
     for (const link of p.links_cleared) notes.push(html`<li>${link} is cleared.</li>`);
+    for (const link of p.settings_links_gone)
+      notes.push(html`<li>${link}: the link is kept and shows as gone until you link the tag again.</li>`);
     return html`
       <p>
         ${p.exported_at ? html`Exported ${dateTimeText(this.hass, p.exported_at)}` : "An export"}${p.vitola_version

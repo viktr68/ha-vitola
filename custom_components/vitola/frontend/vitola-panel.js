@@ -4063,7 +4063,7 @@ body.menu .c-score { font-size: 11pt; vertical-align: middle; }
         will be saved as ${t.smokes_closed>1?"reviews":"a review"}, closed the way Vitola closes one left
         running.</li>`),t.photos_dropped&&e.push(o`<li>${t.photos_dropped} photo${t.photos_dropped>1?"s aren't":" isn't"} in the zip (an export
         without photos?), so ${t.photos_dropped>1?"they are":"it is"} left out.</li>`),t.thumbnails_made&&e.push(o`<li>${t.thumbnails_made} missing thumbnail${t.thumbnails_made>1?"s":""} will be made again.</li>`),t.files_ignored&&e.push(o`<li>${t.files_ignored} file${t.files_ignored>1?"s":""} in the zip belong to nothing and are skipped.</li>`),t.photos_attached&&e.push(o`<li>${t.photos_attached} receipt or box photo${t.photos_attached>1?"s":""} that an older
-        Vitola left loose will be kept with ${t.photos_attached>1?"their purchases":"its purchase"}.</li>`);for(let i of t.links_cleared)e.push(o`<li>${i} is cleared.</li>`);return o`
+        Vitola left loose will be kept with ${t.photos_attached>1?"their purchases":"its purchase"}.</li>`);for(let i of t.links_cleared)e.push(o`<li>${i} is cleared.</li>`);for(let i of t.settings_links_gone)e.push(o`<li>${i}: the link is kept and shows as gone until you link the tag again.</li>`);return o`
       <p>
         ${t.exported_at?o`Exported ${et(this.hass,t.exported_at)}`:"An export"}${t.vitola_version?o` by Vitola ${t.vitola_version}`:h}.
       </p>

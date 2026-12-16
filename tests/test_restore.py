@@ -20,12 +20,24 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.vitola import const, export, importer, restore, sessions, storage, wishlist
+from custom_components.vitola import (
+    const,
+    export,
+    gatherings,
+    importer,
+    restore,
+    sessions,
+    stockcount,
+    storage,
+    tags,
+    wishlist,
+)
 from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY
 from custom_components.vitola.manager import VitolaManager
 from custom_components.vitola.photos import process_upload
 
 OLD_USER = "a" * 32  # a user of the box the export came from
+OTHER_USER = "b" * 32  # another member of that household
 
 
 # ----- helpers ----------------------------------------------------------------------------
@@ -75,6 +87,8 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
             "default_aging_goal": 3,
             "default_aging_goal_unit": "weeks",
             "calendar_smokes": True,
+            "band_scan": False,
+            "band_scan_entity": "ai_task.old_box",
         }
     )
     cabinet = manager.create(
@@ -174,8 +188,41 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
         "records": {c: [] for c in ("humidors", "cigars", "purchases", "holdings", "reviews", "photos")},
         "fills": [], "counts": {"cigars": 0},
     }
+    # An evening with others: my review, another member's, a guest given a stick from stock,
+    # a guest who brought their own.
+    plain_holding = next(h for h in manager.data["holdings"].values() if h["purchase_id"] == second["id"])
+    gathering = gatherings.log_gathering(
+        manager,
+        {"place_id": terrace["id"], "started_at": "2026-12-02T19:00:00+00:00", "title": "Box opening",
+         "notes": "Cold", "photo_ids": [_photo(manager, "smoke", (40, 40, 40))]},
+        own={"review": {"score": 70, "summary": "Shared"}, "holding_id": plain_holding["id"]},
+        people=[
+            {"user_id": OTHER_USER, "holding_id": plain_holding["id"]},
+            {"guest_name": "Guest One", "holding_id": plain_holding["id"], "score": 85, "note": "Liked it"},
+            {"guest_name": "Guest Two", "cigar_text": "Something from a lounge"},
+        ],
+        user_id=OLD_USER,
+    )
+    # Tag links to each kind of target.
+    tags.set_link(manager, "tag-humidor", {"target": "humidor", "humidor_id": cabinet["id"]})
+    tags.set_link(manager, "tag-shelf", {"target": "shelf", "humidor_id": cabinet["id"], "shelf": "Top"})
+    tags.set_link(manager, "tag-cigar", {"target": "cigar", "cigar_id": rich["id"]}, open_on_phone=False)
+    tags.set_link(manager, "tag-box", {"target": "box", "purchase_id": first["id"]})
+    # A stock count applied with a write-off, and one still open.
+    applied = stockcount.start(manager, cabinet["id"], None, OLD_USER)
+    rows = [{"id": r["id"], "counted": r["expected"], "resolutions": []} for r in applied["rows"]]
+    rows[0]["counted"] -= 1
+    rows[0]["resolutions"] = [{"action": "written_off", "quantity": 1, "reason": "damaged", "on": "2026-12-10"}]
+    stockcount.set_rows(manager, applied["id"], rows)
+    stockcount.apply(manager, applied["id"], OLD_USER, "Old User")
+    still_open = stockcount.start(manager, travel["id"], None, OLD_USER)
+    stockcount.set_rows(manager, still_open["id"], [{"id": r["id"], "counted": r["expected"]} for r in still_open["rows"]], 1)
+    assert manager.data["purchases"][first["id"]]["written_off_count"] == 1
     assert manager.check_stock() == []
-    return {"session": session["id"], "cabinet": cabinet["id"], "rich": rich["id"], "first": first["id"]}
+    return {
+        "session": session["id"], "cabinet": cabinet["id"], "rich": rich["id"], "first": first["id"],
+        "gathering": gathering["id"], "open_count": still_open["id"], "applied_count": applied["id"],
+    }
 
 
 def _export(manager: VitolaManager, target: Path, *, photos: bool = True, version: str = "0.8.0") -> Path:
@@ -266,7 +313,7 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     assert preview["vitola_version"] == "0.8.0" and preview["exported_at"]
     assert preview["migrated"] is False
     assert preview["counts"]["humidors"] == 2 and preview["counts"]["sessions"] == 0
-    assert preview["counts"]["reviews"] == 3  # two reviews plus the smoke still going
+    assert preview["counts"]["reviews"] == 5  # four reviews (two at the gathering) plus the smoke still going
     assert preview["smokes_closed"] == 1
     assert preview["photos"] == len(source["photos"]) and preview["photos_dropped"] == 0
     assert preview["thumbnails_made"] == 0 and preview["files_ignored"] == 0
@@ -277,7 +324,10 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     assert preview["photos_attached"] == len(unattached)
     missing = {m["entity_id"] for m in preview["entities_not_found"]}
     assert {"weather.old_box", "sensor.old_box_humidity", "sensor.terrace_pm25"} <= missing
-    assert [u["user_id"] for u in preview["unknown_users"]] == [OLD_USER]
+    assert [u["user_id"] for u in preview["unknown_users"]] == [OLD_USER, OTHER_USER]
+    assert "ai_task.old_box" in missing  # the band-scan entity, too
+    assert preview["settings_links_gone"] == []
+    assert preview["counts"]["counts"] == 2 and preview["counts"]["gatherings"] == 1
     assert not manager.data["cigars"]  # a preview writes nothing
 
     reply = await _call(ws, type="vitola/restore/apply", session=session)
@@ -311,6 +361,18 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
             assert (manager.photo_dir / photo[key]).read_bytes() == (old_photos / photo[key]).read_bytes()
     assert manager.check_stock() == []
 
+    # The new collections and fields came along, ids and nested links included.
+    for name in ("counts", "gatherings", "guests"):
+        assert data[name] == source[name] and data[name]
+    assert data["purchases"][ids["first"]]["written_off"][0]["count_id"] == ids["applied_count"]
+    given = [e for p in data["purchases"].values() for e in p["given_away"] if e.get("gathering_id")]
+    assert len(given) == 1 and given[0]["guest_id"] in data["guests"]
+    assert data["settings"]["tag_links"] == source["settings"]["tag_links"]
+    assert all(tags.describe(manager, link)["found"] for link in data["settings"]["tag_links"].values())
+    assert (data["settings"]["band_scan"], data["settings"]["band_scan_entity"]) == (False, "ai_task.old_box")
+    # A gathering from long ago isn't offered to join.
+    assert gatherings.open_for(manager, OLD_USER) == []
+
     # No activity events, and nothing "ready to smoke" later for the long-rested box.
     assert fired == []
     assert manager.check_ready() == []
@@ -329,6 +391,12 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     # Saved to disk, not only in memory.
     assert hass_storage[STORAGE_KEY]["data"]["cigars"] == source["cigars"]
 
+    # The open count comes back open, and carries on: nothing has changed under it.
+    count = data["counts"][ids["open_count"]]
+    assert count["status"] == stockcount.OPEN and stockcount.changed_rows(manager, count) == []
+    stockcount.apply(manager, count["id"], None)
+    assert data["counts"][ids["open_count"]]["status"] == stockcount.APPLIED
+
 
 async def test_reassign_my_records(
     hass: HomeAssistant, hass_storage, hass_client, hass_ws_client, hass_admin_user, tmp_path: Path
@@ -342,10 +410,11 @@ async def test_reassign_my_records(
     session = await _upload(hass, hass_client, ws, zip_path)
     reply = await _call(ws, type="vitola/restore/apply", session=session, mine=[OLD_USER])
     assert reply["success"], reply
-    for name in COLLECTIONS:
-        for record in manager.data[name].values():
-            assert record.get("created_by") != OLD_USER and record.get("smoked_by") != OLD_USER
-    assert all(r["smoked_by"] == hass_admin_user.id for r in manager.data["reviews"].values())
+    text = json.dumps({name: manager.data[name] for name in COLLECTIONS})
+    assert OLD_USER not in text  # top-level fields and a gathering's people lines alike
+    assert OTHER_USER in text  # not ticked: kept
+    reviews = manager.data["reviews"].values()
+    assert {r["smoked_by"] for r in reviews} == {hass_admin_user.id, OTHER_USER}
 
 
 async def test_export_without_photos(hass: HomeAssistant, hass_storage, hass_client, hass_ws_client, tmp_path: Path) -> None:
@@ -536,7 +605,9 @@ async def test_what_counts_as_empty(hass: HomeAssistant, empty) -> None:
     manager.update_settings({"score_scale": "10"})
     assert restore.not_empty(manager) == ["settings changed"]
     # Settings set back to their defaults, an unattached upload, an undone import: still empty.
-    manager.update_settings({"score_scale": "100"})
+    manager.update_settings({"score_scale": "100", "band_scan": False})
+    manager.update_settings({"band_scan": True})
+    manager.data["settings"]["tag_links"] = {}  # every tag unlinked again
     manager.add_photo({"file": "x.jpg", "thumb": "x_thumb.jpg"})
     manager.data["imports"]["x"] = {"id": "x", "undone_at": "2026-01-01T00:00:00+00:00"}
     assert restore.not_empty(manager) == []
@@ -678,6 +749,73 @@ async def test_link_to_a_deleted_photo_is_cleared(
     assert result["preview"]["files_ignored"] == 2  # the deleted photo's files were still in the zip
     assert (await _call(ws, type="vitola/restore/apply", session=session))["success"]
     assert manager.data["purchases"][gone["purchase"]]["receipt_photo_id"] is None
+
+
+async def test_refused_broken_nested_links(
+    hass: HomeAssistant, hass_client, hass_ws_client, empty, tmp_path: Path
+) -> None:
+    """Links inside list fields: a give-away's gathering and guest, a write-off's count, a person line."""
+    manager, good = empty
+
+    def damage(snap):
+        data = snap["data"]
+        for purchase in data["purchases"]:
+            for entry in purchase["given_away"]:
+                if entry.get("gathering_id"):
+                    entry["gathering_id"], entry["guest_id"] = "3" * 32, "4" * 32
+            for entry in purchase["written_off"]:
+                entry["count_id"] = "5" * 32
+        line = next(p for p in data["gatherings"][0]["people"] if p.get("guest_id"))
+        line["guest_id"] = "6" * 32
+
+    problems = await _refused(hass, hass_client, hass_ws_client, manager, _rewrite(good, tmp_path / "n.zip", damage))
+    text = "\n".join(problems)
+    for missing, what in (("3", "gathering"), ("4", "guest"), ("5", "count"), ("6", "guest")):
+        assert f"points at {what} {missing * 32}" in text, (what, text)
+    assert "(given away)" in text and "(written off)" in text and "(people)" in text
+
+
+async def test_count_history_and_tag_links_to_deleted_things(
+    hass: HomeAssistant, hass_client, hass_ws_client, empty, tmp_path: Path
+) -> None:
+    """A count's own record and tag links may name things deleted since: kept, and said."""
+    manager, good = empty
+
+    def deleted_since(snap):
+        data = snap["data"]
+        applied = next(c for c in data["counts"] if c["status"] == "applied")
+        applied["humidor_id"] = "7" * 32
+        applied["rows"][0]["cigar_id"] = "8" * 32
+        data["settings"]["tag_links"]["tag-cigar"]["cigar_id"] = "9" * 32
+        data["settings"]["tag_links"]["tag-shelf"]["shelf"] = "Gone"
+
+    ws = await hass_ws_client(hass)
+    session = await _upload(hass, hass_client, ws, _rewrite(good, tmp_path / "h.zip", deleted_since))
+    result = (await _call(ws, type="vitola/restore/preview", session=session))["result"]
+    assert result["ok"], result["problems"]
+    gone = result["preview"]["settings_links_gone"]
+    assert len(gone) == 2 and any("9" * 32 in g for g in gone) and any("no shelf Gone" in g for g in gone)
+    assert (await _call(ws, type="vitola/restore/apply", session=session))["success"]
+    assert not tags.describe(manager, manager.data["settings"]["tag_links"]["tag-cigar"])["found"]
+
+
+async def test_recent_gathering_after_restore(
+    hass: HomeAssistant, hass_storage, hass_client, hass_ws_client, hass_admin_user, tmp_path: Path
+) -> None:
+    """A gathering from the last day: once the old user's records are mine, it isn't offered to join."""
+    old_entry = await _install(hass, tmp_path / "old")
+    old = old_entry.runtime_data.manager
+    cigar = old.create("cigars", {"brand": "Recent"})
+    gathering = gatherings.log_gathering(
+        old, {"title": "Last night"}, own={"review": {"cigar_id": cigar["id"]}}, user_id=OLD_USER
+    )
+    zip_path = _export(old, tmp_path / "vitola.zip")
+    manager = (await _fresh(hass, hass_storage, old_entry, tmp_path / "new")).runtime_data.manager
+    ws = await hass_ws_client(hass)
+    session = await _upload(hass, hass_client, ws, zip_path)
+    assert (await _call(ws, type="vitola/restore/apply", session=session, mine=[OLD_USER]))["success"]
+    assert manager.data["gatherings"][gathering["id"]]["people"][0]["user_id"] == hass_admin_user.id
+    assert gatherings.open_for(manager, hass_admin_user.id) == []
 
 
 # ----- all or nothing -------------------------------------------------------------------------

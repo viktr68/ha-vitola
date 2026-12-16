@@ -80,6 +80,14 @@ _S_IFMT, _S_IFLNK = 0o170000, 0o120000
 # Cleared on the way in and said in the preview, instead of refusing the file.
 CLEARABLE_LINKS: dict[str, tuple[str, ...]] = {"wishlist": ("purchase_id",)}
 
+# Fields that are a record's own account of what was there at the time (a stock
+# count's humidor, shelf, rows and differences): kept as recorded, their links not
+# checked, since they may name a humidor, shelf, cigar or holding deleted since.
+# Vitola itself tells such a count apart (an open one asks to be discarded).
+HISTORY_FIELDS: dict[str, tuple[str, ...]] = {
+    "counts": ("humidor_id", "shelf", "rows", "differences", "changes"),
+}
+
 _LOCK = "vitola_restore_lock"
 
 
@@ -393,8 +401,19 @@ def _target(key: str) -> str | None:
     return None
 
 
+def _nested(record: dict[str, Any], skip: tuple[str, ...] = ()) -> Iterator[tuple[str, dict[str, Any]]]:
+    """(field, item) for every object inside a list field of a record, one level down:
+    a purchase's give-aways and write-offs, a gathering's people lines."""
+    for key, value in record.items():
+        if key in skip or not isinstance(value, list):
+            continue
+        for item in value:
+            if isinstance(item, dict):
+                yield key, item
+
+
 def _links(record: dict[str, Any]) -> Iterator[tuple[str, str, str]]:
-    """(field, collection, id) for every link a record holds."""
+    """(field, collection, id) for every top-level link a record holds."""
     for key, value in record.items():
         if key == "id" or (target := _target(key)) is None:
             continue
@@ -519,9 +538,10 @@ def _validate_records(
     # Every link points at a record in the file.
     for collection in COLLECTIONS:
         clearable = CLEARABLE_LINKS.get(collection, ())
+        history = HISTORY_FIELDS.get(collection, ())
         for record in data[collection].values():
             for key, target, target_id in list(_links(record)):
-                if target in data and target_id in data[target]:
+                if key in history or (target in data and target_id in data[target]):
                     continue
                 if key in clearable or target == "photos":
                     # A photo that is gone is left out, like a photo missing from the zip.
@@ -536,6 +556,17 @@ def _validate_records(
                     f"{_label(collection, record)} points at {_singular(target)} {target_id}, "
                     "which isn't in the file."
                 )
+            # Links inside list fields (a give-away's gathering and guest, a write-off's count,
+            # a gathering's people lines) must point at records in the file too.
+            for field_name, item in _nested(record, history):
+                for key, target, target_id in _links(item):
+                    if target in data and target_id in data[target]:
+                        continue
+                    linked.add((collection, record["id"]))
+                    problems.append(
+                        f"{_label(collection, record)} ({field_name.replace('_', ' ')}) points at "
+                        f"{_singular(target)} {target_id}, which isn't in the file."
+                    )
 
     # A photo a record lists belongs to it. Vitola before 0.8.0 left a purchase's receipt and box
     # photos unattached, and startup would delete them a day later; restored, they stay.
@@ -568,7 +599,7 @@ def _validate_records(
     for collection in COLLECTIONS:
         for record in data[collection].values():
             humidor = data["humidors"].get(record.get("humidor_id") or "")
-            if humidor is None or "shelf" not in record:
+            if humidor is None or "shelf" not in record or "shelf" in HISTORY_FIELDS.get(collection, ()):
                 continue
             try:
                 scratch._check_shelf(humidor, record.get("shelf"), record.get("compartment"))  # noqa: SLF001
@@ -615,6 +646,26 @@ def _validate_records(
         problems.append(f"Settings: {err}")
 
 
+def _settings_links(data: dict[str, Any]) -> list[str]:
+    """Links kept in settings (tag links: a tag id -> a humidor, shelf, cigar or box) that
+    point at nothing in the file. Kept as stored: Vitola shows such a link as gone."""
+    out = []
+    for key, value in data["settings"].items():
+        if not isinstance(value, dict):
+            continue
+        for name, item in value.items():
+            if not isinstance(item, dict):
+                continue
+            where = f"{key.replace('_', ' ')} {name}"
+            for _, target, target_id in _links(item):
+                if target_id not in data.get(target, {}):
+                    out.append(f"{where}: {_singular(target)} {target_id} isn't in the file")
+            humidor = data["humidors"].get(item.get("humidor_id") or "")
+            if humidor is not None and item.get("shelf") and item["shelf"] not in humidor.get("shelves", []):
+                out.append(f"{where}: {humidor.get('name')} has no shelf {item['shelf']}")
+    return out
+
+
 def _entity_links(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, str]]:
     """Links to Home Assistant entities that don't exist here: kept, but listed."""
     registry = er.async_get(hass)
@@ -632,16 +683,25 @@ def _entity_links(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, s
     return missing
 
 
-async def _unknown_users(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, Any]]:
-    """User ids in `*_by` fields that aren't users of this Home Assistant."""
-    here = {user.id for user in await hass.auth.async_get_users()}
-    counts: dict[str, int] = {}
+def _user_slots(data: dict[str, Any]) -> Iterator[tuple[dict[str, Any], str]]:
+    """(object, key) for every place a Home Assistant user id is kept: `*_by` and `user_id`
+    fields of records, and of the objects in their list fields (a gathering's people lines)."""
     for collection in COLLECTIONS:
         for record in data[collection].values():
-            for key, value in record.items():
-                if key.endswith("_by") and isinstance(value, str) and value and value not in here:
-                    if re.fullmatch(r"[0-9a-f]{32}", value):
-                        counts[value] = counts.get(value, 0) + 1
+            for holder in (record, *(item for _, item in _nested(record, HISTORY_FIELDS.get(collection, ())))):
+                for key, value in holder.items():
+                    if (key.endswith("_by") or key == "user_id") and isinstance(value, str) and value:
+                        yield holder, key
+
+
+async def _unknown_users(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, Any]]:
+    """User ids that aren't users of this Home Assistant, with how often each appears."""
+    here = {user.id for user in await hass.auth.async_get_users()}
+    counts: dict[str, int] = {}
+    for holder, key in _user_slots(data):
+        value = holder[key]
+        if value not in here and re.fullmatch(r"[0-9a-f]{32}", value):
+            counts[value] = counts.get(value, 0) + 1
     return [{"user_id": uid, "records": n} for uid, n in sorted(counts.items())]
 
 
@@ -731,6 +791,7 @@ async def async_check(
         "smokes_closed": running,
         "links_cleared": cleared,
         "photos_attached": len(attached),
+        "settings_links_gone": _settings_links(data),
         "entities_not_found": _entity_links(hass, data),
         "unknown_users": await _unknown_users(hass, data),
     }
@@ -758,11 +819,9 @@ def _claim(data: dict[str, Any], mine: set[str], user_id: str | None) -> None:
     """Records by the chosen users of the old box become this user's."""
     if not mine or not user_id:
         return
-    for collection in COLLECTIONS:
-        for record in data[collection].values():
-            for key, value in record.items():
-                if key.endswith("_by") and value in mine:
-                    record[key] = user_id
+    for holder, key in list(_user_slots(data)):
+        if holder[key] in mine:
+            holder[key] = user_id
 
 
 async def async_apply(

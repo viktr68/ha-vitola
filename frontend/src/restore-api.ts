@@ -34,6 +34,7 @@ export interface RestorePreview {
   smokes_closed: number;
   links_cleared: string[];
   photos_attached: number;
+  settings_links_gone: string[];
   entities_not_found: { entity_id: string; where: string; field: string }[];
   unknown_users: { user_id: string; records: number }[];
 }
