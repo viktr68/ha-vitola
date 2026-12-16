@@ -26,6 +26,8 @@ COLLECTIONS: Final = (
     "sessions",  # live smoke sessions still burning, one per user (SPEC §9d)
     "wishlist",  # cigars to try or buy again (SPEC §4, §9e)
     "counts",  # stock counts, open and finished (SPEC §4b)
+    "gatherings",  # smoking with others (SPEC §4c)
+    "guests",  # remembered guest names, names only (SPEC §4c)
 )
 
 # Sidebar panel (SPEC §2, §9).

@@ -2,6 +2,7 @@
 
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
+import type { Gathering, Guest } from "./gathering-api";
 
 export interface HassEntity {
   entity_id: string;
@@ -218,6 +219,8 @@ export interface Review extends Base {
   tags: string[];
   /** Set when it came from a live session (SPEC §9d). */
   live?: { second_at: string | null; final_at: string | null; auto_closed: boolean } | null;
+  /** The gathering (smoking with others) it was part of. */
+  gathering_id: string | null;
 }
 
 /** A smoke still burning (SPEC §9d); one per user, kept on the server. */
@@ -309,6 +312,8 @@ export interface VitolaData {
   session_limit_min: number;
   wishlist?: WishlistEntry[];
   counts: StockCount[];
+  gatherings?: Gathering[];
+  guests?: Guest[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;

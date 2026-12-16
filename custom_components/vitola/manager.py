@@ -80,6 +80,8 @@ _SINGULAR = {
     "sessions": "smoke session",
     "wishlist": "wishlist entry",
     "counts": "count",
+    "gatherings": "gathering",
+    "guests": "guest",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -158,6 +160,7 @@ class VitolaManager:
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._fill_defaults()
         wishlist.fill_defaults(self)
+        gatherings.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -275,6 +278,8 @@ class VitolaManager:
             self.settle_ready(record)
         self._sync_photos(collection, record_id, old, record)
         self._changed(Change("updated", collection, record_id))
+        if collection == "reviews":
+            gatherings.review_changed(self, record)
         return record
 
     def delete(self, collection: str, record_id: str) -> None:
@@ -283,6 +288,9 @@ class VitolaManager:
         ref = {"cigars": "cigar_id", "places": "place_id", "purchases": "purchase_id"}.get(collection)
         if ref and any(s[ref] == record_id for s in self.data["sessions"].values()):
             raise VitolaError("in_use", "A smoke of it is still going; finish or cancel it first")
+        if collection in ("gatherings", "guests"):
+            gatherings.delete(self, collection, record_id)
+            return
         if collection == "humidors" and self.holdings_in(record_id):
             raise VitolaError("in_use", "Move or smoke the sticks in it first")
         if collection == "cigars" and any(
@@ -300,6 +308,7 @@ class VitolaManager:
                 raise VitolaError(
                     "in_use", f"{used} {'review was' if used == 1 else 'reviews were'} smoked here"
                 )
+        gatherings.on_delete(self, collection, record_id)
         if collection == "photos":
             self.delete_photo(record_id)
             return
@@ -450,7 +459,7 @@ class VitolaManager:
         Without it the review can still point at a purchase (a stick already
         marked smoked) or at no stock at all (smoked at a lounge, a gift).
         """
-        values = dict(values)
+        values = gatherings.review_values(self, dict(values))
         holding = None
         if holding_id is not None:
             holding = self.get("holdings", holding_id)
@@ -492,6 +501,7 @@ class VitolaManager:
         self._sync_photos("reviews", review["id"], {}, review)
         self._changed(Change("created", "reviews", review["id"]))
         self._fire(EVENT_REVIEW_LOGGED, self.review_summary(review))
+        gatherings.review_changed(self, review)
         return review
 
     def _check_review(self, review: dict[str, Any]) -> None:
@@ -503,6 +513,8 @@ class VitolaManager:
                 raise VitolaError("invalid", "That purchase is a different cigar")
         if review["humidor_id"]:
             self.get("humidors", review["humidor_id"])
+        if review.get("gathering_id"):
+            self.get("gatherings", review["gathering_id"])
 
     def review_summary(self, review: dict[str, Any]) -> dict[str, Any]:
         place = self.data["places"].get(review["place_id"] or "")
@@ -516,6 +528,7 @@ class VitolaManager:
             "place": place["name"] if place else None,
             "setting": review["setting"],
             "would_buy_again": review["would_buy_again"],
+            "gathering_id": review.get("gathering_id"),
         }
 
     def score_on_scale(self, score: float | None) -> float | None:
@@ -1047,3 +1060,5 @@ class VitolaManager:
 
 # At the end: wishlist imports this module, and is only used at call time.
 from . import wishlist  # noqa: E402
+# Last: gatherings imports this module (SPEC §4c).
+from . import gatherings  # noqa: E402

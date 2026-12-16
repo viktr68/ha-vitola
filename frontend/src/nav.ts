@@ -26,6 +26,8 @@ export type Route =
   | { view: "labels"; humidorId?: string }
   | { view: "count"; id: string }
   | { view: "count-history"; humidorId: string }
+  | { view: "gathering"; id: string }
+  | { view: "gathering-form"; id: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -36,6 +38,8 @@ export interface ReviewFormRoute {
   cigarId?: string;
   purchaseId?: string;
   humidorId?: string;
+  /** Join a gathering: place, time and conditions come from it. */
+  gatheringId?: string;
 }
 
 export const PREFIX = "/vitola";
@@ -87,8 +91,13 @@ export function toPath(route: Route): string {
       return `/count/${route.id}`;
     case "count-history":
       return `/counts/${route.humidorId}`;
+    case "gathering":
+      return `/gathering/${route.id}`;
+    case "gathering-form":
+      return `/gathering/${route.id}/edit`;
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
+      if (route.gatheringId) return `/review/new/gathering/${route.gatheringId}`;
       if (route.holdingId) return `/review/new/holding/${route.holdingId}`;
       if (route.purchaseId)
         return `/review/new/purchase/${route.purchaseId}${route.humidorId ? `/${route.humidorId}` : ""}`;
@@ -133,6 +142,7 @@ export function fromPath(path: string): Route {
     if (parts[2] === "purchase" && parts[3])
       return { view: "review-form", purchaseId: parts[3], humidorId: parts[4] };
     if (parts[2] === "cigar" && parts[3]) return { view: "review-form", cigarId: parts[3] };
+    if (parts[2] === "gathering" && parts[3]) return { view: "review-form", gatheringId: parts[3] };
     return { view: "review-form" };
   }
   if (parts[0] === "review" && parts[1]) {
@@ -146,6 +156,9 @@ export function fromPath(path: string): Route {
   }
   if (parts[0] === "box" && parts[1]) return parts[2] === "smoke" ? { view: "box", id: parts[1], smoke: true } : { view: "box", id: parts[1] };
   if (parts[0] === "labels") return parts[1] === "humidor" && parts[2] ? { view: "labels", humidorId: parts[2] } : { view: "labels" };
+  if (parts[0] === "gathering" && parts[1]) {
+    return parts[2] === "edit" ? { view: "gathering-form", id: parts[1] } : { view: "gathering", id: parts[1] };
+  }
   if (parts[0] === "humidor" && parts[1]) {
     return parts[1] === "new" ? { view: "humidor-form" } : { view: "humidor-form", id: parts[1] };
   }

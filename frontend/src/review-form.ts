@@ -28,6 +28,9 @@ import {
 } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate, type ReviewFormRoute } from "./nav";
+import { gatheringApi, gatheringOf, gatheringTitle, sharedConditions, type User } from "./gathering-api";
+import { blankDraft, toPeople, type PersonDraft } from "./gathering-people";
+import "./gathering-people";
 import "./photos";
 import { segmented } from "./segmented";
 import { spotText } from "./spot";
@@ -76,6 +79,7 @@ const blank = (): Values => ({
   conditions: {},
   photo_ids: [],
   tags: [],
+  gathering_id: null,
 });
 
 export class VitolaReviewForm extends LitElement {
@@ -93,6 +97,9 @@ export class VitolaReviewForm extends LitElement {
     _error: { state: true },
     _busy: { state: true },
     _startError: { state: true },
+    _with: { state: true },
+    _people: { state: true },
+    _users: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -109,6 +116,10 @@ export class VitolaReviewForm extends LitElement {
   _error = "";
   _busy = false;
   _startError = "";
+  /** "Smoking with others" is on: the form logs a gathering (SPEC §4c). */
+  _with = false;
+  _people: PersonDraft[] = [];
+  _users: User[] = [];
 
   /** Conditions were filled from HA at least once (else the server fills them on save). */
   private _fetched = false;
@@ -136,6 +147,16 @@ export class VitolaReviewForm extends LitElement {
     }
     this._v = blank();
     this._started = toLocalInput(null);
+    gatheringApi.users(this.hass).then((u) => (this._users = u)).catch(() => undefined);
+    const gathering = gatheringOf(this.index, this.route.gatheringId);
+    if (gathering) {
+      // Joining: place, time, setting and conditions come from the gathering; the server
+      // adds this stick's humidor reading when nothing here is changed.
+      this._v = { ...this._v, gathering_id: gathering.id, place_id: gathering.place_id, setting: gathering.setting, conditions: sharedConditions(gathering.conditions) };
+      this._started = toLocalInput(gathering.started_at);
+      if (!this.index.data.holdings.length) this._source = this.index.data.cigars.length ? "" : NEW;
+      return;
+    }
     // Where the last smoke was is the best guess for this one.
     const last = this.index.reviewsOf()[0];
     const place = (last?.place_id && this.index.places.get(last.place_id)) || this.index.data.places[0];
@@ -263,6 +284,7 @@ export class VitolaReviewForm extends LitElement {
       ${live?.auto_closed && v.duration_min == null
         ? html`<div class="card note">This smoke was still going after ${Math.round(this.index.data.session_limit_min / 60)} hours, so Vitola closed it. Fill in how many minutes it lasted.</div>`
         : nothing}
+      ${this.renderWith()}
 
       <div class="card">
         <h3>When and where</h3>
@@ -458,7 +480,39 @@ export class VitolaReviewForm extends LitElement {
 
   private saveLabel(): string {
     if (this.editing) return "Save";
+    if (this._with) return "Save for everyone";
     return this.holdingId ? "Save and take from stock" : "Save review";
+  }
+
+  /** Joining a gathering, or turning this smoke into one with "Smoking with others". */
+  private renderWith() {
+    const joining = gatheringOf(this.index, this.route.gatheringId);
+    if (joining) {
+      return html`<div class="card"><span class="muted">Part of ${gatheringTitle(this.hass, this.index, joining)}: place, time and conditions are filled from it.</span></div>`;
+    }
+    if (this.editing) return nothing;
+    if (!this._with) {
+      return html`<button class="with" @click=${() => {
+        this._with = true;
+        if (!this._people.length) this._people = [blankDraft()];
+      }}>Smoking with others…</button>`;
+    }
+    return html`<div class="card">
+      <div class="row">
+        <h3 class="grow">With</h3>
+        <button class="link" @click=${() => (this._with = false)}>Just me</button>
+      </div>
+      <p class="muted hint">Place, time and conditions below are entered once for everyone. Household members add their own scores; for a guest you can jot theirs.</p>
+      <vitola-gathering-people
+        .hass=${this.hass}
+        .index=${this.index}
+        .users=${this._users}
+        .me=${this.hass.user?.id}
+        .lines=${this._people}
+        .taken=${this.holdingId ? [this.holdingId] : []}
+        @lines-changed=${(e: CustomEvent<PersonDraft[]>) => (this._people = e.detail)}
+      ></vitola-gathering-people>
+    </div>`;
   }
 
   private renderStick() {
@@ -627,6 +681,8 @@ export class VitolaReviewForm extends LitElement {
         if (!holdingId && this._source !== NEW) {
           Object.assign(values, { cigar_id: this.cigarId, purchase_id, humidor_id });
         }
+        if (this._with) return void (await this.saveGathering(values));
+        if (this.route.gatheringId && !this._edited.size && !this._fetched) values.conditions = {};
         saved = await api.logReview(this.hass, values, {
           holding_id: holdingId,
           new_cigar: this._source === NEW ? (this._newCigar as Record<string, unknown>) : undefined,
@@ -641,6 +697,26 @@ export class VitolaReviewForm extends LitElement {
       this._busy = false;
     }
   };
+
+  /** My review plus everyone else's sticks, as one gathering (SPEC §4c). */
+  private async saveGathering(values: Record<string, unknown>) {
+    const { people, error } = toPeople(this._people, Number(this.index.settings.score_scale));
+    if (error) throw new Error(error.charAt(0).toUpperCase() + error.slice(1));
+    const { started_at, place_id, setting, conditions, occasion, ...review } = values;
+    const shared = this._fetched ? sharedConditions(conditions as Record<string, Condition>) : {};
+    const gathering = await gatheringApi.log(
+      this.hass,
+      { started_at, place_id, setting, title: occasion, conditions: shared },
+      {
+        review: { ...review, occasion, ...(this._fetched ? { conditions } : {}) },
+        holding_id: this.holdingId,
+        new_cigar: this._source === NEW ? (this._newCigar as Record<string, unknown>) : undefined,
+      },
+      people,
+      !this._fetched,
+    );
+    navigate(this, { view: "gathering", id: gathering.id }, true);
+  }
 
   private deleteReview = async () => {
     if (!this.route.id || !confirm("Delete this review and its photos? The stick stays smoked.")) return;
@@ -733,6 +809,10 @@ export class VitolaReviewForm extends LitElement {
       }
       .actions .grow {
         flex: 1;
+      }
+      button.with {
+        width: 100%;
+        margin-bottom: 12px;
       }
     `,
   ];

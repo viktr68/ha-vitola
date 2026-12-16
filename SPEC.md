@@ -75,7 +75,7 @@ A default home-indoor and home-outdoor place are created at setup.
 One order line. A purchase of a box of 20 is one record with `quantity: 20`.
 **Orders:** one order often holds several cigars. "Add purchase" takes a whole order: the store, order number, dates and currency are entered once, then one line per cigar. Each line is saved as a purchase, all written together (all or nothing) and sharing an `order_id`. There is no separate order record: everything about stock, reviews and the cigar page stays per purchase. (If per-order shipping or a per-order receipt is wanted later, an Order record can hold them.)
 `cigar_id`, `store_id`, **`product_url`** (the direct link; store fills in from its domain), `order_number`, **`packaging`** (single / pack / box / sampler / gift), `pack_size` (sticks per pack/box), `box_code` / `box_date` (if box; matters for aging and for authenticating Cuban boxes), `quantity` (sticks), `price_total` + `currency` (price per stick computed), `ordered_on`, `received_on`, **`into_humidor_on`**, `receipt_photo_id`, `box_photo_ids`, `notes`, `order_id`.
-**Given away**: `given_away` is a list of `{quantity, to, on}`, one entry per time sticks were given away, at purchase time (a line's sticks can go to "Given away" instead of a humidor, e.g. two packs bought and one handed to a brother) or later from a humidor. Its total is the managed `given_away_count`; the price still covers every stick bought.
+**Given away**: `given_away` is a list of `{quantity, to, on}` (plus `gathering_id` and `guest_id` for a guest's stick at a gathering, §4c), one entry per time sticks were given away, at purchase time (a line's sticks can go to "Given away" instead of a humidor, e.g. two packs bought and one handed to a brother) or later from a humidor. Its total is the managed `given_away_count`; the price still covers every stick bought.
 **Written off** (§4b): `written_off` is a list of `{quantity, reason, on, count_id}` (reason `lost` / `damaged` / `unknown`), for sticks that are gone without being smoked or given away. Its total is the managed `written_off_count`. Only a stock count writes it.
 Gifts: `packaging: gift`, `store_id` empty, `gifted_by` text.
 
@@ -92,6 +92,7 @@ A purchase can be split across humidors. **Count in a humidor = sum of its holdi
 - **Conditions** (auto-filled, editable, stored with `source`): see §5.
 - `photo_ids` (smoking photos), `tags`.
 - `live` (only on a review made from a live session, §9d): `{second_at, final_at, auto_closed}` — when the second and final thirds were marked, and whether Vitola closed the session itself.
+- `gathering_id` (optional): the gathering (§4c) this smoke was part of.
 
 ### Smoke session (live, §9d)
 A smoke still burning, one per HA user at a time. Kept in the store (collection `sessions`), not in the browser, so it survives closing the app, a restart and a second device.
@@ -165,6 +166,31 @@ A separate count keeps purchases and spend honest, keeps the journal to real smo
 
 ---
 
+### 4c. Gathering (smoking with others)
+
+Cigars are often smoked in company. Each person smokes their own stick: sometimes everyone has the same cigar (a box opened to compare), often not. Some people are HA users in the household who write their own review; others are guests with no account, whose stick often came out of the host's humidor. A **gathering** ties one such occasion together. (Not to be confused with the live *smoke session*, which is one user's running timer for one stick; see the note at the end.)
+
+**Gathering** (`gatherings`): `started_at`, `place_id`, `setting`, `title` (optional: "Friday on the veranda"), `notes`, `photo_ids`, `conditions` (§5, filled once for the place and time, same sources as a review; the humidor's 7-day humidity stays per review, since it is per stick), and `people`: one line per person present.
+- **HA user line** `{id, user_id}`: their stick is an ordinary review by that user with `gathering_id` set. A review linked to a gathering takes `started_at`, `place_id`, `setting` and `conditions` from it unless it gives its own; each stays editable per review. When the gathering's place, setting, time or conditions change, linked reviews that still hold the old value follow; ones edited on their own keep theirs. Each user writes their own scores and notes. Any HA user can already edit any review (Q2); that rule is kept, not tightened.
+- **Guest line** `{id, guest_id, cigar_id, purchase_id, cigar_text, score, note}`:
+  - *A stick from the host's stock* is a **give-away**: one stick leaves the holding, `given_away_count` goes up by one and the purchase's `given_away` list gets `{quantity: 1, to: <guest name>, on: <date of the gathering>, gathering_id, guest_id}`. The line keeps `cigar_id` and `purchase_id`. **Why a give-away, not "smoked":** the stick left the household's stock to someone else, which is exactly what the given-away list records; `smoked_count`, the journal, stats and "last smoked" stay about the household's own smokes; and the stock rule (holdings + smoked + given away = `quantity`) needs no new term.
+  - *A guest who brought their own*: just `cigar_text` (free text, optional), or a `cigar_id` when it is a cigar already in Vitola; stock is not touched.
+  - The host may jot the guest's verdict: `score` (0–100, shown on the user's scale) and a one-line `note`. It is not a review: it does not count as the host's, is not in any average, and shows apart as "Guests' verdicts".
+- **Guests** (`guests`): remembered names only, `{name}`. No accounts, no contact details, nothing sent anywhere. Picked again next time. In Settings → Guests a name can be **renamed** (gathering lines and give-aways show the new name), **merged** into another (every reference moves; the old name goes), or **removed**: the name is forgotten everywhere, and the sticks stay recorded as an unnamed "Guest" so stock still adds up.
+
+**Starting one:**
+- *Log a smoke → "Smoking with others"* turns the form into the shared version: the logger's own stick and review as usual, then one line per other person (who; which cigar and from where: a stick from my humidors, a cigar not from them, "brought their own", or for an HA user "they'll add it themselves"). Place, time, setting and conditions are entered once. Saving writes the gathering, the logger's review, any reviews started for other users (their stick out of stock, scores left for them), the guests' give-aways and new guest names, all or nothing.
+- *From an existing review:* "Smoking with others" on a review makes a gathering from its place, time and conditions, links the review, and opens it to add people.
+- *Join:* another HA user, on their own phone, sees open gatherings from the last 24 hours that they have not added a smoke to at the top of the Journal, and "Add my smoke" opens Log a smoke with place, time and conditions already filled from the gathering. Saving adds them to the people if they were not listed.
+
+**Deleting:** a review in a gathering is deleted as before (the gathering stays). Deleting a gathering keeps every review and give-away; they lose the link and keep their own copy of place, time and conditions; the gathering's photos go. Removing a person from a gathering unlinks their reviews (or, for a guest, keeps the give-away as given away, unlinked). A place used by a gathering cannot be deleted (like one used by a review); a cigar named on a guest line cannot be deleted. Deleting a purchase drops the `purchase_id` on any guest line that pointed at it.
+
+**Privacy:** guests are other people's names in the user's own data. They stay on the box: never in entity states or attributes (which the recorder keeps), never in events, logs or any outside request. They are in the user's own export files (the JSON backup, so a restore brings them back, and the journal CSV's `with` column), which the user downloads on purpose.
+
+**Storage:** schema 1.3 → 1.4 adds the `gatherings` and `guests` collections and `gathering_id` on reviews (empty for older ones). Other branches also take 1.4; whichever merges later renumbers its step.
+
+**Meeting the live smoke session** (another branch): a live session belongs to one user and one stick; it carries an optional `gathering_id`, and on finish becomes a review with that `gathering_id`. "Add my smoke" on a gathering can then also offer "Start a live smoke".
+
 ## 5. Conditions during a smoke
 
 Filled for **`started_at`**, not the time the review is saved — most reviews are written afterwards. Every value is stored with where it came from, and every value can be overwritten.
@@ -218,7 +244,7 @@ Per humidor (one device per humidor):
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, `stock_counted` (§4b), and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, `stock_counted` (§4b), `gathering_logged` (a gathering was saved: `gathering_id`, `place`, `setting`, `started_at`, `people`, `household`, `guests` as counts; never names), and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
 - `binary_sensor.vitola_smoking` — on while any live smoke session runs; attributes: cigar, place, setting, started_at, smoked_by of the latest one, and `sessions` (all running ones).
 - `sensor.vitola_wishlist` — number of active wishlist entries; attribute `entries` (cigar, cigar id, priority, note, quantity, link, added at, in stock), kept out of the recorder's history.
 - The per-humidor stick sensor's `last_counted` attribute: when the humidor was last counted (§4b).
@@ -308,7 +334,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 8a. Export and import (decided 2026-12-16, Q6)
 
-- **Export:** Settings → Export makes one zip: `vitola.json` (every record, with `schema_version`; wishlist entries included, bought ones too) and `photos/` (originals and thumbnails). Also offered without photos, and as two flat CSV files for spreadsheets (stock: one row per holding; journal: one row per review). Downloaded through an auth-required view with a signed path, never from `www/`.
+- **Export:** Settings → Export makes one zip: `vitola.json` (every record, with `schema_version`; wishlist entries included, bought ones too) and `photos/` (originals and thumbnails). Also offered without photos, and as two flat CSV files for spreadsheets (stock: one row per holding; journal: one row per review). Downloaded through an auth-required view with a signed path, never from `www/`. Gatherings and guest names are in `vitola.json` and come back on restore; the journal CSV adds `smoked_by`, `gathering` and `with` (the others present) columns (§4c).
 - **Restore from a Vitola zip:** into an install with no records only (moving boxes, or starting over). Checked in full before anything is written; migrated if its schema is older; all or nothing. Merging into existing data is later, if asked for.
 - **Import from another app (CSV):** upload a CSV, map its columns to Vitola fields (brand, line, vitola name, shape, length, ring, wrapper, strength, quantity, price, currency, bought on, store, notes; for a journal file also date, score and notes), pick the humidor and shelf the sticks go to, see a preview of what will be made (new cigars, purchases, holdings, reviews), then write it all or nothing. Rows that match an existing cigar (same brand, line and vitola name) reuse it. Scores are scaled into 0–100 from the scale the file uses.
 - **Presets for other apps** are built from real export files, never guessed. Cigarino: no sample yet, so the manual CSV mapping covers it.
@@ -371,8 +397,8 @@ In the phone apps the print screen says so and offers Save (and Share on iPhone)
 2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months") and the climate each purchase rested in (§5a), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding. Or start a live session instead (§9d).
-5. **Journal** — reviews list, filter by brand, score, place, date; favorites. A review can be turned into an image to share (§8b).
-6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity, band scan (show it, which AI Task entity). Export also offers "Print list" (§8b).
+5. **Journal** — reviews list, filter by brand, score, place, date; favorites; "with <person>" (§4c). A gathering is one entry (title or place, who, how many sticks) that opens to the **gathering page**: everyone's sticks side by side (who smoked what, each score, guests' verdicts apart) and, when two or more smoked the same cigar, their flavors per third compared. A review in a gathering shows who else was there. Open gatherings from the last 24 hours the viewer hasn't joined show at the top with "Add my smoke". A review can be turned into an image to share (§8b).
+6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity, band scan (show it, which AI Task entity), guests' names (rename, merge, remove; §4c). Export also offers "Print list" (§8b).
 7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
 8. **Wishlist** — a tab next to Humidors and Journal (§9e).
 9. **Print list** and **Share as image** — §8b.

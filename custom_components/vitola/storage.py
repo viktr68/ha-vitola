@@ -14,6 +14,8 @@ from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERS
 # The minor version that added stock counts (SPEC §4b). Other features may take
 # the same number on their branches; renumber here when merging.
 STOCK_COUNT_MINOR = 4
+# The step that added gatherings (SPEC §4c). Part of the single 1.3 -> 1.4 step.
+GATHERINGS_MINOR = 4
 
 SAVE_DELAY = 2  # seconds; batches bursts of edits into one write
 
@@ -57,6 +59,15 @@ def migrate_stock_count(data: dict[str, Any]) -> None:
     for purchase in data["purchases"].values():
         purchase.setdefault("written_off_count", 0)
         purchase.setdefault("written_off", [])
+
+
+def migrate_gatherings(data: dict[str, Any]) -> None:
+    """1.3 -> 1.4: gatherings and guests (collections, added by the setdefault
+    in the migration), and every review gets an empty `gathering_id`."""
+    data.setdefault("gatherings", {})
+    data.setdefault("guests", {})
+    for review in data["reviews"].values():
+        review.setdefault("gathering_id", None)
 
 
 class VitolaStore(Store[dict[str, Any]]):
@@ -104,6 +115,8 @@ class VitolaStore(Store[dict[str, Any]]):
                 # The wishlist collection (SPEC §9e) is added by the setdefault above.
             if old_minor_version < STOCK_COUNT_MINOR:
                 migrate_stock_count(data)
+            if old_minor_version < GATHERINGS_MINOR:
+                migrate_gatherings(data)
         return data
 
 

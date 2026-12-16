@@ -90,6 +90,7 @@ def async_register(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
     websocket_stockcount.async_register(hass)
+    websocket_gatherings.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -173,6 +174,8 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
             "wishlist": list(data["wishlist"].values()),
             "counts": list(data["counts"].values()),
+            "gatherings": list(data["gatherings"].values()),
+            "guests": list(data["guests"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -379,7 +382,14 @@ async def ws_log_review(hass, connection, msg, manager: VitolaManager) -> None:
     """Log a smoke; with a holding the stick is taken out of stock."""
     values = dict(msg["review"])
     if msg["fill_conditions"] and not values.get("conditions"):
-        values["conditions"] = await _conditions_for(hass, manager, values, msg.get("holding_id"))
+        if values.get("gathering_id"):
+            # Joining a gathering: its conditions, plus this stick's humidor (SPEC §4c).
+            holding = manager.data["holdings"].get(msg.get("holding_id") or "")
+            values["conditions"] = await gatherings.async_review_conditions(
+                hass, manager, values["gathering_id"], holding["humidor_id"] if holding else values.get("humidor_id")
+            )
+        else:
+            values["conditions"] = await _conditions_for(hass, manager, values, msg.get("holding_id"))
     review = manager.log_review(
         values,
         holding_id=msg.get("holding_id"),
@@ -732,3 +742,6 @@ async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], result)
 
 from . import websocket_stockcount  # noqa: E402  (imports this module's helpers)
+
+# Last: it imports the helpers above.
+from . import gatherings, websocket_gatherings  # noqa: E402

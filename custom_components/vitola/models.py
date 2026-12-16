@@ -406,6 +406,8 @@ REVIEW_FIELDS: Fields = {
     "photo_ids": (_str_list, []),
     "tags": (_str_list, []),
     "live": (_live, None),  # set when the review came from a live session (SPEC §9d)
+    # The gathering this smoke was part of (SPEC §4c).
+    "gathering_id": (_id, None),
 }
 
 # What can change on a running smoke session (SPEC §9d). The stick, the cigar
@@ -436,6 +438,7 @@ PHOTO_LIST_FIELDS = {
     "purchases": ("box_photo_ids",),
     "reviews": ("photo_ids",),
     "sessions": ("photo_ids",),
+    "gatherings": ("photo_ids",),
 }
 PHOTO_SINGLE_FIELDS = {
     "cigars": ("band_photo_id",),

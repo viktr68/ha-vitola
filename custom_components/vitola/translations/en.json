@@ -70,7 +70,8 @@
               "smoke_finished": "Smoke finished",
               "wishlist_added": "Added to wishlist",
               "tag_scanned": "Tag scanned",
-              "stock_counted": "Stock counted"
+              "stock_counted": "Stock counted",
+              "gathering_logged": "Gathering logged"
             }
           }
         }
@@ -305,6 +306,10 @@
         "summary": {
           "name": "Summary",
           "description": "A few words about it."
+        },
+        "gathering_id": {
+          "name": "Gathering ID",
+          "description": "A gathering (smoking with others) this smoke was part of. Place, time and conditions come from it unless given."
         }
       }
     },
