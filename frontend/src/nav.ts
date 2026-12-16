@@ -24,6 +24,8 @@ export type Route =
   | { view: "humidor"; id: string; shelf?: string }
   | { view: "box"; id: string; smoke?: boolean }
   | { view: "labels"; humidorId?: string }
+  | { view: "count"; id: string }
+  | { view: "count-history"; humidorId: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -81,6 +83,10 @@ export function toPath(route: Route): string {
       return "/print";
     case "share":
       return route.reviewId ? `/review/${route.reviewId}/share` : `/cigar/${route.cigarId}/share`;
+    case "count":
+      return `/count/${route.id}`;
+    case "count-history":
+      return `/counts/${route.humidorId}`;
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
       if (route.holdingId) return `/review/new/holding/${route.holdingId}`;
@@ -116,6 +122,8 @@ export function fromPath(path: string): Route {
   if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };
   if (parts[0] === "wishlist") return parts[1] === "add" ? { view: "wishlist-add" } : { view: "wishlist" };
   if (parts[0] === "print") return { view: "print" };
+  if (parts[0] === "count" && parts[1]) return { view: "count", id: parts[1] };
+  if (parts[0] === "counts" && parts[1]) return { view: "count-history", humidorId: parts[1] };
   if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };

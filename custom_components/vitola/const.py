@@ -25,6 +25,7 @@ COLLECTIONS: Final = (
     "imports",  # one entry per import, so it can be undone (SPEC §8a)
     "sessions",  # live smoke sessions still burning, one per user (SPEC §9d)
     "wishlist",  # cigars to try or buy again (SPEC §4, §9e)
+    "counts",  # stock counts, open and finished (SPEC §4b)
 )
 
 # Sidebar panel (SPEC §2, §9).

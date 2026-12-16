@@ -14,7 +14,12 @@
     "sensor": {
       "sticks": {
         "name": "Sticks",
-        "unit_of_measurement": "sticks"
+        "unit_of_measurement": "sticks",
+        "state_attributes": {
+          "last_counted": {
+            "name": "Last counted"
+          }
+        }
       },
       "humidification_age": {
         "name": "Humidification age"
@@ -64,7 +69,8 @@
               "smoke_started": "Smoke started",
               "smoke_finished": "Smoke finished",
               "wishlist_added": "Added to wishlist",
-              "tag_scanned": "Tag scanned"
+              "tag_scanned": "Tag scanned",
+              "stock_counted": "Stock counted"
             }
           }
         }

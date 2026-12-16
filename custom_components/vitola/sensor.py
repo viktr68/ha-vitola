@@ -15,6 +15,7 @@ from . import VitolaConfigEntry, climate
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .humidification import due_on, interval_days
 from .sensor_wishlist import WishlistSensor
+from .stockcount import last_counted
 
 
 async def async_setup_entry(
@@ -72,6 +73,7 @@ class HumidorSticksSensor(HumidorEntity, SensorEntity):
         }
         if self.humidor["capacity"]:
             self._attr_extra_state_attributes["capacity"] = self.humidor["capacity"]
+        self._attr_extra_state_attributes["last_counted"] = last_counted(self.manager, self.humidor_id)
 
 
 class HumidificationAgeSensor(HumidorEntity, SensorEntity):

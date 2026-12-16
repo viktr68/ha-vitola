@@ -185,6 +185,7 @@ export class VitolaCigarView extends LitElement {
               ${each != null ? html` · ${money(this.hass, each, p.currency)} each` : nothing}
               ${p.smoked_count ? html` · ${p.smoked_count} smoked` : nothing}
               ${p.given_away_count ? html` · ${givenText(p)}` : nothing}
+              ${p.written_off_count ? html` · ${p.written_off_count} written off` : nothing}
               ${p.order_id ? html` · ${orderText(this.index, p)}` : nothing}
               ${p.box_code ? html` · box ${p.box_code}` : nothing}
               ${p.aging_goal ? html` · rest goal ${goalText(p.aging_goal, p.aging_goal_unit)}` : nothing}

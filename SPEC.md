@@ -76,12 +76,13 @@ One order line. A purchase of a box of 20 is one record with `quantity: 20`.
 **Orders:** one order often holds several cigars. "Add purchase" takes a whole order: the store, order number, dates and currency are entered once, then one line per cigar. Each line is saved as a purchase, all written together (all or nothing) and sharing an `order_id`. There is no separate order record: everything about stock, reviews and the cigar page stays per purchase. (If per-order shipping or a per-order receipt is wanted later, an Order record can hold them.)
 `cigar_id`, `store_id`, **`product_url`** (the direct link; store fills in from its domain), `order_number`, **`packaging`** (single / pack / box / sampler / gift), `pack_size` (sticks per pack/box), `box_code` / `box_date` (if box; matters for aging and for authenticating Cuban boxes), `quantity` (sticks), `price_total` + `currency` (price per stick computed), `ordered_on`, `received_on`, **`into_humidor_on`**, `receipt_photo_id`, `box_photo_ids`, `notes`, `order_id`.
 **Given away**: `given_away` is a list of `{quantity, to, on}`, one entry per time sticks were given away, at purchase time (a line's sticks can go to "Given away" instead of a humidor, e.g. two packs bought and one handed to a brother) or later from a humidor. Its total is the managed `given_away_count`; the price still covers every stick bought.
+**Written off** (§4b): `written_off` is a list of `{quantity, reason, on, count_id}` (reason `lost` / `damaged` / `unknown`), for sticks that are gone without being smoked or given away. Its total is the managed `written_off_count`. Only a stock count writes it.
 Gifts: `packaging: gift`, `store_id` empty, `gifted_by` text.
 
 ### Holding (where sticks are)
 `purchase_id`, `humidor_id`, `shelf`, `compartment`, `quantity`.
 A compartment belongs to a shelf: `compartment` is set only with `shelf`, and only to one of that shelf's compartments. Sticks can sit on a shelf outside its compartments (`compartment` empty). A shelf or compartment holding sticks cannot be removed.
-A purchase can be split across humidors. **Count in a humidor = sum of its holdings.** "Move" splits or merges holdings; "smoke" decrements one (and deletes it at 0). The sum of a purchase's holdings plus its smoked and given-away count always equals `quantity` — a check the integration enforces.
+A purchase can be split across humidors. **Count in a humidor = sum of its holdings.** "Move" splits or merges holdings; "smoke" decrements one (and deletes it at 0). The sum of a purchase's holdings plus its smoked, given-away and written-off counts always equals `quantity` — a check the integration enforces.
 
 ### Review
 `cigar_id` (required), `purchase_id` + `humidor_id` (optional — a cigar bought at a lounge or handed to you never was in inventory; a holding given when logging takes the stick out of stock and fills both), `smoked_by` (HA user), **`started_at`**, `duration_min`, **`place_id`**, **`setting`** (copied from the place, editable), `occasion`, `pairing_drink` + `pairing_notes`, `cut` (straight / V / punch / none), `light` (torch / soft flame / cedar / matches).
@@ -116,6 +117,51 @@ The most common feature in other humidor apps (My Humidor, Cigar Humidor: Aging 
 - **State,** only for a purchase with a goal and sticks left: **fresh** (rested less than 14 days, or less than the goal when the goal is shorter), **resting** (until the ready date), **ready** (from the ready date on). Shown with "ready on <date>" and the time left. A purchase with no goal has no state and shows how long it has rested, as before.
 - **Panel:** the goal is set per line in Add purchase (filled as above) and in the purchase editor; the cigar form has the default; Settings has the global default. The cigar page and humidor lists show the state as a small badge; the Humidors screen has a "Ready to smoke" filter.
 - **Actions and data in/out:** `vitola.add_purchase` takes `aging_goal` + `aging_goal_unit` (left out: the chain above). The JSON export carries the fields as stored; the stock CSV adds `aging_goal`, `aging_goal_unit`, `ready_on` and `aging_state`. My Humidor's `agingGoalMonths` imports (§8a). The generic CSV import (§8a) is not built yet; when it is, the goal is one of its optional columns.
+
+---
+
+## 4b. Stock count (decided 2026-12-16)
+
+What Vitola says is in a humidor drifts from what is there: a stick smoked and never logged, one handed to a friend, a box put on the wrong shelf. A stock count lets the user stand at the humidor with the phone, go shelf by shelf, confirm or correct each count, and end with Vitola matching the hand count and a record of what was off. Nothing in stock changes until the user reviews and applies the count.
+
+**Scope.** A whole humidor, or one shelf of it. One open count per humidor at a time.
+
+**Rows.** A row is one cigar at one spot (shelf + compartment, or "outside any shelf"), not one holding: two purchases of the same cigar on one shelf can't be told apart by eye, so they are counted together. A row's expected count is the sum of those holdings when the count started. "Add a found cigar" adds a row for a cigar Vitola did not list at that spot (expected 0).
+
+**Steps.** The panel walks the spots in the humidor's order: each shelf (its open space when it has no compartments or holds loose sticks, then each compartment), and for a whole-humidor count a last step for sticks outside any shelf ("In the humidor" when it has no shelves).
+
+**Record.** Collection `counts`, one record per count:
+`humidor_id`, `humidor_name` (kept for the history if the humidor is deleted later), `shelf` (null = whole humidor), `status` (`open` / `applied` / `undone`), `step` (where the user was, for resume), `started_at`, `started_by`, `rows` (`id`, `shelf`, `compartment`, `cigar_id`, `expected`, `holdings` = `{holding_id: quantity}` at start, `counted` (null until counted), `found`, `resolutions`), and once applied `applied_at`, `applied_by` (+ `applied_by_name`), `rows_checked`, `differences` (the rows whose count differed, each with what was done), `changes` (before and after of every holding and purchase it touched, for undo), `undone_at`.
+- An open count lives on the server: it survives closing the app and a restart, and can be continued on another device. Discarding it deletes it; nothing in stock changed.
+
+**Stock changing during a count.** Each row keeps the holdings it was counted against. When a holding in scope differs from that (a smoke logged, sticks moved in or out, a purchase added there), the count says which rows changed, from what to what, and asks for those rows again ("Count again" takes the new numbers as expected and clears their count). Apply is refused while any row is stale.
+
+**Resolving differences.** At review, every row whose count differs says what happened, split over several reasons if needed (2 smoked, 1 given away). Defaults are the likeliest answer.
+- *Fewer than expected* (default: smoked without a review):
+  - **smoked without a review** — the purchase's `smoked_count` goes up; no review is made. An optional date is kept on the count record, not on the purchase.
+  - **given away** — to whom (optional), on a date; appended to `given_away` with the count's id.
+  - **moved** — pick the humidor, shelf and compartment; a move. A move to a spot inside this count must show up in that spot's count (it explains that row's extra sticks; nothing to resolve there).
+  - **lost, damaged or unknown** — written off (below).
+  Sticks are taken from the row's purchases oldest first (the same order smoking picks).
+- *More than expected* (default: moved here from another place when the cigar has stock outside the count, else "quantity was wrong"):
+  - **moved here** — pick the holding outside the count they came from; a move.
+  - **still here** — a stick recorded as smoked, given away or written off that is in fact here: pick the purchase and which count to take back. A smoke that has a review can't be taken back (smoked minus reviews of that purchase is the most).
+  - **quantity was wrong** — the purchase's `quantity` goes up. `price_total` is what was paid and stays as it is, so the price per stick falls: miscounting the box didn't change the receipt.
+  For a found row the same choices, among this cigar's purchases. A cigar Vitola doesn't have at all is added with Add purchase (into the spot being counted); the count then shows that row as changed and asks for it again.
+- **Apply is all or nothing.** Everything is checked first on a copy: every row ends at its counted number, every in-scope move lands on a counted row, and for every purchase touched holdings + smoked + given away + written off = quantity. Any failure refuses the whole apply, saying which row.
+- A clean count (every row as expected) changes no stock and is still recorded, so "Last counted" moves.
+
+**Write-offs: a new count on the purchase.** "Lost or unknown" is `written_off_count` + `written_off` (`{quantity, reason, on, count_id}`) on the purchase, part of the sum rule. Why not something simpler:
+- as a smoke, it would add phantom smokes to the journal and every smoking figure (sticks smoked per month, cost per smoke);
+- by lowering `quantity`, it would rewrite what was bought, change the price per stick, and lose the fact that sticks went missing;
+- as a give-away to "unknown", it would show as a gift on the cigar page.
+A separate count keeps purchases and spend honest, keeps the journal to real smokes, and shows on the cigar page ("1 written off"). Statistics count written-off sticks as bought and paid for, never as smoked.
+
+**Undo.** "Undo this count" for the most recent applied count only (across all humidors), refused if any holding or purchase it touched has changed since (said which), in the spirit of Undo import (§8a). Undo puts every touched holding and purchase back as it was before the count and marks the record `undone`; it stays in the history.
+
+**Home Assistant.** Applying fires `stock_counted` on `event.vitola_activity` (`humidor_id`, `humidor`, `shelf`, `rows_checked`, `differences`). Corrections made by a count fire no `stick_smoked` or `low_stock`, as an import fires none. The humidor's stick sensor gets a `last_counted` attribute (when its last applied count was). There is no action for counting.
+
+**Export.** Count records and the write-off fields are in `vitola.json` like every other record.
 
 ---
 
@@ -172,9 +218,10 @@ Per humidor (one device per humidor):
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, `stock_counted` (§4b), and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
 - `binary_sensor.vitola_smoking` — on while any live smoke session runs; attributes: cigar, place, setting, started_at, smoked_by of the latest one, and `sessions` (all running ones).
 - `sensor.vitola_wishlist` — number of active wishlist entries; attribute `entries` (cigar, cigar id, priority, note, quantity, link, added at, in stock), kept out of the recorder's history.
+- The per-humidor stick sensor's `last_counted` attribute: when the humidor was last counted (§4b).
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
 - `calendar.vitola` — ready dates, humidification due dates and (opt-in) smokes (§6a).
 - Aging goals (§4a): `event.vitola_activity` also fires `ready_to_smoke` (purchase, cigar, sticks left, ready date) once when a purchase with sticks left reaches its goal. Checked at startup and just after midnight, so a restart catches up. Never twice for the same goal: setting, changing or importing a goal that is already reached marks it as told without firing; moving the goal later arms it again. `sensor.vitola_ready_to_smoke`: state = number of purchases that are ready and have sticks left; attributes `sticks` (their total) and `purchases` (cigar, sticks, ready date, humidors; not recorded in history).
@@ -320,7 +367,7 @@ In the phone apps the print screen says so and offers Save (and Share on iPhone)
 
 ## 9. The panel (screens)
 
-1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page. A one-line stability figure for the last 7 days; "Climate" opens the humidor's graph (§5a). A **What should I smoke?** button opens the picker (§9c).
+1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. "Last counted 3 months ago". Tap a cigar → cigar page. The humidor's "Count" button starts or resumes a stock count (§9g). A one-line stability figure for the last 7 days; "Climate" opens the humidor's graph (§5a). A **What should I smoke?** button opens the picker (§9c).
 2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months") and the climate each purchase rested in (§5a), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding. Or start a live session instead (§9d).
@@ -464,6 +511,15 @@ Shelves have no id, only a name, so a shelf label follows the name: renaming a s
 - **Opening the page.** A tag scan by itself opens no page: on iPhone the system shows a notification that opens the app and fires the event; on Android the scan fires the event straight away. So, per link and on by default, Vitola sends the scanning phone a notification "Open … in Vitola"; tapping it opens the page. It uses the companion app's documented notification link (`data.url` on iOS, `data.clickAction` on Android, a relative path, opened on the server that sent it) through that phone's `notify.mobile_app_<device>` action, found from the scanning device. If that action can't be found (not a companion-app phone), only the event fires.
 - **Or the URL on the tag.** Any NFC writer app can write a label's link (the app link or a web address) onto a tag instead of an HA tag id; Vitola's Labels screen copies it. Then the phone opens the link itself, but HA never sees a scan, so no event fires. How each phone treats a non-HA link on a tag is up to the phone and isn't documented by HA; on iPhone, background tag reading offers web links as a notification.
 - `tag` is **not** in `manifest.json` (neither `dependencies` nor `after_dependencies`): Vitola listens for the `tag_scanned` event, which needs nothing from `tag`, and loads without it (a test proves this).
+
+### 9g. Stock count
+
+Phone first and one-handed (§4b).
+- **Start:** the "Count" button on a humidor card: "Whole humidor" or one shelf; "Resume count" when one is open, with when it was started; "Past counts" opens the history.
+- **Count screen:** one spot at a time, "Upper · Left — 2 of 5" with a progress bar. Each row: thumbnail, name, size, the expected count, a big "Correct" tick and a − / + stepper for the real count. "All correct here" ticks every row not yet counted. "Add a found cigar" picks a cigar with stock elsewhere (or goes to Add purchase for this spot). Back and Next at the bottom, in thumb reach. "Leave" keeps the count for later; "Discard count" throws it away (asks first).
+- **Changed since you started:** shown on resume and at review when stock in scope changed; lists the rows and old → new numbers; "Count these again".
+- **Review:** every difference (cigar, spot, expected → counted) with its reasons and defaults; "Apply count" writes it all or nothing. A clean count says "Everything matches" and applies in one tap.
+- **History:** per humidor, newest first: date, who, scope, rows checked, each difference and what was done. "Undo this count" on the most recent one.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 

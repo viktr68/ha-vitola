@@ -11,6 +11,10 @@ from homeassistant.util import dt as dt_util
 
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 
+# The minor version that added stock counts (SPEC §4b). Other features may take
+# the same number on their branches; renumber here when merging.
+STOCK_COUNT_MINOR = 4
+
 SAVE_DELAY = 2  # seconds; batches bursts of edits into one write
 
 
@@ -46,6 +50,13 @@ def empty_data() -> dict[str, Any]:
     data["places"] = _default_places()
     data["settings"] = {}
     return data
+
+
+def migrate_stock_count(data: dict[str, Any]) -> None:
+    """Add write-offs to every purchase; `counts` comes from the setdefault (SPEC §4b)."""
+    for purchase in data["purchases"].values():
+        purchase.setdefault("written_off_count", 0)
+        purchase.setdefault("written_off", [])
 
 
 class VitolaStore(Store[dict[str, Any]]):
@@ -91,6 +102,8 @@ class VitolaStore(Store[dict[str, Any]]):
                 for review in data["reviews"].values():
                     review.setdefault("live", None)
                 # The wishlist collection (SPEC §9e) is added by the setdefault above.
+            if old_minor_version < STOCK_COUNT_MINOR:
+                migrate_stock_count(data)
         return data
 
 

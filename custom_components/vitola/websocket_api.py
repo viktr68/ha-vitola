@@ -89,6 +89,7 @@ def async_register(hass: HomeAssistant) -> None:
     ):
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
+    websocket_stockcount.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -171,6 +172,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "sessions": sessions.running(manager),
             "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
             "wishlist": list(data["wishlist"].values()),
+            "counts": list(data["counts"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -728,3 +730,5 @@ async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
     """Ask AI Task to read an uploaded band photo. Saves nothing."""
     result = await bandscan.async_scan(hass, manager, photo_id=msg["photo_id"])
     connection.send_result(msg["id"], result)
+
+from . import websocket_stockcount  # noqa: E402  (imports this module's helpers)

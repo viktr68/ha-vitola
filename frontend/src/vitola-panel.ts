@@ -8,6 +8,8 @@ import { firstHolding } from "./box-view";
 import "./cigar-form";
 import "./cigar-view";
 import "./climate-view";
+import "./count-history";
+import "./count-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
@@ -146,6 +148,10 @@ class VitolaPanel extends LitElement {
         return route.smoke && this._index && firstHolding(this._index, route.id) ? "Log a smoke" : "Box";
       case "labels":
         return "Labels and tags";
+      case "count":
+        return "Stock count";
+      case "count-history":
+        return "Past counts";
     }
   }
 
@@ -280,6 +286,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-print-view .hass=${this.hass} .index=${index}></vitola-print-view>`;
       case "share":
         return html`<vitola-share-view .hass=${this.hass} .index=${index} .reviewId=${route.reviewId} .cigarId=${route.cigarId}></vitola-share-view>`;
+      case "count":
+        return html`<vitola-count-view .hass=${this.hass} .index=${index} .countId=${route.id}></vitola-count-view>`;
+      case "count-history":
+        return html`<vitola-count-history .hass=${this.hass} .index=${index} .humidorId=${route.humidorId}></vitola-count-history>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
       case "smoke":

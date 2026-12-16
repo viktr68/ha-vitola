@@ -698,7 +698,7 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
         purchase = data["purchases"].get(purchase_id)
         if purchase is None:
             continue
-        if purchase["smoked_count"] or purchase["given_away_count"]:
+        if purchase["smoked_count"] or purchase["given_away_count"] or purchase.get("written_off_count"):
             problems.append(f"sticks of {label('purchases', purchase)} were smoked or given away")
             continue
         now = {h["id"] for h in data["holdings"].values() if h["purchase_id"] == purchase_id}

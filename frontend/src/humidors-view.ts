@@ -9,6 +9,7 @@ import { cigarName, dateText, label } from "./format";
 import { goneCard } from "./gone";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
+import "./count-start";
 import "./photos";
 import { shared } from "./styles";
 
@@ -173,6 +174,7 @@ export class VitolaHumidorsView extends LitElement {
             <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>Climate</button>
           </div>`
         : nothing}
+      <vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
           ${h.shelves.length

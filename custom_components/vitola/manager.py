@@ -1,7 +1,7 @@
 """All changes to Vitola's records go through here (SPEC §4).
 
 Stock rule: for every purchase,
-    sum(holding quantities) + smoked_count + given_away_count == quantity
+    sum(holding quantities) + smoked_count + given_away_count + written_off_count == quantity
 Every operation below keeps it; `check_stock()` verifies it.
 """
 
@@ -65,6 +65,7 @@ EVENT_READY_TO_SMOKE = "ready_to_smoke"
 
 # A change to any of these can move a purchase's ready date (SPEC §4a).
 _AGING_KEYS = {"aging_goal", "aging_goal_unit", "into_humidor_on", "received_on", "ordered_on"}
+EVENT_STOCK_COUNTED = "stock_counted"
 
 _SINGULAR = {
     "humidors": "humidor",
@@ -78,6 +79,7 @@ _SINGULAR = {
     "imports": "import",
     "sessions": "smoke session",
     "wishlist": "wishlist entry",
+    "counts": "count",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -117,6 +119,8 @@ _MANAGED_KEYS = {
     "smoked_count",
     "given_away_count",
     "given_away",
+    "written_off_count",
+    "written_off",
     "order_id",
     "import_id",
     "ready_notified",
@@ -1036,7 +1040,8 @@ class VitolaManager:
         return [
             pid
             for pid, p in self.data["purchases"].items()
-            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] != p["quantity"]
+            if placed.get(pid, 0) + p["smoked_count"] + p["given_away_count"] + p["written_off_count"]
+            != p["quantity"]
         ]
 
 
