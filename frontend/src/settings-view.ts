@@ -111,6 +111,24 @@ export class VitolaSettingsView extends LitElement {
       </div>
 
       <div class="card">
+        <h3>Weather away from home</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!s.online_weather}
+            @change=${(e: Event) => this.save({ online_weather: (e.target as HTMLInputElement).checked })}
+          />
+          Look up the weather for outdoor smokes away from home
+        </label>
+        <p class="muted">
+          Sends the place's coordinates (rounded to about 1 km) and the time of the smoke to Open-Meteo
+          (open-meteo.com), a free weather service, which returns the temperature, humidity, wind and weather for that
+          hour. Only for away places with coordinates; nothing is sent while this is off. Weather data by
+          Open-Meteo.com, CC BY 4.0.
+        </p>
+      </div>
+
+      <div class="card">
         <div class="row">
           <h3 class="grow">Places</h3>
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>Add place</button>
@@ -160,6 +178,16 @@ export class VitolaSettingsView extends LitElement {
     css`
       h3 {
         margin-top: 0;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        flex: none;
       }
       .line {
         display: flex;

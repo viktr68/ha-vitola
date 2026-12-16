@@ -388,6 +388,8 @@ SCORE_SCALES = ["100", "10", "5"]
 SETTINGS_FIELDS: Fields = {
     "score_scale": (vol.In(SCORE_SCALES), "100"),
     "weather_entity": (_optional(cv.entity_id), None),
+    # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
+    "online_weather": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
 }
 

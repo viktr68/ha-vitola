@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.7.0
+
+- **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).
+
 ## 0.6.0
 
 - **Humidor card for dashboards.** Add "Vitola humidor" from the card picker: one humidor's live humidity (red when out of range) and temperature, its stick count, and the cigars on each shelf and compartment with counts and pictures. Tap a cigar to open it in Vitola. The card's editor picks the humidor and turns climate, shelves and pictures on or off.
