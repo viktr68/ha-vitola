@@ -178,3 +178,61 @@ log_review:
       selector:
         text:
           multiline: true
+
+suggest_smoke:
+  fields:
+    minutes:
+      selector:
+        number:
+          min: 5
+          max: 600
+          unit_of_measurement: min
+          mode: box
+    strength:
+      selector:
+        select:
+          translation_key: strength
+          multiple: true
+          options:
+            - mild
+            - mild_medium
+            - medium
+            - medium_full
+            - full
+    humidors:
+      selector:
+        text:
+          multiple: true
+    ready_only:
+      default: false
+      selector:
+        boolean:
+    preference:
+      selector:
+        select:
+          translation_key: preference
+          options:
+            - liked
+            - new
+    include_last:
+      default: false
+      selector:
+        boolean:
+    surprise:
+      default: false
+      selector:
+        boolean:
+    limit:
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    offset:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box

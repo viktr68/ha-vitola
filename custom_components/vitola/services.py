@@ -14,8 +14,9 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
+from . import picker
 from .aging import GOAL_UNITS
-from .models import BUY_AGAIN, PACKAGING, SETTINGS
+from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
     {
@@ -83,6 +84,54 @@ LOG_REVIEW_SCHEMA = vol.All(
     ),
     cv.has_at_least_one_key("holding_id", "cigar_id"),
 )
+
+
+# The picker's answers (SPEC §9c); the websocket command `vitola/suggest` takes the same.
+SUGGEST_FIELDS = {
+    vol.Optional("minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=5, max=600))),
+    vol.Optional("strength"): vol.All(cv.ensure_list, [vol.In(STRENGTHS)]),
+    # Humidor ids or names.
+    vol.Optional("humidors"): vol.All(cv.ensure_list, [cv.string]),
+    vol.Optional("ready_only", default=False): cv.boolean,
+    vol.Optional("preference"): vol.Any(None, vol.In(picker.PREFERENCES)),
+    vol.Optional("include_last", default=False): cv.boolean,
+    vol.Optional("surprise", default=False): cv.boolean,
+    vol.Optional("limit", default=picker.DEFAULT_LIMIT): vol.All(
+        vol.Coerce(int), vol.Range(min=1, max=picker.MAX_LIMIT)
+    ),
+    vol.Optional("offset", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+}
+SUGGEST_SCHEMA = vol.Schema(SUGGEST_FIELDS)
+
+
+def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
+    """Run the picker for validated answers; humidors may be given by id or name."""
+    humidors = []
+    by_name = {h["name"].casefold(): h["id"] for h in manager.data["humidors"].values()}
+    for ref in values.get("humidors") or []:
+        if ref in manager.data["humidors"]:
+            humidors.append(ref)
+        elif ref.casefold() in by_name:
+            humidors.append(by_name[ref.casefold()])
+        else:
+            raise VitolaError("not_found", f"No humidor {ref}")
+    answers = picker.Answers(
+        minutes=values.get("minutes"),
+        strength=tuple(values.get("strength") or ()),
+        humidors=tuple(humidors),
+        ready_only=values.get("ready_only", False),
+        preference=values.get("preference"),
+        include_last=values.get("include_last", False),
+    )
+    return picker.suggest(
+        manager.data,
+        manager.today(),
+        answers,
+        score_scale=manager.settings["score_scale"],
+        surprise=values.get("surprise", False),
+        limit=values.get("limit", picker.DEFAULT_LIMIT),
+        offset=values.get("offset", 0),
+    )
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager:
@@ -164,6 +213,10 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     return manager.review_summary(review) | {"conditions": review["conditions"]}
 
 
+def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    return suggest(manager, dict(call.data))
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register Vitola's actions once per HA run."""
@@ -176,3 +229,11 @@ def async_register(hass: HomeAssistant) -> None:
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL
         )
+    # Only asks; its answer is the point, so it must be called with a response.
+    hass.services.async_register(
+        DOMAIN,
+        "suggest_smoke",
+        _run(_suggest_smoke),
+        schema=SUGGEST_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )

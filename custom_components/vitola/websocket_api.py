@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader, stats
+from . import importer, linkreader, services, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -78,6 +78,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_stats,
         ws_climate_history,
         ws_climate_purchases,
+        ws_suggest,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -579,3 +580,17 @@ async def ws_climate_history(hass, connection, msg, manager: VitolaManager) -> N
 async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) -> None:
     """The climate each of a cigar's purchases rested in (SPEC §5a)."""
     connection.send_result(msg["id"], await climate.async_cigar_purchases(hass, manager, msg["cigar_id"]))
+
+
+# ----- what should I smoke? (SPEC §9c) ------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/suggest", **services.SUGGEST_FIELDS}
+)
+@callback
+@_with_manager
+def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
+    """Suggestions from what is in stock now, for the picker's answers. Reads only."""
+    values = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    connection.send_result(msg["id"], services.suggest(manager, values))
