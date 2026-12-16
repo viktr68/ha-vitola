@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader
+from . import importer, linkreader, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -74,6 +74,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_undo,
         ws_read_link,
         ws_link_image,
+        ws_stats,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -160,6 +161,27 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "recorder": "recorder" in hass.config.components,
             "currency": hass.config.currency,
         },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stats",
+        vol.Optional("period", default="12m"): vol.In(stats.PERIODS),
+    }
+)
+@callback
+@_with_manager
+def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
+    """Figures for the Stats screen (SPEC §9b)."""
+    connection.send_result(
+        msg["id"],
+        stats.compute(
+            manager.data,
+            period=msg["period"],
+            score_scale=int(manager.settings["score_scale"]),
+            default_currency=hass.config.currency,
+        ),
     )
 
 

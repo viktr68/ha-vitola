@@ -16,6 +16,7 @@ import "./purchase-edit-form";
 import "./review-form";
 import "./review-view";
 import "./settings-view";
+import "./stats-view";
 import { cigarName, errorText } from "./format";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -98,6 +99,7 @@ class VitolaPanel extends LitElement {
       case "cigar-form":
         return "Edit cigar";
       case "journal":
+      case "stats":
         return "Vitola";
       case "settings":
         return "Settings";
@@ -116,7 +118,7 @@ class VitolaPanel extends LitElement {
 
   render() {
     const route = this.current;
-    const home = route.view === "humidors" || route.view === "journal";
+    const home = route.view === "humidors" || route.view === "journal" || route.view === "stats";
     return html`
       <header>
         ${home
@@ -135,6 +137,7 @@ class VitolaPanel extends LitElement {
         ? html`<nav class="tabs" role="tablist">
             <button role="tab" aria-selected=${route.view === "humidors" ? "true" : "false"} @click=${() => navigate(this, { view: "humidors" }, true)}>Humidors</button>
             <button role="tab" aria-selected=${route.view === "journal" ? "true" : "false"} @click=${() => navigate(this, { view: "journal" }, true)}>Journal</button>
+            <button role="tab" aria-selected=${route.view === "stats" ? "true" : "false"} @click=${() => navigate(this, { view: "stats" }, true)}>Stats</button>
           </nav>`
         : nothing}
       <main>
@@ -180,6 +183,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-cigar-form .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-form>`;
       case "journal":
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
+      case "stats":
+        return html`<vitola-stats-view .hass=${this.hass} .index=${index}></vitola-stats-view>`;
       case "import":
         return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
       case "settings":

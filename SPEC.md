@@ -188,6 +188,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
+7. **Stats** — figures and graphs about the collection, the smoking, taste, money and aging (§9b). A third tab next to Humidors and Journal.
 
 ### 9a. Humidor card
 
@@ -202,6 +203,23 @@ show_shelves: true
 show_climate: true
 show_photos: true
 ```
+
+### 9b. Stats
+
+A **Stats** tab (`/vitola/stats`) next to Humidors and Journal. Read-only; everything is computed from records Vitola already keeps, nothing new is stored and nothing is fetched from outside.
+
+- **One websocket command, `vitola/stats`** (`period`: `12m`, `year` or `all`), computed on the server (`stats.py`) and covered by pytest. The panel asks again whenever data changes.
+- **Period** applies to the time-based figures: smokes and scores (by the smoke's `started_at`, in HA's time zone), spend (by the purchase's order date, else received, else into-humidor, else created) and taste. The collection and the current rest times are always "now". `12m` is this month and the 11 before it; `year` is since 1 January. Months with nothing show as zero; an all-time span over 36 months is shown per year.
+- **Sections:**
+  - *Collection:* sticks in stock, distinct cigars, value at purchase price; sticks and value by brand, country of origin, wrapper, strength and shape.
+  - *Smoking:* smokes per month, average score per month, most-used places, indoor/outdoor, pairings (drinks, matched ignoring case), smokes from stock vs. from elsewhere.
+  - *Taste:* most-used flavor tags (a review counts once per tag, whatever thirds it is in), average score by brand, wrapper and strength (with how many smokes each is from).
+  - *Money:* spend per month, average price per stick, best value (average score against price per stick, per cigar).
+  - *Aging:* how long the sticks in stock have rested (buckets: under 1 month, 1–3, 3–6, 6–12 months, 1–2 years, 2+ years), and average score by how long the stick had rested when it was smoked.
+- **Money is at purchase price only** (no market value: that would need scraped prices, a non-goal). Price per stick is `price_total / quantity`. A purchase with no price (or a price of 0, as gifts usually have) is left out of money figures and counted as "no price". **Currencies are never added together:** every money figure is per currency (a purchase with no currency is in HA's currency); when there is more than one, the panel has a currency picker and says how many sticks are in each.
+- **Scores** come out on the user's score scale. A review with no score counts as a smoke but not in averages. Reviews not tied to a purchase count in smoking and taste, not in aging. Best value ranks cigars by score per unit of price per stick and shows both numbers.
+- **Graphs** are drawn by the panel in SVG (columns over time, a line for average score, a dot plot for score against price and rest), in the theme's primary color with its text and divider colors, so light and dark follow the user's theme. No chart library, nothing from a CDN. Breakdowns are labelled bar rows with the number written out, so no figure is told by color alone. Tapping a column or dot shows its value (one-handed at phone width); breakdowns show the top 8 with "Show all".
+- **Empty install:** a short "nothing to count yet" card instead of empty graphs; a section with no data says so.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
