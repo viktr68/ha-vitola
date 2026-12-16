@@ -3,17 +3,11 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
-import { cigarName, label } from "./format";
+import { label } from "./format";
+import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
-import { compartmentsOf } from "./spot";
 import "./photos";
 import { shared } from "./styles";
-
-interface ShelfLine {
-  cigarId: string;
-  name: string;
-  count: number;
-}
 
 export class VitolaHumidorsView extends LitElement {
   static properties = { hass: { attribute: false }, index: { attribute: false } };
@@ -42,27 +36,7 @@ export class VitolaHumidorsView extends LitElement {
   }
 
   private renderHumidor(h: Humidor) {
-    const holdings = this.index.holdingsIn(h.id);
-    const count = holdings.reduce((n, x) => n + x.quantity, 0);
-    // shelf -> compartment ("" = on the shelf, outside any compartment) -> cigar lines
-    const shelves: Map<string, Map<string, Map<string, ShelfLine>>> = new Map();
-    for (const name of [...h.shelves, ""]) {
-      const spots = new Map<string, Map<string, ShelfLine>>([["", new Map()]]);
-      for (const c of compartmentsOf(h, name)) spots.set(c, new Map());
-      shelves.set(name, spots);
-    }
-    for (const holding of holdings) {
-      const cigar = this.index.cigarOf(holding);
-      if (!cigar) continue;
-      const shelf = shelves.get(holding.shelf ?? "") ?? shelves.get("")!;
-      const spot = shelf.get(holding.compartment ?? "") ?? shelf.get("")!;
-      const line = spot.get(cigar.id) ?? { cigarId: cigar.id, name: cigarName(cigar), count: 0 };
-      line.count += holding.quantity;
-      spot.set(cigar.id, line);
-    }
-    const shelfList = [...shelves.entries()].filter(
-      ([name, spots]) => name !== "" || spots.get("")!.size,
-    );
+    const count = humidorCount(this.index, h);
 
     return html`<div class="card">
       <div class="row">
@@ -81,34 +55,30 @@ export class VitolaHumidorsView extends LitElement {
           <span class="muted">sticks</span>
         </div>
       </div>
-      ${shelfList.map(([name, spots]) => {
-        const loose = spots.get("")!;
-        const compartments = [...spots.entries()].filter(([c]) => c !== "");
-        return html`
-          ${h.shelves.length ? html`<h3>${name || "No shelf"}</h3>` : nothing}
-          ${loose.size || !compartments.length ? this.renderLines(loose) : nothing}
-          ${compartments.map(
-            ([c, lines]) => html`<div class="compartment">
-              <h4>${c}</h4>
-              ${this.renderLines(lines)}
+      ${humidorLayout(this.index, h).map(
+        (shelf) => html`
+          ${h.shelves.length ? html`<h3>${shelf.name || "No shelf"}</h3>` : nothing}
+          ${shelf.loose.length || !shelf.compartments.length ? this.renderLines(shelf.loose) : nothing}
+          ${shelf.compartments.map(
+            (c) => html`<div class="compartment">
+              <h4>${c.name}</h4>
+              ${this.renderLines(c.lines)}
             </div>`,
           )}
-        `;
-      })}
+        `,
+      )}
       <div class="actions">
         <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>Add cigars here</button>
       </div>
     </div>`;
   }
 
-  private renderLines(lines: Map<string, ShelfLine>) {
-    if (!lines.size) return html`<div class="muted empty-shelf">Empty</div>`;
+  private renderLines(lines: ShelfLine[]) {
+    if (!lines.length) return html`<div class="muted empty-shelf">Empty</div>`;
     const photo = (line: ShelfLine) => cigarPhotoId(this.index.cigars.get(line.cigarId));
     // Keep names lined up: once one line has a picture, the others get a blank of the same size.
-    const anyPhoto = [...lines.values()].some(photo);
-    return [...lines.values()]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(
+    const anyPhoto = lines.some(photo);
+    return lines.map(
         (line) => html`<div
           class="line"
           role="button"
@@ -127,10 +97,9 @@ export class VitolaHumidorsView extends LitElement {
   }
 
   private renderHumidity(h: Humidor) {
-    if (!h.humidity_entity) return nothing;
-    const state = this.hass.states[h.humidity_entity];
-    const value = state ? parseFloat(state.state) : NaN;
-    const out = !isNaN(value) && (value < h.target_humidity_min || value > h.target_humidity_max);
+    const humidity = humidityOf(this.hass.states, h);
+    if (!humidity) return nothing;
+    const { value, out } = humidity;
     return html`<div class="stat">
       <span class="value ${out ? "bad" : ""}">${isNaN(value) ? "—" : `${Math.round(value)}%`}</span>
       <span class="muted">humidity · ${h.target_humidity_min}–${h.target_humidity_max}%</span>
@@ -138,10 +107,9 @@ export class VitolaHumidorsView extends LitElement {
   }
 
   private renderTemperature(h: Humidor) {
-    if (!h.temperature_entity) return nothing;
-    const state = this.hass.states[h.temperature_entity];
-    const value = state ? parseFloat(state.state) : NaN;
-    const unit = state?.attributes.unit_of_measurement ?? "";
+    const temperature = temperatureOf(this.hass.states, h);
+    if (!temperature) return nothing;
+    const { value, unit } = temperature;
     return html`<div class="stat">
       <span class="value">${isNaN(value) ? "—" : `${Math.round(value * 10) / 10}${unit}`}</span>
       <span class="muted">temperature</span>

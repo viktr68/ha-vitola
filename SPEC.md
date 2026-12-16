@@ -141,7 +141,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 - **Band scan (v3; set aside for now, 2026-12-16):** photograph the band → `ai_task.generate_data` with the photo attached and a fixed `structure` → pre-fills brand, line, vitola name, wrapper and country in the new-cigar form. The user confirms; nothing is saved from AI output unconfirmed. The band photo becomes the cigar's logo. Requires an AI Task entity; hidden when none exists.
 - **Lookup provider (later, optional):** a pluggable interface (`async_search(query) -> list[CigarCandidate]`), **off by default**, for a source the user has rights to. No provider ships enabled. No scraping of retailer pages in the public build.
 - **Lookup provider (decided 2026-12-16):** in scope, built last, and only once a named source exists that has an API and terms allowing it. Without one the interface ships nothing anyone can see.
-- **Fill from link (decided 2026-12-16, Q5; built 2026-12-16):** a "Fill from link" button next to the product link on a purchase line. Nothing is fetched until the user clicks it.
+- **Fill from link (decided 2026-12-16, Q5; built 2026-12-16; released in 0.5.0, and the maintainer confirmed it filled a purchase from a real store page the same day):** a "Fill from link" button next to the product link on a purchase line. Nothing is fetched until the user clicks it.
   - The server fetches the page (websocket `vitola/read_link`; the browser cannot, because of CORS): one GET, `http`/`https` on ports 80/443 only, no private, loopback, link-local or shared (CGNAT) addresses (checked on every connection after DNS, so also after each redirect, at most 3; `.local`/`.lan`/`localhost` names refused outright), 10 s timeout, 2 MB cap, no cookies, a plain `Vitola (Home Assistant)` user agent. Only that one page; no links followed, nothing crawled, nothing stored but what the user keeps.
   - It reads only public metadata: `<title>`, Open Graph (`og:title`, `og:site_name`, `og:image`) and schema.org `Product` JSON-LD (`name`, `brand`, `sku`, `offers.price`, `offers.priceCurrency`).
   - It fills suggestions, marked as such: store name, price and currency for the line, and a brand/line guess for the cigar picker (matched to an existing cigar when one fits). The image is offered as a photo for a new cigar only and downloaded only if the user ticks it (`vitola/link_image`, 15 MB at most), then goes through the normal photo pipeline. A matched existing cigar is only picked, never changed. Pack wording ("Box of 20", "5 Pack", "Single") and a size ("6 x 52") in the product name fill packaging, sticks per pack, shape, length and ring. Names are matched ignoring case, accents and punctuation ("Padrón" = "Padron"), here and in imports. Nothing is saved until the user saves the purchase.
@@ -182,6 +182,16 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 ### 9a. Humidor card
 
 `custom:vitola-humidor-card`, a small separate JS file the integration registers for every dashboard (`frontend.add_extra_js_url`) and lists in the card picker. Options: humidor, show shelves (default on), show humidity and temperature (default on). It shows the humidor's name, live humidity and temperature (red when out of range), stick count, and per shelf (and compartment) the cigars with their counts and thumbnails. Tapping a cigar opens the Vitola panel on its page. Read-only; it uses the panel's websocket commands, so any HA user can see it. The card editor has a humidor picker.
+
+*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file is about 40 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
+
+```yaml
+type: custom:vitola-humidor-card
+humidor: <humidor id, picked in the editor>
+show_shelves: true
+show_climate: true
+show_photos: true
+```
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
