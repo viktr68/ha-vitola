@@ -130,6 +130,14 @@ export class VitolaSettingsView extends LitElement {
 
       <div class="card">
         <div class="row">
+          <h3 class="grow">Labels and tags</h3>
+          <button class="link" @click=${() => navigate(this, { view: "labels" })}>Open</button>
+        </div>
+        <p class="muted">Print QR labels for humidors, shelves and boxes, and link Home Assistant's NFC tags to them.</p>
+      </div>
+
+      <div class="card">
+        <div class="row">
           <h3 class="grow">Places</h3>
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>Add place</button>
         </div>

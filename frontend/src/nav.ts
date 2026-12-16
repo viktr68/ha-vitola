@@ -12,6 +12,10 @@ export type Route =
   | { view: "cigar-form"; id: string }
   | { view: "place-form"; id?: string }
   | { view: "review"; id: string }
+  // Deep links for labels and tags (SPEC §9b)
+  | { view: "humidor"; id: string; shelf?: string }
+  | { view: "box"; id: string; smoke?: boolean }
+  | { view: "labels"; humidorId?: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -59,6 +63,12 @@ export function toPath(route: Route): string {
         return `/review/new/purchase/${route.purchaseId}${route.humidorId ? `/${route.humidorId}` : ""}`;
       if (route.cigarId) return `/review/new/cigar/${route.cigarId}`;
       return "/review/new";
+    case "humidor":
+      return `/humidors/${route.id}${route.shelf != null ? `/shelf/${encodeURIComponent(route.shelf)}` : ""}`;
+    case "box":
+      return `/box/${route.id}${route.smoke ? "/smoke" : ""}`;
+    case "labels":
+      return route.humidorId ? `/labels/humidor/${route.humidorId}` : "/labels";
   }
 }
 
@@ -88,10 +98,24 @@ export function fromPath(path: string): Route {
   if (parts[0] === "review" && parts[1]) {
     return parts[2] === "edit" ? { view: "review-form", id: parts[1] } : { view: "review", id: parts[1] };
   }
+  if (parts[0] === "humidors" && parts[1]) {
+    const shelf = parts[2] === "shelf" && parts[3] != null ? safeDecode(parts[3]) : undefined;
+    return shelf != null ? { view: "humidor", id: parts[1], shelf } : { view: "humidor", id: parts[1] };
+  }
+  if (parts[0] === "box" && parts[1]) return parts[2] === "smoke" ? { view: "box", id: parts[1], smoke: true } : { view: "box", id: parts[1] };
+  if (parts[0] === "labels") return parts[1] === "humidor" && parts[2] ? { view: "labels", humidorId: parts[2] } : { view: "labels" };
   if (parts[0] === "humidor" && parts[1]) {
     return parts[1] === "new" ? { view: "humidor-form" } : { view: "humidor-form", id: parts[1] };
   }
   return { view: "humidors" };
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }
 
 /** Go to a screen the way HA's own frontend does: push state, tell the app. */

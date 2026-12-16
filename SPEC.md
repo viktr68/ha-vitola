@@ -28,7 +28,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 - Domain: `vitola`. Repo: `ha-vitola` (public GitHub, personal account; the catalog PR must come from a personal account).
 - Catalog requirements, built in from the first commit:
   - `hacs.json` (`name`, `homeassistant` minimum version) and `README.md` in the root; GitHub description, topics, issues on.
-  - `custom_components/vitola/manifest.json` with `domain`, `name`, `version`, `documentation`, `issue_tracker`, `codeowners`, `config_flow: true`, `single_config_entry: true`, `iot_class: "calculated"` (state is derived from local data and other entities; nothing is polled), `dependencies` (`frontend`, `http`, `panel_custom`, `websocket_api`). `recorder` is in `after_dependencies` only, not `dependencies`: as a hard dependency, an install without the recorder could not load Vitola at all. Without it, conditions fill only for a smoke happening now (live states). `ai_task` is **not** listed, not even in `after_dependencies`: if it fails to load, HA then refuses to load Vitola too. Band scan checks at runtime whether AI Task is loaded.
+  - `custom_components/vitola/manifest.json` with `domain`, `name`, `version`, `documentation`, `issue_tracker`, `codeowners`, `config_flow: true`, `single_config_entry: true`, `iot_class: "calculated"` (state is derived from local data and other entities; nothing is polled), `dependencies` (`frontend`, `http`, `panel_custom`, `websocket_api`). `recorder` is in `after_dependencies` only, not `dependencies`: as a hard dependency, an install without the recorder could not load Vitola at all. Without it, conditions fill only for a smoke happening now (live states). `ai_task` is **not** listed, not even in `after_dependencies`: if it fails to load, HA then refuses to load Vitola too. Band scan checks at runtime whether AI Task is loaded. `tag` is not listed either (§9b): Vitola only listens for its event.
   - `custom_components/vitola/brand/icon.png` (and `logo.png`, `@2x` variants) — local brand images, supported since HA 2026.3.
   - GitHub **releases**, tag == manifest `version`.
   - CI: `.github/workflows/validate.yaml` running `hacs/action@main` (category `integration`) and `home-assistant/actions/hassfest@master`, both passing with no `ignore`. Plus `pytest` with `pytest-homeassistant-custom-component`.
@@ -133,7 +133,7 @@ Per humidor (one device per humidor):
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`.
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9b). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
 
 Entity names are translatable (`translations/en.json`). The first release is English only: the panel's text is written into the components with no translation layer, so a backend-only translation would give a half-translated UI. Translations (Swedish first) come later as one piece of work: a translation layer for the panel, then the language for backend and panel together.
@@ -188,6 +188,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
 5. **Journal** — reviews list, filter by brand, score, place, date; favorites.
 6. **Settings** — units, score scale, flavor tags, privacy switches, weather entity.
+7. **Labels** — QR labels to print and Home Assistant NFC tags to link (§9b). From Settings, and from a humidor's card ("Labels").
 
 ### 9a. Humidor card
 
@@ -202,6 +203,37 @@ show_shelves: true
 show_climate: true
 show_photos: true
 ```
+
+### 9b. Labels and tags (decided and built 2026-12-16)
+
+A QR label or an NFC tag on a humidor, a shelf or a box that opens the right page in Vitola when scanned. **Scanning only ever opens a page; it never changes stock.** Logging a smoke still takes the normal Log a smoke form and its Save button.
+
+**Deep links.** Every target has a panel path that works opened cold (app closed, or a browser tab not logged in: HA's login keeps the path and query, `redirect_uri` is built from `location.pathname` and `search`, so after login the page opens):
+
+| Target | Path | Gone |
+|---|---|---|
+| Humidor | `/vitola/humidors/<humidor id>` — that humidor's card on its own | "This humidor is no longer in Vitola", with All humidors |
+| Shelf | `/vitola/humidors/<humidor id>/shelf/<shelf name, URL-encoded>` — the humidor, scrolled to the shelf, which is marked | Shelf renamed or removed: the humidor, with a note that the shelf isn't there any more. Humidor gone: as above |
+| Cigar | `/vitola/cigar/<cigar id>` (existing) | "This cigar was deleted", with All humidors |
+| Box (a purchase) | `/vitola/box/<purchase id>` — the box (what is left, where), **Log a smoke from this box** one tap away, then the cigar page | "This box is no longer in Vitola", with All humidors. Smoked down: the box says none left, the cigar page follows |
+| Log a smoke from a box | `/vitola/box/<purchase id>/smoke` — the Log a smoke form with a stick of this box (the first holding left, by humidor and shelf); it opens the form, nothing is taken until Save | None left: the box page. A holding link (`/vitola/review/new/holding/<id>`) whose sticks are gone says so with a way onward |
+
+Shelves have no id, only a name, so a shelf label follows the name: renaming a shelf strands its labels (they land on the humidor with a note). Purchases keep their id after their last stick is smoked, which is why boxes are labelled by purchase, not by holding.
+
+**QR labels.** The Labels screen lists humidors, their shelves and the boxes (purchases) with sticks in stock, each with a tick box, and makes a printable sheet: per label the QR code, the name in plain text (humidor; humidor · shelf; cigar name and box code or date) and a small "Vitola" mark. Printing is the browser's print dialog with a print stylesheet: three sizes (small 40 × 25 mm, medium 60 × 35 mm by default, large 90 × 50 mm), as many per row as fit an A4 or Letter page, dashed cut lines, always black on white whatever the HA theme. Any label can be shown large on screen and saved as a PNG (drawn in the browser).
+
+- *What the code holds* is a link, and the user picks which, with a plain explanation:
+  - **Home Assistant app** (default): `homeassistant://navigate/vitola/…`. The companion app's URL handler opens that frontend path, on iOS and Android, wherever the app is set up, inside or outside the home. With several servers set up the app asks which one. Needs the app; a phone without it can't open it.
+  - **Web address**: `<address>/vitola/…`, where the address is the one the panel is open on now, or HA's configured internal or external URL (`hass.config.internal_url` / `external_url`) when set. Opens in any browser, but only where that address works (an internal address only at home).
+- **No secret in a code, ever.** A label holds only an address the user picked and a panel path: no token, no signed path. Opening it still needs a Home Assistant login. The repo, examples and tests use only `example.org`-style and documentation addresses.
+- QR codes are made in the panel by Vitola's own encoder (`frontend/src/qr.ts`, byte mode, versions 1–40, level M), tested module-for-module against the Python `qrcode` library. No outside service and nothing from a CDN.
+
+**NFC tags.** Vitola does not make its own tag system; it uses Home Assistant's tags (Settings → Tags; written and scanned with the companion app, which writes `https://www.home-assistant.io/tag/<tag id>` onto the tag).
+- The Labels screen lists HA's tags (`tag/list`) when the `tag` integration is loaded, and links one to a humidor, shelf, cigar or box. Without `tag` the section is hidden with one line saying why. The links are kept in Vitola's settings (`tag_links`, keyed by tag id), so they need no storage migration and go along in exports.
+- When a linked tag is scanned (HA's `tag_scanned` event on the bus), `event.vitola_activity` fires `tag_scanned` naming the target (§6), so automations can act on it.
+- **Opening the page.** A tag scan by itself opens no page: on iPhone the system shows a notification that opens the app and fires the event; on Android the scan fires the event straight away. So, per link and on by default, Vitola sends the scanning phone a notification "Open … in Vitola"; tapping it opens the page. It uses the companion app's documented notification link (`data.url` on iOS, `data.clickAction` on Android, a relative path, opened on the server that sent it) through that phone's `notify.mobile_app_<device>` action, found from the scanning device. If that action can't be found (not a companion-app phone), only the event fires.
+- **Or the URL on the tag.** Any NFC writer app can write a label's link (the app link or a web address) onto a tag instead of an HA tag id; Vitola's Labels screen copies it. Then the phone opens the link itself, but HA never sees a scan, so no event fires. How each phone treats a non-HA link on a tag is up to the phone and isn't documented by HA; on iPhone, background tag reading offers web links as a notification.
+- `tag` is **not** in `manifest.json` (neither `dependencies` nor `after_dependencies`): Vitola listens for the `tag_scanned` event, which needs nothing from `tag`, and loads without it (a test proves this).
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 

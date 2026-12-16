@@ -4,6 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
+import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./photos";
@@ -53,7 +54,7 @@ export class VitolaCigarView extends LitElement {
 
   render() {
     const cigar = this.index.cigars.get(this.cigarId);
-    if (!cigar) return html`<div class="card">This cigar was deleted.</div>`;
+    if (!cigar) return goneCard(this, "This cigar was deleted", "It is no longer in Vitola, so this link points nowhere now.");
     const holdings = this.index.holdingsOf(cigar.id);
     const stock = holdings.reduce((n, h) => n + h.quantity, 0);
     const purchases = this.index.data.purchases

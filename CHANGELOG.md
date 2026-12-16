@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Labels and tags.** Print QR labels for your humidors, shelves and boxes (Labels on a humidor's card, or Settings → Labels and tags), or link Home Assistant's NFC tags to them. Scanning one opens that place in Vitola after login; a box opens with "Log a smoke from this box" one tap away. Scanning never changes stock. A code holds only a link (the Home Assistant app's, or a web address you pick), never a password or token. A linked tag's scan fires "Tag scanned" on the activity event and, unless turned off, sends the scanning phone a notification that opens the page. Old labels for things since deleted open on a short note with a way onward.
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

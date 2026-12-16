@@ -54,5 +54,7 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - run: npm test
+        working-directory: frontend
       - name: Committed bundle matches the source
         run: git diff --exit-code custom_components/vitola/frontend/ && test -z "$(git status --porcelain custom_components/vitola/frontend/)"

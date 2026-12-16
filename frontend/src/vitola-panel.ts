@@ -4,12 +4,14 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
+import { firstHolding } from "./box-view";
 import "./cigar-form";
 import "./cigar-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
 import "./journal-view";
+import "./labels-view";
 import "./place-form";
 import "./purchase-form";
 import "./purchase-edit-form";
@@ -41,6 +43,7 @@ class VitolaPanel extends LitElement {
 
   private _unsub?: Promise<() => void>;
   private _reloadTimer?: number;
+  private _boxSmoke?: { path: string; holdingId?: string };
 
   connectedCallback() {
     super.connectedCallback();
@@ -111,6 +114,12 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "humidor":
+        return this._index?.humidors.get(route.id)?.name ?? "Humidor";
+      case "box":
+        return route.smoke && this._index && firstHolding(this._index, route.id) ? "Log a smoke" : "Box";
+      case "labels":
+        return "Labels and tags";
     }
   }
 
@@ -159,6 +168,7 @@ class VitolaPanel extends LitElement {
   }
 
   private renderView(route: Route, index: Index) {
+    if (!(route.view === "box" && route.smoke)) this._boxSmoke = undefined;
     switch (route.view) {
       case "humidors":
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
@@ -188,6 +198,26 @@ class VitolaPanel extends LitElement {
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
+      case "humidor":
+        return html`<vitola-humidors-view .hass=${this.hass} .index=${index} .humidorId=${route.id} .shelf=${route.shelf}></vitola-humidors-view>`;
+      case "box": {
+        // "Log a smoke from this box" opens the form with a stick of it; none left: the box page.
+        // The stick is picked once per visit, so saving (which changes the holdings) doesn't swap it.
+        const path = this.route?.path ?? "";
+        if (route.smoke && this._boxSmoke?.path !== path) {
+          this._boxSmoke = { path, holdingId: firstHolding(index, route.id)?.id };
+        }
+        const holding = route.smoke ? this._boxSmoke?.holdingId : undefined;
+        if (holding) {
+          return keyed(
+            this.route?.path ?? "",
+            html`<vitola-review-form .hass=${this.hass} .index=${index} .route=${{ view: "review-form", holdingId: holding }}></vitola-review-form>`,
+          );
+        }
+        return html`<vitola-box-view .hass=${this.hass} .index=${index} .purchaseId=${route.id} ?smoke=${!!route.smoke}></vitola-box-view>`;
+      }
+      case "labels":
+        return html`<vitola-labels-view .hass=${this.hass} .index=${index} .humidorId=${route.humidorId}></vitola-labels-view>`;
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

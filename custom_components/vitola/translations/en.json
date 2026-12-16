@@ -45,7 +45,8 @@
               "purchase_added": "Purchase added",
               "stick_smoked": "Stick smoked",
               "low_stock": "Low stock",
-              "review_logged": "Review logged"
+              "review_logged": "Review logged",
+              "tag_scanned": "Tag scanned"
             }
           }
         }

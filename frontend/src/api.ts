@@ -12,7 +12,12 @@ export interface Hass {
     unit_system: { length: string; temperature: string; wind_speed?: string };
     currency: string;
     time_zone?: string;
+    components?: string[];
+    internal_url?: string | null;
+    external_url?: string | null;
   };
+  /** The address the frontend was loaded from (labels, SPEC §9b). */
+  auth?: { data?: { hassUrl?: string } };
   locale: { language: string };
   language: string;
   user?: { id: string; name: string };
@@ -217,6 +222,17 @@ export interface Settings {
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
   custom_flavors: string[];
+  /** HA tag id -> what it opens (SPEC §9b); written only by vitola/tag_link. */
+  tag_links?: Record<string, TagLink>;
+}
+
+export interface TagLink {
+  target: "humidor" | "shelf" | "cigar" | "box";
+  humidor_id?: string;
+  shelf?: string;
+  cigar_id?: string;
+  purchase_id?: string;
+  open_on_phone?: boolean;
 }
 
 export interface VitolaData {
@@ -384,6 +400,8 @@ export const api = {
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
+  tagLink: (hass: Hass, tag_id: string, target: Omit<TagLink, "open_on_phone"> | null, open_on_phone = true) =>
+    hass.callWS<Record<string, TagLink>>({ type: "vitola/tag_link", tag_id, target, open_on_phone }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
   linkImage: (hass: Hass, url: string) => hass.callWS<Photo>({ type: "vitola/link_image", url }),
   importStart: (hass: Hass) => hass.callWS<{ session: string }>({ type: "vitola/import/start" }),
