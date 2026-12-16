@@ -1,11 +1,16 @@
-// Dashboard card (SPEC §9a): what's in one humidor, with its live climate.
-// Read-only; a tap on a cigar opens it in the Vitola panel. Loaded on every
-// dashboard through frontend.add_extra_js_url, so it stays small and shares
-// one data subscription between all cards on a page.
+// Dashboard cards (SPEC §9a). This file is loaded on every dashboard through
+// frontend.add_extra_js_url, so it stays small; all cards on a page share one
+// data load and subscription (card-base.ts). Here: the humidor card, what's in
+// one humidor with its live climate. Read-only; a tap on a cigar opens it in
+// the Vitola panel. The other cards live in their own card-*.ts files.
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import { api, cigarPhotoId, Index, type Hass, type Humidor } from "./api";
+import { api, cigarPhotoId, type Index, type Hass, type Humidor } from "./api";
+import { attach, listCard, VitolaCardEditor } from "./card-base";
+import "./card-review";
+import "./card-pick";
+import "./card-smoke";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
@@ -17,50 +22,6 @@ interface CardConfig {
   show_shelves?: boolean;
   show_climate?: boolean;
   show_photos?: boolean;
-}
-
-// ----- one data load and subscription for every card on the page -------------------------
-
-type Listener = (index: Index | undefined, error: string) => void;
-const listeners = new Set<Listener>();
-let current: Index | undefined;
-let lastError = "";
-let unsub: Promise<() => void> | undefined;
-let timer: number | undefined;
-
-async function load(hass: Hass) {
-  try {
-    current = new Index(await api.data(hass));
-    lastError = "";
-  } catch (err: any) {
-    lastError = err?.code === "not_loaded" || err?.code === "unknown_command"
-      ? "Vitola is not set up. Add it under Settings → Devices & services."
-      : err?.message ?? String(err);
-  }
-  listeners.forEach((l) => l(current, lastError));
-}
-
-function attach(hass: Hass, listener: Listener): () => void {
-  listeners.add(listener);
-  if (current || lastError) listener(current, lastError);
-  if (!unsub) {
-    unsub = api.subscribe(hass, () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => load(hass), 200);
-    });
-    unsub.catch(() => (unsub = undefined));
-    load(hass);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (!listeners.size && unsub) {
-      // Keep the data for a quick return; stop listening for changes.
-      unsub.then((u) => u()).catch(() => undefined);
-      unsub = undefined;
-      current = undefined;
-      lastError = "";
-    }
-  };
 }
 
 function pick(index: Index, config: CardConfig): Humidor | undefined {
@@ -342,121 +303,41 @@ define("vitola-humidor-card", VitolaHumidorCard);
 
 // ----- the card's editor ------------------------------------------------------------------
 
-class VitolaHumidorCardEditor extends LitElement {
-  static properties = {
-    hass: { attribute: false },
-    _config: { state: true },
-    _index: { state: true },
-    _error: { state: true },
-  };
-  hass!: Hass;
-  _config!: CardConfig;
-  _index?: Index;
-  _error = "";
-  private _detach?: () => void;
-
-  setConfig(config: CardConfig) {
-    this._config = config;
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this._detach?.();
-    this._detach = undefined;
-  }
-
-  protected updated() {
-    if (this.hass && !this._detach) {
-      this._detach = attach(this.hass, (index, error) => {
-        this._index = index;
-        this._error = error;
-      });
-    }
-  }
-
-  private change(values: Partial<CardConfig>) {
-    this._config = { ...this._config, ...values };
-    for (const [k, v] of Object.entries(values)) {
-      if (v === undefined || v === "") delete (this._config as any)[k];
-    }
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
-  }
-
-  render() {
-    if (!this._config) return nothing;
-    if (this._error) return html`<p>${this._error}</p>`;
-    const humidors = this._index?.data.humidors.filter((h) => !h.archived) ?? [];
-    const check = (key: keyof CardConfig, title: string) => html`<label class="check">
-      <input
-        type="checkbox"
-        .checked=${this._config[key] !== false}
-        @change=${(e: Event) => this.change({ [key]: (e.target as HTMLInputElement).checked })}
-      />
-      ${title}
-    </label>`;
+class VitolaHumidorCardEditor extends VitolaCardEditor<CardConfig> {
+  protected fields() {
+    const humidors = this.humidors();
     return html`
-      <label class="field">
-        Humidor
-        <select @change=${(e: Event) => this.change({ humidor: (e.target as HTMLSelectElement).value || undefined })}>
-          <option value="" ?selected=${!this._config.humidor}>${humidors.length === 1 ? "The only humidor" : "Pick a humidor"}</option>
-          ${humidors.map((h) => html`<option value=${h.id} ?selected=${h.id === this._config.humidor}>${h.name}</option>`)}
-        </select>
-      </label>
-      <label class="field">
-        Title (optional)
-        <input .value=${this._config.title ?? ""} placeholder="The humidor's name" @input=${(e: InputEvent) => this.change({ title: (e.target as HTMLInputElement).value || undefined })} />
-      </label>
-      ${check("show_climate", "Show humidity and temperature")}
-      ${check("show_shelves", "Show shelves and cigars")}
-      ${check("show_photos", "Show cigar pictures")}
+      ${this.select<string>("humidor", "Humidor", [
+        [undefined, humidors.length === 1 ? "The only humidor" : "Pick a humidor"],
+        ...humidors.map((h) => [h.id, h.name] as [string, string]),
+      ])}
+      ${this.text("title", "Title (optional)", "The humidor's name")}
+      ${this.check("show_climate", "Show humidity and temperature")}
+      ${this.check("show_shelves", "Show shelves and cigars")}
+      ${this.check("show_photos", "Show cigar pictures")}
     `;
   }
-
-  static styles = css`
-    :host {
-      display: block;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 12px;
-      font-size: 13px;
-      color: var(--secondary-text-color);
-    }
-    select,
-    input:not([type]) {
-      font: inherit;
-      font-size: 16px;
-      color: var(--primary-text-color);
-      background: var(--input-fill-color, var(--secondary-background-color));
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .check input {
-      width: 18px;
-      height: 18px;
-    }
-  `;
 }
 define("vitola-humidor-card-editor", VitolaHumidorCardEditor);
 
-// Listed in the dashboard's card picker.
-const w = window as any;
-w.customCards = w.customCards || [];
-if (!w.customCards.some((c: { type: string }) => c.type === "vitola-humidor-card")) {
-  w.customCards.push({
-    type: "vitola-humidor-card",
-    name: "Vitola humidor",
-    description: "What's in a humidor: humidity, temperature, sticks and the cigars on each shelf.",
-    preview: false,
-    documentationURL: "https://github.com/viktr68/ha-vitola",
-  });
-}
+listCard(
+  "vitola-humidor-card",
+  "Vitola humidor",
+  "What's in a humidor: humidity, temperature, sticks and the cigars on each shelf.",
+  false,
+);
+listCard(
+  "vitola-last-review-card",
+  "Vitola last review",
+  "The newest review (or the last few): cigar, score, date, place and the first line of the summary.",
+);
+listCard(
+  "vitola-pick-card",
+  "Vitola tonight's pick",
+  "One cigar from your stock for tonight, with where it is and why; the same all day, with Another and Smoke this.",
+);
+listCard(
+  "vitola-smoke-card",
+  "Vitola smoke one",
+  "A short list of what's in stock, each with a Smoke button that opens Log a smoke for that stick.",
+);
