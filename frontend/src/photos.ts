@@ -23,14 +23,24 @@ export function photoUrl(hass: Hass, id: string, size: "thumb" | "full"): Promis
   return url;
 }
 
-// Browsers that can decode these get them turned into JPEG before upload;
-// the server reads JPEG, PNG and WebP.
-const CONVERT = /image\/(heic|heif|avif)/i;
+// The server reads JPEG, PNG, WebP and HEIC/HEIF. AVIF, and anything over
+// 15 MB (HA refuses bodies over 16 MB), is turned into JPEG here first when
+// the browser can decode it. Chrome can't decode HEIC and macOS often gives
+// .heic files no type, so a photo the browser can't convert is sent as it is.
+const CONVERT = /image\/avif/i;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 /** Big or unusual images are re-encoded in the browser first. */
 async function prepare(file: File): Promise<Blob> {
   if (!CONVERT.test(file.type) && file.size <= MAX_BYTES) return file;
+  try {
+    return await toJpeg(file);
+  } catch {
+    return file;
+  }
+}
+
+async function toJpeg(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

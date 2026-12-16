@@ -1,7 +1,8 @@
 """Photo upload and serving (SPEC §3).
 
 Files live in /config/vitola/photos, never under www/ (/local has no auth).
-Uploads are resized and re-encoded as JPEG; the re-encode writes no EXIF, so
+Uploads (JPEG, PNG, WebP, and HEIC/HEIF straight from an iPhone) are resized
+and re-encoded as JPEG; the re-encode writes no EXIF, so
 GPS and everything else in it is dropped. The capture time is kept on the
 record. Both views require auth; the panel asks HA for signed paths so <img>
 tags work without a bearer header.
@@ -66,13 +67,28 @@ def _taken_at(image: Image.Image) -> str | None:
     return dt_util.as_utc(local.replace(tzinfo=dt_util.get_default_time_zone())).isoformat()
 
 
+_heif_ready = False
+
+
+def _enable_heif() -> None:
+    """Teach Pillow to open HEIC/HEIF (iPhone photos). Imported on first upload, in the executor."""
+    global _heif_ready  # noqa: PLW0603
+    if _heif_ready:
+        return
+    from pillow_heif import register_heif_opener  # noqa: PLC0415
+
+    register_heif_opener()
+    _heif_ready = True
+
+
 def process_upload(content: bytes, directory: Path) -> Processed:
     """Resize, strip metadata and save a photo plus a thumbnail. Runs in the executor."""
+    _enable_heif()
     try:
         image = Image.open(BytesIO(content))
         image.load()
     except (UnidentifiedImageError, OSError) as err:
-        raise PhotoError("Not an image Vitola can read. Use JPEG, PNG or WebP.") from err
+        raise PhotoError("Not an image Vitola can read. Use JPEG, PNG, WebP or HEIC.") from err
     taken_at = _taken_at(image)
     image = ImageOps.exif_transpose(image)
     if image.mode != "RGB":

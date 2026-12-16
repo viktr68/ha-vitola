@@ -18,7 +18,9 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/viktr68/ha-vitola/issues",
-  "requirements": [],
+  "requirements": [
+    "pillow-heif==1.8.1"
+  ],
   "single_config_entry": true,
-  "version": "0.3.0"
+  "version": "0.3.1"
 }

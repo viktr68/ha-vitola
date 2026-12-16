@@ -6,6 +6,7 @@ export type Route =
   | { view: "settings" }
   | { view: "cigar"; id: string }
   | { view: "purchase"; cigarId?: string; humidorId?: string }
+  | { view: "purchase-edit"; id: string }
   | { view: "humidor-form"; id?: string }
   | { view: "cigar-form"; id: string }
   | { view: "place-form"; id?: string }
@@ -34,6 +35,8 @@ export function toPath(route: Route): string {
       if (route.cigarId) return `/purchase/cigar/${route.cigarId}`;
       if (route.humidorId) return `/purchase/humidor/${route.humidorId}`;
       return "/purchase";
+    case "purchase-edit":
+      return `/purchase/${route.id}/edit`;
     case "humidor-form":
       return route.id ? `/humidor/${route.id}` : "/humidor/new";
     case "cigar-form":
@@ -64,6 +67,7 @@ export function fromPath(path: string): Route {
   if (parts[0] === "purchase") {
     if (parts[1] === "cigar" && parts[2]) return { view: "purchase", cigarId: parts[2] };
     if (parts[1] === "humidor" && parts[2]) return { view: "purchase", humidorId: parts[2] };
+    if (parts[1] && parts[2] === "edit") return { view: "purchase-edit", id: parts[1] };
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };

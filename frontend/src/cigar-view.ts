@@ -129,6 +129,7 @@ export class VitolaCigarView extends LitElement {
               ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">link</a>` : nothing}
             </div>
             <div class="actions small">
+              <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>Edit</button>
               <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
                 Delete purchase
               </button>

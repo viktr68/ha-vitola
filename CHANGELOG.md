@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.3.1
+
+- **iPhone photos (HEIC) upload from any browser.** The server now reads HEIC/HEIF itself (new requirement `pillow-heif`); before, they failed unless the browser could convert them, which Chrome can't.
+- **Edit a purchase.** Each purchase on a cigar's page has an Edit button: store (or a new one), order number, link, packaging, price, currency, dates, box code and date, gift from, notes. The stick count still follows the sticks.
+
 ## 0.3.0
 
 First public release.
