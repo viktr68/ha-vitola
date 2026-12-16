@@ -87,6 +87,21 @@
         "weeks": "Weeks",
         "months": "Months"
       }
+    },
+    "strength": {
+      "options": {
+        "mild": "Mild",
+        "mild_medium": "Mild-medium",
+        "medium": "Medium",
+        "medium_full": "Medium-full",
+        "full": "Full"
+      }
+    },
+    "preference": {
+      "options": {
+        "liked": "Something I know I like",
+        "new": "Something I haven't tried"
+      }
     }
   },
   "services": {
@@ -263,6 +278,48 @@
         "summary": {
           "name": "Summary",
           "description": "A few words about it."
+        }
+      }
+    },
+    "suggest_smoke": {
+      "name": "Suggest a smoke",
+      "description": "Suggests cigars from what is in stock now, with where each stick is and why. Every answer is optional. Changes nothing.",
+      "fields": {
+        "minutes": {
+          "name": "Time available",
+          "description": "Minutes you have. Only cigars estimated to take at most this long (from your own smokes, else from their size)."
+        },
+        "strength": {
+          "name": "Strength",
+          "description": "One or more strengths, as set on the cigar."
+        },
+        "humidors": {
+          "name": "Humidors",
+          "description": "Only these humidors, by ID or name."
+        },
+        "ready_only": {
+          "name": "Only ready to smoke",
+          "description": "Leave out sticks still resting toward their aging goal. Purchases without a goal are allowed."
+        },
+        "preference": {
+          "name": "Liked or new",
+          "description": "Something you know you like (favorite, would buy again, or an average score of 85 or more) or something you haven't reviewed yet."
+        },
+        "include_last": {
+          "name": "Include last sticks",
+          "description": "Also suggest a cigar you have only one stick of."
+        },
+        "surprise": {
+          "name": "Surprise me",
+          "description": "Shuffle everything that fits instead of ranking it."
+        },
+        "limit": {
+          "name": "How many",
+          "description": "Most suggestions to return (1-50)."
+        },
+        "offset": {
+          "name": "Skip",
+          "description": "Skip this many, to see the next ones."
         }
       }
     }

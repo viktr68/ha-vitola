@@ -40,6 +40,7 @@ export class VitolaHumidorsView extends LitElement {
         <span class="muted grow">${total} sticks in ${humidors.length} ${humidors.length === 1 ? "humidor" : "humidors"}</span>
         <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
       </div>
+      ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>What should I smoke?</button>` : nothing}
       ${goals || this._ready
         ? html`<div class="segmented filter" role="group" aria-label="Show">
             <button aria-pressed=${String(!this._ready)} @click=${() => (this._ready = false)}>All</button>
@@ -180,6 +181,12 @@ export class VitolaHumidorsView extends LitElement {
       }
       .filter {
         margin: 0 4px 12px;
+      }
+      .pick {
+        display: block;
+        width: calc(100% - 8px);
+        margin: 0 4px 12px;
+        min-height: 44px;
       }
       .sub {
         display: block;

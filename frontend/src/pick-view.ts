@@ -1,0 +1,442 @@
+// What should I smoke? (SPEC §9b). Taps narrow the answers; the server ranks
+// what is in stock (`vitola/suggest`) and says why each one was picked.
+
+import { define } from "./define";
+import { LitElement, html, css, nothing } from "lit";
+import type { Hass, Index } from "./api";
+import { agingBadge, type AgingState } from "./aging";
+import { cigarName, dateText, errorText, label, lengthText, scoreText } from "./format";
+import { navigate } from "./nav";
+import "./photos";
+import { segmented } from "./segmented";
+import { shared } from "./styles";
+
+/** One suggestion, as `vitola/suggest` returns it. */
+export interface Suggestion {
+  cigar_id: string;
+  cigar: string;
+  holding_id: string;
+  humidor: string;
+  shelf: string | null;
+  compartment: string | null;
+  photo_id: string | null;
+  length_mm: number | null;
+  ring_gauge: number | null;
+  strength: string | null;
+  aging_state: AgingState | null;
+  rested_days: number;
+  ready_on: string | null;
+  average_score: number | null;
+  last_smoked: string | null;
+  sticks_left: number;
+  sticks_here: number;
+  last_stick: boolean;
+  minutes: number | null;
+  minutes_source: "reviews" | "size" | "shape" | null;
+  reason: string;
+}
+
+interface SuggestResult {
+  total: number;
+  in_stock: number;
+  suggestions: Suggestion[];
+  blocked_by: { answer: string; text: string; would_fit: number }[];
+  message: string | null;
+}
+
+type Time = "short" | "hour" | "long";
+type Preference = "liked" | "new";
+
+interface Answers {
+  time: Time | null;
+  strength: string[];
+  humidors: string[];
+  ready_only: boolean;
+  preference: Preference | null;
+  include_last: boolean;
+}
+
+/** Time you have → the most minutes a cigar may take (null: any length). */
+const TIME_MINUTES: Record<Time, number | null> = { short: 45, hour: 75, long: null };
+const TIME_LABEL: Record<Time, string> = { short: "Under 45 min", hour: "About an hour", long: "90 min or more" };
+const STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"];
+const STRENGTH_LABEL: Record<string, string> = {
+  mild: "Mild",
+  mild_medium: "Mild–med",
+  medium: "Medium",
+  medium_full: "Med–full",
+  full: "Full",
+};
+const PREF_LABEL: Record<Preference, string> = { liked: "Something I like", new: "Something new" };
+
+/** Shown three at a time; "Surprise me" shows one. */
+const PAGE = 3;
+const FETCH = 50;
+const STORE_KEY = "vitola-pick";
+
+const blank = (): Answers => ({
+  time: null,
+  strength: [],
+  humidors: [],
+  ready_only: false,
+  preference: null,
+  include_last: false,
+});
+
+/** Answers and place survive a trip to the cigar page and back. */
+interface Saved {
+  answers: Answers;
+  surprise: boolean;
+  page: number;
+}
+
+export class VitolaPickView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    index: { attribute: false },
+    _answers: { state: true },
+    _result: { state: true },
+    _surprise: { state: true },
+    _page: { state: true },
+    _busy: { state: true },
+    _error: { state: true },
+  };
+  hass!: Hass;
+  index!: Index;
+  _answers: Answers = blank();
+  _result?: SuggestResult;
+  _surprise = false;
+  _page = 0;
+  _busy = false;
+  _error = "";
+
+  private _ask = 0;
+
+  protected updated(changed: Map<string, unknown>) {
+    // Stock changed while open (a stick smoked elsewhere): ask again, keep the place.
+    if (changed.has("index") && changed.get("index")) this.fetch(false);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    try {
+      const saved: Saved | null = JSON.parse(sessionStorage.getItem(STORE_KEY) || "null");
+      if (saved) {
+        this._answers = { ...blank(), ...saved.answers };
+        this._surprise = saved.surprise;
+        this._page = saved.page;
+      }
+    } catch {
+      /* a bad saved value just starts fresh */
+    }
+    this.fetch(false);
+  }
+
+  private save() {
+    const saved: Saved = { answers: this._answers, surprise: this._surprise, page: this._page };
+    sessionStorage.setItem(STORE_KEY, JSON.stringify(saved));
+  }
+
+  /** Ask the server again. Surprise reshuffles; a changed answer starts at the top. */
+  private async fetch(reset = true) {
+    const ask = ++this._ask;
+    const a = this._answers;
+    this._busy = true;
+    try {
+      const result = await this.hass.callWS<SuggestResult>({
+        type: "vitola/suggest",
+        minutes: a.time ? TIME_MINUTES[a.time] : null,
+        strength: a.strength,
+        // Humidors archived or removed since the answer was saved are dropped.
+        humidors: a.humidors.filter((id) => this.index.humidors.has(id)),
+        ready_only: a.ready_only,
+        preference: a.preference,
+        include_last: a.include_last,
+        surprise: this._surprise,
+        limit: FETCH,
+      });
+      if (ask !== this._ask) return;
+      this._result = result;
+      this._error = "";
+      if (reset || this._page * this.pageSize >= result.suggestions.length) this._page = 0;
+    } catch (err) {
+      if (ask === this._ask) this._error = errorText(err);
+    } finally {
+      if (ask === this._ask) this._busy = false;
+      this.save();
+    }
+  }
+
+  private set(change: Partial<Answers>) {
+    this._answers = { ...this._answers, ...change };
+    this._surprise = false;
+    this.fetch();
+  }
+
+  private get pageSize(): number {
+    return this._surprise ? 1 : PAGE;
+  }
+
+  private surprise() {
+    this._surprise = true;
+    this.fetch();
+  }
+
+  private another() {
+    const shown = this._result?.suggestions.length ?? 0;
+    this._page = (this._page + 1) * this.pageSize >= shown ? 0 : this._page + 1;
+    this.save();
+    this.renderRoot.querySelector(".results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  private clear(answer: string) {
+    const fresh = blank();
+    if (answer === "include_last") this.set({ include_last: true });
+    else if (answer === "minutes") this.set({ time: null });
+    else this.set({ [answer]: fresh[answer as keyof Answers] } as Partial<Answers>);
+  }
+
+  render() {
+    return html`${this.renderQuestions()} ${this.renderResults()}`;
+  }
+
+  private renderQuestions() {
+    const a = this._answers;
+    const humidors = this.index.data.humidors.filter((h) => !h.archived);
+    const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+    return html`<div class="card questions">
+      <h3>How long do you have?</h3>
+      ${segmented(["short", "hour", "long"] as Time[], a.time, (v) => this.set({ time: v }), { label: (v) => TIME_LABEL[v] })}
+
+      <h3>Strength</h3>
+      <div class="segmented" role="group" aria-label="Strength">
+        ${STRENGTHS.map(
+          (s) => html`<button
+            type="button"
+            aria-pressed=${String(a.strength.includes(s))}
+            @click=${() => this.set({ strength: toggle(a.strength, s) })}
+          >
+            ${STRENGTH_LABEL[s]}
+          </button>`,
+        )}
+      </div>
+
+      ${humidors.length > 1
+        ? html`<h3>Humidors</h3>
+            <div class="segmented" role="group" aria-label="Humidors">
+              ${humidors.map(
+                (h) => html`<button
+                  type="button"
+                  aria-pressed=${String(a.humidors.includes(h.id))}
+                  @click=${() => this.set({ humidors: toggle(a.humidors, h.id) })}
+                >
+                  ${h.name}
+                </button>`,
+              )}
+            </div>`
+        : nothing}
+
+      <h3>In the mood for</h3>
+      ${segmented(["liked", "new"] as Preference[], a.preference, (v) => this.set({ preference: v }), {
+        label: (v) => PREF_LABEL[v],
+      })}
+
+      <label class="check">
+        <input type="checkbox" .checked=${a.ready_only} @change=${(e: Event) => this.set({ ready_only: (e.target as HTMLInputElement).checked })} />
+        <span>Only ready to smoke <span class="muted hint">Sticks without a rest goal count as ready.</span></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" .checked=${a.include_last} @change=${(e: Event) => this.set({ include_last: (e.target as HTMLInputElement).checked })} />
+        <span>Include last sticks <span class="muted hint">A cigar you have only one of.</span></span>
+      </label>
+
+      <div class="actions">
+        <button class="link" ?disabled=${!this.answered} @click=${() => { this._answers = blank(); this._surprise = false; this.fetch(); }}>
+          Clear answers
+        </button>
+        <button class="primary" ?disabled=${!this._result?.total} @click=${() => this.surprise()}>Surprise me</button>
+      </div>
+    </div>`;
+  }
+
+  private get answered(): boolean {
+    const a = this._answers;
+    return !!(a.time || a.strength.length || a.humidors.length || a.ready_only || a.preference || a.include_last);
+  }
+
+  private renderResults() {
+    if (this._error) return html`<div class="error-box">${this._error}</div>`;
+    const result = this._result;
+    if (!result) return html`<p class="muted results">Looking…</p>`;
+    if (!result.suggestions.length) return this.renderNothing(result);
+    const start = this._page * this.pageSize;
+    const shown = result.suggestions.slice(start, start + this.pageSize);
+    const more = result.suggestions.length > this.pageSize;
+    const end = start + this.pageSize >= result.suggestions.length;
+    return html`<div class="results ${this._busy ? "busy" : ""}">
+      <div class="row heading">
+        <h3 class="grow">
+          ${this._surprise
+            ? "Surprise pick"
+            : result.total === 1
+              ? "1 cigar fits"
+              : `${result.total} cigars fit`}
+        </h3>
+        ${this._surprise ? html`<span class="muted">of ${result.total}</span>` : nothing}
+      </div>
+      ${shown.map((s) => this.renderSuggestion(s))}
+      ${more
+        ? html`<div class="actions another">
+            <button @click=${() => this.another()}>
+              ${this._surprise ? "Another surprise" : end ? "Start over" : "Another"}
+            </button>
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderNothing(result: SuggestResult) {
+    if (!result.in_stock) {
+      return html`<div class="card results">
+        <p>Nothing in stock to pick from.</p>
+        <div class="actions">
+          <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>Add purchase</button>
+        </div>
+      </div>`;
+    }
+    return html`<div class="card results">
+      <p>${result.message}</p>
+      ${result.blocked_by.length
+        ? html`<div class="actions">
+            ${result.blocked_by.map(
+              (b) => html`<button @click=${() => this.clear(b.answer)}>
+                ${b.answer === "include_last" ? "Include last sticks" : `Drop “${b.text}”`}
+              </button>`,
+            )}
+          </div>`
+        : html`<div class="actions">
+            <button @click=${() => { this._answers = blank(); this.fetch(); }}>Clear answers</button>
+          </div>`}
+    </div>`;
+  }
+
+  private renderSuggestion(s: Suggestion) {
+    const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
+    const size = [lengthText(this.hass, s.length_mm), s.ring_gauge ? `${s.ring_gauge} ring` : ""].filter(Boolean).join(" × ");
+    const facts = [size, label(s.strength)].filter(Boolean).join(" · ");
+    const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
+    const cigar = this.index.cigars.get(s.cigar_id);
+    return html`<div class="card suggestion">
+      <div class="top" role="button" tabindex="0" @click=${open} @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}>
+        ${s.photo_id
+          ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${s.photo_id}></vitola-photo>`
+          : html`<span class="thumb blank"></span>`}
+        <div class="grow">
+          <div class="name">${cigar ? cigarName(cigar) : s.cigar}</div>
+          ${facts ? html`<div class="muted">${facts}</div>` : nothing}
+          <div class="muted where">${where}</div>
+        </div>
+        ${s.average_score != null ? html`<span class="score">${scoreText(this.index.settings, s.average_score)}</span>` : nothing}
+      </div>
+      <p class="why">${s.reason}</p>
+      <div class="facts muted">
+        ${s.aging_state ? html`<span>${agingBadge(s.aging_state)}</span>` : nothing}
+        <span>${s.sticks_left} ${s.sticks_left === 1 ? "stick" : "sticks"} left${s.sticks_here !== s.sticks_left ? ` (${s.sticks_here} here)` : ""}</span>
+        ${s.last_smoked ? html`<span>last smoked ${dateText(this.hass, s.last_smoked.slice(0, 10))}</span>` : nothing}
+      </div>
+      <div class="actions">
+        <button class="link" @click=${open}>Cigar page</button>
+        <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>Smoke this</button>
+      </div>
+    </div>`;
+  }
+
+  static styles = [
+    shared,
+    css`
+      .questions h3:first-child {
+        margin-top: 0;
+      }
+      .questions .segmented button {
+        min-height: 40px;
+      }
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 14px;
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 1px 0 0;
+        flex: none;
+      }
+      .hint {
+        display: block;
+        font-size: 13px;
+      }
+      .results {
+        scroll-margin-top: calc(var(--header-height, 56px) + 8px);
+      }
+      .results.busy {
+        opacity: 0.6;
+      }
+      .heading {
+        margin: 0 4px;
+      }
+      .heading h3 {
+        margin-top: 4px;
+      }
+      .suggestion .top {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        cursor: pointer;
+      }
+      .thumb {
+        width: 56px;
+        height: 56px;
+        flex: none;
+        pointer-events: none;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .thumb.blank {
+        background: var(--secondary-background-color);
+      }
+      .name {
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .where {
+        margin-top: 2px;
+      }
+      .why {
+        margin: 12px 0 8px;
+      }
+      .facts {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+      }
+      .suggestion .actions {
+        margin-top: 12px;
+      }
+      .suggestion .actions button {
+        min-height: 44px;
+      }
+      .another {
+        justify-content: center;
+        margin-top: 0;
+      }
+      .another button {
+        min-width: 50%;
+        min-height: 44px;
+      }
+    `,
+  ];
+}
+define("vitola-pick-view", VitolaPickView);

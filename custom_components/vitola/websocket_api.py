@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import importer, linkreader
+from . import importer, linkreader, services
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 
@@ -74,6 +74,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_undo,
         ws_read_link,
         ws_link_image,
+        ws_suggest,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -523,3 +524,17 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         connection.user.id,
     )
     connection.send_result(msg["id"], photo)
+
+
+# ----- what should I smoke? (SPEC §9b) ------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/suggest", **services.SUGGEST_FIELDS}
+)
+@callback
+@_with_manager
+def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
+    """Suggestions from what is in stock now, for the picker's answers. Reads only."""
+    values = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    connection.send_result(msg["id"], services.suggest(manager, values))

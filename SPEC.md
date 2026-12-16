@@ -46,7 +46,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 | Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | |
 | Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola (Q2). |
-| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band` — return response data | So automations, scripts and voice can drive it. |
+| Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.suggest_smoke` (§9b), `vitola.scan_band` — return response data | So automations, scripts and voice can drive it. |
 | Entities | See §6 | |
 | Frontend | TypeScript + Lit, built to **one JS file** served from the integration folder and registered with `panel_custom` | Uses HA's own `ha-*` components where they're public enough; follows the user's theme. |
 
@@ -192,7 +192,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 9. The panel (screens)
 
-1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page.
+1. **Humidors** — one card per humidor: live humidity / temperature (red when out of range), stick count, shelves (and their compartments) with what's on them. Tap a cigar → cigar page. A **What should I smoke?** button opens the picker (§9b).
 2. **Cigar page** — photos, band, specs, holdings (where and how many), purchase history, aging ("resting 14 months"), all reviews with average score. Each purchase can be edited (store, order number, link, packaging, price, currency, dates, box, gift, notes) or deleted. Its cigar and stick count are not edited there: the count follows the sticks and is fixed from the holding. The band photo (else the first cigar photo) is the cigar's thumbnail in humidor lists and on journal rows without a photo of their own.
 3. **Add purchase** (a whole order) — store, order number, dates once; then per cigar: paste link → store fills in; pick or create cigar (or scan band); packaging, packs × sticks per pack, price; place sticks in humidor/shelf/compartment or mark some given away (to whom); "Add another cigar" for the next line; photos.
 4. **Smoke / review** — pick from inventory (or "not from my humidor"); place + setting; conditions fill in; thirds; score; photos. Saving decrements the holding.
@@ -212,6 +212,27 @@ show_shelves: true
 show_climate: true
 show_photos: true
 ```
+
+### 9b. What should I smoke? (built 2026-12-16)
+
+A picker that suggests a stick from what is in stock now, with the reason, and no AI and no outside requests: it only reads stored data (no new fields, no schema change). Other apps have a randomizer (My Humidor) or recommendations (Cigar Explorer); Vitola already knows where each stick is, how long it has rested, its size and strength, and the user's own scores.
+
+- **Where:** a "What should I smoke?" button on the Humidors screen opens `/vitola/pick`. The ranking runs on the server (`picker.py`), behind the websocket command `vitola/suggest` and the action `vitola.suggest_smoke`, which take the same answers and return the same suggestions as response data (automations, dashboards, voice).
+- **The questions,** all optional, answered with taps; each answer narrows what is suggested:
+  - **Time** (`minutes`, the time you have): "Under 45 min" = 45, "About an hour" = 75, "90 min or more" = any length. A cigar fits when its estimate is at most that.
+  - **Time estimate,** always shown as approximate ("about 60 min"): the median of your own `duration_min` for that cigar when reviews have one; else from its size: **length in inches × ring gauge ÷ 5** (a robusto 5 × 50 is about 50 min, a toro 6 × 52 about 60, a churchill 7 × 48 about 65), rounded to 5 minutes, at least 10. Without a length or ring, the shape's usual size is used (robusto 127 mm × 50, toro 152 × 52, …; none for figurado, culebra, other). With no estimate at all a cigar does not fit a time answer.
+  - **Strength** (`strength`, one or more of mild … full, as stored on the cigar). A cigar with no strength does not fit a strength answer.
+  - **Humidors** (`humidors`, ids; the action also takes names). Shown only with more than one humidor. Archived humidors are never searched.
+  - **Only ready to smoke** (`ready_only`): leaves out fresh and resting purchases (§4a). Purchases with no rest goal count as allowed, and the panel says so.
+  - **Something I know I like / something new** (`preference`: `liked` / `new`). Liked: a review of that cigar marked favorite or "would buy again: yes", or an average score of 85 or more (0–100). New: no review of that cigar yet.
+  - **Include last sticks** (`include_last`, off by default): a cigar with one stick left in all of stock is left out unless this is on.
+- **One suggestion per cigar,** pointing at one stick: within a cigar, the holding of the best aging state (ready, no goal, resting, fresh), then the oldest purchase (rest counted as in §4a), so boxes are smoked oldest first; ties by humidor name, shelf, compartment, then id.
+- **Ranking** (deterministic, apart from "Surprise me"): 1. aging state: ready, then no goal, then resting, then fresh; 2. average score, highest first, cigars never scored after scored ones; 3. rested longest first; 4. name, then id.
+- **Each suggestion shows** the thumbnail, name and size, where the stick is (humidor · shelf · compartment), how long it has rested and its aging state, the average score and last smoked date if any, sticks left, the time estimate, and one plain line why: "Ready, rested 14 months · you scored it 91 · about 60 min".
+- **Surprise me** shuffles everything that fits. **Another** shows the next ones (three at a time in the panel); after the last it starts over. Up to 50 are returned per call (`limit`, `offset`; default 5).
+- **When nothing fits** it says which answer ruled everything out: each answer that, dropped on its own, would leave something ("Nothing fits under 45 min; without that answer, 4 would"). If no single answer does, it says the answers together leave nothing. With nothing in stock it says so.
+- **From a suggestion:** "Smoke this" opens the Log a smoke form for that stick (the existing review flow; saving takes it out of stock), and tapping the row opens the cigar page.
+- Scores and "last smoked" count every review in the install, whoever logged it (the journal is per household today).
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 

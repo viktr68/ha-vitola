@@ -10,6 +10,7 @@ import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
 import "./journal-view";
+import "./pick-view";
 import "./place-form";
 import "./purchase-form";
 import "./purchase-edit-form";
@@ -111,6 +112,8 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "pick":
+        return "What should I smoke?";
     }
   }
 
@@ -186,6 +189,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
+      case "pick":
+        return html`<vitola-pick-view .hass=${this.hass} .index=${index}></vitola-pick-view>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
       case "review-form":
