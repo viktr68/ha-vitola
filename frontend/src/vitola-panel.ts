@@ -11,11 +11,13 @@ import "./humidors-view";
 import "./import-view";
 import "./journal-view";
 import "./place-form";
+import "./print-view";
 import "./purchase-form";
 import "./purchase-edit-form";
 import "./review-form";
 import "./review-view";
 import "./settings-view";
+import "./share-view";
 import { cigarName, errorText } from "./format";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
@@ -111,6 +113,10 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "print":
+        return "Print list";
+      case "share":
+        return "Share as image";
     }
   }
 
@@ -186,6 +192,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
+      case "print":
+        return html`<vitola-print-view .hass=${this.hass} .index=${index}></vitola-print-view>`;
+      case "share":
+        return html`<vitola-share-view .hass=${this.hass} .index=${index} .reviewId=${route.reviewId} .cigarId=${route.cigarId}></vitola-share-view>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
       case "review-form":

@@ -25,6 +25,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
+- **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`.
 

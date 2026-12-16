@@ -12,6 +12,8 @@ export type Route =
   | { view: "cigar-form"; id: string }
   | { view: "place-form"; id?: string }
   | { view: "review"; id: string }
+  | { view: "print" }
+  | { view: "share"; reviewId?: string; cigarId?: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -52,6 +54,10 @@ export function toPath(route: Route): string {
       return route.id ? `/place/${route.id}` : "/place/new";
     case "review":
       return `/review/${route.id}`;
+    case "print":
+      return "/print";
+    case "share":
+      return route.reviewId ? `/review/${route.reviewId}/share` : `/cigar/${route.cigarId}/share`;
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
       if (route.holdingId) return `/review/new/holding/${route.holdingId}`;
@@ -65,6 +71,7 @@ export function toPath(route: Route): string {
 export function fromPath(path: string): Route {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "cigar" && parts[1]) {
+    if (parts[2] === "share") return { view: "share", cigarId: parts[1] };
     return parts[2] === "edit" ? { view: "cigar-form", id: parts[1] } : { view: "cigar", id: parts[1] };
   }
   if (parts[0] === "purchase") {
@@ -74,6 +81,7 @@ export function fromPath(path: string): Route {
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };
+  if (parts[0] === "print") return { view: "print" };
   if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };
@@ -86,6 +94,7 @@ export function fromPath(path: string): Route {
     return { view: "review-form" };
   }
   if (parts[0] === "review" && parts[1]) {
+    if (parts[2] === "share") return { view: "share", reviewId: parts[1] };
     return parts[2] === "edit" ? { view: "review-form", id: parts[1] } : { view: "review", id: parts[1] };
   }
   if (parts[0] === "humidor" && parts[1]) {

@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Print list.** From the Humidors screen (or Settings → Export): what's in stock as a list for the humidor door (by humidor, shelf and compartment), a master list by brand, or a menu to hand to a guest. Pick humidors, columns, thumbnails, title and date; prices are off unless you turn them on, and totals never add different currencies together. Prints black on white on A4 or Letter with your browser's print dialog (or save as PDF there). The Home Assistant phone apps can't print, so there it saves or shares the list as a file to open in Safari or Chrome.
+- **Share a review as an image.** "Share as image" on a review makes a square or story-sized picture on your phone (light or dark): the cigar, score, date, photo, top flavors, summary and drink. Where you smoked it, the weather and who smoked it stay off unless you tick them; prices, stores, humidors and coordinates are never on it, and the image has no metadata. Share it, save it, or press and hold to save it on iPhone. A cigar's page can share a card with its average score too. Nothing is uploaded anywhere.
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

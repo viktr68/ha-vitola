@@ -29,6 +29,7 @@ export class VitolaHumidorsView extends LitElement {
     return html`
       <div class="row summary">
         <span class="muted grow">${total} sticks in ${humidors.length} ${humidors.length === 1 ? "humidor" : "humidors"}</span>
+        ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>Print list</button>` : nothing}
         <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>Add humidor</button>
       </div>
       ${humidors.map((h) => this.renderHumidor(h))}
