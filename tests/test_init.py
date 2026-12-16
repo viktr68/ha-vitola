@@ -37,7 +37,7 @@ async def test_ws_info(hass: HomeAssistant, hass_ws_client, loaded_entry) -> Non
     await client.send_json_auto_id({"type": "vitola/info"})
     msg = await client.receive_json()
     assert msg["success"]
-    assert msg["result"]["version"] == "0.3.1"
+    assert msg["result"]["version"] == "0.3.2"
     assert msg["result"]["counts"]["places"] == 2
     assert msg["result"]["counts"]["cigars"] == 0
 
