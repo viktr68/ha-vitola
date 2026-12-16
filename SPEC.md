@@ -111,6 +111,16 @@ Filled for **`started_at`**, not the time the review is saved — most reviews a
 
 Also stored per review, from the humidor sensors: the humidor's average humidity over the 7 days before the smoke ("how was it kept").
 
+**Open-Meteo, as built (decided and built 2026-12-16, the maintainer: "Weather for away smokes"):**
+- One setting, **Weather away from home**, off by default. Its text says it sends the place's coordinates and the smoke's time to open-meteo.com. Nothing is sent while it is off.
+- Used only for a place that is **not home**, whose setting is **outdoor or covered outdoor**, and that has **coordinates**. Indoor away still fills nothing. Home keeps the weather entity; Open-Meteo is never used for home places.
+- Coordinates are rounded to 2 decimals (about 1 km) before they leave the box. Only the hour matters: the reading is the hourly value nearest `started_at`, in UTC.
+- More than 5 days back: the archive API (`archive-api.open-meteo.com/v1/archive`). Within 5 days: the forecast API with that date (`api.open-meteo.com/v1/forecast`), because the archive lags a few days. A time in the future fills nothing.
+- Values: temperature, humidity, dew point, wind speed, gusts and the condition (WMO weather code mapped to Home Assistant's condition names; clear is `sunny` by day, `clear-night` at night). Units follow Home Assistant's unit system (°F and mph for US customary). Each value's `source` is `open-meteo`.
+- Answers are kept in memory for an hour per rounded place and hour, so editing a review doesn't ask again. Any failure (offline, timeout 10 s, bad answer) fills nothing and never blocks a review.
+- The review form shows "Weather: Open-Meteo.com (CC BY 4.0)" under values that came from it, and says why nothing was filled (setting off, no coordinates, indoor). The README credits Open-Meteo.
+- Not in this step: the phone-location prefill ("Where was I?") and "store place name only".
+
 ---
 
 ## 6. Home Assistant entities

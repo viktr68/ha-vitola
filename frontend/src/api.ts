@@ -214,6 +214,8 @@ export interface Photo {
 export interface Settings {
   score_scale: "100" | "10" | "5";
   weather_entity: string | null;
+  /** Open-Meteo for outdoor smokes away from home. */
+  online_weather: boolean;
   custom_flavors: string[];
 }
 

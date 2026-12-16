@@ -4,7 +4,8 @@ Phase 2 covers the at-home sources:
 - indoor at home: the place's temperature / humidity / PM2.5 sensors;
 - outdoor at home: the weather entity, with the place's own outdoor sensors
   taking precedence for temperature and humidity.
-Away from home nothing is filled yet (Open-Meteo arrives in phase 3).
+Away from home, outdoors: Open-Meteo for the place's coordinates, only when
+the user has turned on "Weather away from home" (openmeteo.py).
 
 Values are read for `started_at`, not for when the review is saved. Recent
 times use the live state; older ones read the recorder. Without the recorder
@@ -21,6 +22,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
+from . import openmeteo
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -156,6 +158,16 @@ async def humidor_average(
     }
 
 
+def _away_weather(manager: VitolaManager, place: dict[str, Any], setting: str | None) -> bool:
+    """Open-Meteo applies: turned on, an outdoor smoke, a place with coordinates."""
+    return (
+        bool(manager.settings.get("online_weather"))
+        and (setting or place["setting"]) != "indoor"
+        and place.get("latitude") is not None
+        and place.get("longitude") is not None
+    )
+
+
 async def async_conditions(
     hass: HomeAssistant,
     manager: VitolaManager,
@@ -182,6 +194,11 @@ async def async_conditions(
         for key, entity_id in sensors.items():
             if entity_id and (value := _from_sensor(states.get(entity_id))):
                 out[key] = value
+    elif place is not None and _away_weather(manager, place, setting):
+        try:
+            out |= await openmeteo.async_weather(hass, place["latitude"], place["longitude"], started_at)
+        except Exception:  # noqa: BLE001 - outside weather is a nice-to-have; never block a review
+            _LOGGER.exception("Could not read Open-Meteo for %s", place["name"])
 
     humidor = manager.data["humidors"].get(humidor_id or "")
     if humidor is not None and humidor["humidity_entity"]:

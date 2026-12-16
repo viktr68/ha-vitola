@@ -330,7 +330,7 @@ export class VitolaReviewForm extends LitElement {
                 @change=${(e: Event) => this.editCondition(key, (e.target as HTMLInputElement).value)}
               />
               ${c?.source && c.source !== "manual"
-                ? html`<span class="source">${key === "humidor_humidity_7d" ? conditionText(key, c) + " · " : ""}${this.hass.states[c.source]?.attributes.friendly_name ?? c.source}</span>`
+                ? html`<span class="source">${key === "humidor_humidity_7d" ? conditionText(key, c) + " · " : ""}${c.source === "open-meteo" ? "Open-Meteo" : (this.hass.states[c.source]?.attributes.friendly_name ?? c.source)}</span>`
                 : nothing}
             </label>`;
           })}
@@ -512,7 +512,19 @@ export class VitolaReviewForm extends LitElement {
   private conditionsNote(place: ReturnType<Index["places"]["get"]>) {
     if (!place) return html`<p class="muted">Pick a place to fill these from Home Assistant.</p>`;
     if (!place.is_home) {
-      return html`<p class="muted">Away from home nothing is filled in yet; type what you know.</p>`;
+      const outdoor = (this._v.setting ?? place.setting) !== "indoor";
+      const fromWeb = Object.values(this._v.conditions).some((c) => c.source === "open-meteo");
+      if (fromWeb) return html`<p class="muted">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> (CC BY 4.0).</p>`;
+      if (!outdoor) return html`<p class="muted">Indoors away from home nothing is filled in; type what you know.</p>`;
+      if (!this.index.settings.online_weather) {
+        return html`<p class="muted">Turn on "Weather away from home" in Vitola's settings to fill this in from Open-Meteo, or type what you know.</p>`;
+      }
+      if (place.latitude == null || place.longitude == null) {
+        return html`<p class="muted">Add coordinates to ${place.name} to fill in the weather, or type what you know.</p>`;
+      }
+      return this._fetched && !this._fetching
+        ? html`<p class="muted">Open-Meteo had no weather for that time; type what you know.</p>`
+        : nothing;
     }
     const outdoor = this._v.setting && this._v.setting !== "indoor";
     const hints = [];

@@ -105,7 +105,7 @@ export class VitolaPlaceForm extends LitElement {
           </div>`
         : html`<div class="card">
             <h3>Location</h3>
-            <p class="muted">Optional. Used later to look up the weather for smokes away from home, only if you turn that on.</p>
+            <p class="muted">Optional. With "Weather away from home" turned on in Vitola's settings, outdoor smokes here get the weather from Open-Meteo for these coordinates. In a map app, press and hold the spot to copy them.</p>
             <div class="fields">${this.coordinate("latitude", "Latitude")} ${this.coordinate("longitude", "Longitude")}</div>
           </div>`}
 
