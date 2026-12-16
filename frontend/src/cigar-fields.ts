@@ -1,9 +1,10 @@
 // The cigar's own fields, shared by "new cigar" in Add purchase and the cigar edit form.
 
 import { define } from "./define";
-import { LitElement, html } from "lit";
+import { LitElement, html, css } from "lit";
 import type { Cigar, Hass } from "./api";
 import { label, round, usesInches } from "./format";
+import "./photos";
 import { shared } from "./styles";
 
 export const SHAPES = [
@@ -112,6 +113,29 @@ export class VitolaCigarFields extends LitElement {
           }}
         />
       </label>
+      <div class="field">
+        Band
+        <vitola-photos
+          class="band"
+          .hass=${this.hass}
+          .photoIds=${this.values.band_photo_id ? [this.values.band_photo_id] : []}
+          kind="band"
+          max="1"
+          addLabel="Add band"
+          editable
+          @photos-changed=${(e: CustomEvent<string[]>) => this.set("band_photo_id", e.detail[0] ?? null)}
+        ></vitola-photos>
+      </div>
+      <div class="field wide">
+        Photos
+        <vitola-photos
+          .hass=${this.hass}
+          .photoIds=${this.values.photo_ids ?? []}
+          kind="cigar"
+          editable
+          @photos-changed=${(e: CustomEvent<string[]>) => this.set("photo_ids", e.detail)}
+        ></vitola-photos>
+      </div>
       <label class="field wide">
         Notes
         <textarea
@@ -122,6 +146,13 @@ export class VitolaCigarFields extends LitElement {
     </div>`;
   }
 
-  static styles = [shared];
+  static styles = [
+    shared,
+    css`
+      vitola-photos.band {
+        max-width: 120px;
+      }
+    `,
+  ];
 }
 define("vitola-cigar-fields", VitolaCigarFields);

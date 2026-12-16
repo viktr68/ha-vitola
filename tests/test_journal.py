@@ -203,3 +203,44 @@ async def test_conditions_without_recorder(hass: HomeAssistant, loaded_entry) ->
         hass, manager, place_id=place["id"], started_at=now - timedelta(hours=2)
     )
     assert past == {}
+
+
+async def test_cigar_photos(manager: VitolaManager, ids, tmp_path: Path) -> None:
+    band, shot = _photo(manager, tmp_path, "band"), _photo(manager, tmp_path, "shot")
+    manager.update("cigars", ids["cigar"], {"band_photo_id": band["id"], "photo_ids": [shot["id"]]})
+    assert manager.data["photos"][band["id"]]["parent_id"] == ids["cigar"]
+    assert manager.data["photos"][shot["id"]]["parent_id"] == ids["cigar"]
+
+    # Clearing the band deletes that photo; the others stay.
+    manager.update("cigars", ids["cigar"], {"band_photo_id": None})
+    assert band["id"] not in manager.data["photos"]
+    assert shot["id"] in manager.data["photos"]
+
+
+async def test_new_cigar_photos_checked_first(manager: VitolaManager, ids, tmp_path: Path) -> None:
+    photo = _photo(manager, tmp_path, "p")
+    reviews, cigars = len(manager.data["reviews"]), len(manager.data["cigars"])
+
+    # One photo on both the new cigar and the review: nothing is written.
+    with pytest.raises(VitolaError, match="twice"):
+        manager.log_review(
+            {"photo_ids": [photo["id"]]},
+            new_cigar={"brand": "Padrón", "band_photo_id": photo["id"]},
+        )
+    with pytest.raises(VitolaError, match="twice"):
+        manager.add_order(
+            [
+                {
+                    "purchase": {"quantity": 1},
+                    "placements": [{"humidor_id": ids["humidor"], "quantity": 1}],
+                    "new_cigar": {"brand": brand, "photo_ids": [photo["id"]]},
+                }
+                for brand in ("A", "B")
+            ]
+        )
+    assert (len(manager.data["reviews"]), len(manager.data["cigars"])) == (reviews, cigars)
+
+    # A new cigar from a review keeps its band.
+    review = manager.log_review({}, new_cigar={"brand": "Padrón", "band_photo_id": photo["id"]})
+    assert manager.data["cigars"][review["cigar_id"]]["band_photo_id"] == photo["id"]
+    assert manager.data["photos"][photo["id"]]["parent_id"] == review["cigar_id"]

@@ -2,7 +2,7 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import type { Hass, Index, Review } from "./api";
+import { cigarPhotoId, type Hass, type Index, type Review } from "./api";
 import { cigarName, dateText, round, scoreText, scoreToScale } from "./format";
 import { navigate } from "./nav";
 import "./photos";
@@ -92,7 +92,7 @@ export class VitolaJournalView extends LitElement {
   private renderRow(r: Review) {
     const cigar = this.index.cigars.get(r.cigar_id);
     const place = r.place_id ? this.index.places.get(r.place_id) : undefined;
-    const photo = r.photo_ids[0];
+    const photo = r.photo_ids[0] ?? cigarPhotoId(cigar);
     return html`<div class="card review" @click=${() => navigate(this, { view: "review", id: r.id })}>
       ${photo ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo} @click=${(e: Event) => e.stopPropagation()}></vitola-photo>` : nothing}
       <div class="grow">
