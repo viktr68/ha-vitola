@@ -353,6 +353,16 @@ class VitolaManager:
             ):
                 raise VitolaError("invalid", "That photo belongs to another record")
 
+    def _check_new_photos(self, records: list[tuple[str, dict[str, Any]]]) -> None:
+        """Records about to be created together: their photos are free and none is listed twice."""
+        seen: set[str] = set()
+        for collection, record in records:
+            refs = self._photo_refs(collection, record)
+            self._check_photos(collection, None, record)
+            if refs & seen:
+                raise VitolaError("invalid", "The same photo is listed twice")
+            seen |= refs
+
     def _sync_photos(
         self, collection: str, record_id: str, old: dict[str, Any], new: dict[str, Any]
     ) -> None:
@@ -441,6 +451,8 @@ class VitolaManager:
             self.get("cigars", review["cigar_id"])
         self._check_review(review)
         self._check_photos("reviews", None, review)
+        if new_cigar is not None:
+            self._check_new_photos([("cigars", cigar_values), ("reviews", review)])
         review["smoked_by"] = review["smoked_by"] or user_id
         review["started_at"] = review["started_at"] or _now()
         if review["place_id"] and not review["setting"]:
@@ -560,6 +572,7 @@ class VitolaManager:
         if not lines:
             raise VitolaError("invalid", "An order needs at least one cigar")
         prepared = [self._prepare_line(line, n, len(lines)) for n, line in enumerate(lines, 1)]
+        self._check_new_photos([("cigars", item[1]) for item in prepared if item[1] is not None])
 
         # Everything is valid: now write.
         order_id = _new_id() if len(lines) > 1 else None

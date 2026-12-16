@@ -6,6 +6,7 @@ import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
+import "./photos";
 import { shared } from "./styles";
 
 type Action = "move" | "give" | "count";
@@ -73,6 +74,9 @@ export class VitolaCigarView extends LitElement {
     return html`
       <div class="card">
         <div class="row">
+          ${cigar.band_photo_id
+            ? html`<vitola-photo class="band" .hass=${this.hass} .photoId=${cigar.band_photo_id}></vitola-photo>`
+            : nothing}
           <div class="grow">
             <h2>${cigarName(cigar)}</h2>
             <span class="muted">${stock} in stock${cigar.low_stock_threshold != null && stock <= cigar.low_stock_threshold
@@ -85,6 +89,9 @@ export class VitolaCigarView extends LitElement {
           ? html`<dl>${specs.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
           : nothing}
         ${cigar.notes ? html`<p class="notes">${cigar.notes}</p>` : nothing}
+        ${cigar.photo_ids.length
+          ? html`<vitola-photos class="gallery" .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-photos>`
+          : nothing}
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
@@ -370,6 +377,15 @@ export class VitolaCigarView extends LitElement {
       }
       .notes {
         white-space: pre-wrap;
+      }
+      .band {
+        width: 64px;
+        height: 64px;
+        flex: none;
+      }
+      .gallery {
+        display: block;
+        margin-top: 12px;
       }
       h3 {
         margin-top: 0;

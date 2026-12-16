@@ -2,10 +2,11 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import type { Hass, Humidor, Index } from "./api";
+import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
 import { cigarName, label } from "./format";
 import { navigate } from "./nav";
 import { compartmentsOf } from "./spot";
+import "./photos";
 import { shared } from "./styles";
 
 interface ShelfLine {
@@ -102,6 +103,9 @@ export class VitolaHumidorsView extends LitElement {
 
   private renderLines(lines: Map<string, ShelfLine>) {
     if (!lines.size) return html`<div class="muted empty-shelf">Empty</div>`;
+    const photo = (line: ShelfLine) => cigarPhotoId(this.index.cigars.get(line.cigarId));
+    // Keep names lined up: once one line has a picture, the others get a blank of the same size.
+    const anyPhoto = [...lines.values()].some(photo);
     return [...lines.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map(
@@ -112,6 +116,11 @@ export class VitolaHumidorsView extends LitElement {
           @click=${() => navigate(this, { view: "cigar", id: line.cigarId })}
           @keydown=${(e: KeyboardEvent) => e.key === "Enter" && navigate(this, { view: "cigar", id: line.cigarId })}
         >
+          ${anyPhoto
+            ? photo(line)
+              ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
+              : html`<span class="thumb"></span>`
+            : nothing}
           <span class="grow">${line.name}</span><span class="count">${line.count}</span>
         </div>`,
       );
@@ -170,6 +179,12 @@ export class VitolaHumidorsView extends LitElement {
         padding: 10px 4px;
         border-bottom: 1px solid var(--divider-color);
         cursor: pointer;
+      }
+      .thumb {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        pointer-events: none; /* a tap opens the cigar, not the photo */
       }
       .line:last-of-type {
         border-bottom: none;

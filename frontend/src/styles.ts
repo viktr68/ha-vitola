@@ -94,7 +94,7 @@ export const shared = css`
     flex-wrap: wrap;
     margin-top: 16px;
   }
-  label.field {
+  .field {
     display: flex;
     flex-direction: column;
     gap: 4px;

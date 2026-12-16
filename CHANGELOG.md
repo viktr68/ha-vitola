@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Cigar photos.** A cigar's form (also when a new cigar is made in Add purchase or Log review) takes a band photo and any number of other photos. The cigar page shows them; the band, else the first photo, is the cigar's thumbnail in humidor lists and on journal rows that have no photo of their own.
+- A new cigar made with a review or an order has its photos checked before anything is saved, so a bad photo no longer leaves half an order behind.
+
 ## 0.3.1
 
 - **iPhone photos (HEIC) upload from any browser.** The server now reads HEIC/HEIF itself (new requirement `pillow-heif`); before, they failed unless the browser could convert them, which Chrome can't.

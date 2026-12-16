@@ -73,6 +73,14 @@ export interface Cigar extends Base {
   notes: string;
   tags: string[];
   low_stock_threshold: number | null;
+  /** The band; doubles as the cigar's logo and thumbnail. */
+  band_photo_id: string | null;
+  photo_ids: string[];
+}
+
+/** The picture that stands for a cigar in lists: its band, else its first photo. */
+export function cigarPhotoId(cigar: Cigar | undefined): string | undefined {
+  return cigar?.band_photo_id ?? cigar?.photo_ids?.[0];
 }
 
 export interface Purchase extends Base {

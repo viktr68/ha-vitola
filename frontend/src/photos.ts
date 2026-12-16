@@ -135,6 +135,8 @@ export class VitolaPhotos extends LitElement {
     photoIds: { attribute: false },
     kind: {},
     editable: { type: Boolean },
+    max: { type: Number },
+    addLabel: {},
     _busy: { state: true },
     _error: { state: true },
   };
@@ -142,6 +144,9 @@ export class VitolaPhotos extends LitElement {
   photoIds: string[] = [];
   kind = "smoke";
   editable = false;
+  /** At most this many photos; 0 = no limit. */
+  max = 0;
+  addLabel = "Add photo";
   _busy = 0;
   _error = "";
 
@@ -152,7 +157,8 @@ export class VitolaPhotos extends LitElement {
 
   private async picked(e: Event) {
     const input = e.target as HTMLInputElement;
-    const files = [...(input.files ?? [])];
+    let files = [...(input.files ?? [])];
+    if (this.max) files = files.slice(0, Math.max(0, this.max - this.photoIds.length));
     input.value = "";
     this._error = "";
     for (const file of files) {
@@ -181,11 +187,11 @@ export class VitolaPhotos extends LitElement {
           </div>`,
         )}
         ${this._busy ? html`<div class="cell busy muted">Uploading…</div>` : nothing}
-        ${this.editable
+        ${this.editable && !(this.max && this.photoIds.length + this._busy >= this.max)
           ? html`<label class="cell add">
-              <input type="file" accept="image/*" multiple @change=${this.picked} />
+              <input type="file" accept="image/*" ?multiple=${this.max !== 1} @change=${this.picked} />
               <svg viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z" /></svg>
-              <span>Add photo</span>
+              <span>${this.addLabel}</span>
             </label>`
           : nothing}
       </div>
