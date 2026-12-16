@@ -362,6 +362,8 @@ REVIEW_FIELDS: Fields = {
     "conditions": (_conditions, None),  # filled with {} on create
     "photo_ids": (_str_list, []),
     "tags": (_str_list, []),
+    # The gathering this smoke was part of (SPEC §4b).
+    "gathering_id": (_id, None),
 }
 
 PHOTO_KINDS = ["cigar", "band", "box", "receipt", "smoke", "humidor", "place"]
@@ -377,6 +379,7 @@ PHOTO_LIST_FIELDS = {
     "cigars": ("photo_ids",),
     "purchases": ("box_photo_ids",),
     "reviews": ("photo_ids",),
+    "gatherings": ("photo_ids",),
 }
 PHOTO_SINGLE_FIELDS = {
     "cigars": ("band_photo_id",),

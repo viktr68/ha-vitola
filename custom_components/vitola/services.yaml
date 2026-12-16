@@ -164,3 +164,6 @@ log_review:
       selector:
         text:
           multiline: true
+    gathering_id:
+      selector:
+        text:

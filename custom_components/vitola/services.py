@@ -11,6 +11,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from . import gatherings
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
@@ -76,6 +77,8 @@ LOG_REVIEW_SCHEMA = vol.All(
             vol.Optional("pairing_drink"): cv.string,
             vol.Optional("occasion"): cv.string,
             vol.Optional("summary"): cv.string,
+            # Part of a gathering: place, time and conditions come from it (SPEC §4b).
+            vol.Optional("gathering_id"): cv.string,
         }
     ),
     cv.has_at_least_one_key("holding_id", "cigar_id"),
@@ -145,6 +148,13 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     if "score" in data:
         # Actions take the score on the user's scale (Settings), like the panel.
         data["score"] = manager.score_from_scale(data["score"])
+    if data.get("gathering_id") and "started_at" not in data:
+        # Place, time, setting and conditions come from the gathering.
+        data["conditions"] = await gatherings.async_review_conditions(
+            manager.hass, manager, data["gathering_id"], data.get("humidor_id")
+        )
+        review = manager.log_review(data, holding_id=holding_id, user_id=call.context.user_id)
+        return manager.review_summary(review) | {"conditions": review["conditions"]}
     started = data.get("started_at") or dt_util.utcnow()
     if started.tzinfo is None:
         started = started.replace(tzinfo=dt_util.get_default_time_zone())

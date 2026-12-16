@@ -6,6 +6,7 @@ import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { cigarName, dateText, errorText, label, money, restingText, scoreText, sizeText } from "./format";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
+import "./cigar-people";
 import "./photos";
 import { shared } from "./styles";
 
@@ -114,6 +115,7 @@ export class VitolaCigarView extends LitElement {
       </div>
 
       ${this.renderReviews(cigar.id)}
+      <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
 
       <div class="card">
         <h3>Purchases</h3>
@@ -213,7 +215,7 @@ export class VitolaCigarView extends LitElement {
               <div class="grow">
                 <div>${r.favorite ? html`<span class="star">★</span> ` : nothing}${dateText(this.hass, r.started_at.slice(0, 10))}${r.place_id
                   ? html` · ${this.index.places.get(r.place_id)?.name ?? ""}`
-                  : nothing}</div>
+                  : nothing}${r.smoked_by ? html` · <vitola-user-name .hass=${this.hass} .userId=${r.smoked_by}></vitola-user-name>` : nothing}</div>
                 ${r.summary ? html`<div class="muted clip">${r.summary}</div>` : nothing}
               </div>
               ${r.score != null ? html`<span class="score">${scoreText(settings, r.score)}</span>` : nothing}

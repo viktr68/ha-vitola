@@ -7,6 +7,7 @@ import { entitySelect } from "./entities";
 import { dateTimeText, errorText, label } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
+import "./guest-list";
 import { shared } from "./styles";
 
 const SCALES = ["100", "10", "5"] as const;
@@ -141,6 +142,8 @@ export class VitolaSettingsView extends LitElement {
           </div>`;
         })}
       </div>
+
+      <vitola-guest-list .hass=${this.hass} .index=${this.index}></vitola-guest-list>
 
       <div class="card">
         <h3>Export</h3>

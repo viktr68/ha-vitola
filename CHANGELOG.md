@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Smoking with others.** On Log a smoke, "Smoking with others" turns the form into a gathering: place, time and conditions once for everyone, your own stick and review, then one line per person. Household members (Home Assistant users) each write their own review, on their own phone: an open gathering from the last day shows at the top of their Journal with "Add my smoke". Guests are remembered names only; a stick you hand a guest leaves stock as given away to them, and you can jot their score and a line, kept apart from every average. The Journal shows a gathering as one entry with everyone's sticks side by side (flavors compared when the cigar was the same) and filters by who you smoked with; the cigar page shows whose each review is and the average per person. Rename, merge or forget guests in Settings. Gatherings and guests are in the export, and the journal CSV gains who smoked it, the gathering and who else was there. An existing review can become a gathering too. New activity event `gathering_logged` (counts only, never names); `vitola.log_review` takes a `gathering_id`.
+
 ## 0.7.0
 
 - **Weather for smokes away from home.** Turn on "Weather away from home" in Vitola's settings, give an away place its coordinates, and an outdoor smoke there gets its temperature, humidity, dew point, wind, gusts and weather filled in from Open-Meteo for the hour it started. Off by default; while on, only the coordinates (rounded to about 1 km) and the date leave your Home Assistant. Weather data by Open-Meteo.com (CC BY 4.0).

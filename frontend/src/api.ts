@@ -1,5 +1,7 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import type { Gathering, Guest } from "./gathering-api";
+
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -195,6 +197,8 @@ export interface Review extends Base {
   conditions: Record<string, Condition>;
   photo_ids: string[];
   tags: string[];
+  /** The gathering (smoking with others) it was part of. */
+  gathering_id: string | null;
 }
 
 export interface Photo {
@@ -229,6 +233,8 @@ export interface VitolaData {
   reviews: Review[];
   photos: Photo[];
   imports: ImportEntry[];
+  gatherings?: Gathering[];
+  guests?: Guest[];
   settings: Settings;
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;

@@ -45,7 +45,8 @@
               "purchase_added": "Purchase added",
               "stick_smoked": "Stick smoked",
               "low_stock": "Low stock",
-              "review_logged": "Review logged"
+              "review_logged": "Review logged",
+              "gathering_logged": "Gathering logged"
             }
           }
         }
@@ -243,6 +244,10 @@
         "summary": {
           "name": "Summary",
           "description": "A few words about it."
+        },
+        "gathering_id": {
+          "name": "Gathering ID",
+          "description": "A gathering (smoking with others) this smoke was part of. Place, time and conditions come from it unless given."
         }
       }
     }

@@ -5,6 +5,19 @@ import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index, type Review } from "./api";
 import { cigarName, dateText, round, scoreText, scoreToScale } from "./format";
 import { navigate } from "./nav";
+import {
+  gatheringApi,
+  gatheringOf,
+  gatheringTitle,
+  gatherings,
+  guests,
+  namesText,
+  openFor,
+  peopleNames,
+  wasThere,
+  type Gathering,
+  type User,
+} from "./gathering-api";
 import "./photos";
 import { shared } from "./styles";
 
@@ -19,6 +32,8 @@ export class VitolaJournalView extends LitElement {
     _min: { state: true },
     _favorites: { state: true },
     _sort: { state: true },
+    _with: { state: true },
+    _users: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -27,6 +42,14 @@ export class VitolaJournalView extends LitElement {
   _min = "";
   _favorites = false;
   _sort: Sort = "newest";
+  /** "u:<user>" or "g:<guest>": only smokes this person was at (SPEC §4b). */
+  _with = "";
+  _users: User[] = [];
+
+  connectedCallback() {
+    super.connectedCallback();
+    gatheringApi.users(this.hass).then((u) => (this._users = u)).catch(() => undefined);
+  }
 
   private filtered(): Review[] {
     const q = this._q.trim().toLowerCase();
@@ -34,6 +57,10 @@ export class VitolaJournalView extends LitElement {
     const out = this.index.reviewsOf().filter((r) => {
       if (this._favorites && !r.favorite) return false;
       if (this._place && r.place_id !== this._place) return false;
+      if (this._with) {
+        const g = gatheringOf(this.index, r.gathering_id);
+        if (!g || !wasThere(g, this._with)) return false;
+      }
       if (min != null && (scoreToScale(this.index.settings, r.score) ?? -1) < min) return false;
       if (q) {
         const cigar = this.index.cigars.get(r.cigar_id);
@@ -48,7 +75,7 @@ export class VitolaJournalView extends LitElement {
 
   render() {
     const all = this.index.data.reviews;
-    if (!all.length) {
+    if (!all.length && !gatherings(this.index).length) {
       return html`<div class="card empty">
         <h2>No smokes yet</h2>
         <p class="muted">Log a smoke from a stick in your humidor, or one you had somewhere else.</p>
@@ -59,7 +86,17 @@ export class VitolaJournalView extends LitElement {
     const average = this.index.averageScore(reviews);
     const scale = Number(this.index.settings.score_scale);
     const steps = scale === 100 ? [95, 90, 85, 80] : scale === 10 ? [9, 8, 7] : [4.5, 4, 3];
+    const open = openFor(this.index, this.hass.user?.id);
     return html`
+      ${open.map(
+        (g) => html`<div class="card open">
+          <div class="grow">
+            <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
+            <div class="muted">With ${namesText(peopleNames(this.index, this._users, g))}</div>
+          </div>
+          <button class="primary" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>Add my smoke</button>
+        </div>`,
+      )}
       <div class="filters">
         <input type="search" placeholder="Search cigars, notes, drinks" .value=${this._q} @input=${(e: InputEvent) => (this._q = (e.target as HTMLInputElement).value)} />
         <div class="filter-grid">
@@ -75,6 +112,7 @@ export class VitolaJournalView extends LitElement {
             <option value="newest" ?selected=${this._sort === "newest"}>Newest</option>
             <option value="score" ?selected=${this._sort === "score"}>Best</option>
           </select>
+          ${this.withFilter()}
           <button class="fav" aria-pressed=${this._favorites ? "true" : "false"} @click=${() => (this._favorites = !this._favorites)}>
             ${this._favorites ? "★" : "☆"} Favorites
           </button>
@@ -85,8 +123,63 @@ export class VitolaJournalView extends LitElement {
           ? html` · average ${scale === 100 ? Math.round((average * scale) / 100) : round((average * scale) / 100, 1)}`
           : nothing}
       </div>
-      ${reviews.map((r) => this.renderRow(r))}
+      ${this.entries(reviews).map((e) => ("people" in e ? this.renderGathering(e) : this.renderRow(e)))}
     `;
+  }
+
+  private withFilter() {
+    const users = this._users;
+    const known = guests(this.index);
+    if (!gatherings(this.index).length) return nothing;
+    return html`<select aria-label="With" @change=${(e: Event) => (this._with = (e.target as HTMLSelectElement).value)}>
+      <option value="">With anyone</option>
+      ${users.map((u) => html`<option value=${"u:" + u.id} ?selected=${this._with === "u:" + u.id}>With ${u.name}</option>`)}
+      ${known.map((g) => html`<option value=${"g:" + g.id} ?selected=${this._with === "g:" + g.id}>With ${g.name}</option>`)}
+    </select>`;
+  }
+
+  /** One entry per smoke, except a gathering's smokes, which are one entry together. */
+  private entries(reviews: Review[]): (Review | Gathering)[] {
+    const out: (Review | Gathering)[] = [];
+    const seen = new Set<string>();
+    for (const r of reviews) {
+      const g = gatheringOf(this.index, r.gathering_id);
+      if (!g) out.push(r);
+      else if (!seen.has(g.id)) {
+        seen.add(g.id);
+        out.push(g);
+      }
+    }
+    // Gatherings with no household smoke yet (only guests, or nobody has added theirs).
+    if (!this._q.trim() && this._min === "" && !this._favorites) {
+      for (const g of gatherings(this.index)) {
+        if (seen.has(g.id) || (this._place && g.place_id !== this._place) || (this._with && !wasThere(g, this._with))) continue;
+        if (this.index.data.reviews.some((r) => r.gathering_id === g.id)) continue;
+        const at = out.findIndex((e) => ("people" in e ? e.started_at : e.started_at) < g.started_at);
+        out.splice(at < 0 ? out.length : at, 0, g);
+      }
+    }
+    return out;
+  }
+
+  private renderGathering(g: Gathering) {
+    const place = g.place_id ? this.index.places.get(g.place_id) : undefined;
+    const mine = this.index.data.reviews.filter((r) => r.gathering_id === g.id);
+    const guestSticks = g.people.filter((p) => !p.user_id).length;
+    const sticks = mine.length + guestSticks;
+    return html`<div class="card review gathering" @click=${() => navigate(this, { view: "gathering", id: g.id })}>
+      <div class="people-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M16 17V19H2V17S2 13 9 13 16 17 16 17M12.5 7.5A3.5 3.5 0 1 0 9 11A3.5 3.5 0 0 0 12.5 7.5M15.94 13A5.32 5.32 0 0 1 18 17V19H22V17S22 13.37 15.94 13M15 4A3.39 3.39 0 0 0 13.07 4.59A5 5 0 0 1 13.07 10.41A3.39 3.39 0 0 0 15 11A3.5 3.5 0 0 0 15 4Z" /></svg>
+      </div>
+      <div class="grow">
+        <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
+        <div class="muted">${[dateText(this.hass, g.started_at.slice(0, 10)), place?.name, `${sticks} ${sticks === 1 ? "stick" : "sticks"}`].filter(Boolean).join(" · ")}</div>
+        <div class="muted clip">With ${namesText(peopleNames(this.index, this._users, g))}</div>
+      </div>
+      <div class="scores">
+        ${mine.filter((r) => r.score != null).slice(0, 3).map((r) => html`<span class="score small">${scoreText(this.index.settings, r.score)}</span>`)}
+      </div>
+    </div>`;
   }
 
   private renderRow(r: Review) {
@@ -139,10 +232,39 @@ export class VitolaJournalView extends LitElement {
         cursor: pointer;
         padding: 12px;
       }
-      .thumb {
+      .thumb,
+      .people-icon {
         width: 56px;
         height: 56px;
         flex: none;
+      }
+      .people-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: var(--secondary-background-color);
+        color: var(--primary-color);
+      }
+      .people-icon svg {
+        width: 30px;
+        height: 30px;
+        fill: currentColor;
+      }
+      .scores {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+      }
+      .score.small {
+        font-size: 13px;
+      }
+      .open {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-color: var(--primary-color);
       }
       .name {
         font-weight: 500;

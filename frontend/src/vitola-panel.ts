@@ -6,6 +6,8 @@ import { keyed } from "lit/directives/keyed.js";
 import { api, Index, type Hass } from "./api";
 import "./cigar-form";
 import "./cigar-view";
+import "./gathering-form";
+import "./gathering-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
@@ -17,6 +19,7 @@ import "./review-form";
 import "./review-view";
 import "./settings-view";
 import { cigarName, errorText } from "./format";
+import { gatheringOf, gatheringTitle } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
 
@@ -111,6 +114,12 @@ class VitolaPanel extends LitElement {
       }
       case "review-form":
         return route.id ? "Edit review" : "Log a smoke";
+      case "gathering": {
+        const g = this._index && gatheringOf(this._index, route.id);
+        return g ? gatheringTitle(this.hass, this._index!, g) : "Smoking with others";
+      }
+      case "gathering-form":
+        return "Edit gathering";
     }
   }
 
@@ -188,6 +197,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-place-form .hass=${this.hass} .index=${index} .placeId=${route.id}></vitola-place-form>`;
       case "review":
         return html`<vitola-review-view .hass=${this.hass} .index=${index} .reviewId=${route.id}></vitola-review-view>`;
+      case "gathering":
+        return html`<vitola-gathering-view .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-view>`;
+      case "gathering-form":
+        return keyed(this.route?.path ?? "", html`<vitola-gathering-form .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-form>`);
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

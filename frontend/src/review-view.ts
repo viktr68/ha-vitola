@@ -5,6 +5,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Review } from "./api";
 import { CONDITION_LABELS, cigarName, conditionText, dateTimeText, errorText, label, scoreText } from "./format";
 import { navigate } from "./nav";
+import { gatheringApi, gatheringOf, gatheringTitle, namesText, othersThere, userName, type User } from "./gathering-api";
 import "./photos";
 import { shared } from "./styles";
 
@@ -18,11 +19,18 @@ export class VitolaReviewView extends LitElement {
     index: { attribute: false },
     reviewId: { attribute: false },
     _error: { state: true },
+    _users: { state: true },
   };
   hass!: Hass;
   index!: Index;
   reviewId!: string;
   _error = "";
+  _users: User[] = [];
+
+  connectedCallback() {
+    super.connectedCallback();
+    gatheringApi.users(this.hass).then((u) => (this._users = u)).catch(() => undefined);
+  }
 
   render() {
     const r = this.index.reviews.get(this.reviewId);
@@ -62,6 +70,8 @@ export class VitolaReviewView extends LitElement {
             <h2><a class="plain" href="#" @click=${(e: Event) => this.go(e, r.cigar_id)}>${cigarName(cigar)}</a></h2>
             <div class="muted">${when.filter(Boolean).join(" · ")}</div>
             <div class="muted">${where.filter(Boolean).join(", ")}</div>
+            ${r.smoked_by ? html`<div class="muted">Smoked by ${userName(this._users, r.smoked_by, this.hass.user?.id)}</div>` : nothing}
+            ${this.renderWith(r)}
           </div>
           ${r.score != null ? html`<span class="score big">${scoreText(settings, r.score)}</span>` : nothing}
         </div>
@@ -123,10 +133,33 @@ export class VitolaReviewView extends LitElement {
         : nothing}
 
       <div class="actions">
+        ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>Smoking with others…</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>Edit</button>
       </div>
     `;
   }
+
+  /** Who else was there, when it was part of a gathering (SPEC §4b). */
+  private renderWith(r: Review) {
+    const g = gatheringOf(this.index, r.gathering_id);
+    if (!g) return nothing;
+    const others = othersThere(this.index, this._users, r, this.hass.user?.id);
+    return html`<div class="muted">
+      <a href="#" @click=${(e: Event) => {
+        e.preventDefault();
+        navigate(this, { view: "gathering", id: g.id });
+      }}>${gatheringTitle(this.hass, this.index, g)}</a>${others.length ? html`, with ${namesText(others)}` : nothing}
+    </div>`;
+  }
+
+  private startGathering = async (r: Review) => {
+    try {
+      const g = await gatheringApi.fromReview(this.hass, r.id);
+      navigate(this, { view: "gathering-form", id: g.id });
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  };
 
   private hasThird(r: Review, t: (typeof THIRDS)[number]): boolean {
     const third = r.thirds[t];

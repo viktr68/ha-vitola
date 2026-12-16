@@ -16,6 +16,7 @@ from .manager import (
     EVENT_REVIEW_LOGGED,
     EVENT_STICK_SMOKED,
 )
+from .gatherings import EVENT_GATHERING_LOGGED
 
 
 async def async_setup_entry(
@@ -27,7 +28,7 @@ async def async_setup_entry(
 
 
 class VitolaEvent(EventEntity):
-    """Fires once per purchase, smoked stick, logged review and low-stock hit."""
+    """Fires once per purchase, smoked stick, logged review, low-stock hit and gathering."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -37,6 +38,7 @@ class VitolaEvent(EventEntity):
         EVENT_STICK_SMOKED,
         EVENT_REVIEW_LOGGED,
         EVENT_LOW_STOCK,
+        EVENT_GATHERING_LOGGED,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:
