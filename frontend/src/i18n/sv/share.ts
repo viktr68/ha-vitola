@@ -22,7 +22,7 @@ export default {
   // The screen
   photoFailed: "Fotot kunde inte laddas, så kortet görs utan det.",
   shareFailed: "Det gick inte att dela här ({error}). Spara bilden i stället.",
-  reviewDeleted: "Den här recensionen har tagits bort.",
+  reviewDeleted: "Det här omdömet har tagits bort.",
   cigarDeleted: "Den här cigarren har tagits bort.",
   previewAlt: "Bilden som delas",
   making: "Skapar bilden…",
@@ -40,7 +40,7 @@ export default {
   where: "Var",
   weather: "Väder",
   smoker: "Vem som rökte den",
-  nothingToAdd: "Inget mer att lägga till för den här rökningen.",
+  nothingToAdd: "Inget mer att lägga till för den här cigarrstunden.",
   never: "Aldrig på kortet: koordinater, humidornamn, priser, butiker och andra anteckningar än sammanfattningen.",
 } satisfies Translated<typeof en>;
 

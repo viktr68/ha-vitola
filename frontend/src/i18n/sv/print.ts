@@ -20,7 +20,7 @@ export default {
   colCount: "Antal",
   colLocation: "Plats",
   colDateIn: "Inlagd",
-  colRested: "Vilat",
+  colRested: "Lagrad",
   colPrice: "Per cigarr",
   colScore: "Mitt betyg",
   // The options screen

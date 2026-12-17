@@ -36,7 +36,7 @@ intents:
     data:
       - sentences:
           - "vad rökte jag senast"
-          - "vad var min senaste (rökning|cigarr)"
+          - "vad var min senaste (cigarrstund|rökning|cigarr)"
           - "vilken var den senaste cigarren jag rökte"
           - "när rökte jag senast [en|ett|min] {vitola_cigar:cigar}"
           - "när var min senaste {vitola_cigar:cigar}"

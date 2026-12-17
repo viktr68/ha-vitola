@@ -2,7 +2,7 @@ import type en from "../en/review.ts";
 import type { Translated } from "../types.ts";
 
 export default {
-  deleted: "Den här recensionen har tagits bort.",
+  deleted: "Det här omdömet har tagits bort.",
   duration: "{minutes} min",
   from: "Från",
   draw1: "Trögt",
@@ -16,7 +16,7 @@ export default {
   buyAgainMaybe: "Köpa igen: kanske",
   buyAgainNo: "Köpa igen: nej",
   buyAgainOther: "Köpa igen: {value}",
-  autoClosed: "Den här rökningen fick fortsätta, så Vitola avslutade den.",
+  autoClosed: "Den här cigarrstunden fick fortsätta, så Vitola avslutade den.",
   autoClosedLink: "Lägg till hur länge den varade",
   autoClosedAfter: ".",
   strength: "styrka {level}",

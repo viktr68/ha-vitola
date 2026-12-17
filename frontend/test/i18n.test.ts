@@ -79,7 +79,7 @@ test("helpers speak Swedish and English", () => {
   assert.equal(flavorLabel("my own tag"), "my own tag");
   assert.equal(sizeText(hass, cigar), "140 mm × ringmått 50");
   const today = new Date().toISOString().slice(0, 10);
-  assert.equal(restingText({ into_humidor_on: today } as never), "vilar sedan i dag");
+  assert.equal(restingText({ into_humidor_on: today } as never), "lagras sedan i dag");
   setLanguageCode("en");
   assert.equal(t("common.sticks", { count: 1 }), "1 stick");
   assert.equal(sizeText(hass, cigar), "140 mm × 50 ring");

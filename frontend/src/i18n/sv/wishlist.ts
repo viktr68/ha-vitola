@@ -9,7 +9,7 @@ export default {
   sortBrand: "Märke",
   emptyTitle: "Inget på önskelistan",
   emptyText:
-    "Spara cigarrer du vill prova eller köpa igen här. Lägg till en från dess sida, från en recension där du skulle köpa igen, eller här. När du köper den bockas den av.",
+    "Spara cigarrer du vill prova eller köpa igen här. Lägg till en från dess sida, från ett omdöme där du skulle köpa igen, eller här. När du köper den bockas den av.",
   addCigar: "Lägg till en cigarr",
   boughtCount: "Köpta ({count})",
   priorityHigh: "Hög prioritet",

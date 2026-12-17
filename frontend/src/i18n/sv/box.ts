@@ -10,7 +10,7 @@ export default {
   noneLeft: "Inga cigarrer kvar i den här lådan ({smoked} rökta).",
   noneLeftGiven: "Inga cigarrer kvar i den här lådan ({smoked} rökta, {given} bortgivna).",
   pickAnother: "Välj en annan cigarr av samma sort nedan, eller en ur dina humidorer.",
-  logSmoke: "Logga en rökning ur den här lådan",
+  logSmoke: "Logga en cigarrstund ur den här lådan",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */

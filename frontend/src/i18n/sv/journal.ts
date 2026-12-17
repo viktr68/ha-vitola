@@ -2,16 +2,16 @@ import type en from "../en/journal.ts";
 import type { Translated } from "../types.ts";
 
 export default {
-  emptyTitle: "Inga rökningar än",
-  emptyText: "Logga en rökning av en cigarr ur din humidor, eller en du rökte någon annanstans.",
-  logSmoke: "Logga en rökning",
+  emptyTitle: "Inga cigarrstunder än",
+  emptyText: "Logga en cigarrstund av en cigarr ur din humidor, eller en du rökte någon annanstans.",
+  logSmoke: "Logga en cigarrstund",
   search: "Sök cigarrer, anteckningar, drycker",
   allPlaces: "Alla platser",
   anyScore: "Alla betyg",
   newest: "Senaste",
   best: "Bästa",
   favorites: "Favoriter",
-  smokes: { one: "{count} rökning", other: "{count} rökningar" },
+  smokes: { one: "{count} cigarrstund", other: "{count} cigarrstunder" },
   average: "snitt {score}",
   withLabel: "Med",
   withAnyone: "Med vem som helst",

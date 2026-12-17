@@ -36,10 +36,10 @@
         "unit_of_measurement": "cigarrer"
       },
       "last_review": {
-        "name": "Senaste recension"
+        "name": "Senaste omdöme"
       },
       "ready_to_smoke": {
-        "name": "Redo att röka",
+        "name": "Mogen att röka",
         "unit_of_measurement": "köp"
       },
       "wishlist": {
@@ -64,10 +64,10 @@
               "purchase_added": "Köp tillagt",
               "stick_smoked": "Cigarr rökt",
               "low_stock": "Lågt lager",
-              "review_logged": "Recension loggad",
-              "ready_to_smoke": "Redo att röka",
-              "smoke_started": "Rökning påbörjad",
-              "smoke_finished": "Rökning avslutad",
+              "review_logged": "Omdöme loggat",
+              "ready_to_smoke": "Mogen att röka",
+              "smoke_started": "Cigarrstund påbörjad",
+              "smoke_finished": "Cigarrstund avslutad",
               "wishlist_added": "Tillagd på önskelistan",
               "tag_scanned": "Tagg skannad",
               "stock_counted": "Lager inventerat",
@@ -191,7 +191,7 @@
         },
         "into_humidor_on": {
           "name": "In i humidorn",
-          "description": "När vilan började."
+          "description": "När lagringen började."
         },
         "notes": {
           "name": "Anteckningar",
@@ -199,7 +199,7 @@
         },
         "aging_goal": {
           "name": "Lagringsmål",
-          "description": "Hur länge cigarrerna ska vila innan de är redo att röka, i enheten nedan. Utelämnat: cigarrens standard, annars den i Vitolas inställningar."
+          "description": "Hur länge cigarrerna ska lagras innan de är mogna att röka, i enheten nedan. Utelämnat: cigarrens standard, annars den i Vitolas inställningar."
         },
         "aging_goal_unit": {
           "name": "Enhet för lagringsmål",
@@ -235,7 +235,7 @@
     },
     "smoke": {
       "name": "Rök en cigarr",
-      "description": "Tar en cigarr ur lagret. Ange ett lager, eller en cigarr för att ta den som vilat längst.",
+      "description": "Tar en cigarr ur lagret. Ange ett lager, eller en cigarr för att ta den som lagrats längst.",
       "fields": {
         "holding_id": {
           "name": "Lager-ID",
@@ -252,8 +252,8 @@
       }
     },
     "log_review": {
-      "name": "Logga en recension",
-      "description": "Loggar en rökning i dagboken. Förhållandena hemma fylls i från Home Assistants historik.",
+      "name": "Logga ett omdöme",
+      "description": "Loggar en cigarrstund i dagboken. Förhållandena hemma fylls i från Home Assistants historik.",
       "fields": {
         "cigar_id": {
           "name": "Cigarr-ID",
@@ -265,7 +265,7 @@
         },
         "from_stock": {
           "name": "Ta från lagret",
-          "description": "Ta en av den här cigarren ur lagret (den som vilat längst)."
+          "description": "Ta en av den här cigarren ur lagret (den som lagrats längst)."
         },
         "humidor_id": {
           "name": "Humidor-ID",
@@ -281,7 +281,7 @@
         },
         "started_at": {
           "name": "Började",
-          "description": "När rökningen började. Standard är nu."
+          "description": "När cigarrstunden började. Standard är nu."
         },
         "duration_min": {
           "name": "Längd",
@@ -309,17 +309,17 @@
         },
         "gathering_id": {
           "name": "Sällskaps-ID",
-          "description": "Ett sällskap (rökning med andra) som rökningen var en del av. Plats, tid och förhållanden hämtas därifrån om de inte anges."
+          "description": "Ett sällskap (cigarrstund med andra) som cigarrstunden var en del av. Plats, tid och förhållanden hämtas därifrån om de inte anges."
         }
       }
     },
     "suggest_smoke": {
-      "name": "Föreslå en rökning",
+      "name": "Föreslå en cigarrstund",
       "description": "Föreslår cigarrer bland det som finns i lager nu, med var varje cigarr ligger och varför. Alla svar är valfria. Ändrar ingenting.",
       "fields": {
         "minutes": {
           "name": "Tid du har",
-          "description": "Minuter du har. Bara cigarrer som beräknas ta högst så lång tid (från dina egna rökningar, annars från storleken)."
+          "description": "Minuter du har. Bara cigarrer som beräknas ta högst så lång tid (från dina egna cigarrstunder, annars från storleken)."
         },
         "strength": {
           "name": "Styrka",
@@ -330,8 +330,8 @@
           "description": "Bara de här humidorerna, med ID eller namn."
         },
         "ready_only": {
-          "name": "Bara redo att röka",
-          "description": "Utelämna cigarrer som fortfarande vilar mot sitt lagringsmål. Köp utan mål tas med."
+          "name": "Bara mogna att röka",
+          "description": "Utelämna cigarrer som fortfarande lagras mot sitt lagringsmål. Köp utan mål tas med."
         },
         "preference": {
           "name": "Gillad eller ny",
@@ -357,7 +357,7 @@
     },
     "start_smoke": {
       "name": "Börja röka",
-      "description": "Startar en pågående rökning nu. En cigarr från lagret lämnar lagret direkt; en rökning per användare.",
+      "description": "Startar en pågående cigarrstund nu. En cigarr från lagret lämnar lagret direkt; en cigarrstund per användare.",
       "fields": {
         "cigar_id": {
           "name": "Cigarr-ID",
@@ -369,7 +369,7 @@
         },
         "from_stock": {
           "name": "Ta från lagret",
-          "description": "Ta cigarren från lagret (den som vilat längst). Av för en cigarr som inte kommer från dina humidorer."
+          "description": "Ta cigarren från lagret (den som lagrats längst). Av för en cigarr som inte kommer från dina humidorer."
         },
         "humidor_id": {
           "name": "Humidor-ID",
@@ -386,12 +386,12 @@
       }
     },
     "finish_smoke": {
-      "name": "Avsluta en rökning",
-      "description": "Avslutar en pågående rökning och sparar den som en recension, med förhållandena i snitt under rökningen.",
+      "name": "Avsluta en cigarrstund",
+      "description": "Avslutar en pågående cigarrstund och sparar den som ett omdöme, med förhållandena i snitt under cigarrstunden.",
       "fields": {
         "session_id": {
-          "name": "Rökningens ID",
-          "description": "Vilken rökning. Standard är din, eller den enda som pågår."
+          "name": "Cigarrstundens ID",
+          "description": "Vilken cigarrstund. Standard är din, eller den enda som pågår."
         },
         "duration_min": {
           "name": "Längd",
@@ -408,12 +408,12 @@
       }
     },
     "cancel_smoke": {
-      "name": "Avbryt en rökning",
-      "description": "Släpper en pågående rökning och lägger tillbaka cigarren i lagret.",
+      "name": "Avbryt en cigarrstund",
+      "description": "Släpper en pågående cigarrstund och lägger tillbaka cigarren i lagret.",
       "fields": {
         "session_id": {
-          "name": "Rökningens ID",
-          "description": "Vilken rökning. Standard är din, eller den enda som pågår."
+          "name": "Cigarrstundens ID",
+          "description": "Vilken cigarrstund. Standard är din, eller den enda som pågår."
         }
       }
     },
@@ -458,8 +458,8 @@
       }
     },
     "scan_band": {
-      "name": "Skanna ring",
-      "description": "Läser ett foto av en cigarrring med din AI Task-entitet och ger förslag på märke, serie, vitola, täckblad och land, plus cigarrer som matchar. Sparar ingenting.",
+      "name": "Skanna cigarrband",
+      "description": "Läser ett foto av ett cigarrband med din AI Task-entitet och ger förslag på märke, serie, vitolanamn, täckblad och land, plus cigarrer som matchar. Sparar ingenting.",
       "fields": {
         "photo_id": {
           "name": "Foto-ID",
@@ -508,7 +508,7 @@
       "message": "Inget lager {id}"
     },
     "no_review": {
-      "message": "Ingen recension {id}"
+      "message": "Inget omdöme {id}"
     },
     "no_photo": {
       "message": "Inget foto {id}"
@@ -517,7 +517,7 @@
       "message": "Ingen import {id}"
     },
     "no_smoke_session": {
-      "message": "Ingen pågående rökning {id}"
+      "message": "Ingen pågående cigarrstund {id}"
     },
     "no_wishlist_entry": {
       "message": "Ingen rad på önskelistan {id}"
@@ -538,7 +538,7 @@
       "message": "Använd åtgärden för köp till det"
     },
     "use_review_action": {
-      "message": "Använd åtgärden för recensioner till det"
+      "message": "Använd åtgärden för omdömen till det"
     },
     "use_photo_action": {
       "message": "Använd åtgärden för foton till det"
@@ -550,7 +550,7 @@
       "message": "Flytta först cigarrerna från {spots}"
     },
     "smoke_still_going": {
-      "message": "En rökning av den pågår fortfarande; avsluta eller avbryt den först"
+      "message": "En cigarrstund av den pågår fortfarande; avsluta eller avbryt den först"
     },
     "humidor_has_sticks": {
       "message": "Flytta eller rök cigarrerna i den först"
@@ -559,13 +559,13 @@
       "message": "Ta bort cigarrens köp först"
     },
     "delete_reviews_first": {
-      "message": "Ta bort cigarrens recensioner först"
+      "message": "Ta bort cigarrens omdömen först"
     },
     "place_reviews_one": {
-      "message": "{count} recension röktes här"
+      "message": "{count} omdöme från den här platsen"
     },
     "place_reviews_other": {
-      "message": "{count} recensioner röktes här"
+      "message": "{count} omdömen från den här platsen"
     },
     "place_gatherings_one": {
       "message": "{count} sällskap var här"
@@ -790,16 +790,16 @@
       "message": "Bara den senaste inventeringen kan ångras"
     },
     "smoke_already_going": {
-      "message": "Du har redan en rökning igång: {cigar}"
+      "message": "Du har redan en cigarrstund igång: {cigar}"
     },
     "no_smoke_going": {
-      "message": "Ingen rökning pågår"
+      "message": "Ingen cigarrstund pågår"
     },
     "several_smokes_going": {
-      "message": "Mer än en rökning pågår; säg vilken (session_id)"
+      "message": "Mer än en cigarrstund pågår; säg vilken (session_id)"
     },
     "smoke_in_future": {
-      "message": "En rökning kan inte börja i framtiden"
+      "message": "En cigarrstund kan inte börja i framtiden"
     },
     "pick_what_smoking": {
       "message": "Välj vad du röker"
@@ -808,16 +808,16 @@
       "message": "Okänd miljö {setting}"
     },
     "smoke_needs_start": {
-      "message": "En rökning behöver en starttid"
+      "message": "En cigarrstund behöver en starttid"
     },
     "mark_third": {
       "message": "Markera andra eller sista tredjedelen"
     },
     "smoke_humidor_gone": {
-      "message": "Humidorn den kom från finns inte längre, så den kan inte läggas tillbaka; avsluta rökningen i stället"
+      "message": "Humidorn den kom från finns inte längre, så den kan inte läggas tillbaka; avsluta cigarrstunden i stället"
     },
     "smoke_already_finished": {
-      "message": "Rökningen är redan avslutad"
+      "message": "Cigarrstunden är redan avslutad"
     },
     "say_who": {
       "message": "Säg vem: en användare i Home Assistant eller en gäst"
@@ -829,7 +829,7 @@
       "message": "Där finns bara {n} {cigar}"
     },
     "member_own_review": {
-      "message": "Den som bor i hushållet skriver sin egen recension"
+      "message": "Den som bor i hushållet skriver sitt eget omdöme"
     },
     "person_line": {
       "message": "Person {number}: {error}"
@@ -838,10 +838,10 @@
       "message": "Där finns bara {n} cigarrer"
     },
     "smoke_in_gathering": {
-      "message": "Den rökningen hör redan till ett sällskap"
+      "message": "Den cigarrstunden hör redan till ett sällskap"
     },
     "member_smoke_review": {
-      "message": "När någon i hushållet röker är det deras recension"
+      "message": "När någon i hushållet röker är det deras omdöme"
     },
     "no_person": {
       "message": "Ingen person {id} i sällskapet"
@@ -874,7 +874,7 @@
       "message": "Ett tagg-id behövs"
     },
     "band_scan_failed": {
-      "message": "Kunde inte läsa ringen: {reason}"
+      "message": "Kunde inte läsa cigarrbandet: {reason}"
     }
   }
 }

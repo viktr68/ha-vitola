@@ -3,7 +3,7 @@ import type { Translated } from "../types.ts";
 
 export default {
   humidors: "Humidorer",
-  journal: "Dagbok",
+  journal: "Rökdagbok",
   wishlist: "Önskelista",
   stats: "Statistik",
   settings: "Inställningar",

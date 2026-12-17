@@ -2,15 +2,15 @@ import type en from "../en/flavor.ts";
 import type { Translated } from "../types.ts";
 
 export default {
-  group_earth: "Jord",
-  group_spice: "Kryddor",
+  group_earth: "Jordigt",
+  group_spice: "Kryddigt",
   group_sweet: "Sött",
-  group_nut: "Nötter",
-  group_fruit: "Frukt",
+  group_nut: "Nötigt",
+  group_fruit: "Fruktigt",
   group_roast: "Rostat",
   group_cream: "Krämigt",
-  group_floral_herbal: "Blommor / örter",
-  group_mineral: "Mineral",
+  group_floral_herbal: "Blommigt/örtigt",
+  group_mineral: "Mineraliskt",
   group_mine: "Dina",
   soil: "jord",
   leather: "läder",
@@ -54,4 +54,4 @@ export default {
   mineral: "mineral",
 } satisfies Translated<typeof en>;
 
-export const same = ["group_mineral", "cashew", "citrus", "espresso", "salt", "mineral"];
+export const same = ["cashew", "citrus", "espresso", "salt", "mineral"];

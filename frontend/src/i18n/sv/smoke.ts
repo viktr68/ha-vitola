@@ -4,9 +4,9 @@ import type { Translated } from "../types.ts";
 export default {
   elapsedMin: "{minutes} min",
   elapsedHours: "{hours} tim {minutes} min",
-  confirmCancel: "Avbryta den här rökningen? Inget sparas i dagboken.",
-  confirmCancelStock: "Avbryta den här rökningen? Inget sparas i dagboken. Cigarren läggs tillbaka i humidorn.",
-  overTitle: "Den här rökningen är slut",
+  confirmCancel: "Avbryta den här cigarrstunden? Inget sparas i dagboken.",
+  confirmCancelStock: "Avbryta den här cigarrstunden? Inget sparas i dagboken. Cigarren läggs tillbaka i humidorn.",
+  overTitle: "Den här cigarrstunden är slut",
   overText: "Den avslutades eller avbröts, kanske på en annan enhet.",
   toJournal: "Gå till dagboken",
   clockLabel: "Tid sedan den tändes",
@@ -16,8 +16,8 @@ export default {
   finish: "Avsluta",
   notesAsYouGo: "Anteckningar under tiden",
   photos: "Foton",
-  footnote: "Avsluta sparar den i dagboken direkt och öppnar recensionen för resten. Får den fortsätta avslutas den efter {hours} timmar.",
-  cancelSmoke: "Avbryt rökningen",
+  footnote: "Avsluta sparar den i dagboken direkt och öppnar omdömet för resten. Får den fortsätta avslutas den efter {hours} timmar.",
+  cancelSmoke: "Avbryt cigarrstunden",
   litAt: "Tänd kl.",
   place: "Plats",
 } satisfies Translated<typeof en>;

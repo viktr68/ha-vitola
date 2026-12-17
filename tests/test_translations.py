@@ -385,7 +385,7 @@ async def test_calendar_in_swedish(hass: HomeAssistant, manager, freezer) -> Non
     manager.log_review({"cigar_id": oliva["id"], "started_at": "2026-03-01T18:00:00+00:00", "score": 91})
     events = calendar_events(manager)
     assert [(e.summary, e.description) for e in events] == [
-        ("Oliva V redo att röka", "1 cigarr har vilat 3 veckor."),
+        ("Oliva V mogen att röka", "1 cigarr har lagrats 3 veckor."),
         ("Rökte Oliva V, 91", None),
         ("Byt befuktning: Skåpet", "Senast bytt 2026-02-01; byts var 60:e dag."),
     ]

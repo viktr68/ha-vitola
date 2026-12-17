@@ -104,7 +104,7 @@ async def with_sentences(hass: HomeAssistant, tmp_path: Path, loaded_entry) -> N
         ("var är mina hemingway short story", "Arturo Fuente Hemingway Short Story: 3 i Cabinet"),
         ("hur mår cabinet", "Cabinet har ingen fuktgivare kopplad."),
         ("hur mår mina humidorer", "Cabinet: inget fuktvärde."),
-        ("vad rökte jag senast", "Inga rökningar är loggade än."),
+        ("vad rökte jag senast", "Inga cigarrstunder är loggade än."),
         ("vad håller på att ta slut", "Ingen cigarr har en nivå för lågt lager."),
         ("jag röker en hemingway", "Vilken: Arturo Fuente Hemingway Classic eller"),
     ],

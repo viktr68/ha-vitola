@@ -14,8 +14,8 @@ export default {
   pickZip: "Välj zip-filen",
   migrated: "Gjord av ett äldre Vitola (schema {schema}); den uppdateras på vägen in.",
   smokesClosed: {
-    one: "{count} rökning som pågick när zip-filen gjordes sparas som en recension, avslutad på samma sätt som Vitola avslutar en som lämnats igång.",
-    other: "{count} rökningar som pågick när zip-filen gjordes sparas som recensioner, avslutade på samma sätt som Vitola avslutar en som lämnats igång.",
+    one: "{count} cigarrstund som pågick när zip-filen gjordes sparas som ett omdöme, avslutat på samma sätt som Vitola avslutar en som lämnats igång.",
+    other: "{count} cigarrstunder som pågick när zip-filen gjordes sparas som omdömen, avslutade på samma sätt som Vitola avslutar en som lämnats igång.",
   },
   photosDropped: {
     one: "{count} foto finns inte i zip-filen (en export utan foton?), så det tas inte med.",
@@ -46,7 +46,7 @@ export default {
     "De här sensorerna och entiteterna behålls som de var, men den här Home Assistant har ingen med det namnet. Välj rätt efteråt.",
   peopleTitle: "Personer från den andra Home Assistant",
   peopleText:
-    "Recensioner och poster gjorda av användare som inte finns i den här Home Assistant visas som gjorda av en okänd person. Bocka för de som var du för att göra dem till dina.",
+    "Omdömen och poster gjorda av användare som inte finns i den här Home Assistant visas som gjorda av en okänd person. Bocka för de som var du för att göra dem till dina.",
   personWasMe: { one: "Person {n} med {count} post var jag", other: "Person {n} med {count} poster var jag" },
   thePersonWasMe: { one: "Personen med {count} post var jag", other: "Personen med {count} poster var jag" },
   noUndo: "Inget sparas förrän du trycker på Återställ. Det går inte att ångra: för att gå tillbaka, börja om med ett tomt Vitola.",
