@@ -24,6 +24,7 @@ export default {
   lowStockOff: "Off",
   restGoal: "Rest goal for new purchases",
   restGoalDefault: "Settings' default",
+  smokeWithin: "Smoke within, after ready",
   band: "Band",
   addBand: "Add band",
   photos: "Photos",

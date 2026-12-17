@@ -5,7 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Purchase } from "./api";
-import { agingBadge, agingState, agingText, goalField, goalValues } from "./aging";
+import { agingBadge, agingState, agingText, goalField, goalValues, windowField, windowInput, windowValues, type WindowInput } from "./aging";
 import { cigarName, enumLabel, errorText, money, t } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { back } from "./nav";
@@ -41,6 +41,8 @@ interface Form {
   notes: string;
   aging_goal: string;
   aging_goal_unit: string;
+  /** Smoke by (SPEC §4a): a time after ready, or a date. */
+  window: WindowInput;
 }
 
 const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
@@ -85,6 +87,7 @@ export class VitolaPurchaseEditForm extends LitElement {
       notes: p.notes,
       aging_goal: str(p.aging_goal),
       aging_goal_unit: p.aging_goal_unit || "months",
+      window: windowInput(p),
     };
   }
 
@@ -152,6 +155,14 @@ export class VitolaPurchaseEditForm extends LitElement {
           ${goalField(t("purchase.restGoal"), { amount: f.aging_goal, unit: f.aging_goal_unit }, (amount, unit) => {
             this._f = { ...this._f!, aging_goal: amount, aging_goal_unit: unit };
           })}
+          ${windowField(
+            t("purchase.smokeWithin"),
+            f.window,
+            (window) => {
+              this._f = { ...this._f!, window };
+            },
+            t("purchase.smokeBy"),
+          )}
         </div>
         <div class="muted">${agingBadge(agingState(this.preview(p, f)))} ${agingText(this.hass, this.preview(p, f))}</div>
       </div>
@@ -196,6 +207,7 @@ export class VitolaPurchaseEditForm extends LitElement {
       into_humidor_on: f.into_humidor_on || null,
       box_date: f.packaging === "box" ? f.box_date || null : null,
       ...goalValues(f.aging_goal, f.aging_goal_unit),
+      ...windowValues(f.window),
     };
   }
 
@@ -219,6 +231,7 @@ export class VitolaPurchaseEditForm extends LitElement {
       gifted_by: f.packaging === "gift" ? f.gifted_by : "",
       notes: f.notes,
       ...goalValues(f.aging_goal, f.aging_goal_unit),
+      ...windowValues(f.window),
     };
 
     this._busy = true;

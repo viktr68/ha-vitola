@@ -16,6 +16,10 @@ export default {
   unitDays: "dagar",
   unitWeeks: "veckor",
   unitMonths: "månader",
+  unitYears: "år",
+  onADate: "ett datum",
+  smokeBy: "rök senast {date}",
+  windowEnded: "fönstret stängde {date}",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */

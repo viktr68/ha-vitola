@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
-import { agingBadge, agingState, readyOn } from "./aging";
+import { agingBadge, agingState, isSmokable, readyOn, smokeByOn } from "./aging";
 import { cardLine, climateApi, runningLowText } from "./climate-api";
 import { cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
@@ -14,6 +14,9 @@ import { navigate } from "./nav";
 import "./count-start";
 import "./photos";
 import { shared } from "./styles";
+
+/** The "Ready to smoke" list: the end of the window first. */
+const URGENT: (string | null)[] = ["past", "closing", "ready"];
 
 export class VitolaHumidorsView extends LitElement {
   static properties = {
@@ -81,9 +84,13 @@ export class VitolaHumidorsView extends LitElement {
     const total = this.index.data.holdings.reduce((n, h) => n + h.quantity, 0);
     const ready = this.index.data.holdings.filter((h) => {
       const p = this.index.purchases.get(h.purchase_id);
-      return p && agingState(p) === "ready";
+      // Closing and past windows are ready too, and come first (SPEC §4a).
+      return p && isSmokable(agingState(p));
     });
-    const goals = this.index.data.holdings.some((h) => this.index.purchases.get(h.purchase_id)?.aging_goal);
+    const goals = this.index.data.holdings.some((h) => {
+      const p = this.index.purchases.get(h.purchase_id);
+      return p?.aging_goal || (p && smokeByOn(p));
+    });
     const readyCount = ready.reduce((n, h) => n + h.quantity, 0);
     return html`
       <div class="row summary">
@@ -186,14 +193,20 @@ export class VitolaHumidorsView extends LitElement {
     </div>`;
   }
 
-  /** Sticks that reached their rest goal, longest ready first, with where they are. */
+  /** Sticks that reached their rest goal: past and closing windows first, then longest ready, with where they are. */
   private renderReady(holdings: Index["data"]["holdings"]) {
     if (!holdings.length) {
       return html`<div class="card"><p class="muted">${t("humidors.readyEmpty")}</p></div>`;
     }
     const rows = holdings
       .map((h) => ({ h, p: this.index.purchases.get(h.purchase_id)!, cigar: this.index.cigarOf(h) }))
-      .sort((a, b) => (readyOn(a.p) ?? "").localeCompare(readyOn(b.p) ?? "") || cigarName(a.cigar).localeCompare(cigarName(b.cigar)));
+      .sort(
+        (a, b) =>
+          URGENT.indexOf(agingState(a.p)) - URGENT.indexOf(agingState(b.p)) ||
+          (smokeByOn(a.p) ?? "").localeCompare(smokeByOn(b.p) ?? "") ||
+          (readyOn(a.p) ?? "").localeCompare(readyOn(b.p) ?? "") ||
+          cigarName(a.cigar).localeCompare(cigarName(b.cigar)),
+      );
     const anyPhoto = rows.some(({ cigar }) => cigarPhotoId(cigar));
     return html`<div class="card">
       ${rows.map(({ h, p, cigar }) => {
@@ -213,8 +226,16 @@ export class VitolaHumidorsView extends LitElement {
               : html`<span class="thumb"></span>`
             : nothing}
           <span class="grow">
-            ${cigarName(cigar)}
-            <span class="muted sub">${where} · ${t("humidors.readySince", { date: dateText(this.hass, readyOn(p)) })}</span>
+            ${cigarName(cigar)} ${agingState(p) === "ready" ? nothing : agingBadge(agingState(p))}
+            <span class="muted sub">${[
+              where,
+              readyOn(p) ? t("humidors.readySince", { date: dateText(this.hass, readyOn(p)) }) : "",
+              smokeByOn(p)
+                ? t(agingState(p) === "past" ? "aging.windowEnded" : "aging.smokeBy", { date: dateText(this.hass, smokeByOn(p)) })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}</span>
           </span>
           <span class="count">${h.quantity}</span>
         </div>`;

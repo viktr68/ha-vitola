@@ -1,17 +1,20 @@
-// Aging goals and "ready to smoke" (SPEC §4a). The same date maths as
+// Aging goals, "ready to smoke" and smoke-by windows (SPEC §4a). The same date maths as
 // custom_components/vitola/aging.py, so the panel needs no extra round trip.
 
 import { html, nothing, type TemplateResult } from "lit";
-import type { Cigar, Hass, Purchase, Settings } from "./api";
-import { dateText, enumLabel, restingText, t } from "./format";
+import type { Cigar, Hass, Purchase, Settings, WindowUnit } from "./api";
+import { dateText, enumLabel, restingText, t } from "./format.ts";
 import type { Key } from "./i18n/index.ts";
 
 export const GOAL_UNITS = ["days", "weeks", "months"] as const;
 export type GoalUnit = (typeof GOAL_UNITS)[number];
-export type AgingState = "fresh" | "resting" | "ready";
+export const WINDOW_UNITS = ["days", "weeks", "months", "years"] as const;
+export type AgingState = "fresh" | "resting" | "ready" | "closing" | "past";
 
 /** The first two weeks are "fresh" (shipping shock), or the whole goal when shorter. */
 const FRESH_DAYS = 14;
+/** A window is "closing" in its last 30 days, or its last third when shorter than 90 days. */
+const CLOSING_DAYS = 30;
 const DAY = 86_400_000;
 
 export interface Goal {
@@ -32,7 +35,7 @@ export function addGoal(start: Date, amount: number, unit: string): Date {
     d.setDate(d.getDate() + amount * (unit === "weeks" ? 7 : 1));
     return d;
   }
-  const months = start.getMonth() + amount;
+  const months = start.getMonth() + amount * (unit === "years" ? 12 : 1);
   const year = start.getFullYear() + Math.floor(months / 12);
   const month = months % 12;
   const last = new Date(year, month + 1, 0).getDate();
@@ -48,7 +51,28 @@ export function readyOn(p: Purchase): string | null {
   return iso(addGoal(parse(restStart(p)), p.aging_goal, p.aging_goal_unit || "months"));
 }
 
+/** The last day of the window: `smoke_by`, else the window after ready (or after resting started). */
+export function smokeByOn(p: Purchase): string | null {
+  if (p.smoke_by) return p.smoke_by;
+  if (!p.smoke_window) return null;
+  const start = readyOn(p) ?? restStart(p);
+  return iso(addGoal(parse(start), p.smoke_window, p.smoke_window_unit || "years"));
+}
+
+/** "past" / "closing", or null while the window is open or there is none. */
+export function windowState(p: Purchase, when: Date = today()): "past" | "closing" | null {
+  const now = parse(iso(when));
+  const end = smokeByOn(p);
+  if (!end) return null;
+  if (now > parse(end)) return "past";
+  const length = daysBetween(parse(readyOn(p) ?? restStart(p)), parse(end));
+  const days = length >= 3 * CLOSING_DAYS ? CLOSING_DAYS : Math.floor(Math.max(0, length) / 3);
+  return daysBetween(now, parse(end)) <= days ? "closing" : null;
+}
+
 export function agingState(p: Purchase): AgingState | null {
+  const window = windowState(p);
+  if (window) return window;
   const ready = readyOn(p);
   if (!ready) return null;
   const now = today();
@@ -63,7 +87,12 @@ const SPAN_KEYS: Record<string, Key> = {
   years: "aging.years",
 };
 
-const UNIT_KEYS: Record<GoalUnit, Key> = { days: "aging.unitDays", weeks: "aging.unitWeeks", months: "aging.unitMonths" };
+const UNIT_KEYS: Record<WindowUnit, Key> = {
+  days: "aging.unitDays",
+  weeks: "aging.unitWeeks",
+  months: "aging.unitMonths",
+  years: "aging.unitYears",
+};
 
 /** "2 weeks", "1 month", "5 days" */
 export function goalText(amount: number, unit: string): string {
@@ -94,6 +123,21 @@ export function defaultGoal(cigar: Partial<Cigar> | undefined, settings: Setting
   return { aging_goal: null, aging_goal_unit: "months" };
 }
 
+/** The window a new purchase of this cigar gets: the cigar's, else Settings', else none. */
+export function defaultWindow(cigar: Partial<Cigar> | undefined, settings: Settings): Window {
+  if (cigar?.smoke_window) return { smoke_by: null, smoke_window: cigar.smoke_window, smoke_window_unit: cigar.smoke_window_unit ?? "years" };
+  if (settings.default_smoke_window)
+    return { smoke_by: null, smoke_window: settings.default_smoke_window, smoke_window_unit: settings.default_smoke_window_unit ?? "years" };
+  return { smoke_by: null, smoke_window: null, smoke_window_unit: "years" };
+}
+
+/** " · smoke by Mar 1", " · window ended Mar 1", or nothing without a window. */
+function windowText(hass: Hass, p: Purchase): string {
+  const end = smokeByOn(p);
+  if (!end) return "";
+  return ` · ${t(windowState(p) === "past" ? "aging.windowEnded" : "aging.smokeBy", { date: dateText(hass, end) })}`;
+}
+
 /** The line after a purchase's badge: "since Mar 1 · rested 4 months", "ready on Jul 1, 3 months left". */
 export function agingText(hass: Hass, p: Purchase): string {
   const now = today();
@@ -103,12 +147,13 @@ export function agingText(hass: Hass, p: Purchase): string {
     ? ` · ${t("aging.boxAge", { span: spanText(Math.max(0, daysBetween(parse(p.box_date), now))) })}`
     : "";
   const ready = readyOn(p);
-  if (!ready) return `${restingText(p)}${box}`;
+  const window = windowText(hass, p);
+  if (!ready) return `${restingText(p)}${box}${window}`;
   const goal = goalText(p.aging_goal!, p.aging_goal_unit);
   const left = daysBetween(now, parse(ready));
   // Shown after the state badge, so it doesn't say "ready" twice.
-  if (left <= 0) return t("aging.readySince", { date: dateText(hass, ready), rested: restedText, goal }) + box;
-  return t("aging.readyOn", { date: dateText(hass, ready), left: spanText(left), rested: restedText, goal }) + box;
+  if (left <= 0) return t("aging.readySince", { date: dateText(hass, ready), rested: restedText, goal }) + box + window;
+  return t("aging.readyOn", { date: dateText(hass, ready), left: spanText(left), rested: restedText, goal }) + box + window;
 }
 
 /** A small state badge, or nothing for a purchase with no goal. */
@@ -116,11 +161,15 @@ export function agingBadge(state: AgingState | null): TemplateResult | typeof no
   return state ? html`<span class="aging ${state}">${enumLabel("agingState", state)}</span>` : nothing;
 }
 
-/** The best state among a cigar's purchases with sticks: ready beats resting beats fresh. */
+/** The most pressing state among a cigar's purchases with sticks: past, closing, ready, resting, fresh. */
 export function bestState(states: (AgingState | null)[]): AgingState | null {
-  for (const s of ["ready", "resting", "fresh"] as AgingState[]) if (states.includes(s)) return s;
+  for (const s of ["past", "closing", "ready", "resting", "fresh"] as AgingState[]) if (states.includes(s)) return s;
   return null;
 }
+
+/** Ready to smoke, or past that (closing, past): what the "Ready to smoke" filter keeps. */
+export const isSmokable = (state: AgingState | null): boolean =>
+  state === "ready" || state === "closing" || state === "past";
 
 /**
  * A goal input: a number and a unit, in one field. `onChange` gets the new
@@ -158,4 +207,76 @@ export function goalField(
 export function goalValues(amount: string, unit: string): Goal {
   const n = parseInt(amount, 10);
   return { aging_goal: n > 0 ? n : null, aging_goal_unit: (GOAL_UNITS as readonly string[]).includes(unit) ? (unit as GoalUnit) : "months" };
+}
+
+export interface Window {
+  smoke_by: string | null;
+  smoke_window: number | null;
+  smoke_window_unit: WindowUnit;
+}
+
+/** What a window field holds: a number and a unit, or the unit "date" with a date. */
+export interface WindowInput {
+  amount: string;
+  unit: string;
+  date: string;
+}
+
+export const windowInput = (w: Partial<Window>): WindowInput => ({
+  amount: w.smoke_window == null ? "" : String(w.smoke_window),
+  unit: w.smoke_by ? "date" : w.smoke_window_unit || "years",
+  date: w.smoke_by ?? "",
+});
+
+/**
+ * A smoke-by input: a number and a unit, or (with a `dateTitle`) "on a date" and a
+ * date, titled `dateTitle` then. An empty number or date is "no window".
+ */
+export function windowField(
+  title: string,
+  value: WindowInput,
+  onChange: (value: WindowInput) => void,
+  dateTitle = "",
+  placeholder = t("common.none"),
+): TemplateResult {
+  const units: string[] = dateTitle ? [...WINDOW_UNITS, "date"] : [...WINDOW_UNITS];
+  return html`<label class="field goal">
+    ${value.unit === "date" && dateTitle ? dateTitle : title}
+    <span class="goal-row">
+      ${value.unit === "date"
+        ? html`<input
+            type="date"
+            .value=${value.date}
+            @input=${(e: InputEvent) => onChange({ ...value, date: (e.target as HTMLInputElement).value })}
+          />`
+        : html`<input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            placeholder=${placeholder}
+            .value=${value.amount}
+            @input=${(e: InputEvent) => onChange({ ...value, amount: (e.target as HTMLInputElement).value })}
+          />`}
+      <select
+        aria-label=${t("aging.unit")}
+        @change=${(e: Event) => onChange({ ...value, unit: (e.target as HTMLSelectElement).value })}
+      >
+        ${units.map(
+          (u) =>
+            html`<option value=${u} ?selected=${value.unit === u}>
+              ${u === "date" ? t("aging.onADate") : t(UNIT_KEYS[u as WindowUnit])}
+            </option>`,
+        )}
+      </select>
+    </span>
+  </label>`;
+}
+
+/** A window input back to stored values: a date, or a number and unit, or none. */
+export function windowValues(value: WindowInput): Window {
+  const unit = (WINDOW_UNITS as readonly string[]).includes(value.unit) ? (value.unit as WindowUnit) : "years";
+  if (value.unit === "date") return { smoke_by: value.date || null, smoke_window: null, smoke_window_unit: "years" };
+  const n = parseInt(value.amount, 10);
+  return { smoke_by: null, smoke_window: n > 0 ? n : null, smoke_window_unit: unit };
 }

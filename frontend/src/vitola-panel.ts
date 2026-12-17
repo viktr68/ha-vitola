@@ -9,6 +9,7 @@ import { api, Index, type Hass } from "./api";
 import { firstHolding } from "./box-view";
 import "./cigar-form";
 import "./cigar-view";
+import "./compare-view";
 import "./climate-view";
 import "./count-history";
 import "./count-view";
@@ -28,6 +29,7 @@ import "./review-form";
 import "./review-view";
 import "./settings-view";
 import "./stats-view";
+import "./year-view";
 import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
@@ -113,6 +115,8 @@ class VitolaPanel extends LitElement {
         return "Vitola";
       case "cigar":
         return cigarName(this._index?.cigars.get(route.id));
+      case "compare":
+        return cigarName(this._index?.cigars.get(route.cigarId));
       case "purchase":
         return t("panel.addPurchase");
       case "purchase-edit":
@@ -151,6 +155,8 @@ class VitolaPanel extends LitElement {
         return t("panel.print");
       case "share":
         return t("panel.share");
+      case "year":
+        return route.share ? t("year.shareHeading") : t("year.heading");
       case "humidor":
         return this._index?.humidors.get(route.id)?.name ?? t("panel.humidor");
       case "box":
@@ -264,6 +270,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
       case "cigar":
         return html`<vitola-cigar-view .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-view>`;
+      case "compare":
+        return html`<vitola-compare-view .hass=${this.hass} .index=${index} .cigarId=${route.cigarId}></vitola-compare-view>`;
       case "purchase":
         // keyed by path so a fresh form starts each time
         return html`<vitola-purchase-form
@@ -285,6 +293,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
       case "stats":
         return html`<vitola-stats-view .hass=${this.hass} .index=${index}></vitola-stats-view>`;
+      case "year":
+        return html`<vitola-year-view .hass=${this.hass} .index=${index} .year=${route.year} .share=${!!route.share}></vitola-year-view>`;
       case "wishlist":
         return html`<vitola-wishlist-view .hass=${this.hass} .index=${index}></vitola-wishlist-view>`;
       case "wishlist-add":

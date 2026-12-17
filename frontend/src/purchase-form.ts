@@ -4,10 +4,22 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import { api, type Hass, type Index, type LinkSuggestion, type OrderLine, type Placement } from "./api";
+import { api, type Hass, type Index, type LinkSuggestion, type OrderLine, type Placement, type Purchase } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
-import { addGoal, defaultGoal, goalField, goalText, goalValues } from "./aging";
+import {
+  addGoal,
+  defaultGoal,
+  defaultWindow,
+  goalField,
+  goalText,
+  goalValues,
+  smokeByOn,
+  windowField,
+  windowInput,
+  windowValues,
+  type WindowInput,
+} from "./aging";
 import { cigarName, dateText, domainOf, enumLabel, errorText, money, t, today } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { back, navigate } from "./nav";
@@ -70,6 +82,9 @@ interface Line {
   aging_goal: string;
   aging_goal_unit: string;
   goalTyped: boolean;
+  /** Smoke by (SPEC §4a): filled the same way, until typed. */
+  window: WindowInput;
+  windowTyped: boolean;
   places: Place[];
   /** Fill from link: reading, what it found, and which suggestions are ticked. */
   link?: LinkState;
@@ -140,11 +155,19 @@ export class VitolaPurchaseForm extends LitElement {
     return { aging_goal: goal.aging_goal ? String(goal.aging_goal) : "", aging_goal_unit: goal.aging_goal_unit };
   }
 
+  /** The smoke-by window a line gets from its cigar, else Settings. */
+  private lineWindow(line: Pick<Line, "cigar" | "newCigar">): { window: WindowInput } {
+    const cigar = line.cigar === NEW ? line.newCigar : this.index.cigars.get(line.cigar);
+    return { window: windowInput(defaultWindow(cigar, this.index.data.settings)) };
+  }
+
   private newLine(cigar = ""): Line {
     const picked = cigar || (this.index.data.cigars.length ? "" : NEW);
     return {
       ...this.lineGoal({ cigar: picked, newCigar: {} }),
       goalTyped: false,
+      ...this.lineWindow({ cigar: picked, newCigar: {} }),
+      windowTyped: false,
       key: nextKey++,
       product_url: "",
       cigar: picked,
@@ -175,6 +198,9 @@ export class VitolaPurchaseForm extends LitElement {
       let next = { ...line, ...change };
       if (("cigar" in change || "newCigar" in change) && !next.goalTyped) {
         next = { ...next, ...this.lineGoal(next) };
+      }
+      if (("cigar" in change || "newCigar" in change) && !next.windowTyped) {
+        next = { ...next, ...this.lineWindow(next) };
       }
       // Packs × sticks per pack fills the stick count until it is typed.
       if (("packs" in change || "pack_size" in change || "packaging" in change) && !next.quantityTyped) {
@@ -536,6 +562,12 @@ export class VitolaPurchaseForm extends LitElement {
           ${goalField(t("purchase.restGoal"), { amount: line.aging_goal, unit: line.aging_goal_unit }, (amount, unit) =>
             this.setLine(i, { aging_goal: amount, aging_goal_unit: unit, goalTyped: true }),
           )}
+          ${windowField(
+            t("purchase.smokeWithin"),
+            line.window,
+            (window) => this.setLine(i, { window, windowTyped: true }),
+            t("purchase.smokeBy"),
+          )}
         </div>
         ${!isNaN(price) && quantity
           ? html`<div class="muted">${t("purchase.perStick", { price: money(this.hass, price / quantity, this._order.currency) })}</div>`
@@ -556,16 +588,19 @@ export class VitolaPurchaseForm extends LitElement {
     `;
   }
 
-  /** "Ready to smoke on Jul 1 (6 months)" for the goal on a line. */
+  /** "Ready to smoke on Jul 1 (6 months)" for the goal on a line, and "Smoke by Jul 1, 2028" for its window. */
   private readyHint(line: Line) {
     const goal = goalValues(line.aging_goal, line.aging_goal_unit);
     const o = this._order;
     const start = o.into_humidor_on || o.received_on || o.ordered_on || today();
-    if (!goal.aging_goal) return nothing;
+    const end = smokeByOn({ into_humidor_on: start, ...goal, ...windowValues(line.window) } as Purchase);
+    const smokeBy = end ? t("purchase.smokeByHint", { date: dateText(this.hass, end) }) : "";
+    if (!goal.aging_goal) return smokeBy ? html`<div class="muted">${smokeBy}</div>` : nothing;
     const ready = addGoal(new Date(start + "T00:00:00"), goal.aging_goal, goal.aging_goal_unit);
     const iso = `${ready.getFullYear()}-${String(ready.getMonth() + 1).padStart(2, "0")}-${String(ready.getDate()).padStart(2, "0")}`;
     return html`<div class="muted">
       ${t("purchase.readyHint", { date: dateText(this.hass, iso), goal: goalText(goal.aging_goal, goal.aging_goal_unit) })}
+      ${smokeBy ? html`· ${smokeBy}` : nothing}
     </div>`;
   }
 
@@ -650,6 +685,7 @@ export class VitolaPurchaseForm extends LitElement {
         gifted_by: line.packaging === "gift" ? line.gifted_by : "",
         notes: line.notes,
         ...goalValues(line.aging_goal, line.aging_goal_unit),
+        ...windowValues(line.window),
       },
       placements,
       ...(line.cigar === NEW ? { new_cigar: line.newCigar as Record<string, unknown> } : {}),

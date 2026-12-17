@@ -777,6 +777,9 @@ async def async_check(
     for purchase in data["purchases"].values():
         if not purchase.get("ready_notified"):
             purchase["ready_notified"] = aging.is_ready(purchase, today)
+        # Nor does a window that is already closing (`window_closing`).
+        if not purchase.get("closing_notified"):
+            purchase["closing_notified"] = aging.is_closing(purchase, today)
 
     regenerated = 0
     used_files: set[str] = set()

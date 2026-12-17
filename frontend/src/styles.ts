@@ -228,4 +228,14 @@ export const shared = css`
     background: var(--success-color, #43a047);
     border-color: var(--success-color, #43a047);
   }
+  .aging.closing {
+    color: var(--text-primary-color, #fff);
+    background: var(--warning-color, #ffa600);
+    border-color: var(--warning-color, #ffa600);
+  }
+  .aging.past {
+    color: var(--text-primary-color, #fff);
+    background: var(--error-color, #db4437);
+    border-color: var(--error-color, #db4437);
+  }
 `;

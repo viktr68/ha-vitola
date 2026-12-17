@@ -94,7 +94,8 @@
               "tag_scanned": "Tagg skannad",
               "stock_counted": "Lager inventerat",
               "gathering_logged": "Sällskap loggat",
-              "humidification_low": "Befuktningen håller på att ta slut"
+              "humidification_low": "Befuktningen håller på att ta slut",
+              "window_closing": "Rökfönstret stänger"
             }
           }
         }
@@ -152,6 +153,14 @@
         "low": "Låg",
         "normal": "Normal",
         "high": "Hög"
+      }
+    },
+    "smoke_window_unit": {
+      "options": {
+        "days": "Dagar",
+        "weeks": "Veckor",
+        "months": "Månader",
+        "years": "År"
       }
     }
   },
@@ -227,6 +236,18 @@
         "aging_goal_unit": {
           "name": "Enhet för lagringsmål",
           "description": "Dagar, veckor eller månader. Standard är månader."
+        },
+        "smoke_by": {
+          "name": "Rök senast",
+          "description": "Sista dagen att röka de här cigarrerna. Ange det här eller ett rökfönster, inte båda."
+        },
+        "smoke_window": {
+          "name": "Rökfönster",
+          "description": "Hur länge efter att de blivit mogna cigarrerna bör rökas, i enheten nedan. Utelämnat (och inget datum för rök senast): cigarrens standard, annars den i Vitolas inställningar."
+        },
+        "smoke_window_unit": {
+          "name": "Enhet för rökfönster",
+          "description": "Dagar, veckor, månader eller år. Standard är år."
         }
       }
     },
@@ -358,11 +379,15 @@
         },
         "preference": {
           "name": "Gillad eller ny",
-          "description": "Något du vet att du gillar (favorit, skulle köpa igen eller ett snittbetyg på 85 eller mer) eller något du inte har recenserat än."
+          "description": "Något du vet att du gillar (favorit, skulle köpa igen eller ett snittbetyg på 85 eller mer) eller något du inte har skrivit omdöme om än."
         },
         "include_last": {
           "name": "Ta med sista cigarrer",
           "description": "Föreslå även en cigarr som du bara har en kvar av."
+        },
+        "like_cigar_id": {
+          "name": "Något som liknar",
+          "description": "Ett cigarr-ID: bara cigarrer som liknar den tillräckligt (smakprofil, täckblad, styrka, land, format och storlek), mest lika först. Aldrig cigarren själv."
         },
         "surprise": {
           "name": "Överraska mig",
@@ -913,6 +938,9 @@
     },
     "calibration_not_found": {
       "message": "Den kalibreringen finns inte längre"
+    },
+    "smoke_by_or_window": {
+      "message": "Ange ett datum för rök senast eller ett rökfönster, inte båda"
     }
   }
 }

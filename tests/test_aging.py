@@ -89,6 +89,8 @@ def test_states() -> None:
         "days_left": 28,
         # The box is older, but the goal runs from the humidor.
         "box_age_days": 245,
+        "smoke_by": None,
+        "days_to_smoke_by": None,
     }
     # A goal shorter than the fresh period is fresh until it is ready.
     short = p | {"aging_goal": 10, "aging_goal_unit": "days"}

@@ -18,6 +18,7 @@ from custom_components.vitola import messages
 from custom_components.vitola.bandscan import BandScanError
 from custom_components.vitola.calendar import calendar_events
 from custom_components.vitola.const import COLLECTIONS, DOMAIN
+from custom_components.vitola.flavors import FLAVOR_WHEEL
 from custom_components.vitola.linkreader import LinkError
 from custom_components.vitola.manager import _SINGULAR, VitolaError, cant_undo, not_found
 from custom_components.vitola.messages import Items, Msg, plain, plural, render, wire
@@ -77,6 +78,13 @@ def test_swedish_is_translated() -> None:
         "record.purchases",
         "collection.purchases",
         "collection.gatherings",
+        # Flavor words that are the same in Swedish (frontend sv/flavor.ts `same`).
+        "flavor.group_mineral",
+        "flavor.cashew",
+        "flavor.citrus",
+        "flavor.espresso",
+        "flavor.salt",
+        "flavor.mineral",
     }
     exc_same_ok = {"message", "row_error", "count_row_error", "person_line"}
     en, sv = _flat(_load("strings", "en")), _flat(_load("strings", "sv"))
@@ -220,6 +228,8 @@ def _dynamic_keys() -> set[str]:
     keys |= {f"count_uncounted_{form}" for form in ("one", "other")}
     keys |= {f"place_gatherings_{form}" for form in ("one", "other")}
     keys |= {f"picker.strength_{s}" for s in STRENGTHS}
+    keys |= {f"flavor.{tag.replace(' ', '_')}" for tags in FLAVOR_WHEEL.values() for tag in tags}  # like.py
+    keys |= {f"flavor.group_{group}" for group in FLAVOR_WHEEL}
     keys |= {f"calendar.{base}_{form}" for base in ("sticks", "goal_days", "goal_weeks", "goal_months", "calibration_every") for form in ("one", "other")}
     # Picked by a condition, or passed on by a class.
     keys |= {"count.misfit_missing", "count.misfit_extra", "link.not_page", "link.not_picture"}

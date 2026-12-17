@@ -28,7 +28,8 @@ interface Row {
 }
 
 /** Which stick of a cigar to smoke first, as the picker chooses (SPEC §9c). */
-const STATE_ORDER: (AgingState | null)[] = ["ready", null, "resting", "fresh"];
+// As the picker: the end of the window first (SPEC §9c).
+const STATE_ORDER: (AgingState | null)[] = ["past", "closing", "ready", null, "resting", "fresh"];
 const DAY = 86_400_000;
 
 class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {

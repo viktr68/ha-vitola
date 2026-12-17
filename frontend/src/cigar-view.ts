@@ -5,11 +5,14 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
+import { pace, paceText } from "./pace";
 import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./cigar-people";
+import "./cigar-palate";
+import "./cigar-like";
 import "./photos";
 import "./wishlist-toggle";
 import { shared } from "./styles";
@@ -143,6 +146,7 @@ export class VitolaCigarView extends LitElement {
               ? html` · <span class="bad">${t("cigar.low")}</span>`
               : nothing}</span>
             ${agingBadge(state)}
+            ${stock ? html`<div class="muted">${paceText(pace(this.index.data, cigar.id))}</div>` : nothing}
           </div>
           <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>
         </div>
@@ -176,6 +180,8 @@ export class VitolaCigarView extends LitElement {
 
       ${this.renderReviews(cigar.id)}
       <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
+      <vitola-cigar-palate .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-palate>
+      <vitola-cigar-like .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-like>
 
       <div class="card">
         <h3>${t("cigar.purchases")}</h3>
@@ -274,6 +280,7 @@ export class VitolaCigarView extends LitElement {
           ${t("cigar.reviews")}${average != null ? html` <span class="muted normal">· ${t("cigar.averageScore", { score: scoreText(settings, average) })}</span>` : nothing}
         </h3>
         ${reviews.length ? html`<button class="link" @click=${() => navigate(this, { view: "share", cigarId })}>${t("cigar.share")}</button>` : nothing}
+        ${reviews.length >= 2 ? html`<button class="link" @click=${() => navigate(this, { view: "compare", cigarId })}>${t("compare.open")}</button>` : nothing}
         <button class="link" @click=${() => navigate(this, { view: "review-form", cigarId })}>${t("cigar.logOne")}</button>
       </div>
       ${reviews.length

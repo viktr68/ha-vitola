@@ -4,11 +4,13 @@ export type Route =
   | { view: "humidors" }
   | { view: "journal" }
   | { view: "stats" }
+  | { view: "year"; year?: number; share?: boolean }
   | { view: "wishlist" }
   | { view: "wishlist-add" }
   | { view: "settings" }
   | { view: "import" }
   | { view: "cigar"; id: string }
+  | { view: "compare"; cigarId: string }
   | { view: "purchase"; cigarId?: string; humidorId?: string; wishlistId?: string }
   | { view: "purchase-edit"; id: string }
   | { view: "humidor-form"; id?: string }
@@ -63,10 +65,14 @@ export function toPath(route: Route): string {
       return `/humidor/${route.id}/climate`;
     case "cigar-form":
       return `/cigar/${route.id}/edit`;
+    case "compare":
+      return `/cigar/${route.cigarId}/compare`;
     case "journal":
       return "/journal";
     case "stats":
       return "/stats";
+    case "year":
+      return `/stats/year${route.year ? `/${route.year}` : ""}${route.year && route.share ? "/share" : ""}`;
     case "wishlist":
       return "/wishlist";
     case "wishlist-add":
@@ -116,6 +122,7 @@ export function fromPath(path: string): Route {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "cigar" && parts[1]) {
     if (parts[2] === "share") return { view: "share", cigarId: parts[1] };
+    if (parts[2] === "compare") return { view: "compare", cigarId: parts[1] };
     return parts[2] === "edit" ? { view: "cigar-form", id: parts[1] } : { view: "cigar", id: parts[1] };
   }
   if (parts[0] === "purchase") {
@@ -126,6 +133,10 @@ export function fromPath(path: string): Route {
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };
+  if (parts[0] === "stats" && parts[1] === "year") {
+    const year = Number(parts[2]) || undefined;
+    return { view: "year", year, share: !!year && parts[3] === "share" };
+  }
   if (parts[0] === "stats") return { view: "stats" };
   if (parts[0] === "pick") return { view: "pick" };
   if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };

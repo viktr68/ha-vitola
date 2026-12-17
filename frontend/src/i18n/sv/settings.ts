@@ -18,6 +18,10 @@ export default {
   restGoal: "Standardmål för lagring",
   restText:
     "Nya köp får det här lagringsmålet om inte cigarren har ett eget. Varje köp visas som Färsk, Lagras eller Mogen, och Home Assistant får en ”mogen att röka”-händelse när målet nås.",
+  smokeByTitle: "Rök senast",
+  smokeWithin: "Standardtid att röka inom, räknat från mogen",
+  smokeByText:
+    "Nya köp får det här fönstret om inte cigarren har ett eget. Mot slutet visar köpet ”Rök snart” och sedan ”Förbi fönstret”, och Home Assistant får händelsen ”rökfönstret stänger”. Takt och statistik hjälper dig att röka dem i tid.",
   weatherHomeTitle: "Väder hemma",
   weatherEntity: "Väderentitet",
   weatherHomeText: "Används för cigarrstunder utomhus hemma: temperatur, luftfuktighet, vind, byar och vädret vid tillfället.",

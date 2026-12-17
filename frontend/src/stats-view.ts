@@ -6,10 +6,13 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Stats, type StatsGroup, type StatsPeriod } from "./api";
 import { barRows, barStyles, type BarRow, type ChartPoint } from "./charts";
 import "./charts";
+import "./palate-stats";
+import "./stats-attention";
 import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
+import { yearsFromReviews } from "./year-api";
 
 const PERIODS: StatsPeriod[] = ["12m", "year", "all"];
 const PERIOD_KEYS = { "12m": "stats.period12m", year: "stats.periodYear", all: "stats.periodAll" } as const;
@@ -153,8 +156,15 @@ export class VitolaStatsView extends LitElement {
       </div>`;
     }
     const currencies = s.money.currencies;
+    const years = yearsFromReviews(this.index.data.reviews, this.hass.user?.id);
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${years.length
+        ? html`<button class="card year-link" @click=${() => navigate(this, { view: "year", year: years[0] })}>
+            <strong>${t("year.statsLink")}</strong>
+            <span class="muted">${t("year.statsLinkText", { year: years[0] })}</span>
+          </button>`
+        : nothing}
       <div class="filters">
         ${segmented(PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
@@ -167,7 +177,10 @@ export class VitolaStatsView extends LitElement {
             </div>`
           : nothing}
       </div>
-      ${this.renderCollection(s)} ${this.renderSmoking(s)} ${this.renderTaste(s)} ${this.renderMoney(s)}
+      <vitola-stats-attention .hass=${this.hass} .index=${this.index} .stats=${s}></vitola-stats-attention>
+      ${this.renderCollection(s)} ${this.renderSmoking(s)} ${this.renderTaste(s)}
+      <vitola-palate-stats .hass=${this.hass} .index=${this.index} .period=${this._period}></vitola-palate-stats>
+      ${this.renderMoney(s)}
       ${this.renderAging(s)}
     `;
   }
@@ -511,6 +524,18 @@ export class VitolaStatsView extends LitElement {
       }
       .more {
         margin-top: 4px;
+      }
+      .year-link {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: var(--primary-text-color);
+        cursor: pointer;
+        border-left: 4px solid var(--primary-color);
       }
     `,
   ];

@@ -14,6 +14,7 @@ from .manager import (
     EVENT_LOW_STOCK,
     EVENT_PURCHASE_ADDED,
     EVENT_READY_TO_SMOKE,
+    EVENT_WINDOW_CLOSING,
     EVENT_REVIEW_LOGGED,
     EVENT_STICK_SMOKED,
     EVENT_STOCK_COUNTED,
@@ -34,7 +35,7 @@ async def async_setup_entry(
 
 
 class VitolaEvent(EventEntity):
-    """Fires once per purchase, smoked stick, logged review, low-stock hit, reached aging goal, linked tag scan, gathering and humidification running low."""
+    """Fires once per purchase, smoked stick, logged review, low-stock hit, reached aging goal, closing smoke-by window, linked tag scan, gathering and humidification running low."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -45,6 +46,7 @@ class VitolaEvent(EventEntity):
         EVENT_REVIEW_LOGGED,
         EVENT_LOW_STOCK,
         EVENT_READY_TO_SMOKE,
+        EVENT_WINDOW_CLOSING,
         EVENT_SMOKE_STARTED,
         EVENT_SMOKE_FINISHED,
         EVENT_WISHLIST_ADDED,

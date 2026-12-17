@@ -81,6 +81,24 @@ add_purchase:
             - days
             - weeks
             - months
+    smoke_by:
+      selector:
+        date:
+    smoke_window:
+      selector:
+        number:
+          min: 1
+          max: 1200
+          mode: box
+    smoke_window_unit:
+      selector:
+        select:
+          translation_key: smoke_window_unit
+          options:
+            - days
+            - weeks
+            - months
+            - years
 
 move:
   fields:
@@ -221,6 +239,9 @@ suggest_smoke:
       default: false
       selector:
         boolean:
+    like_cigar_id:
+      selector:
+        text:
     surprise:
       default: false
       selector:
