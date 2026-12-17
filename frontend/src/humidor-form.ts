@@ -9,6 +9,8 @@ import "./photos";
 import { shared } from "./styles";
 
 const TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"];
+/** Binary sensors that can be a humidor's door (SPEC §5a). */
+const DOOR_CLASSES = ["door", "opening", "window"];
 const HUMIDIFICATION = ["none", "boveda_62", "boveda_65", "boveda_69", "boveda_72", "beads", "active"];
 
 type Values = Omit<Humidor, "id" | "created_at" | "updated_at">;
@@ -24,6 +26,8 @@ const blank = (): Values => ({
   target_humidity_min: 65,
   target_humidity_max: 72,
   out_of_range_minutes: 30,
+  door_entity: null,
+  door_open_minutes: 5,
   humidification: "none",
   humidification_changed_on: null,
   humidification_interval_days: 60,
@@ -77,6 +81,8 @@ export class VitolaHumidorForm extends LitElement {
   private sensors(deviceClass: string) {
     return Object.values(this.hass.states)
       .filter((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === deviceClass)
+      // Not Vitola's own corrected readings (SPEC §5b): a humidor would correct twice, or itself.
+      .filter((s) => (this.hass as { entities?: Record<string, { platform?: string }> }).entities?.[s.entity_id]?.platform !== "vitola")
       .map((s) => ({ id: s.entity_id, name: (s.attributes.friendly_name as string) || s.entity_id }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -154,6 +160,8 @@ export class VitolaHumidorForm extends LitElement {
         </div>
         <p class="muted">${t("humidorForm.alertHelp")}</p>
       </div>
+
+      ${this.renderDoor()}
 
       <div class="card">
         <h3>${t("humidorForm.shelves")}</h3>
@@ -243,6 +251,44 @@ export class VitolaHumidorForm extends LitElement {
         <button class="primary" ?disabled=${this._busy} @click=${this.save}>${editing ? t("common.save") : t("humidors.add")}</button>
       </div>
     `;
+  }
+
+  private renderDoor() {
+    const current = this._v.door_entity ?? null;
+    const options = Object.values(this.hass.states)
+      .filter((s) => s.entity_id.startsWith("binary_sensor.") && DOOR_CLASSES.includes(s.attributes.device_class as string))
+      .map((s) => ({ id: s.entity_id, name: (s.attributes.friendly_name as string) || s.entity_id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (current && !options.some((o) => o.id === current)) options.unshift({ id: current, name: current });
+    return html`<div class="card">
+      <h3>${t("door.title")}</h3>
+      <div class="fields">
+        <label class="field wide">
+          ${t("door.sensor")}
+          <select @change=${(e: Event) => this.set("door_entity", (e.target as HTMLSelectElement).value || null)}>
+            <option value="" ?selected=${!current}>${t("common.none")}</option>
+            ${options.map((o) => html`<option value=${o.id} ?selected=${o.id === current}>${o.name}</option>`)}
+          </select>
+        </label>
+        ${current
+          ? html`<label class="field">
+              ${t("door.leftOpenAfter")}
+              <input
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="1440"
+                .value=${String(this._v.door_open_minutes ?? 5)}
+                @input=${(e: InputEvent) => {
+                  const n = parseInt((e.target as HTMLInputElement).value, 10);
+                  if (n >= 1) this.set("door_open_minutes", Math.min(n, 1440));
+                }}
+              />
+            </label>`
+          : nothing}
+      </div>
+      <p class="muted">${t("door.help")}</p>
+    </div>`;
   }
 
   private moveShelf(i: number, by: number) {

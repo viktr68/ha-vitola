@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import export, importer, photos, restore, services, sessions, tags, websocket_api
+from . import export, humidification_low, importer, photos, restore, services, sessions, tags, websocket_api
 from .const import (
     CARD_FILENAME,
     DOMAIN,
@@ -105,6 +105,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
 
     entry.async_on_unload(
         async_track_time_change(hass, daily_check, hour=0, minute=0, second=30)
+    )
+    # Humidification running low, judged from the readings (SPEC §5c): now, daily, on edits.
+    entry.async_on_unload(
+        humidification_low.HumidificationWatch(hass, manager, entry.entry_id).async_start()
     )
 
     await panel_custom.async_register_panel(

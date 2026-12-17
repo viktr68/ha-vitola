@@ -22,6 +22,8 @@ const blank = (): Values => ({
   temperature_entity: null,
   humidity_entity: null,
   pm25_entity: null,
+  voc_entity: null,
+  co2_entity: null,
   notes: "",
 });
 
@@ -33,6 +35,8 @@ export class VitolaPlaceForm extends LitElement {
     _v: { state: true },
     _error: { state: true },
     _busy: { state: true },
+    _locating: { state: true },
+    _noLocation: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -40,6 +44,8 @@ export class VitolaPlaceForm extends LitElement {
   _v!: Values;
   _error = "";
   _busy = false;
+  _locating = false;
+  _noLocation = false;
 
   connectedCallback() {
     super.connectedCallback();
@@ -102,12 +108,20 @@ export class VitolaPlaceForm extends LitElement {
               ${entitySelect(this.hass, t("common.conditionTemperature"), v.temperature_entity, sensorOf("temperature"), (x) => this.set("temperature_entity", x))}
               ${entitySelect(this.hass, t("common.conditionHumidity"), v.humidity_entity, sensorOf("humidity"), (x) => this.set("humidity_entity", x))}
               ${entitySelect(this.hass, t("common.conditionPm25"), v.pm25_entity, sensorOf("pm25"), (x) => this.set("pm25_entity", x))}
+              ${entitySelect(this.hass, t("common.conditionVoc"), v.voc_entity, sensorOf("volatile_organic_compounds", "volatile_organic_compounds_parts"), (x) => this.set("voc_entity", x))}
+              ${entitySelect(this.hass, t("common.conditionCo2"), v.co2_entity, sensorOf("carbon_dioxide"), (x) => this.set("co2_entity", x))}
             </div>
           </div>`
         : html`<div class="card">
             <h3>${t("place.location")}</h3>
             <p class="muted">${t("place.locationText")}</p>
             <div class="fields">${this.coordinate("latitude", t("place.latitude"))} ${this.coordinate("longitude", t("place.longitude"))}</div>
+            ${this.index.settings.use_location
+              ? html`<div class="row locate">
+                  <button ?disabled=${this._locating} @click=${this.useMyLocation}>${t("where.useMyLocation")}</button>
+                  ${this._noLocation ? html`<span class="muted">${t("where.noLocation")}</span>` : nothing}
+                </div>`
+              : nothing}
           </div>`}
 
       <div class="card">
@@ -128,6 +142,21 @@ export class VitolaPlaceForm extends LitElement {
       </div>
     `;
   }
+
+  /** Fill the coordinates from the user's person's current location (SPEC §5). */
+  private useMyLocation = async () => {
+    this._locating = true;
+    this._noLocation = false;
+    try {
+      const found = await api.myLocation(this.hass);
+      if (found.latitude == null || found.longitude == null) this._noLocation = true;
+      else this._v = { ...this._v, latitude: found.latitude, longitude: found.longitude };
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._locating = false;
+    }
+  };
 
   private save = async () => {
     if (!this._v.name.trim()) return void (this._error = t("place.needName"));
@@ -172,6 +201,12 @@ export class VitolaPlaceForm extends LitElement {
       .check input {
         width: 20px;
         height: 20px;
+      }
+      .locate {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
       }
       .actions .grow {
         flex: 1;

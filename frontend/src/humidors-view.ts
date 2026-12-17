@@ -4,10 +4,11 @@ import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, readyOn } from "./aging";
-import { cardLine, climateApi } from "./climate-api";
+import { cardLine, climateApi, runningLowText } from "./climate-api";
 import { cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
+import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./count-start";
@@ -42,7 +43,7 @@ export class VitolaHumidorsView extends LitElement {
     this._pending = null;
     for (const h of this.index.data.humidors) {
       if (h.archived || !h.humidity_entity) continue;
-      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max].join("|");
+      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0].join("|");
       if (this._climate.get(h.id)?.key === key) continue;
       this._climate.set(h.id, { key, line: "" });
       climateApi
@@ -261,8 +262,10 @@ export class VitolaHumidorsView extends LitElement {
           <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
           <span class="muted">${t("humidors.sticksStat")}</span>
         </div>
+        ${doorOpen(this.hass.states, h) ? html`<span class="door-open">${t("door.cardOpen")}</span>` : nothing}
       </div>
-      ${h.humidity_entity || h.temperature_entity
+      ${h.humidification_low ? html`<p class="bad small low">${runningLowText(h)}</p>` : nothing}
+      ${h.humidity_entity || h.temperature_entity || h.door_entity
         ? html`<div class="row climate">
             <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
             <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>${t("humidors.climate")}</button>
@@ -338,6 +341,9 @@ export class VitolaHumidorsView extends LitElement {
       .summary {
         margin: 0 4px 8px;
       }
+      .low {
+        margin: 4px 0;
+      }
       .climate {
         margin: 0 0 4px;
         min-height: 32px;
@@ -402,6 +408,15 @@ export class VitolaHumidorsView extends LitElement {
       .stat small {
         font-size: 15px;
         color: var(--secondary-text-color);
+      }
+      .door-open {
+        align-self: center;
+        padding: 2px 10px;
+        border: 1px solid var(--warning-color, #ff9800);
+        border-radius: 12px;
+        color: var(--warning-color, #ff9800);
+        font-size: 13px;
+        white-space: nowrap;
       }
       .line {
         display: flex;

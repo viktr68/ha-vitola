@@ -6,6 +6,8 @@ import flavor from "./flavor.ts";
 import humidors from "./humidors.ts";
 import humidorForm from "./humidorForm.ts";
 import climate from "./climate.ts";
+import calibration from "./calibration.ts";
+import door from "./door.ts";
 import box from "./box.ts";
 import card from "./card.ts";
 import cigar from "./cigar.ts";
@@ -33,6 +35,7 @@ import print from "./print.ts";
 import share from "./share.ts";
 import panel from "./panel.ts";
 import nav from "./nav.ts";
+import where from "./where.ts";
 
 export const en = {
   common,
@@ -41,6 +44,8 @@ export const en = {
   humidors,
   humidorForm,
   climate,
+  calibration,
+  door,
   box,
   card,
   cigar,
@@ -68,4 +73,5 @@ export const en = {
   share,
   panel,
   nav,
+  where,
 };

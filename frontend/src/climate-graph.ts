@@ -2,7 +2,8 @@
 // (no chart library). Theme colors, so it follows light and dark.
 // Behind the line: the target band (humidity) and the lowest–highest envelope;
 // a dashed marker for the day the humidification was changed. Tap or hover
-// for the reading at that time.
+// for the reading at that time. Door openings, when the humidor has a door
+// sensor, as light bands over the time the door was open (SPEC §5a).
 
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing, type PropertyValues } from "lit";
@@ -36,6 +37,7 @@ export class VitolaClimateGraph extends LitElement {
     unit: { attribute: false },
     band: { attribute: false },
     marker: { attribute: false },
+    openings: { attribute: false },
     locale: { attribute: false },
     color: { attribute: false },
     label: { attribute: false },
@@ -50,6 +52,8 @@ export class VitolaClimateGraph extends LitElement {
   band: { min: number; max: number } | null = null;
   /** ISO date of the last humidification change. */
   marker: string | null = null;
+  /** Door openings, [opened ms, closed ms]. */
+  openings: [number, number][] = [];
   locale = "en";
   color = "var(--primary-color)";
   label = "";
@@ -133,6 +137,8 @@ export class VitolaClimateGraph extends LitElement {
     const xTicks = this.xTicks(t0, t1);
     const markerT = this.marker ? new Date(this.marker + "T00:00:00").getTime() : NaN;
     const picked = this._picked != null ? pts[this._picked] : null;
+    const doorOpenAt = (p: ClimatePoint) =>
+      this.openings.some(([a, b]) => a < p[0] + 2 * half && b > p[0]);
 
     return html`
       <div class="readout" aria-live="polite">
@@ -141,7 +147,8 @@ export class VitolaClimateGraph extends LitElement {
               <b>${valueText(picked[1], this.unit)}</b>
               ${picked[2] !== picked[3]
                 ? html`<span class="muted">${valueText(picked[2], this.unit)}–${valueText(picked[3], this.unit)}</span>`
-                : nothing}`
+                : nothing}
+              ${doorOpenAt(picked) ? html`<span class="door-text">${t("door.graphOpen")}</span>` : nothing}`
           : html`<span class="muted">${this.label}</span>`}
       </div>
       <svg
@@ -157,6 +164,13 @@ export class VitolaClimateGraph extends LitElement {
           ? svg`<rect class="band" x=${PAD.left} width=${innerW}
               y=${y(this.band.max)} height=${Math.max(y(this.band.min) - y(this.band.max), 0)}></rect>`
           : nothing}
+        ${this.openings.map(([a, b]) => {
+          const left = x(Math.max(a, t0));
+          const right = x(Math.min(b, t1));
+          if (right < PAD.left || left > width - PAD.right) return nothing;
+          return svg`<rect class="door" x=${left} width=${Math.max(right - left, 1.5)} y=${PAD.top} height=${innerH}></rect>
+            <rect class="door-tick" x=${left} width=${Math.max(right - left, 1.5)} y=${HEIGHT - PAD.bottom - 3} height="3"></rect>`;
+        })}
         ${yTicks.map(
           (v) => svg`<line class="grid" x1=${PAD.left} x2=${width - PAD.right} y1=${y(v)} y2=${y(v)}></line>
             <text class="axis" x=${PAD.left - 6} y=${y(v) + 4} text-anchor="end">${valueText(v, this.unit, 1)}</text>`,
@@ -278,6 +292,18 @@ export class VitolaClimateGraph extends LitElement {
       stroke-width: 2;
       stroke-linejoin: round;
       stroke-linecap: round;
+    }
+    .door {
+      fill: var(--secondary-text-color);
+      opacity: 0.14;
+    }
+    .door-tick {
+      fill: var(--secondary-text-color);
+      opacity: 0.8;
+    }
+    .door-text {
+      color: var(--secondary-text-color);
+      font-style: italic;
     }
     .marker {
       stroke: var(--secondary-text-color);

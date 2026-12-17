@@ -30,6 +30,7 @@ export class VitolaCigarView extends LitElement {
     _smoked: { state: true },
     _rested: { state: true },
     _startPlace: { state: true },
+    _startFromLocation: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -45,6 +46,8 @@ export class VitolaCigarView extends LitElement {
   _smoked: { purchaseId: string; humidorId: string } | null = null;
   /** Where a live smoke started here will be. */
   _startPlace = "";
+  /** The start place was suggested from the user's location (SPEC §5). */
+  _startFromLocation = false;
   private _confirmTimer?: number;
   /** The climate each purchase rested in (SPEC §5a), from long-term statistics. */
   _rested: PurchaseClimate[] = [];
@@ -59,7 +62,7 @@ export class VitolaCigarView extends LitElement {
       this.cigarId,
       purchases.map((p) => [p.id, p.into_humidor_on, p.received_on]),
       this.index.data.holdings.filter((h) => ids.has(h.purchase_id)).map((h) => h.humidor_id),
-      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity]),
+      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity, h.calibrations?.length ?? 0]),
     ]);
     if (key === this._restedKey) return;
     this._restedKey = key;
@@ -320,6 +323,22 @@ export class VitolaCigarView extends LitElement {
     this._moveTo = { ...target, quantity: action === "give" ? 1 : h.quantity };
     this._giveTo = "";
     this._startPlace = this.index.defaultPlace(this.hass.user?.id)?.id ?? "";
+    this._startFromLocation = false;
+    if (action === "start" && this.index.settings.use_location) this.suggestStartPlace(h.id);
+  }
+
+  /** Where was I? The place from the user's location now, unless they picked one meanwhile. */
+  private async suggestStartPlace(holdingId: string) {
+    const before = this._startPlace;
+    try {
+      const found = await api.where(this.hass);
+      const open = this._open?.holdingId === holdingId && this._open.action === "start";
+      if (!open || this._startPlace !== before || !found.place_id || !this.index.places.has(found.place_id)) return;
+      this._startPlace = found.place_id;
+      this._startFromLocation = true;
+    } catch {
+      // Only a suggestion.
+    }
   }
 
   /** A live smoke (SPEC §9d): where, then Start. The stick leaves stock now. */
@@ -334,10 +353,16 @@ export class VitolaCigarView extends LitElement {
     return html`<div class="drawer fields">
       <label class="field">
         ${t("cigar.where")}
-        <select @change=${(e: Event) => (this._startPlace = (e.target as HTMLSelectElement).value)}>
+        <select
+          @change=${(e: Event) => {
+            this._startPlace = (e.target as HTMLSelectElement).value;
+            this._startFromLocation = false;
+          }}
+        >
           <option value="" ?selected=${!this._startPlace}>${t("common.notSet")}</option>
           ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._startPlace}>${p.name}</option>`)}
         </select>
+        ${this._startFromLocation ? html`<span class="muted">${t("where.fromLocation")}</span>` : nothing}
       </label>
       <p class="muted wide">${t("cigar.startHint")}</p>
       <div class="actions wide">

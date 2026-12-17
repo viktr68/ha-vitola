@@ -109,7 +109,8 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
         "places",
         {"name": "Terrace", "setting": "covered_outdoor", "is_home": False, "latitude": 59.3,
          "longitude": 18.1, "temperature_entity": "sensor.terrace_t", "humidity_entity": "sensor.terrace_h",
-         "pm25_entity": "sensor.terrace_pm25", "notes": "Windy"},
+         "pm25_entity": "sensor.terrace_pm25", "voc_entity": "sensor.terrace_voc",
+         "co2_entity": "sensor.terrace_co2", "notes": "Windy"},
         OLD_USER,
     )
     shop = manager.create(
@@ -170,7 +171,9 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
                                  "notes": "Opening"}},
             "aroma": "sweet", "retrohale": "pepper", "finish": "long", "score": 91, "would_buy_again": "yes",
             "favorite": True, "summary": "Lovely",
-            "conditions": {"temperature": {"value": 18.5, "unit": "°C", "source": "sensor.terrace_t"}},
+            "conditions": {"temperature": {"value": 18.5, "unit": "°C", "source": "sensor.terrace_t"},
+                           "co2": {"value": 812.4, "unit": "ppm", "source": "sensor.terrace_co2",
+                                   "min": 610.0, "max": 1020.0}},
             "photo_ids": [_photo(manager, "smoke")], "tags": ["weekend"],
         },
         holding_id=left["id"],
@@ -330,7 +333,8 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     assert all(source["photos"][p]["parent_id"] is None for p in unattached)
     assert preview["photos_attached"] == len(unattached)
     missing = {m["entity_id"] for m in preview["entities_not_found"]}
-    assert {"weather.old_box", "sensor.old_box_humidity", "sensor.terrace_pm25"} <= missing
+    assert {"weather.old_box", "sensor.old_box_humidity", "sensor.terrace_pm25", "sensor.terrace_voc",
+            "sensor.terrace_co2"} <= missing
     assert [u["user_id"] for u in preview["unknown_users"]] == [OLD_USER, OTHER_USER]
     assert "ai_task.old_box" in missing  # the band-scan entity, too
     assert preview["settings_links_gone"] == []

@@ -42,7 +42,7 @@ async def test_conditions_from_history(
     freezer.move_to(T0 - timedelta(hours=1))
     manager = await _setup(hass)
     humidor = manager.create(
-        "humidors", {"name": "Cabinet", "humidity_entity": "sensor.cabinet_humidity"}
+        "humidors", {"name": "Cabinet", "humidity_entity": "sensor.hygrometer_humidity"}
     )
     lounge = manager.create(
         "places",
@@ -64,7 +64,7 @@ async def test_conditions_from_history(
 
     # Humidity: 60 % for 6 days, then 70 % for the last day before the smoke.
     freezer.move_to(T0 - timedelta(minutes=1))
-    hass.states.async_set("sensor.cabinet_humidity", "60", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.hygrometer_humidity", "60", {"unit_of_measurement": "%"})
     hass.states.async_set("sensor.lounge_temperature", "21.5", {"unit_of_measurement": "°C"})
     hass.states.async_set("sensor.lounge_humidity", "45", {"unit_of_measurement": "%"})
     hass.states.async_set("sensor.veranda_temperature", "11.2", {"unit_of_measurement": "°C"})
@@ -84,7 +84,7 @@ async def test_conditions_from_history(
     await async_wait_recording_done(hass)
 
     freezer.move_to(T0 + timedelta(days=6))
-    hass.states.async_set("sensor.cabinet_humidity", "70", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.hygrometer_humidity", "70", {"unit_of_measurement": "%"})
     await async_wait_recording_done(hass)
     smoke = T0 + timedelta(days=7)
 
