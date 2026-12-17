@@ -60,6 +60,7 @@ IDs are UUIDs. Every record has `created_at`, `updated_at`, `created_by` (HA use
 ### Humidor
 `name`, `type` (cabinet / desktop / tupperdor / coolerdor / walk-in / other), `capacity` (sticks, optional), `shelves` (ordered list of names: "Upper", "Lower", "Drawer 2"…), `compartments` (per shelf, an ordered list of names: `{"Upper": ["Left", "Right"]}`; a shelf with none is one open space), `humidity_entity`, `temperature_entity` (both optional), `target_humidity_min/max` (default 65–72 %), `humidification` (Boveda 62/65/69/72, beads, active, none) + `humidification_changed_on`, `photo_ids`, `notes`, `archived`.
 Calibration (§5b): `humidity_offset` and `temperature_offset` (default 0, in the sensor's own unit), `calibrations` (a list of `{on, kind, reference, reading, offset}`, oldest first) and `calibration_reminder_months` (optional, off by default). The offsets and the list are set only by calibrating (§5b), never by a plain edit of the humidor, so a form opened before a calibration can't undo it.
+Running low (§5c): `humidification_low` and `humidification_low_told`, set only by Vitola's daily check of the readings.
 
 ### Place
 Where a cigar was smoked. Reusable, picked from a list.
@@ -252,6 +253,24 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 - **Entities** (§6): `sensor.<humidor>_humidity` and `sensor.<humidor>_temperature`, the corrected readings, only while a sensor is linked.
 - Export and restore carry the fields as they are.
 
+### 5c. Humidification running low, judged from the readings (decided 2026-12-16)
+
+*"Humidification due" (§6a) is a fixed number of days. Vitola can also see it coming: as Boveda packs or beads give out, the humidor's corrected humidity drifts slowly down before it leaves the target range.*
+
+- **Which humidors:** Boveda packs or beads (not active humidification or none), a linked humidity sensor, not archived.
+- **When:** at startup, just after midnight (00:05) every day, and when one of its inputs changes (the sensor, humidification kind, target, last changed date, a calibration, archived).
+- **What it reads:** the hourly long-term statistics of the linked (raw) humidity sensor over the last **14 complete local days**, corrected through `calibration.correct_segments` (§5b). A day counts with at least 12 hours of statistics; its value is the mean of its hourly means.
+- **The window never crosses a humidification change or a humidity calibration:** it starts the day after `humidification_changed_on` (new packs take a while to settle) and the day after the latest humidity calibration. Correcting each hour with the offset in effect then is right for the graph, but it puts a step in the corrected history on the calibration's day (a first calibration of −4 % drops it 4 % overnight), and the day before it the sensor sat in the test bag. So a calibration inside the window would look like a drop; starting after it, it can't. After either, there is no judgement for at least 7 days.
+- **The fit:** a least-squares line through the daily means (x = day, y = %). The humidor gets the state **"looks like it is running low"** when all hold:
+  - at least **7 days** with a value, the latest of them yesterday or the day before;
+  - slope **≤ −0.15 % per day** (about 1 % a week; a humidor wanders less than that over two weeks);
+  - **R² ≥ 0.6**: the line explains most of the day-to-day change, so a noisy but flat humidor doesn't qualify;
+  - the latest day's value (rounded to 0.1) is **at or under the target's lower edge + 1 %**.
+- **Never a guess.** No recorder, no statistics (a sensor without `state_class`), too few days: no state. The words are always "looks like it is running low", never "is": a door opened a lot, a heat wave or a humidor still seasoning can look the same, and the climate view says so.
+- **Stored** on the humidor (set only by Vitola, never by an edit; filled on load by `_fill_defaults`, no storage change): `humidification_low` (null, or `{latest, latest_on, slope, fit, days, from, since}`) and `humidification_low_told` (the `humidification_changed_on`, or "", the event last fired for). Every check replaces the state, so it clears when the readings stop saying so.
+- **Told once:** `humidification_low` on `event.vitola_activity` fires the first time the state is set for the current `humidification_changed_on`, and again only after that date moves (the packs or beads were changed). A restart or the next day's check doesn't repeat it, even if the state cleared and came back in between.
+- **Shows** on the humidor's card on the Humidors screen (one line) and on its Climate screen (the numbers in words, and the caution), and as the `humidification_low` attribute of `sensor.<humidor>_humidification_age` (§6). The *humidification due* blueprint can notify on it (§6a).
+
 ---
 
 ## 6. Home Assistant entities
@@ -259,14 +278,14 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 Per humidor (one device per humidor):
 - `sensor.<humidor>_sticks` — count; attributes: per-shelf counts, per-compartment counts (`{shelf: {compartment: n}}`), number of distinct cigars.
 - `binary_sensor.<humidor>_humidity_alert` — `problem` device class, on when the corrected humidity (§5b) is out of the target range for a configurable time (default 30 min, per humidor). Unavailable when no humidity entity is linked or it has no reading.
-- `sensor.<humidor>_humidification_age` — days since Boveda/beads changed; attributes `humidor`, `change_every_days`, `due_on` (§6a).
+- `sensor.<humidor>_humidification_age` — days since Boveda/beads changed; attributes `humidor`, `change_every_days`, `due_on` (§6a), and `humidification_low` (true while the readings say it looks like running low, §5c; false otherwise, and always false without statistics).
 - `sensor.<humidor>_humidity`, `sensor.<humidor>_temperature` — the linked sensor's reading with the humidor's calibration offset added (§5b): same unit and device class as the source, `state_class: measurement` so they get long-term statistics; attributes `source` (the linked entity), `raw` (its reading), `offset`, `calibrated_on`. Only while that sensor is linked: linking adds the entity, unlinking removes it. Unavailable while the source has no reading.
 - `sensor.<humidor>_humidity_in_range` — share of the last 7 days inside the target humidity range (%, raw history, refreshed hourly); attributes: average, min, max, largest swing. Unavailable without the recorder or a linked humidity sensor (§5a).
 
 Collection (one device "Vitola"):
 - `sensor.vitola_total_sticks`, `sensor.vitola_distinct_cigars`
 - `sensor.vitola_last_review` — state = cigar name, attributes: score, date, place.
-- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, `stock_counted` (§4b), `gathering_logged` (a gathering was saved: `gathering_id`, `place`, `setting`, `started_at`, `people`, `household`, `guests` as counts; never names), and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
+- `event.vitola_activity` — fires `purchase_added`, `stick_smoked`, `review_logged`, `low_stock`, `smoke_started`, `smoke_finished` (§9d), `wishlist_added`, `stock_counted` (§4b), `gathering_logged` (a gathering was saved: `gathering_id`, `place`, `setting`, `started_at`, `people`, `household`, `guests` as counts; never names), `humidification_low` (§5c, once per humidification change: `humidor_id`, `humidor`, `entity_id` (its `humidification_age` sensor), `humidity` (the latest day's corrected average), `target_min`, `slope` (% per day), `days`, `changed_on`), and `tag_scanned` when a Home Assistant tag linked to a Vitola target is scanned (§9f). Its data: `tag_id`, `tag_name`, `device_id` (the phone that scanned), `target` (`humidor` / `shelf` / `cigar` / `box`), `humidor_id`, `shelf`, `cigar_id`, `purchase_id` (those that apply), `name` (the target's name now), `path` (the panel path, e.g. `/vitola/humidors/<id>`) and `found` (false when the target has since been deleted).
 - `binary_sensor.vitola_smoking` — on while any live smoke session runs; attributes: cigar, place, setting, started_at, smoked_by of the latest one, and `sessions` (all running ones).
 - `sensor.vitola_wishlist` — number of active wishlist entries; attribute `entries` (cigar, cigar id, priority, note, quantity, link, added at, in stock), kept out of the recorder's history.
 - The per-humidor stick sensor's `last_counted` attribute: when the humidor was last counted (§4b).
@@ -278,7 +297,7 @@ Collection (one device "Vitola"):
 Other humidor apps remind people to check humidity, change packs and smoke what has rested. Vitola has the entities and events for that, but a user had to write their own automations. Now:
 - **Four automation blueprints** in `blueprints/automation/vitola/` in the repo: *humidity alert*, *humidification due*, *low stock*, *ready to smoke*. Each is set up from the UI: pick the humidors (where it applies), one or more **notify entities** (`notify.send_message`; the companion app's phones are notify entities, and so are other notifiers), and optional **quiet hours** (a message due in quiet hours waits until they end; a humidity alert that cleared meanwhile is dropped). Messages are short and plain, and name the humidor or cigar. `min_version` 2026.11.0.
   - *Humidity alert*: `binary_sensor.<humidor>_humidity_alert` turns on (it already waits the humidor's "out of range for" time): the reading and target range. Optional: tell when it clears; repeat every N minutes while it stays on (0 = never).
-  - *Humidification due*: `sensor.<humidor>_humidification_age` reaches the days picked (default 60). It fires once when the age crosses that number, not every day, and again only after the packs are changed and the age passes it again.
+  - *Humidification due*: `sensor.<humidor>_humidification_age` reaches the days picked (default 60). It fires once when the age crosses that number, not every day, and again only after the packs are changed and the age passes it again. Option **"Also when the readings say it is running low"** (off by default): also on `humidification_low` from `event.vitola_activity` (§5c) for a picked humidor (matched by the event's `entity_id`), with the humidity and days in the message; it is fired once per change of the packs, and the same quiet hours apply. The activity entity is an input with `event.vitola_activity` as default.
   - *Low stock*: `low_stock` on `event.vitola_activity`: the cigar and how many are left.
   - *Ready to smoke*: `ready_to_smoke` on `event.vitola_activity`: the cigar, sticks and where they are; optionally only for some humidors.
   - *Which humidors*: the humidity and humidification blueprints take a list of entities, because a trigger needs fixed entity ids; "all" means picking all of them, and a humidor added later must be added to the automation. *Ready to smoke* takes humidor devices; left empty, it covers all, new ones included.

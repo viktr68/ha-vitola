@@ -226,6 +226,8 @@ class HumidificationAgeSensor(HumidorEntity, SensorEntity):
             "humidor": humidor["name"],
             "change_every_days": interval_days(humidor),
             "due_on": due.isoformat() if due else None,
+            # Judged from the readings (SPEC §5c): true while it looks like it is running low.
+            "humidification_low": bool(humidor.get("humidification_low")),
         }
         changed = humidor["humidification_changed_on"]
         if not changed:

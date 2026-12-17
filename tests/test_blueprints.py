@@ -27,6 +27,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
 
+from custom_components.vitola import humidification_low
 from custom_components.vitola.const import DOMAIN
 
 SOURCE = Path(__file__).parent.parent / "blueprints" / "automation" / "vitola"
@@ -200,6 +201,65 @@ async def test_humidification_due_once(hass: HomeAssistant, loaded_entry, calls,
     await hass.async_block_till_done()
     assert hass.states.get(age).state == "0"
     assert len(calls) == 1
+
+
+def _running_low(hass: HomeAssistant, loaded_entry, humidor) -> None:
+    """What the daily check does when the readings say it is running low (SPEC §5c)."""
+    watch = humidification_low.HumidificationWatch(hass, loaded_entry.runtime_data.manager, loaded_entry.entry_id)
+    watch.apply(
+        humidor,
+        {"latest": 64.8, "latest_on": "2026-03-09", "slope": -0.4, "fit": 1.0, "days": 14, "from": "2026-02-24"},
+    )
+
+
+async def test_humidification_running_low(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    freezer.move_to(NOON)
+    manager = loaded_entry.runtime_data.manager
+    cabinet = manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidification": "boveda_69", "humidification_changed_on": "2026-02-01"},
+    )
+    desk = manager.create(
+        "humidors",
+        {"name": "Desk", "humidification": "beads", "humidification_changed_on": "2026-02-01"},
+    )
+    await hass.async_block_till_done()
+    await _automate(
+        hass, "humidification_due", humidors=["sensor.cabinet_humidification_age"], when_low=True
+    )
+
+    _running_low(hass, loaded_entry, cabinet)
+    await hass.async_block_till_done()
+    assert _messages(calls) == [
+        "Cabinet: the humidification looks like it is running low. Humidity has "
+        "fallen to 64.8% over 14 days."
+    ]
+    # Once per change of the packs; the Desk was not picked.
+    _running_low(hass, loaded_entry, cabinet)
+    _running_low(hass, loaded_entry, desk)
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+    # Other activity is not running low.
+    cigar = manager.create("cigars", {"brand": "Oliva"})
+    _stock(manager, cabinet, cigar)
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+
+
+async def test_humidification_running_low_is_off_by_default(
+    hass: HomeAssistant, loaded_entry, calls, freezer
+) -> None:
+    freezer.move_to(NOON)
+    manager = loaded_entry.runtime_data.manager
+    cabinet = manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidification": "boveda_69", "humidification_changed_on": "2026-02-01"},
+    )
+    await hass.async_block_till_done()
+    await _automate(hass, "humidification_due", humidors=["sensor.cabinet_humidification_age"])
+    _running_low(hass, loaded_entry, cabinet)
+    await hass.async_block_till_done()
+    assert calls == []
 
 
 async def test_low_stock(hass: HomeAssistant, loaded_entry, calls) -> None:

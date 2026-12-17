@@ -22,7 +22,16 @@
         }
       },
       "humidification_age": {
-        "name": "Befuktningens ålder"
+        "name": "Befuktningens ålder",
+        "state_attributes": {
+          "humidification_low": {
+            "name": "Befuktningen ser ut att ta slut",
+            "state": {
+              "true": "Ja",
+              "false": "Nej"
+            }
+          }
+        }
       },
       "humidity_in_range": {
         "name": "Luftfuktighet inom intervallet"
@@ -77,7 +86,8 @@
               "wishlist_added": "Tillagd på önskelistan",
               "tag_scanned": "Tagg skannad",
               "stock_counted": "Lager inventerat",
-              "gathering_logged": "Sällskap loggat"
+              "gathering_logged": "Sällskap loggat",
+              "humidification_low": "Befuktningen håller på att ta slut"
             }
           }
         }

@@ -8,6 +8,7 @@ import {
   CLIMATE_PERIODS,
   climateApi,
   periodLabel,
+  runningLowText,
   sensorProblem,
   stabilityText,
   type ClimatePeriod,
@@ -81,6 +82,10 @@ export class VitolaClimateView extends LitElement {
           clearable: false,
           label: (p) => periodLabel(p),
         })}
+        ${humidor.humidification_low
+          ? html`<p class="bad">${runningLowText(humidor, true)}</p>
+              <p class="muted small">${t("climate.runningLowMaybe")}</p>`
+          : nothing}
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
         ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? t("common.loading") : ""}</p>`}
       </div>

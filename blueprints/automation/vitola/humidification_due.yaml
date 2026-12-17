@@ -3,7 +3,10 @@ blueprint:
   description: >
     Sends a notification once when a humidor's Boveda packs or beads reach the
     age you pick. It fires again only after you change them (set "Last changed"
-    on the humidor in Vitola) and they reach that age again.
+    on the humidor in Vitola) and they reach that age again. Optionally also
+    when the readings say they look like running low: Vitola's humidity has
+    fallen steadily for a week or more and reached the bottom of the target
+    range (packs or beads with a humidity sensor; once until the next change).
   domain: automation
   author: Vitola
   source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/humidification_due.yaml
@@ -30,6 +33,24 @@ blueprint:
           max: 730
           unit_of_measurement: days
           mode: box
+    when_low:
+      name: Also when the readings say it is running low
+      description: >
+        Also notify when Vitola sees the humidity fall steadily to the bottom of
+        the target range, before the age is reached. It is a hint: a door
+        opened often or a heat wave can look the same.
+      default: false
+      selector:
+        boolean:
+    activity:
+      name: Vitola activity
+      description: Vitola's activity event entity (used only with the option above).
+      default: event.vitola_activity
+      selector:
+        entity:
+          filter:
+            - integration: vitola
+              domain: event
     notify_entities:
       name: Notify
       description: Where to send it, such as your phone from the Home Assistant app.
@@ -67,15 +88,37 @@ triggers:
   # The age is a whole number of days; counting it one up makes "above N - 1",
   # i.e. it fires on the day the age reaches N, once per crossing.
   - trigger: numeric_state
+    id: age
     entity_id: !input humidors
     value_template: "{{ state.state | float(-1) + 1 }}"
     above: !input days
+  # Vitola fires this once per change of the packs or beads.
+  - trigger: state
+    id: low
+    entity_id: !input activity
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
 
 variables:
   quiet_enabled: !input quiet_enabled
-  entity: "{{ trigger.entity_id }}"
+  when_low: !input when_low
+  picked: !input humidors
+  low: "{{ trigger.id == 'low' }}"
+  entity: >-
+    {{ trigger.to_state.attributes.entity_id if low else trigger.entity_id }}
   humidor: >-
     {{ state_attr(entity, 'humidor') or device_attr(device_id(entity), 'name') or entity }}
+
+conditions:
+  - alias: The age was reached, or the readings say it is running low for a picked humidor
+    condition: template
+    value_template: >-
+      {{ not low or (when_low and trigger.from_state is not none
+         and trigger.to_state.attributes.event_type == 'humidification_low'
+         and entity in picked) }}
 
 actions:
   - alias: Wait for the end of quiet hours
@@ -95,4 +138,5 @@ actions:
     data:
       title: Vitola
       message: >-
-        {{ humidor }}: the humidification is {{ states(entity) | int(0) }} days old. Time to change it.
+        {% if low %}{{ humidor }}: the humidification looks like it is running low. Humidity has
+        fallen to {{ trigger.to_state.attributes.humidity }}% over {{ trigger.to_state.attributes.days }} days.{% else %}{{ humidor }}: the humidification is {{ states(entity) | int(0) }} days old. Time to change it.{% endif %}

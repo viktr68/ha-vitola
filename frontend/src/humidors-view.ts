@@ -4,7 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, readyOn } from "./aging";
-import { cardLine, climateApi } from "./climate-api";
+import { cardLine, climateApi, runningLowText } from "./climate-api";
 import { cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
@@ -262,6 +262,7 @@ export class VitolaHumidorsView extends LitElement {
           <span class="muted">${t("humidors.sticksStat")}</span>
         </div>
       </div>
+      ${h.humidification_low ? html`<p class="bad small low">${runningLowText(h)}</p>` : nothing}
       ${h.humidity_entity || h.temperature_entity
         ? html`<div class="row climate">
             <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
@@ -337,6 +338,9 @@ export class VitolaHumidorsView extends LitElement {
     css`
       .summary {
         margin: 0 4px 8px;
+      }
+      .low {
+        margin: 4px 0;
       }
       .climate {
         margin: 0 0 4px;

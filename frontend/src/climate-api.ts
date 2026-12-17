@@ -1,6 +1,6 @@
 // Humidor climate history (SPEC §5a): the websocket answers and the words for them.
 
-import type { Hass } from "./api";
+import type { Hass, Humidor } from "./api";
 import { t, type Key } from "./i18n/index.ts";
 
 export type ClimatePeriod = "24h" | "7d" | "30d" | "1y";
@@ -91,6 +91,19 @@ const PERIOD_WORDS: Record<ClimatePeriod, Key> = {
 export const periodLabel = (period: ClimatePeriod): string => t(PERIOD_LABEL[period]);
 
 /** 68% and 18.2°C as the live readings show them; other units after a space. */
+/** "Looks like it is running low", in words, or "" (SPEC §5c). Never "is": it is a hint. */
+export function runningLowText(h: Humidor, long = false): string {
+  const low = h.humidification_low;
+  if (!low) return "";
+  if (!long) return t("climate.runningLowShort");
+  return t("climate.runningLow", {
+    rate: valueText(-low.slope * 7, "%"),
+    days: low.days,
+    latest: valueText(low.latest, "%"),
+    min: valueText(h.target_humidity_min, "%"),
+  });
+}
+
 export function valueText(value: number | null | undefined, unit: string | null, places = 1): string {
   if (value == null || isNaN(value)) return "—";
   const f = 10 ** places;

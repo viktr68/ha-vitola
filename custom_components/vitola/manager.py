@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from . import aging, calibration
 from .const import DOMAIN
+from .humidification import LOW_DEFAULTS
 from .messages import Items, Msg, error_parts, plural
 from .models import (
     CREATE_SCHEMAS,
@@ -164,6 +165,8 @@ _MANAGED_KEYS = {
     "ready_notified",
     # A humidor's calibration, set only by calibrating (SPEC §5b).
     *calibration.DEFAULTS,
+    # Judged from the readings (SPEC §5c).
+    *LOW_DEFAULTS,
 }
 
 
@@ -213,7 +216,7 @@ class VitolaManager:
             if collection == "purchases":
                 base |= PURCHASE_MANAGED
             if collection == "humidors":
-                base |= calibration.DEFAULTS
+                base |= calibration.DEFAULTS | LOW_DEFAULTS
             for record in self.data[collection].values():
                 for key, value in base.items():
                     record.setdefault(key, deepcopy(value))
@@ -266,7 +269,7 @@ class VitolaManager:
         clean = _validate(CREATE_SCHEMAS[collection], values)
         record = defaults(FIELDS_BY_COLLECTION[collection]) | clean
         if collection == "humidors":
-            record |= deepcopy(calibration.DEFAULTS)
+            record |= deepcopy(calibration.DEFAULTS | LOW_DEFAULTS)
         self._check_record(collection, record)
         self._check_photos(collection, None, record)
         self._stamp(record, user_id)

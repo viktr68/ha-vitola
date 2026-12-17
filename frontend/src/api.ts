@@ -40,6 +40,19 @@ interface Base {
   updated_at: string;
 }
 
+/** The readings' judgement that the humidification looks like running low (SPEC §5c). */
+export interface HumidificationLow {
+  /** The latest day's corrected average humidity, %. */
+  latest: number;
+  latest_on: string;
+  /** The fitted fall, % per day (negative). */
+  slope: number;
+  /** Days with an average in the fit, and the first of them. */
+  days: number;
+  from: string;
+  since: string;
+}
+
 export interface Humidor extends Base {
   name: string;
   type: string;
@@ -64,6 +77,8 @@ export interface Humidor extends Base {
   calibrations?: Calibration[];
   /** Remind to calibrate every N months on the Vitola calendar; null = off. */
   calibration_reminder_months?: number | null;
+  /** Set by Vitola when the readings say the packs or beads look like running low (SPEC §5c). */
+  humidification_low?: HumidificationLow | null;
   notes: string;
   /** Photos of the humidor itself; the first is shown on its card. */
   photo_ids: string[];
