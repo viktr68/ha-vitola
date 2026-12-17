@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import bandscan, importer, linkreader, services, sessions, stats
+from . import bandscan, importer, linkreader, location, services, sessions, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, send_error, wire
@@ -68,6 +68,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_adjust,
         ws_log_review,
         ws_conditions,
+        ws_where,
+        ws_my_location,
         ws_settings,
         ws_import_start,
         ws_import_preview,
@@ -93,6 +95,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_stockcount.async_register(hass)
     websocket_gatherings.async_register(hass)
     websocket_restore.async_register(hass)
+    websocket_calibration.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -463,6 +466,30 @@ async def ws_conditions(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/where",
+        vol.Optional("started_at"): vol.Any(None, cv.string),
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_where(hass, connection, msg, manager: VitolaManager) -> None:
+    """Where was I? The place suggested from the caller's own person location (SPEC §5)."""
+    when = dt_util.parse_datetime(str(msg.get("started_at") or ""))
+    if when is not None and when.tzinfo is None:
+        when = when.replace(tzinfo=dt_util.get_default_time_zone())
+    connection.send_result(msg["id"], await location.async_where(hass, manager, connection.user.id, when))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/my_location"})
+@callback
+@_with_manager
+def ws_my_location(hass, connection, msg, manager: VitolaManager) -> None:
+    """The caller's person's current coordinates, for "Use my location" on a place."""
+    connection.send_result(msg["id"], location.my_location(hass, manager, connection.user.id))
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/settings",
         vol.Required("values"): dict,
     }
@@ -764,3 +791,4 @@ from . import websocket_stockcount  # noqa: E402  (imports this module's helpers
 # Last: it imports the helpers above.
 from . import gatherings, websocket_gatherings  # noqa: E402
 from . import websocket_restore  # noqa: E402
+from . import websocket_calibration  # noqa: E402  (imports this module's helpers)

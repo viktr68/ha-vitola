@@ -39,5 +39,7 @@ export default {
   conditionWindGust: "Gusts",
   conditionCondition: "Weather",
   conditionPm25: "PM2.5",
+  conditionVoc: "VOC",
+  conditionCo2: "CO₂",
   conditionHumidorHumidity7d: "Humidor, 7 days before",
 };

@@ -87,6 +87,35 @@ async def test_start_and_cancel_keep_stock_right(hass: HomeAssistant, loaded_ent
     assert state.attributes["outcome"] == "cancelled"
 
 
+async def test_events_and_sensor_say_whether_it_is_at_home(hass: HomeAssistant, loaded_entry, stock) -> None:
+    """is_home rides along on smoke_started, smoke_finished and the binary sensor (§9d)."""
+    manager, _humidor, cigar, holding_id = stock
+    activity = _eid(hass, f"{loaded_entry.entry_id}_activity", "event")
+    smoking = _eid(hass, f"{loaded_entry.entry_id}_smoking", "binary_sensor")
+    club = manager.create("places", {"name": "Club", "setting": "indoor"})
+    assert club["is_home"] is False
+
+    home = sessions.start(manager, holding_id=holding_id, user_id=USER_A)
+    await hass.async_block_till_done()
+    assert hass.states.get(activity).attributes["is_home"] is True
+    away = sessions.start(manager, cigar_id=cigar["id"], place_id=club["id"], user_id=USER_B)
+    await hass.async_block_till_done()
+    state = hass.states.get(smoking)
+    assert state.attributes["is_home"] is False  # the latest one
+    assert [s["is_home"] for s in state.attributes["sessions"]] == [True, False]
+
+    sessions.cancel(manager, away["id"])
+    await hass.async_block_till_done()
+    state = hass.states.get(activity)
+    assert (state.attributes["event_type"], state.attributes["is_home"]) == ("smoke_finished", False)
+    await sessions.async_finish(hass, manager, home["id"])
+    await hass.async_block_till_done()
+    assert hass.states.get(activity).attributes["is_home"] is True
+
+    # No place: unknown, not "away".
+    assert sessions.summary(manager, home | {"place_id": None})["is_home"] is None
+
+
 async def test_cancel_when_the_spot_changed(hass: HomeAssistant, stock) -> None:
     manager, humidor, cigar, holding_id = stock
     manager.remove_sticks(holding_id)  # one left

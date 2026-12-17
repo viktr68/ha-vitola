@@ -13,6 +13,7 @@ import { attach, listCard, VitolaCardEditor } from "./card-base";
 import "./card-review";
 import "./card-pick";
 import "./card-smoke";
+import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
@@ -120,6 +121,7 @@ class VitolaHumidorCard extends LitElement {
     const count = humidorCount(this._index, h);
     const humidity = this._config.show_climate !== false ? humidityOf(this.hass.states, h) : null;
     const temperature = this._config.show_climate !== false ? temperatureOf(this.hass.states, h) : null;
+    const open = this._config.show_climate !== false && doorOpen(this.hass.states, h);
     return html`<ha-card>
       <div class="head">
         <div class="title">${this._config.title || h.name}</div>
@@ -142,6 +144,7 @@ class VitolaHumidorCard extends LitElement {
           <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
           <span class="muted">${t("card.sticks")}</span>
         </div>
+        ${open ? html`<span class="door-open">${t("door.cardOpen")}</span>` : nothing}
       </div>
       ${this._config.show_shelves === false ? nothing : this.renderShelves(h)}
     </ha-card>`;
@@ -250,6 +253,15 @@ class VitolaHumidorCard extends LitElement {
     .bad {
       color: var(--error-color, #db4437);
       font-weight: 500;
+    }
+    .door-open {
+      align-self: center;
+      padding: 2px 10px;
+      border: 1px solid var(--warning-color, #ff9800);
+      border-radius: 12px;
+      color: var(--warning-color, #ff9800);
+      font-size: 13px;
+      white-space: nowrap;
     }
     .shelf {
       margin: 10px 0 2px;

@@ -1,0 +1,52 @@
+// Hygrometer calibration on a humidor's Climate screen (calibrate.ts, SPEC §5b).
+
+export default {
+  title: "Calibration",
+  humidity: "Humidity",
+  temperature: "Temperature",
+  notCorrected: "{what}: not corrected.",
+  corrected: "{what}: corrected by {offset} since {date}.",
+  correctedAlways: "{what}: corrected by {offset}.",
+  appCorrects:
+    "If your sensor's own app already corrects it (SwitchBot, for example), leave this at 0, or you will correct it twice.",
+  bovedaBetter:
+    "A Boveda pack near your target is a better reference than salt (75%): a cheap sensor's error changes along its range.",
+  calibrate: "Calibrate",
+  which: "What to calibrate",
+  test: "Test",
+  kindSalt: "Salt (75%)",
+  kindBoveda: "Boveda {percent}%",
+  kindReference: "Reference hygrometer",
+  kindManual: "Type an offset",
+  kindThermometer: "Reference thermometer",
+  kindTemperature: "Temperature",
+  howSalt:
+    "Put the sensor in a sealed bag or box with a little damp salt (salt with a few drops of water, not dissolved) for 24 hours. Then press Read now.",
+  howBoveda: "Put the sensor in a sealed bag with a fresh {percent}% Boveda pack for 24 hours. Then press Read now.",
+  howReference: "Put the sensor next to your reference hygrometer for 2 hours. Type what the reference reads, then press Read now.",
+  howThermometer: "Put the sensor next to a reference thermometer for 2 hours. Type what the thermometer reads, then press Read now.",
+  howManual: "Type how much to add to every reading; a minus number takes away.",
+  duringTest: "While the test runs, the sensor reads the test, not the humidor: the humidity alert may go off.",
+  reference: "Reference reads",
+  readNow: "Read now",
+  reading: "Reading…",
+  readHistory: {
+    one: "The sensor read {value}, its average over the last minute.",
+    other: "The sensor read {value}, its average over the last {count} minutes.",
+  },
+  readCurrent: "The sensor reads {value} now (there is no history to average).",
+  noReading: "The sensor has no reading right now.",
+  offset: "Offset",
+  offsetHelp: "Added to every reading from now on. Suggested: reference − reading; you can change it.",
+  farOff:
+    "The sensor reads {offset} away from the reference. Is it broken, or still in the test bag? Save this offset anyway?",
+  save: "Save calibration",
+  history: "Calibrations",
+  entry: "{date} · {kind} · {offset}",
+  entryNumbers: "reference {reference}, read {reading}",
+  removeLatest: "Remove",
+  confirmRemove: "Remove the calibration of {date}? The one before it applies again from then on.",
+  reminder: "Remind me to calibrate",
+  reminderEvery: "Every (months)",
+  reminderHelp: "Adds “Calibrate hygrometer” to the Vitola calendar.",
+};

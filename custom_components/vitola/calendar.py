@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry, aging
+from . import VitolaConfigEntry, aging, calibration
 from .entity import VitolaEntity, collection_device
 from .humidification import due_on, interval_days
 from .manager import VitolaManager
@@ -101,6 +101,31 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
                     "humidification_description",
                     changed_on=humidor["humidification_changed_on"],
                     days=interval_days(humidor),
+                ),
+            )
+        )
+
+    # Each humidor's next hygrometer calibration, when a reminder is set (SPEC §5b).
+    for humidor in data["humidors"].values():
+        due = calibration.reminder_on(humidor)
+        if due is None:
+            continue
+        last = calibration.last_calibrated(humidor, "humidity")
+        months = humidor["calibration_reminder_months"]
+        every = text(_form("calibration_every", months), count=months)
+        events.append(
+            _day(
+                due,
+                text("calibration", humidor=humidor["name"]),
+                f"calibration-{humidor['id']}",
+                description=(
+                    text(
+                        "calibration_description",
+                        calibrated_on=dt_util.as_local(dt_util.parse_datetime(last)).date().isoformat(),
+                        every=every,
+                    )
+                    if last
+                    else text("calibration_never", every=every)
                 ),
             )
         )

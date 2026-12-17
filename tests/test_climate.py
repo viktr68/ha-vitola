@@ -125,19 +125,19 @@ async def test_history_from_raw_states(hass: HomeAssistant, freezer: FrozenDateT
         "humidors",
         {
             "name": "Cabinet",
-            "humidity_entity": "sensor.cabinet_humidity",
-            "temperature_entity": "sensor.cabinet_temperature",
+            "humidity_entity": "sensor.hygrometer_humidity",
+            "temperature_entity": "sensor.hygrometer_temperature",
             "target_humidity_min": 65,
             "target_humidity_max": 70,
             "humidification_changed_on": "2026-11-20",
         },
     )
-    hass.states.async_set("sensor.cabinet_humidity", "68", {"unit_of_measurement": "%"})
-    hass.states.async_set("sensor.cabinet_temperature", "64.4", {"unit_of_measurement": "°F"})
+    hass.states.async_set("sensor.hygrometer_humidity", "68", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.hygrometer_temperature", "64.4", {"unit_of_measurement": "°F"})
     await async_wait_recording_done(hass)
     # 18 hours at 68 %, then 6 hours at 73 %.
     freezer.move_to(T0 + timedelta(hours=18))
-    hass.states.async_set("sensor.cabinet_humidity", "73", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.hygrometer_humidity", "73", {"unit_of_measurement": "%"})
     await async_wait_recording_done(hass)
     freezer.move_to(T0 + timedelta(hours=24))
 
@@ -202,20 +202,20 @@ async def test_long_periods_use_statistics(
         "humidors",
         {
             "name": "Cabinet",
-            "humidity_entity": "sensor.cabinet_humidity",
-            "temperature_entity": "sensor.cabinet_temperature",
+            "humidity_entity": "sensor.hygrometer_humidity",
+            "temperature_entity": "sensor.hygrometer_temperature",
         },
     )
     hass.states.async_set(
-        "sensor.cabinet_humidity", "68", {"unit_of_measurement": "%", "state_class": "measurement"}
+        "sensor.hygrometer_humidity", "68", {"unit_of_measurement": "%", "state_class": "measurement"}
     )
     # A temperature sensor without a state_class keeps no statistics.
-    hass.states.async_set("sensor.cabinet_temperature", "18", {"unit_of_measurement": "°C"})
+    hass.states.async_set("sensor.hygrometer_temperature", "18", {"unit_of_measurement": "°C"})
     # Ten days of hourly statistics, 20 days ago: 66-70 %, one hour at 75 %.
     first = (T0 - timedelta(days=20)).replace(minute=0)
     rows = [(first + i * HOUR, 68.0, 66.0, 70.0) for i in range(240)]
     rows[100] = (first + 100 * HOUR, 75.0, 74.0, 76.0)
-    _import(hass, "sensor.cabinet_humidity", "%", rows)
+    _import(hass, "sensor.hygrometer_humidity", "%", rows)
     await async_wait_recording_done(hass)
 
     await client.send_json_auto_id({"type": "vitola/climate/history", "humidor_id": humidor["id"], "period": "30d"})
@@ -250,15 +250,15 @@ async def test_purchase_climate(
     manager = await _setup(hass)
     client = await hass_ws_client(hass)
     freezer.move_to(T0)
-    cabinet = manager.create("humidors", {"name": "Cabinet", "humidity_entity": "sensor.cabinet_humidity"})
+    cabinet = manager.create("humidors", {"name": "Cabinet", "humidity_entity": "sensor.hygrometer_humidity"})
     tupper = manager.create("humidors", {"name": "Tupperdor"})  # no sensor
     hass.states.async_set(
-        "sensor.cabinet_humidity", "68", {"unit_of_measurement": "%", "state_class": "measurement"}
+        "sensor.hygrometer_humidity", "68", {"unit_of_measurement": "%", "state_class": "measurement"}
     )
     # Statistics only from 10 days ago: 24 hours at 70, the rest at 66.
     first = (T0 - timedelta(days=10)).replace(minute=0)
     rows = [(first + i * HOUR, 70.0 if i < 24 else 66.0, 60.0, 75.0) for i in range(240)]
-    _import(hass, "sensor.cabinet_humidity", "%", rows)
+    _import(hass, "sensor.hygrometer_humidity", "%", rows)
     await async_wait_recording_done(hass)
 
     old = manager.add_purchase(

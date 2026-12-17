@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from . import calibration
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
 from .myhumidor import name_key
@@ -378,14 +379,21 @@ def where_is(manager: VitolaManager, t: Texts, cigar: str) -> Reply:
     return Reply(" ".join(lines))
 
 
-def _reading(hass: HomeAssistant, entity_id: str | None) -> tuple[float, str | None] | None:
+def _reading(
+    hass: HomeAssistant,
+    entity_id: str | None,
+    humidor: dict[str, Any] | None = None,
+    quantity: calibration.Quantity = "humidity",
+) -> tuple[float, str | None] | None:
+    """A linked sensor's reading, corrected by the humidor's calibration (SPEC §5b)."""
     state = hass.states.get(entity_id) if entity_id else None
     if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
         return None
     try:
-        return float(state.state), state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        value = float(state.state)
     except ValueError:
         return None
+    return calibration.correct(value, humidor, quantity), state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
 
 
 def _range_word(humidor: dict[str, Any], humidity: float) -> str:
@@ -410,7 +418,7 @@ def humidor_status(manager: VitolaManager, t: Texts, humidor: str | None = None)
         lines = []
         for hum in sorted(chosen, key=lambda h: h["name"].lower()):
             ref = _capital(t.ref(hum["name"]))
-            reading = _reading(hass, hum["humidity_entity"])
+            reading = _reading(hass, hum["humidity_entity"], hum, "humidity")
             if reading is None:
                 lines.append(t("status_short_none", Humidor=ref))
                 continue
@@ -421,14 +429,14 @@ def humidor_status(manager: VitolaManager, t: Texts, humidor: str | None = None)
     hum = chosen[0]
     ref = t.ref(hum["name"])
     lines = []
-    reading = _reading(hass, hum["humidity_entity"])
+    reading = _reading(hass, hum["humidity_entity"], hum, "humidity")
     if not hum["humidity_entity"]:
         lines.append(t("status_no_sensor", Humidor=_capital(ref)))
     elif reading is None:
         lines.append(t("status_no_reading", humidor=ref))
     else:
         temperature = ""
-        if (temp := _reading(hass, hum["temperature_entity"])) is not None:
+        if (temp := _reading(hass, hum["temperature_entity"], hum, "temperature")) is not None:
             value = number(temp[0]) + (f" {temp[1]}" if temp[1] else "")
             temperature = t("status_temperature", temperature=value)
         bounds = {

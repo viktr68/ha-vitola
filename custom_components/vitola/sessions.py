@@ -97,6 +97,7 @@ def summary(manager: VitolaManager, session: dict[str, Any]) -> dict[str, Any]:
         "cigar": manager.cigar_label(session["cigar_id"]),
         "place_id": session["place_id"],
         "place": place["name"] if place else None,
+        "is_home": place["is_home"] if place else None,
         "setting": session["setting"],
         "started_at": session["started_at"],
         "smoked_by": session["smoked_by"],

@@ -32,6 +32,11 @@ export default {
     "Hourly averages from Home Assistant's long-term statistics; the shaded area is the lowest to highest reading. Time in range counts hours whose average was in range.",
   statisticsDaily:
     "Daily averages from Home Assistant's long-term statistics; the shaded area is the lowest to highest reading. Time in range counts hours whose average was in range.",
+  runningLowShort: "Humidification looks like it is running low.",
+  runningLow:
+    "Humidification looks like it is running low: the daily average has fallen about {rate} a week over {days} days, to {latest} (the target starts at {min}).",
+  runningLowMaybe:
+    "A door opened often, a heat wave or a humidor still seasoning can look the same. Changing the packs or beads (and setting \"Last changed\" on the humidor) clears it.",
   humidity: "Humidity",
   temperature: "Temperature",
   graphLabelTarget: "Target {min}–{max}% shaded. Tap for a reading.",

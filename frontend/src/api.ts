@@ -40,6 +40,19 @@ interface Base {
   updated_at: string;
 }
 
+/** The readings' judgement that the humidification looks like running low (SPEC §5c). */
+export interface HumidificationLow {
+  /** The latest day's corrected average humidity, %. */
+  latest: number;
+  latest_on: string;
+  /** The fitted fall, % per day (negative). */
+  slope: number;
+  /** Days with an average in the fit, and the first of them. */
+  days: number;
+  from: string;
+  since: string;
+}
+
 export interface Humidor extends Base {
   name: string;
   type: string;
@@ -52,14 +65,38 @@ export interface Humidor extends Base {
   target_humidity_min: number;
   target_humidity_max: number;
   out_of_range_minutes: number;
+  /** A door or contact binary_sensor; its openings show in the climate view (SPEC §5a). */
+  door_entity?: string | null;
+  /** "Door left open" turns on after the door is open this long. */
+  door_open_minutes?: number;
   humidification: string;
   humidification_changed_on: string | null;
   /** Change the packs or beads every N days; the calendar shows the next change. */
   humidification_interval_days: number;
+  /** Added to the humidity sensor's readings (SPEC §5b); set only by calibrating. */
+  humidity_offset?: number;
+  /** Added to the temperature sensor's readings, in its own unit. */
+  temperature_offset?: number;
+  /** Every calibration, oldest first; the offset in effect is the latest before a moment. */
+  calibrations?: Calibration[];
+  /** Remind to calibrate every N months on the Vitola calendar; null = off. */
+  calibration_reminder_months?: number | null;
+  /** Set by Vitola when the readings say the packs or beads look like running low (SPEC §5c). */
+  humidification_low?: HumidificationLow | null;
   notes: string;
   /** Photos of the humidor itself; the first is shown on its card. */
   photo_ids: string[];
   archived: boolean;
+}
+
+export interface Calibration {
+  /** When it was saved (UTC). */
+  on: string;
+  /** salt_75, boveda_62/65/69/72, reference, manual (humidity) or temperature. */
+  kind: string;
+  reference: number | null;
+  reading: number | null;
+  offset: number;
 }
 
 export interface Store extends Base {
@@ -162,6 +199,8 @@ export interface Place extends Base {
   temperature_entity: string | null;
   humidity_entity: string | null;
   pm25_entity: string | null;
+  voc_entity: string | null;
+  co2_entity: string | null;
   notes: string;
 }
 
@@ -263,6 +302,8 @@ export interface Settings {
   weather_entity: string | null;
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
+  /** "Where was I?": suggest a smoke's place from the user's person location (SPEC §5). */
+  use_location?: boolean;
   custom_flavors: string[];
   /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
   default_aging_goal: number | null;
@@ -541,6 +582,15 @@ export const api = {
       duration_min?: number | null;
     },
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
+  /** Where was I? The place suggested from the caller's own location at a time (SPEC §5). */
+  where: (hass: Hass, started_at?: string) =>
+    hass.callWS<{ place_id: string | null; match?: "near" | "home"; reason?: string }>({
+      type: "vitola/where",
+      ...(started_at ? { started_at } : {}),
+    }),
+  /** The caller's person's current coordinates, for a place. */
+  myLocation: (hass: Hass) =>
+    hass.callWS<{ latitude: number | null; longitude?: number; accuracy?: number | null }>({ type: "vitola/my_location" }),
   smokeStart: (
     hass: Hass,
     q: {

@@ -1,0 +1,282 @@
+blueprint:
+  name: Vitola - when I smoke
+  description: >
+    Runs your own actions when a live smoke starts in Vitola, and again when it
+    ends (finished, cancelled or closed by Vitola after 4 hours). Set it up once
+    per rule, for example "on the veranda, turn on the heater and play music"
+    or "indoors at home, run the purifier and clear the air afterwards".
+    Each "when it applies" choice is optional: left empty, it covers every smoke.
+  domain: automation
+  author: Vitola
+  source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/when_smoking.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    applies:
+      name: When it applies
+      icon: mdi:filter-outline
+      input:
+        places:
+          name: Places
+          description: >
+            Only smokes at these places. Type each name as it is in Vitola
+            (capitals and spaces around it don't matter). Leave empty for any place.
+          default: []
+          selector:
+            text:
+              multiple: true
+        settings:
+          name: Setting
+          description: Only smokes with this setting. Leave empty for any.
+          default: []
+          selector:
+            select:
+              multiple: true
+              options:
+                - label: Indoor
+                  value: indoor
+                - label: Outdoor
+                  value: outdoor
+                - label: Covered outdoor
+                  value: covered_outdoor
+        home_or_away:
+          name: At home or away
+          description: >
+            Home and away follow the place's "home" mark in Vitola. A smoke with
+            no place counts only under "Both".
+          default: both
+          selector:
+            select:
+              options:
+                - label: Both
+                  value: both
+                - label: At home only
+                  value: home
+                - label: Away only
+                  value: away
+        people:
+          name: Who
+          description: >
+            Only smokes by these people (matched through the Home Assistant user
+            linked to each person). Leave empty for everyone, smokes started by
+            automations included.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: person
+        extra_conditions:
+          name: Extra conditions
+          description: >
+            Anything else, such as "after sunset" or "under 15 °C outside".
+            Checked when the smoke starts.
+          default: []
+          selector:
+            condition:
+        extra_at_end:
+          name: Check the extra conditions when it ends too
+          description: >
+            Off: what runs when the smoke ends runs even if the extra conditions
+            no longer hold (so a heater turned on is turned off after sunrise or
+            once it got warmer). On: it runs only if they still hold.
+          default: false
+          selector:
+            boolean:
+    start:
+      name: When the smoke starts
+      icon: mdi:smoking
+      input:
+        start_actions:
+          name: Actions
+          default: []
+          selector:
+            action:
+    end:
+      name: When it ends
+      icon: mdi:smoking-off
+      input:
+        end_actions:
+          name: Actions
+          default: []
+          selector:
+            action:
+        end_delay:
+          name: Wait first
+          description: Wait this long after the smoke ends.
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 120
+              step: 1
+              unit_of_measurement: min
+              mode: slider
+        wait_for_others:
+          name: Only when nobody else is still smoking
+          description: >
+            Wait until every other smoke this rule covers has ended too (its
+            places, setting, home or away and who; not the extra conditions).
+          default: true
+          selector:
+            boolean:
+    air:
+      name: Clear the air first
+      icon: mdi:air-filter
+      collapsed: true
+      input:
+        air_sensor:
+          name: Air sensor
+          description: >
+            Wait until this sensor (PM2.5, VOC, CO₂…) is at or under the value
+            below before the "when it ends" actions run. Leave empty to skip.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        air_target:
+          name: At or under
+          description: In the sensor's unit, for example 12 for PM2.5 (µg/m³) or 800 for CO₂ (ppm).
+          default: 12
+          selector:
+            number:
+              min: 0
+              max: 5000
+              step: 0.1
+              mode: box
+        air_max_wait:
+          name: Longest wait
+          description: Run the actions after this long even if the air has not cleared.
+          default: 60
+          selector:
+            number:
+              min: 1
+              max: 240
+              step: 1
+              unit_of_measurement: min
+              mode: box
+    vitola:
+      name: Vitola entities
+      icon: mdi:cigar
+      collapsed: true
+      input:
+        activity:
+          name: Vitola activity
+          description: Vitola's activity event entity.
+          default: event.vitola_activity
+          selector:
+            entity:
+              filter:
+                - integration: vitola
+                  domain: event
+        smoking:
+          name: Vitola smoking
+          description: Vitola's smoking sensor.
+          default: binary_sensor.vitola_smoking
+          selector:
+            entity:
+              filter:
+                - integration: vitola
+                  domain: binary_sensor
+
+# One run at a time per automation. A new smoke this rule covers cancels a
+# wait still going from an earlier one (see the README for two people).
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input activity
+    # Not when the entity comes back after a restart or reload: that is no new event.
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+variables:
+  smoking_entity: !input smoking
+  place_input: !input places
+  place_keys: "{{ place_input | map('trim') | map('lower') | reject('eq', '') | list }}"
+  settings: !input settings
+  home_or_away: !input home_or_away
+  people: !input people
+  user_ids: "{{ people | map('state_attr', 'user_id') | select | list }}"
+  extra_at_end: !input extra_at_end
+  end_delay: !input end_delay
+  wait_for_others: !input wait_for_others
+  air_sensor: !input air_sensor
+  air_target: !input air_target
+  air_max_wait: !input air_max_wait
+  event: "{{ trigger.to_state.attributes if trigger.to_state else {} }}"
+  event_type: "{{ event.event_type | default('') }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none }}"
+  - condition: template
+    value_template: "{{ event_type in ['smoke_started', 'smoke_finished'] }}"
+  - alias: A smoke this rule covers
+    condition: template
+    value_template: >-
+      {% set s = event %}
+      {{ (not place_keys or ((s.place or '') | trim | lower) in place_keys)
+         and (not settings or s.setting in settings)
+         and (home_or_away == 'both'
+              or (home_or_away == 'home' and s.is_home is sameas true)
+              or (home_or_away == 'away' and s.is_home is sameas false))
+         and (not user_ids or s.smoked_by in user_ids) }}
+
+actions:
+  - choose:
+      - alias: The smoke started
+        conditions:
+          - condition: template
+            value_template: "{{ event_type == 'smoke_started' }}"
+          - condition: and
+            conditions: !input extra_conditions
+        sequence: !input start_actions
+      - alias: The smoke ended
+        conditions:
+          - condition: template
+            value_template: "{{ event_type == 'smoke_finished' }}"
+          - condition: or
+            conditions:
+              - condition: template
+                value_template: "{{ not extra_at_end }}"
+              - condition: and
+                conditions: !input extra_conditions
+        sequence:
+          - alias: Wait until no other smoke this rule covers is going
+            if:
+              - condition: template
+                value_template: "{{ wait_for_others }}"
+            then:
+              - wait_template: >-
+                  {% set ns = namespace(n=0) %}
+                  {% for s in state_attr(smoking_entity, 'sessions') or [] %}
+                    {% if (not place_keys or ((s.place or '') | trim | lower) in place_keys)
+                       and (not settings or s.setting in settings)
+                       and (home_or_away == 'both'
+                            or (home_or_away == 'home' and s.is_home is sameas true)
+                            or (home_or_away == 'away' and s.is_home is sameas false))
+                       and (not user_ids or s.smoked_by in user_ids) %}
+                      {% set ns.n = ns.n + 1 %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.n == 0 }}
+          - alias: Wait first
+            delay:
+              minutes: "{{ end_delay | int(0) }}"
+          - alias: Clear the air first
+            if:
+              - condition: template
+                value_template: "{{ air_sensor not in [none, ''] }}"
+            then:
+              - wait_template: >-
+                  {% set v = states(air_sensor) | float(none) %}
+                  {{ v is not none and v <= air_target | float(0) }}
+                timeout:
+                  minutes: "{{ air_max_wait | int(60) }}"
+                continue_on_timeout: true
+          - sequence: !input end_actions

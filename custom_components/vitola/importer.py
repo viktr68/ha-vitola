@@ -31,7 +31,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import aging, myhumidor
+from . import aging, calibration, myhumidor
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -416,7 +416,9 @@ def _build(
                 CREATE_SCHEMAS["humidors"],
                 {"name": name, "capacity": (box.size or None) if box else None},
             )
-            record = _stamp(defaults(FIELDS_BY_COLLECTION["humidors"]) | values, user_id, import_id)
+            humidor = defaults(FIELDS_BY_COLLECTION["humidors"]) | values
+            humidor |= {k: (list(v) if isinstance(v, list) else v) for k, v in calibration.DEFAULTS.items()}
+            record = _stamp(humidor, user_id, import_id)
             plan.humidors.append(record)
             humidor_for_box[key] = record["id"]
             shelf_for_box[key] = None

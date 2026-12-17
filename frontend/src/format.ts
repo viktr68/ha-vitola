@@ -118,6 +118,8 @@ const CONDITION_KEYS: Record<string, Key> = {
   wind_gust: "common.conditionWindGust",
   condition: "common.conditionCondition",
   pm25: "common.conditionPm25",
+  voc: "common.conditionVoc",
+  co2: "common.conditionCo2",
   humidor_humidity_7d: "common.conditionHumidorHumidity7d",
 };
 

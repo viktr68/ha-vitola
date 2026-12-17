@@ -142,6 +142,19 @@ export class VitolaSettingsView extends LitElement {
         <p class="muted">${t("settings.weatherAwayText")}</p>
       </div>
 
+      <div class="card">
+        <h3>${t("where.settingsTitle")}</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!s.use_location}
+            @change=${(e: Event) => this.save({ use_location: (e.target as HTMLInputElement).checked })}
+          />
+          ${t("where.settingsCheck")}
+        </label>
+        <p class="muted">${t("where.settingsText")}</p>
+      </div>
+
       <vitola-band-scan-settings .hass=${this.hass} .settings=${s}></vitola-band-scan-settings>
 
       <div class="card">
@@ -171,7 +184,7 @@ export class VitolaSettingsView extends LitElement {
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>${t("settings.addPlace")}</button>
         </div>
         ${this.index.data.places.map((p) => {
-          const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity].filter(Boolean).length;
+          const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity, p.voc_entity, p.co2_entity].filter(Boolean).length;
           return html`<div class="line" @click=${() => navigate(this, { view: "place-form", id: p.id })}>
             <span class="grow">${p.name}</span>
             <span class="muted">${enumLabel("setting", p.setting)} · ${p.is_home ? (linked ? t("settings.placeSensors", { count: linked }) : t("settings.placeHome")) : t("settings.placeAway")}</span>

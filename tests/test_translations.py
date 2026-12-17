@@ -220,7 +220,7 @@ def _dynamic_keys() -> set[str]:
     keys |= {f"count_uncounted_{form}" for form in ("one", "other")}
     keys |= {f"place_gatherings_{form}" for form in ("one", "other")}
     keys |= {f"picker.strength_{s}" for s in STRENGTHS}
-    keys |= {f"calendar.{base}_{form}" for base in ("sticks", "goal_days", "goal_weeks", "goal_months") for form in ("one", "other")}
+    keys |= {f"calendar.{base}_{form}" for base in ("sticks", "goal_days", "goal_weeks", "goal_months", "calibration_every") for form in ("one", "other")}
     # Picked by a condition, or passed on by a class.
     keys |= {"count.misfit_missing", "count.misfit_extra", "link.not_page", "link.not_picture"}
     keys |= {"picker.answer_liked", "picker.answer_new", "picker.minutes", "picker.minutes_own"}

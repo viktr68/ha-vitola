@@ -22,7 +22,16 @@
         }
       },
       "humidification_age": {
-        "name": "Humidification age"
+        "name": "Humidification age",
+        "state_attributes": {
+          "humidification_low": {
+            "name": "Humidification looks like it is running low",
+            "state": {
+              "true": "Yes",
+              "false": "No"
+            }
+          }
+        }
       },
       "humidity_in_range": {
         "name": "Humidity in range"
@@ -45,11 +54,24 @@
       "wishlist": {
         "name": "Wishlist",
         "unit_of_measurement": "cigars"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "temperature": {
+        "name": "Temperature"
       }
     },
     "binary_sensor": {
       "humidity_alert": {
         "name": "Humidity alert"
+      },
+      "door_left_open": {
+        "name": "Door left open",
+        "state": {
+          "on": "Left open",
+          "off": "Not left open"
+        }
       },
       "smoking": {
         "name": "Smoking"
@@ -71,7 +93,8 @@
               "wishlist_added": "Added to wishlist",
               "tag_scanned": "Tag scanned",
               "stock_counted": "Stock counted",
-              "gathering_logged": "Gathering logged"
+              "gathering_logged": "Gathering logged",
+              "humidification_low": "Humidification running low"
             }
           }
         }
@@ -875,6 +898,21 @@
     },
     "band_scan_failed": {
       "message": "Couldn't read the band: {reason}"
+    },
+    "calibration_no_sensor": {
+      "message": "{humidor} has no sensor linked for this"
+    },
+    "calibration_reference_needed": {
+      "message": "Give the reference value"
+    },
+    "calibration_offset_needed": {
+      "message": "Give an offset, or a reference and a reading"
+    },
+    "calibration_offset_too_large": {
+      "message": "An offset of {offset} is more than {max}. Check the sensor and the test"
+    },
+    "calibration_not_found": {
+      "message": "That calibration is no longer there"
     }
   }
 }

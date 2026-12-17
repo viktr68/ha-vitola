@@ -1,4 +1,4 @@
-"""event.vitola_activity: purchases, smokes, reviews, low stock, ready to smoke and live smokes (SPEC §6)."""
+"""event.vitola_activity: purchases, smokes, reviews, low stock, ready to smoke, live smokes and humidification running low (SPEC §6)."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from .sessions import EVENT_SMOKE_FINISHED, EVENT_SMOKE_STARTED
 from .wishlist import EVENT_WISHLIST_ADDED
 from .tags import EVENT_TAG_SCANNED
 from .gatherings import EVENT_GATHERING_LOGGED
+from .humidification_low import EVENT_HUMIDIFICATION_LOW
 
 
 async def async_setup_entry(
@@ -33,7 +34,7 @@ async def async_setup_entry(
 
 
 class VitolaEvent(EventEntity):
-    """Fires once per purchase, smoked stick, logged review, low-stock hit, reached aging goal, linked tag scan and gathering."""
+    """Fires once per purchase, smoked stick, logged review, low-stock hit, reached aging goal, linked tag scan, gathering and humidification running low."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -50,6 +51,7 @@ class VitolaEvent(EventEntity):
         EVENT_TAG_SCANNED,
         EVENT_STOCK_COUNTED,
         EVENT_GATHERING_LOGGED,
+        EVENT_HUMIDIFICATION_LOW,
     ]
 
     def __init__(self, entry: VitolaConfigEntry) -> None:

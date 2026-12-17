@@ -33,6 +33,11 @@ export default {
     "Medelvärden per timme från Home Assistants långtidsstatistik; det skuggade fältet går från lägsta till högsta mätvärde. Tid inom målet räknar timmar vars medelvärde låg inom målet.",
   statisticsDaily:
     "Medelvärden per dygn från Home Assistants långtidsstatistik; det skuggade fältet går från lägsta till högsta mätvärde. Tid inom målet räknar timmar vars medelvärde låg inom målet.",
+  runningLowShort: "Befuktningen ser ut att ta slut.",
+  runningLow:
+    "Befuktningen ser ut att ta slut: dygnsmedelvärdet har sjunkit ungefär {rate} i veckan under {days} dagar, till {latest} (målet börjar på {min}).",
+  runningLowMaybe:
+    "En dörr som öppnats ofta, en värmebölja eller en humidor som fortfarande sätter sig kan se likadan ut. Det försvinner när du byter Bovedapåsarna eller fuktpärlorna (och anger \"Senast bytt\" på humidorn).",
   humidity: "Luftfuktighet",
   temperature: "Temperatur",
   graphLabelTarget: "Målet {min}–{max} % är skuggat. Tryck för ett mätvärde.",

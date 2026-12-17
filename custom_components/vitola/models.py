@@ -135,10 +135,15 @@ HUMIDOR_FIELDS: Fields = {
     "target_humidity_min": (_percent, 65.0),
     "target_humidity_max": (_percent, 72.0),
     "out_of_range_minutes": (vol.All(vol.Coerce(int), vol.Range(min=0)), 30),
+    # A door (contact) sensor: openings in the climate view, the door-left-open entity (SPEC §5a, §6).
+    "door_entity": (_optional(cv.entity_domain("binary_sensor")), None),
+    "door_open_minutes": (vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)), 5),
     "humidification": (vol.In(HUMIDIFICATION), "none"),
     "humidification_changed_on": (_date_str, None),
     # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).
     "humidification_interval_days": (vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)), 60),
+    # Remind to calibrate the hygrometer every N months; None = off (SPEC §5b).
+    "calibration_reminder_months": (_optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=60))), None),
     "photo_ids": (_str_list, []),
     "notes": (_text, ""),
     "archived": (cv.boolean, False),
@@ -243,6 +248,8 @@ CONDITION_KEYS = [
     "wind_gust",
     "condition",
     "pm25",
+    "voc",
+    "co2",
     "humidor_humidity_7d",
 ]
 
@@ -369,6 +376,8 @@ PLACE_FIELDS: Fields = {
     "temperature_entity": (_entity, None),
     "humidity_entity": (_entity, None),
     "pm25_entity": (_entity, None),
+    "voc_entity": (_entity, None),
+    "co2_entity": (_entity, None),
     "notes": (_text, ""),
 }
 
@@ -453,6 +462,8 @@ SETTINGS_FIELDS: Fields = {
     "weather_entity": (_optional(cv.entity_id), None),
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),
+    # "Where was I?": suggest a smoke's place from the user's person location (SPEC §5); read on the box only, off until turned on.
+    "use_location": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
     # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
     "default_aging_goal": (_goal, None),
