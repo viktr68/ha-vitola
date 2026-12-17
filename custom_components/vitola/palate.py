@@ -16,7 +16,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .flavors import FLAVOR_WHEEL
-from .models import THIRDS
+from .models import THIRDS, hidden
 from .stats import PERIODS, _add_months, _local_date
 
 GROUPS: list[str] = list(FLAVOR_WHEEL)
@@ -123,7 +123,7 @@ def user_profile(
     start = period_start(period, today)
     chosen = []
     for r in data["reviews"].values():
-        if _whose(r) != user_id:
+        if _whose(r) != user_id or hidden(r):  # blind, not yet revealed: counts nowhere (SPEC §4c)
             continue
         when = _local_date(r.get("started_at") or r.get("created_at"))
         if when is None or when > today or (start is not None and when < start):

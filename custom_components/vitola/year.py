@@ -14,7 +14,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from .models import THIRDS
+from .models import THIRDS, hidden
 from .stats import _local_date, resting_since
 
 # The current year is offered from this month on (before that it is still running).
@@ -40,7 +40,7 @@ def years_offered(data: dict[str, Any], user_id: str | None, today: date) -> lis
     years = {
         when.year
         for r in data["reviews"].values()
-        if _smoker(r) == user_id and (when := _when(r)) is not None and when <= today
+        if _smoker(r) == user_id and not hidden(r) and (when := _when(r)) is not None and when <= today
     }
     if today.month >= OFFER_FROM_MONTH:
         years.add(today.year)
@@ -73,7 +73,8 @@ def compute(
     def score(value: float | None) -> float | None:
         return None if value is None else round(value * score_scale / 100, 1)
 
-    mine = [(r, w) for r in data["reviews"].values() if _smoker(r) == user_id and (w := _when(r)) is not None]
+    # A blind review not yet revealed counts nowhere (SPEC §4c).
+    mine = [(r, w) for r in data["reviews"].values() if _smoker(r) == user_id and not hidden(r) and (w := _when(r)) is not None]
     mine.sort(key=lambda rw: (rw[1], rw[0].get("started_at") or "", rw[0].get("created_at") or ""))
     reviews = [(r, w) for r, w in mine if w.year == year]
 

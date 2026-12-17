@@ -60,7 +60,7 @@ export const hasFlavors = (r: Review): boolean =>
 export function flavoredCigars(index: Index, userId?: string | null): Set<string> {
   const out = new Set<string>();
   for (const r of index.data.reviews) {
-    if (hasFlavors(r) && (userId == null || reviewer(r) === userId)) out.add(r.cigar_id);
+    if (r.cigar_id && hasFlavors(r) && (userId == null || reviewer(r) === userId)) out.add(r.cigar_id); // a blind review not yet revealed has no cigar
   }
   return out;
 }

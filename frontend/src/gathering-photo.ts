@@ -14,6 +14,6 @@ export function gatheringPhotoId(
   return (
     g.photo_ids[0] ??
     smokes.find((r) => r.photo_ids.length)?.photo_ids[0] ??
-    smokes.map((r) => cigarPhoto(r.cigar_id)).find(Boolean)
+    smokes.map((r) => (r.cigar_id ? cigarPhoto(r.cigar_id) : undefined)).find(Boolean)
   );
 }

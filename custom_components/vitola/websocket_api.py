@@ -199,7 +199,8 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
             "wishlist": list(data["wishlist"].values()),
             "counts": list(data["counts"].values()),
-            "gatherings": list(data["gatherings"].values()),
+            # A blind tasting's answer goes only to its host until reveal (SPEC §4c).
+            "gatherings": [gatherings.for_user(g, connection.user.id) for g in data["gatherings"].values()],
             "guests": list(data["guests"].values()),
             "supplies": list(data["supplies"].values()),
             "settings": manager.settings,

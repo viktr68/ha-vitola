@@ -5,7 +5,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Review } from "./api";
 import { CONDITION_ORDER, conditionLabel, cigarName, conditionText, dateTimeText, enumLabel, errorText, flavorLabel, scoreText, t } from "./format";
 import { navigate } from "./nav";
-import { gatheringApi, gatheringOf, gatheringTitle, namesText, othersThere, userName, type User } from "./gathering-api";
+import { gatheringApi, gatheringOf, gatheringTitle, isHidden, namesText, othersThere, userName, type User } from "./gathering-api";
 import "./photos";
 import "./wishlist-toggle";
 import { shared } from "./styles";
@@ -45,7 +45,8 @@ export class VitolaReviewView extends LitElement {
   render() {
     const r = this.index.reviews.get(this.reviewId);
     if (!r) return html`<div class="card">${t("review.deleted")}</div>`;
-    const cigar = this.index.cigars.get(r.cigar_id);
+    const cigar = this.index.cigars.get(r.cigar_id ?? "");
+    const hidden = isHidden(r);
     const place = r.place_id ? this.index.places.get(r.place_id) : undefined;
     const humidor = r.humidor_id ? this.index.humidors.get(r.humidor_id) : undefined;
     const settings = this.index.settings;
@@ -77,7 +78,10 @@ export class VitolaReviewView extends LitElement {
       <div class="card">
         <div class="row top">
           <div class="grow">
-            <h2><a class="plain" href="#" @click=${(e: Event) => this.go(e, r.cigar_id)}>${cigarName(cigar)}</a></h2>
+            <h2>${hidden || !r.cigar_id
+              ? t("blind.hiddenName", { number: r.blind?.number ?? 0 })
+              : html`<a class="plain" href="#" @click=${(e: Event) => this.go(e, r.cigar_id!)}>${cigarName(cigar)}</a>`}</h2>
+            ${hidden ? html`<div class="muted">${t("blind.formHint")}</div>` : nothing}
             <div class="muted">${when.filter(Boolean).join(" · ")}</div>
             <div class="muted">${where.filter(Boolean).join(", ")}</div>
             ${r.smoked_by ? html`<div class="muted">${t("review.smokedBy", { name: userName(this._users, r.smoked_by, this.hass.user?.id) })}</div>` : nothing}
@@ -89,11 +93,12 @@ export class VitolaReviewView extends LitElement {
           <button class="link fav" aria-pressed=${r.favorite ? "true" : "false"} @click=${() => this.toggleFavorite(r)}>
             <span class=${r.favorite ? "star" : "muted"}>${r.favorite ? "★" : "☆"}</span> ${t("reviewForm.favorite")}
           </button>
+          ${r.blind && !hidden ? html`<span class="chip">${t("blind.chip", { number: r.blind.number })}</span>` : nothing}
           ${r.would_buy_again ? html`<span class="chip">${buyAgainText(r.would_buy_again)}</span>` : nothing}
           ${r.tags.map((t) => html`<span class="chip">${t}</span>`)}
         </div>
         ${r.summary ? html`<p class="summary">${r.summary}</p>` : nothing}
-        ${r.would_buy_again === "yes"
+        ${r.would_buy_again === "yes" && r.cigar_id
           ? html`<vitola-wishlist-toggle class="wish" offer .hass=${this.hass} .index=${this.index} .cigarId=${r.cigar_id}></vitola-wishlist-toggle>`
           : nothing}
       </div>
@@ -156,7 +161,7 @@ export class VitolaReviewView extends LitElement {
         : nothing}
 
       <div class="actions">
-        <button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>${t("review.share")}</button>
+        ${!hidden ? html`<button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>${t("review.share")}</button>` : nothing}
         ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>${t("reviewForm.smokingWithOthers")}</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>${t("common.edit")}</button>
       </div>

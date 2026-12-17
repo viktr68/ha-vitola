@@ -23,6 +23,7 @@ import reviewForm, { same as reviewFormSame } from "./reviewForm.ts";
 import journal, { same as journalSame } from "./journal.ts";
 import smoke, { same as smokeSame } from "./smoke.ts";
 import gathering, { same as gatheringSame } from "./gathering.ts";
+import blind, { same as blindSame } from "./blind.ts";
 import pick, { same as pickSame } from "./pick.ts";
 import count, { same as countSame } from "./count.ts";
 import settings, { same as settingsSame } from "./settings.ts";
@@ -70,6 +71,7 @@ export const sv = {
   journal,
   smoke,
   gathering,
+  blind,
   pick,
   count,
   settings,
@@ -118,6 +120,7 @@ export const same: Record<string, string[]> = {
   journal: journalSame,
   smoke: smokeSame,
   gathering: gatheringSame,
+  blind: blindSame,
   pick: pickSame,
   count: countSame,
   settings: settingsSame,

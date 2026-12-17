@@ -18,6 +18,7 @@ from . import VitolaConfigEntry, aging, calibration
 from .entity import VitolaEntity, collection_device
 from .humidification import due_on, interval_days
 from .manager import VitolaManager
+from .models import hidden
 from .messages import render
 
 
@@ -150,6 +151,8 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
     # Smokes from the journal, only when the user turned it on.
     if manager.settings.get("calendar_smokes"):
         for review in data["reviews"].values():
+            if hidden(review):  # a blind tasting not yet revealed (SPEC §4c)
+                continue
             started = dt_util.parse_datetime(review["started_at"] or "")
             if started is None:
                 continue

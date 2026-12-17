@@ -11,6 +11,9 @@ import {
   gatheringTitle,
   gatherings,
   guests,
+  isBlindOpen,
+  isHidden,
+  reviewCigarName,
   namesText,
   openFor,
   peopleNames,
@@ -66,7 +69,7 @@ export class VitolaJournalView extends LitElement {
       }
       if (min != null && (scoreToScale(this.index.settings, r.score) ?? -1) < min) return false;
       if (q) {
-        const cigar = this.index.cigars.get(r.cigar_id);
+        const cigar = this.index.cigars.get(r.cigar_id ?? "");
         const text = [cigarName(cigar), cigar?.wrapper, r.summary, r.pairing_drink, ...r.tags].join(" ").toLowerCase();
         if (!text.includes(q)) return false;
       }
@@ -90,7 +93,20 @@ export class VitolaJournalView extends LitElement {
     const scale = Number(this.index.settings.score_scale);
     const steps = scale === 100 ? [95, 90, 85, 80] : scale === 10 ? [9, 8, 7] : [4.5, 4, 3];
     const open = openFor(this.index, this.hass.user?.id);
+    const me = this.hass.user?.id;
+    // My blind smokes still to score, at tastings not yet revealed (SPEC §4c).
+    const blindMine = this.index.data.reviews.filter((r) => r.smoked_by === me && isHidden(r) && isBlindOpen(gatheringOf(this.index, r.gathering_id)));
     return html`
+      ${blindMine.map((r) => {
+        const g = gatheringOf(this.index, r.gathering_id)!;
+        return html`<div class="card open">
+          <div class="grow">
+            <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
+            <div class="muted">${t("blind.yourNumberIs", { number: r.blind!.number })}</div>
+          </div>
+          <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>${r.score == null ? t("blind.scoreIt", { number: r.blind!.number }) : t("common.edit")}</button>
+        </div>`;
+      })}
       ${open.map(
         (g) => html`<div class="card open">
           <div class="grow">
@@ -121,10 +137,12 @@ export class VitolaJournalView extends LitElement {
           </button>
         </div>
       </div>
-      <div class="muted summary">
-        ${t("journal.smokes", { count: reviews.length })}${average != null
+      <div class="muted summary row">
+        <span class="grow">${t("journal.smokes", { count: reviews.length })}${average != null
           ? html` · ${t("journal.average", { score: scale === 100 ? Math.round((average * scale) / 100) : round((average * scale) / 100, 1) })}`
           : nothing}
+      </span>
+        <button class="link" @click=${() => navigate(this, { view: "blind-form" })}>${t("blind.startLink")}</button>
       </div>
       ${this.entries(reviews).map((e) => ("people" in e ? this.renderGathering(e) : this.renderRow(e)))}
     `;
@@ -168,6 +186,8 @@ export class VitolaJournalView extends LitElement {
   private renderGathering(g: Gathering) {
     const place = g.place_id ? this.index.places.get(g.place_id) : undefined;
     const mine = this.index.data.reviews.filter((r) => r.gathering_id === g.id);
+    // Before the reveal, only my own score shows (SPEC §4c).
+    const shown = isBlindOpen(g) ? mine.filter((r) => r.smoked_by === this.hass.user?.id) : mine;
     const guestSticks = g.people.filter((p) => !p.user_id).length;
     const sticks = mine.length + guestSticks;
     const photo = gatheringPhotoId(g, mine, (id) => cigarPhotoId(this.index.cigars.get(id)));
@@ -184,21 +204,22 @@ export class VitolaJournalView extends LitElement {
         <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
         <div class="muted">${[dateText(this.hass, g.started_at.slice(0, 10)), place?.name, t("common.sticks", { count: sticks })].filter(Boolean).join(" · ")}</div>
         <div class="muted clip">${t("gathering.with", { names: namesText(peopleNames(this.index, this._users, g)) })}</div>
+        ${g.blind ? html`<div class="muted">${isBlindOpen(g) ? t("blind.tastingOpen") : t("blind.tasting")}</div>` : nothing}
       </div>
       <div class="scores">
-        ${mine.filter((r) => r.score != null).slice(0, 3).map((r) => html`<span class="score small">${scoreText(this.index.settings, r.score)}</span>`)}
+        ${shown.filter((r) => r.score != null).slice(0, 3).map((r) => html`<span class="score small">${scoreText(this.index.settings, r.score)}</span>`)}
       </div>
     </div>`;
   }
 
   private renderRow(r: Review) {
-    const cigar = this.index.cigars.get(r.cigar_id);
+    const cigar = this.index.cigars.get(r.cigar_id ?? "");
     const place = r.place_id ? this.index.places.get(r.place_id) : undefined;
-    const photo = r.photo_ids[0] ?? cigarPhotoId(cigar);
+    const photo = r.photo_ids[0] ?? (isHidden(r) ? undefined : cigarPhotoId(cigar));
     return html`<div class="card review" @click=${() => navigate(this, { view: "review", id: r.id })}>
       ${photo ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo} @click=${(e: Event) => e.stopPropagation()}></vitola-photo>` : nothing}
       <div class="grow">
-        <div class="name">${r.favorite ? html`<span class="star">★</span> ` : nothing}${cigarName(cigar)}</div>
+        <div class="name">${r.favorite ? html`<span class="star">★</span> ` : nothing}${reviewCigarName(this.index, r)}${r.blind && !isHidden(r) ? html` <span class="chip small">${t("blind.chip", { number: r.blind.number })}</span>` : nothing}</div>
         <div class="muted">${[dateText(this.hass, r.started_at.slice(0, 10)), place?.name].filter(Boolean).join(" · ")}</div>
         ${r.summary ? html`<div class="muted clip">${r.summary}</div>` : nothing}
       </div>

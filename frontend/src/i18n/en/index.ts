@@ -23,6 +23,7 @@ import reviewForm from "./reviewForm.ts";
 import journal from "./journal.ts";
 import smoke from "./smoke.ts";
 import gathering from "./gathering.ts";
+import blind from "./blind.ts";
 import pick from "./pick.ts";
 import count from "./count.ts";
 import settings from "./settings.ts";
@@ -70,6 +71,7 @@ export const en = {
   journal,
   smoke,
   gathering,
+  blind,
   pick,
   count,
   settings,

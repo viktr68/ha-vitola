@@ -978,6 +978,51 @@
     },
     "csv_row_not_importable": {
       "message": "Rad {line} går inte att importera; bocka ur den"
+    },
+    "blind_host_adds": {
+      "message": "På en blindprovning delar värden ut numren: be värden lägga till dig"
+    },
+    "blind_stick_from_number": {
+      "message": "På en blindprovning kommer cigarren från numret"
+    },
+    "blind_one_number": {
+      "message": "Ett nummer per person på en blindprovning"
+    },
+    "not_blind": {
+      "message": "Det här är ingen blindprovning"
+    },
+    "blind_no_number": {
+      "message": "Det finns inget nummer {number} på den här blindprovningen"
+    },
+    "blind_sticks_left": {
+      "message": "Det räcker inte till #{number}: {n} cigarrer kvar"
+    },
+    "blind_needs_numbers": {
+      "message": "En blindprovning behöver minst ett nummer"
+    },
+    "blind_too_many": {
+      "message": "En blindprovning har högst {max} nummer"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: välj en cigarr ur humidorn eller en sort"
+    },
+    "blind_until_reveal": {
+      "message": "En blind cigarrstund håller cigarren dold tills värden avslöjar den"
+    },
+    "blind_revealed": {
+      "message": "Den här blindprovningen är redan avslöjad"
+    },
+    "blind_host_reveals": {
+      "message": "Bara värden kan avslöja en blindprovning"
+    },
+    "blind_reveal_first": {
+      "message": "Avslöja blindprovningen först"
+    },
+    "blind_cigar": {
+      "message": "En blindprovning som inte är avslöjad använder den här cigarren"
+    },
+    "blind_own_line": {
+      "message": "På en blindprovning är du en av deltagarna, med ditt nummer"
     }
   }
 }

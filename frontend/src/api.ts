@@ -244,7 +244,8 @@ export interface Condition {
 
 export interface Review extends Base {
   created_by: string | null;
-  cigar_id: string;
+  /** Empty on a blind-tasting review until the host reveals it (SPEC §4c). */
+  cigar_id: string | null;
   purchase_id: string | null;
   humidor_id: string | null;
   smoked_by: string | null;
@@ -279,6 +280,8 @@ export interface Review extends Base {
   live?: { second_at: string | null; final_at: string | null; auto_closed: boolean } | null;
   /** The gathering (smoking with others) it was part of. */
   gathering_id: string | null;
+  /** A blind tasting's review: its number, and whether the smoker (the host) knew it (SPEC §4c). */
+  blind?: { number: number; knew: boolean } | null;
 }
 
 /** A smoke still burning (SPEC §9d); one per user, kept on the server. */
@@ -603,6 +606,8 @@ export interface Stats {
     reviews_with_flavors: number;
     flavors: { key: string; label: string; reviews: number }[];
     score_by: Record<"brand" | "wrapper" | "strength", { key: string; average_score: number | null; smokes: number }[]>;
+    /** Blind tastings (SPEC §4c): per cigar, blind against known scores; empty when none. */
+    blind?: { cigar_id: string; blind_score: number | null; blind_smokes: number; known_score: number | null; known_smokes: number }[];
   };
   money: {
     currencies: string[];
@@ -853,7 +858,8 @@ export class Index {
   }
 
   averageScore(reviews: Review[]): number | null {
-    const scored = reviews.filter((r) => r.score != null);
+    // A blind review not yet revealed counts in no average (SPEC §4c).
+    const scored = reviews.filter((r) => r.score != null && r.cigar_id);
     return scored.length ? scored.reduce((n, r) => n + (r.score ?? 0), 0) / scored.length : null;
   }
 

@@ -172,7 +172,7 @@ export class VitolaSmokeCalendar extends LitElement {
         const place = r.place_id ? this.index.places.get(r.place_id)?.name : "";
         const score = scoreText(this.index.settings, r.score);
         return html`<button class="review" @click=${() => navigate(this, { view: "review", id: r.id })}>
-          <span class="name">${cigarName(this.index.cigars.get(r.cigar_id))}</span>
+          <span class="name">${cigarName(this.index.cigars.get(r.cigar_id ?? ""))}</span>
           <span class="muted">${[score, place].filter(Boolean).join(" · ")}</span>
         </button>`;
       })}

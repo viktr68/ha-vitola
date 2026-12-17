@@ -9,6 +9,8 @@ import {
   gatheringOf,
   guestCigarText,
   guestName,
+  isBlindOpen,
+  numberText,
   reviewsIn,
   userName,
   type PersonLine,
@@ -114,13 +116,14 @@ export class VitolaGatheringForm extends LitElement {
           .index=${this.index}
           .users=${this._users.filter((u) => !g.people.some((p) => p.user_id === u.id))}
           .lines=${this._people}
+          .numbers=${isBlindOpen(g) ? g.blind!.numbers.map((n) => n.number) : []}
           @lines-changed=${(e: CustomEvent<PersonDraft[]>) => (this._people = e.detail)}
         ></vitola-gathering-people>
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        <button class="danger" ?disabled=${this._busy} @click=${this.deleteGathering}>${t("common.delete")}</button>
+        ${!isBlindOpen(g) ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteGathering}>${t("common.delete")}</button>` : nothing}
         <span class="grow"></span>
         <button @click=${() => back(this)}>${t("common.cancel")}</button>
         <button class="primary" ?disabled=${this._busy} @click=${this.save}>${t("common.save")}</button>
@@ -130,19 +133,21 @@ export class VitolaGatheringForm extends LitElement {
 
   private renderPerson(p: PersonLine) {
     const g = gatheringOf(this.index, this.gatheringId)!;
+    // At a blind tasting not yet revealed, a taster stays until the reveal (SPEC §4c).
+    const locked = isBlindOpen(g) && !!p.number;
     if (p.user_id) {
       const count = reviewsIn(this.index, g).filter((r) => r.smoked_by === p.user_id).length;
       return html`<div class="line">
-        <span class="grow">${userName(this._users, p.user_id, this.hass.user?.id)} <span class="muted">· ${count ? t("gathering.smokes", { count }) : t("gathering.noSmokeYet")}</span></span>
-        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, count ? t("gathering.reviewStays") : "")}>${t("common.remove")}</button>
+        <span class="grow">${userName(this._users, p.user_id, this.hass.user?.id)} <span class="muted">· ${p.number ? numberText(p.number) + " · " : ""}${count ? t("gathering.smokes", { count }) : t("gathering.noSmokeYet")}</span></span>
+        ${!locked ? html`<button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, count ? t("gathering.reviewStays") : "")}>${t("common.remove")}</button>` : nothing}
       </div>`;
     }
     const scale = Number(this.index.settings.score_scale);
     const shown = scoreToScale(this.index.settings, p.score ?? null);
     return html`<div class="line guest">
       <div class="row">
-        <span class="grow">${guestName(this.index, p.guest_id)} <span class="muted">· ${guestCigarText(this.index, p) || t("gathering.cigarNotNoted")}${p.purchase_id ? ", " + t("gathering.fromMyHumidor") : ""}</span></span>
-        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, p.purchase_id ? t("gathering.stickStays") : "")}>${t("common.remove")}</button>
+        <span class="grow">${guestName(this.index, p.guest_id)} <span class="muted">· ${p.number ? numberText(p.number) + (p.cigar_id ? " · " : "") : ""}${guestCigarText(this.index, p) || (p.number ? "" : t("gathering.cigarNotNoted"))}${p.purchase_id ? ", " + t("gathering.fromMyHumidor") : ""}</span></span>
+        ${!locked ? html`<button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, p.purchase_id ? t("gathering.stickStays") : "")}>${t("common.remove")}</button>` : nothing}
       </div>
       <div class="row">
         <input
@@ -159,7 +164,7 @@ export class VitolaGatheringForm extends LitElement {
             this.updatePerson(p, { score: raw === "" ? null : Number(raw) });
           }}
         />
-        ${!p.cigar_id
+        ${!p.cigar_id && !p.number
           ? html`<input placeholder=${t("gathering.whatSmoked")} .value=${p.cigar_text ?? ""} @change=${(e: Event) => this.updatePerson(p, { cigar_text: (e.target as HTMLInputElement).value })} />`
           : nothing}
       </div>

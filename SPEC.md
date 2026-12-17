@@ -207,6 +207,28 @@ Cigars are often smoked in company. Each person smokes their own stick: sometime
 
 **Meeting the live smoke session** (another branch): a live session belongs to one user and one stick; it carries an optional `gathering_id`, and on finish becomes a review with that `gathering_id`. "Add my smoke" on a gathering can then also offer "Start a live smoke".
 
+#### Blind tasting (decided 2026-12-16)
+
+The classic cigar-club evening: the cigars are hidden, everyone scores what is in front of them, and the host reveals what each one was. A gathering can be **blind**.
+
+**Starting one.** Journal → "Blind tasting" opens its own form: place, time, setting and title as for any gathering, then the **numbers** (#1, #2…), each a cigar: a stick from my humidors (one stick per person on that number leaves that holding) or a cigar not from them (bought for the evening; stock untouched). Then the **people**: me (the host) and each other person, a household member or a guest, each with the number they get. Several people may get the same number. One number per person per gathering (a second cigar is a second tasting). A person may be listed with no number (there, not tasting). Saving writes everything at once, all or nothing.
+
+**The host knows.** Whoever starts it is the host (`created_by`); they picked the sticks, so they see which cigar each number is, and the panel tells them that only they see it. The host can taste too; their review is stored the same way and marked `knew` (it shows "you knew", and does not count as a blind score in Stats). A blind tasting where nobody knows needs a host who doesn't taste.
+
+**Stored.** The gathering gets `blind`: `{numbers: [{number, cigar_id, purchase_id, humidor_id}], given: [{line_id, purchase_id, ref}], revealed_at, revealed_by}` (`null` on an ordinary gathering). Each person line gets `number` (or null). A household member with a number gets a **blind review** made for them at the start: `blind: {number, knew}` and `gathering_id` set, **`cigar_id`, `purchase_id` and `humidor_id` empty until reveal**. Leaving them empty, rather than hiding them on the way out, means every part of Vitola that reads reviews (entities, Assist, the calendar, the picker, Stats, CSV export, features still to come) cannot leak what it never sees. A guest's line keeps `cigar_id`/`purchase_id` empty until reveal too.
+
+**Stock leaves at the start**, like a live smoke: the sticks are physically out of the humidor. A member's stick counts as smoked, a guest's as given away; the give-away entry has no name or gathering until reveal (only a random `ref` the hidden part points at), and the "stick smoked" and low-stock events are held until reveal. Plainly said, in the form too: anyone who opens the humidor, or compares the stock before and after, can see which cigars went into the evening (with one number, which one); Vitola keeps which number is which.
+
+**Before reveal, no one but the host can see which cigar a number is:** `vitola/data` and every gathering command send other users the gathering with `blind.numbers` cut to the numbers alone and `blind.given` left out; reviews hold no cigar; `review_logged` is not fired for the blind reviews made at start, and `gathering_logged` carries counts and `blind: true` only; `sensor.vitola_last_review`, Assist's last smoke, calendar smokes, the picker and Stats leave such reviews out (none of them count in any average). The `.storage` file on the box holds the answer, as it holds everything; an admin reading it is outside what an app can hide. The **review form** for a blind review shows "#2" in place of the cigar and hides the stick, its photo, the humidor and the price; flavors, thirds, construction, conditions and score are as usual. A member opens theirs from the Journal (the blind tasting is at the top while it is open) or from the gathering.
+
+**While it is blind:** a review's cigar, purchase, humidor and gathering cannot be changed; "Add my smoke" (join) is not offered, since the host hands out the numbers (Edit → Add people, with a number); people with a number cannot be removed and the gathering cannot be deleted (reveal first). A blind review can still be deleted (its stick stays smoked). Guests' verdicts (*intryck*) can be jotted per person as usual.
+
+**Reveal.** The host presses Reveal (if the host's account is gone, anyone may). It fills `cigar_id`, `purchase_id` and `humidor_id` on every blind review from its number, `cigar_id`/`purchase_id` on guests' lines, names and links the give-aways, sets `revealed_at`/`revealed_by`, fires the held `stick_smoked` and low-stock events and one `review_logged` per review. It cannot be undone. Reviews stay editable afterwards.
+
+**After reveal** the reviews count like any other, and keep `blind`: the review page and the Journal show "Blind #2". The gathering view lists each number: what it was, everyone's score side by side, guests' *intryck* under it, and for each member their usual score for that cigar ("You gave it 88; you usually give it 92": the average of their own reviews of it that were not blind). **Stats** (§9b, *Taste*) adds one small table, shown only when there is something in it: per cigar tasted blind in the period, the average blind score and the average known score, with how many smokes each is from (`knew` reviews count as known).
+
+**Export/restore** carry `blind` on gatherings and reviews and `number` on person lines as stored; a gathering not yet revealed is exported and restored as it is, still blind. The journal CSV shows a blind review's cigar empty until reveal. No storage version change: older records get `blind: null` and `number: null` on load.
+
 ### 4d. Supplies (decided 2026-12-16)
 
 Humidors already say which humidification they use and when it was last changed (§6a). What they didn't know is whether there are packs in the drawer for the next change. Taken from the Boveda Butler app's reorder reminder, without any of its shopping: a household list of consumables, counted by hand, that warns when one runs low.
@@ -613,7 +635,7 @@ A **Stats** tab (`/vitola/stats`) next to Humidors and Journal. Read-only; every
 - **Sections:**
   - *Collection:* sticks in stock, distinct cigars, value at purchase price; sticks and value by brand, country of origin, wrapper, strength and shape.
   - *Smoking:* smokes per month, average score per month, most-used places, indoor/outdoor, pairings (drinks, matched ignoring case), smokes from stock vs. from elsewhere.
-  - *Taste:* most-used flavor tags (a review counts once per tag, whatever thirds it is in), average score by brand, wrapper and strength (with how many smokes each is from).
+  - *Taste:* most-used flavor tags (a review counts once per tag, whatever thirds it is in), average score by brand, wrapper and strength (with how many smokes each is from); blind vs. known scores per cigar, when anything was tasted blind (§4c).
   - *Money:* spend per month, average price per stick, best value (average score against price per stick, per cigar).
   - *Aging:* how long the sticks in stock have rested (buckets: under 1 month, 1–3, 3–6, 6–12 months, 1–2 years, 2+ years), and average score by how long the stick had rested when it was smoked.
   - *Smoke these first* and *Running out* (decided 2026-12-16), two short lists at the top, always "now" (the period does not apply), each at most 5 lines with one line of why, and how many more there are. Computed in `pace.py`, sent with `vitola/stats` as `attention`, drawn by their own component.

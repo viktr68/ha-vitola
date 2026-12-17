@@ -52,6 +52,7 @@ from .models import (
     SETTINGS_FIELDS,
     SETTINGS_SCHEMA,
     defaults,
+    hidden,
     empty_thirds,
 )
 from .photos import JPEG_QUALITY, THUMB_MAX_EDGE, PhotoError, open_image
@@ -413,9 +414,17 @@ def _target(key: str) -> str | None:
 
 def _nested(record: dict[str, Any], skip: tuple[str, ...] = ()) -> Iterator[tuple[str, dict[str, Any]]]:
     """(field, item) for every object inside a list field of a record, one level down:
-    a purchase's give-aways and write-offs, a gathering's people lines."""
+    a purchase's give-aways and write-offs, a gathering's people lines; and inside the
+    lists of an object field (a blind tasting's numbers, SPEC §4c)."""
     for key, value in record.items():
-        if key in skip or not isinstance(value, list):
+        if key in skip:
+            continue
+        if isinstance(value, dict):
+            for inner, items in value.items():
+                if isinstance(items, list):
+                    yield from ((f"{key} {inner}", item) for item in items if isinstance(item, dict))
+            continue
+        if not isinstance(value, list):
             continue
         for item in value:
             if isinstance(item, dict):
@@ -600,8 +609,14 @@ def _validate_records(
     for collection, schema in CREATE_SCHEMAS.items():
         fields = FIELDS_BY_COLLECTION[collection]
         for record in data[collection].values():
+            values = {k: record[k] for k in fields if k in record}
+            blind = collection == "reviews" and hidden(record)
+            if blind:
+                values["cigar_id"] = "blind"  # filled in at reveal (SPEC §4c)
             try:
-                clean = schema({k: record[k] for k in fields if k in record})
+                clean = schema(values)
+                if blind:
+                    clean["cigar_id"] = None
             except vol.Invalid as err:
                 problems.append(Msg("restore.record_error", record=_label(collection, record), error=str(err)))
                 continue

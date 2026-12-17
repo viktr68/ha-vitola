@@ -317,6 +317,11 @@ def _thirds(value: Any) -> dict[str, Any]:
     return out
 
 
+def hidden(review: dict[str, Any]) -> bool:
+    """A blind-tasting review not yet revealed (SPEC §4c): it holds no cigar and counts nowhere."""
+    return bool(review.get("blind")) and not review.get("cigar_id")
+
+
 def empty_thirds() -> dict[str, Any]:
     return _thirds({})
 
@@ -394,6 +399,14 @@ PLACE_FIELDS: Fields = {
     "notes": (_text, ""),
 }
 
+_BLIND = vol.Schema({vol.Required("number"): vol.All(int, vol.Range(min=1)), vol.Required("knew"): bool})
+
+
+def _blind(value: Any) -> dict[str, Any] | None:
+    """A review's place in a blind tasting: its number, and whether the smoker knew it."""
+    return None if value is None else _BLIND(value)
+
+
 REVIEW_FIELDS: Fields = {
     "cigar_id": (cv.string, REQUIRED),
     "purchase_id": (_id, None),
@@ -430,6 +443,8 @@ REVIEW_FIELDS: Fields = {
     "live": (_live, None),  # set when the review came from a live session (SPEC §9d)
     # The gathering this smoke was part of (SPEC §4c).
     "gathering_id": (_id, None),
+    # A blind tasting's review: {number, knew}; only Vitola sets it (SPEC §4c).
+    "blind": (_blind, None),
 }
 
 # What can change on a running smoke session (SPEC §9d). The stick, the cigar

@@ -367,6 +367,22 @@ export class VitolaStatsView extends LitElement {
         })}
       </div>
       ${rows.length ? this.top(`score-${this._scoreGroup}`, rows, scale) : html`<p class="muted">${t("stats.noScored")}</p>`}
+      ${taste.blind?.length
+        ? html`<h3>${t("blind.statsTitle")}</h3>
+            <p class="muted sub">${t("blind.statsSub")}</p>
+            <table class="blind">
+              <thead><tr><th></th><th>${t("blind.statsBlind")}</th><th>${t("blind.statsKnown")}</th></tr></thead>
+              <tbody>
+                ${taste.blind.map(
+                  (b) => html`<tr>
+                    <td>${cigarName(this.index.cigars.get(b.cigar_id))}</td>
+                    <td>${this.score(b.blind_score)} <span class="muted">· ${smokes(b.blind_smokes)}</span></td>
+                    <td>${b.known_score != null ? html`${this.score(b.known_score)} <span class="muted">· ${smokes(b.known_smokes)}</span>` : "–"}</td>
+                  </tr>`,
+                )}
+              </tbody>
+            </table>`
+        : nothing}
     </section>`;
   }
 
@@ -484,6 +500,20 @@ export class VitolaStatsView extends LitElement {
     shared,
     barStyles,
     css`
+      table.blind {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      table.blind th {
+        text-align: left;
+        font-weight: 500;
+        padding: 4px 6px;
+      }
+      table.blind td {
+        padding: 4px 6px;
+        border-top: 1px solid var(--divider-color);
+      }
       .filters {
         display: flex;
         flex-direction: column;

@@ -22,6 +22,10 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - Vitola's own stock and journal CSVs import back with every column mapped. The zip is still the way to move everything, photos and all.
 - No Cigarino preset: Cigarino describes no export file anywhere public, and presets are only built from real files. Map its columns by hand.
 - No storage change.
+- **Blind tasting.** Journal → "Start a blind tasting": pick the cigars as numbers (#1, #2…), each a stick from your humidors or a cigar not from them, and give everyone a number, yourself included; several people can share one. Household members score their number on their own phone: their review shows "#2" and nothing that gives the cigar away. Guests' impressions are jotted per person as before. As host you picked the sticks, so you see which number is which (only you do) and your own review is marked as known. When everyone is done, press Reveal: the cigar fills in on every review and guest line, and the gathering shows each number, what it was, everyone's score, and "you usually give it…" from your other reviews of it. Until then the blind reviews count in no average, Stats, entity, Assist answer, calendar or event, and other people's scores stay hidden. Stats gains a small "Blind and known" table per cigar tasted blind.
+- Sticks leave stock when the tasting starts. Anyone looking in the humidor or at the stock can see which cigars went; which number is which stays hidden. The "stick smoked", low-stock and "review logged" events for those sticks come at the reveal.
+- Export and restore carry blind tastings as they are, revealed or not.
+- No storage change: updating from 0.10.0 needs nothing.
 
 ## 0.12.0
 

@@ -84,7 +84,7 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
       }
     }
     for (const r of index.data.reviews) {
-      const row = rows.get(r.cigar_id);
+      const row = rows.get(r.cigar_id ?? "");
       if (!row) continue;
       if (r.started_at >= since) row.recent += 1;
       if (r.started_at > row.last) row.last = r.started_at;

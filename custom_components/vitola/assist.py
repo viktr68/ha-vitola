@@ -23,6 +23,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import calibration
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
+from .models import hidden
 from .myhumidor import name_key
 from . import supplies
 
@@ -467,7 +468,7 @@ async def last_smoke(
     With no user (a voice satellite), everyone's reviews count and the answer
     says whose smoke it was.
     """
-    reviews = list(manager.data["reviews"].values())
+    reviews = [r for r in manager.data["reviews"].values() if not hidden(r)]
     mine = user_id is not None
     if mine:
         reviews = [r for r in reviews if r["smoked_by"] == user_id]

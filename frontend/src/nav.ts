@@ -34,6 +34,7 @@ export type Route =
   // Supplies (SPEC §4d)
   | { view: "supplies" }
   | { view: "supply-form"; id?: string }
+  | { view: "blind-form" }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -111,6 +112,8 @@ export function toPath(route: Route): string {
       return "/supplies";
     case "supply-form":
       return route.id ? `/supplies/${route.id}` : "/supplies/new";
+    case "blind-form":
+      return "/blind/new";
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
       if (route.gatheringId) return `/review/new/gathering/${route.gatheringId}`;
@@ -185,6 +188,7 @@ export function fromPath(path: string): Route {
   }
   if (parts[0] === "box" && parts[1]) return parts[2] === "smoke" ? { view: "box", id: parts[1], smoke: true } : { view: "box", id: parts[1] };
   if (parts[0] === "labels") return parts[1] === "humidor" && parts[2] ? { view: "labels", humidorId: parts[2] } : { view: "labels" };
+  if (parts[0] === "blind" && parts[1] === "new") return { view: "blind-form" };
   if (parts[0] === "gathering" && parts[1]) {
     return parts[2] === "edit" ? { view: "gathering-form", id: parts[1] } : { view: "gathering", id: parts[1] };
   }

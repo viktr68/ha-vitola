@@ -15,6 +15,7 @@ import "./count-history";
 import "./count-view";
 import "./gathering-form";
 import "./gathering-view";
+import "./blind-form";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
@@ -38,7 +39,7 @@ import "./wishlist-view";
 import "./wishlist-add";
 import "./share-view";
 import { cigarName, errorText, t } from "./format";
-import { gatheringOf, gatheringTitle } from "./gathering-api";
+import { gatheringOf, gatheringTitle, reviewCigarName } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
 
@@ -146,7 +147,7 @@ class VitolaPanel extends LitElement {
         return route.id ? t("panel.editPlace") : t("panel.addPlace");
       case "review": {
         const review = this._index?.reviews.get(route.id);
-        return review ? cigarName(this._index?.cigars.get(review.cigar_id)) : t("panel.review");
+        return review && this._index ? reviewCigarName(this._index, review) : t("panel.review");
       }
       case "review-form":
         return route.id ? t("panel.editReview") : t("panel.logSmoke");
@@ -182,6 +183,8 @@ class VitolaPanel extends LitElement {
         return t("panel.supplies");
       case "supply-form":
         return route.id ? t("panel.editSupply") : t("panel.addSupply");
+      case "blind-form":
+        return t("blind.startTitle");
     }
   }
 
@@ -361,6 +364,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-supplies-view .hass=${this.hass} .index=${index}></vitola-supplies-view>`;
       case "supply-form":
         return keyed(this.route?.path ?? "", html`<vitola-supply-form .hass=${this.hass} .index=${index} .supplyId=${route.id}></vitola-supply-form>`);
+      case "blind-form":
+        return keyed(this.route?.path ?? "", html`<vitola-blind-form .hass=${this.hass} .index=${index}></vitola-blind-form>`);
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

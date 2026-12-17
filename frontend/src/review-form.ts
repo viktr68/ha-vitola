@@ -30,7 +30,7 @@ import {
 } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate, type ReviewFormRoute } from "./nav";
-import { gatheringApi, gatheringOf, gatheringTitle, sharedConditions, type User } from "./gathering-api";
+import { gatheringApi, gatheringOf, gatheringTitle, isHidden, sharedConditions, type User } from "./gathering-api";
 import { blankDraft, toPeople, type PersonDraft } from "./gathering-people";
 import "./gathering-people";
 import "./photos";
@@ -576,8 +576,16 @@ export class VitolaReviewForm extends LitElement {
   }
 
   private renderStick() {
+    const existing = this.editing ? this.index.reviews.get(this.route.id!) : undefined;
+    if (existing && isHidden(existing)) {
+      // A blind tasting: the number only; nothing that gives the cigar away (SPEC §4c).
+      return html`<div class="card">
+        <h2>${t("blind.hiddenName", { number: existing.blind!.number })}</h2>
+        <span class="muted">${t("blind.formHint")}</span>
+      </div>`;
+    }
     if (this.editing || this.route.purchaseId || this.route.cigarId) {
-      const cigar = this.index.cigars.get(this._v.cigar_id);
+      const cigar = this.index.cigars.get(this._v.cigar_id ?? "");
       return html`<div class="card">
         <h2>${cigarName(cigar)}</h2>
         ${this.route.purchaseId ? html`<span class="muted">${t("reviewForm.alreadyTaken")}</span>` : nothing}

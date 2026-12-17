@@ -15,6 +15,7 @@ from typing import Any
 
 from . import aging, like
 from .messages import Items, Msg, plural
+from .models import hidden
 
 PREF_LIKED = "liked"
 PREF_NEW = "new"
@@ -243,6 +244,8 @@ def _cigars(data: dict[str, Any]) -> dict[str, _Cigar]:
             stock[purchase["cigar_id"]] = stock.get(purchase["cigar_id"], 0) + h["quantity"]
     reviews: dict[str, list[dict[str, Any]]] = {}
     for r in data["reviews"].values():
+        if hidden(r):
+            continue
         reviews.setdefault(r["cigar_id"], []).append(r)
     out = {}
     for cigar_id, count in stock.items():

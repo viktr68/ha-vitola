@@ -978,6 +978,51 @@
     },
     "csv_row_not_importable": {
       "message": "Row {line} can't be imported; untick it"
+    },
+    "blind_host_adds": {
+      "message": "At a blind tasting the host hands out the numbers: ask them to add you"
+    },
+    "blind_stick_from_number": {
+      "message": "At a blind tasting the stick comes from the number"
+    },
+    "blind_one_number": {
+      "message": "One number per person at a blind tasting"
+    },
+    "not_blind": {
+      "message": "This isn't a blind tasting"
+    },
+    "blind_no_number": {
+      "message": "There is no number {number} at this blind tasting"
+    },
+    "blind_sticks_left": {
+      "message": "Not enough sticks for #{number}: {n} left"
+    },
+    "blind_needs_numbers": {
+      "message": "A blind tasting needs at least one number"
+    },
+    "blind_too_many": {
+      "message": "A blind tasting has at most {max} numbers"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: pick a stick or a cigar"
+    },
+    "blind_until_reveal": {
+      "message": "A blind smoke keeps its cigar hidden until the host reveals it"
+    },
+    "blind_revealed": {
+      "message": "This blind tasting is already revealed"
+    },
+    "blind_host_reveals": {
+      "message": "Only the host can reveal a blind tasting"
+    },
+    "blind_reveal_first": {
+      "message": "Reveal the blind tasting first"
+    },
+    "blind_cigar": {
+      "message": "A blind tasting not yet revealed uses this cigar"
+    },
+    "blind_own_line": {
+      "message": "At a blind tasting you are one of the people, with your number"
     }
   }
 }

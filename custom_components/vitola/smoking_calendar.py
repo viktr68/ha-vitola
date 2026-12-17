@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
+from .models import hidden
 from .stats import PERIODS, _add_months, _local_date
 
 
@@ -34,6 +35,8 @@ def compute(
 
     dated: list[tuple[date, str, dict[str, Any]]] = []
     for r in data["reviews"].values():
+        if hidden(r):  # blind, not yet revealed: counts nowhere (SPEC §4c)
+            continue
         when = smoke_day(r)
         if when is not None and when <= today:
             dated.append((when, r.get("started_at") or r.get("created_at") or "", r))
