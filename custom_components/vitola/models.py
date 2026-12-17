@@ -455,6 +455,8 @@ SETTINGS_FIELDS: Fields = {
     "weather_entity": (_optional(cv.entity_id), None),
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),
+    # "Where was I?": suggest a smoke's place from the user's person location (SPEC §5); read on the box only, off until turned on.
+    "use_location": (cv.boolean, False),
     "custom_flavors": (_str_list, []),
     # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
     "default_aging_goal": (_goal, None),

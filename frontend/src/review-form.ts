@@ -112,6 +112,7 @@ export class VitolaReviewForm extends LitElement {
     _error: { state: true },
     _busy: { state: true },
     _startError: { state: true },
+    _fromLocation: { state: true },
     _with: { state: true },
     _people: { state: true },
     _users: { state: true },
@@ -131,6 +132,11 @@ export class VitolaReviewForm extends LitElement {
   _error = "";
   _busy = false;
   _startError = "";
+  /** The place was suggested from the user's location (SPEC §5, "Where was I?"). */
+  _fromLocation = false;
+  /** The user picked the place themselves: no suggestion replaces it. */
+  private _placePicked = false;
+  private _whereAsked = 0;
   /** "Smoking with others" is on: the form logs a gathering (SPEC §4c). */
   _with = false;
   _people: PersonDraft[] = [];
@@ -187,6 +193,7 @@ export class VitolaReviewForm extends LitElement {
       this._source = this.index.data.cigars.length ? "" : NEW;
     }
     this.fetchConditions();
+    this.suggestPlace();
   }
 
   disconnectedCallback() {
@@ -216,6 +223,27 @@ export class VitolaReviewForm extends LitElement {
 
   private setThird(name: ThirdName, change: Partial<Third>) {
     this._v = { ...this._v, thirds: { ...this._v.thirds, [name]: { ...this._v.thirds[name], ...change } } };
+  }
+
+  // ----- where was I? (SPEC §5) -------------------------------------------------
+
+  /** Suggest the place from the user's location at the start time, unless they picked one. */
+  private async suggestPlace() {
+    if (this.editing || this._v.gathering_id || this._placePicked || !this.index.settings.use_location || !this._started) return;
+    const asked = ++this._whereAsked;
+    try {
+      const found = await api.where(this.hass, fromLocalInput(this._started));
+      if (asked !== this._whereAsked || this._placePicked) return;
+      const place = found.place_id ? this.index.places.get(found.place_id) : undefined;
+      // No match leaves the place as it is, but it is no longer this time's location.
+      if (!place) return void (this._fromLocation = false);
+      const changed = place.id !== this._v.place_id;
+      this._v = { ...this._v, place_id: place.id, setting: place.setting };
+      this._fromLocation = true;
+      if (changed) this.fetchConditions();
+    } catch {
+      // Only a suggestion: never an error in the form.
+    }
   }
 
   // ----- conditions ---------------------------------------------------------
@@ -312,6 +340,7 @@ export class VitolaReviewForm extends LitElement {
               @change=${(e: Event) => {
                 this._started = (e.target as HTMLInputElement).value;
                 this.fetchConditions();
+                this.suggestPlace();
               }}
             />
           </label>
@@ -337,6 +366,8 @@ export class VitolaReviewForm extends LitElement {
               @change=${(e: Event) => {
                 const id = (e.target as HTMLSelectElement).value || null;
                 if (id === "__new__") return navigate(this, { view: "place-form" });
+                this._placePicked = true;
+                this._fromLocation = false;
                 this._v = { ...this._v, place_id: id, setting: id ? this.index.places.get(id)!.setting : this._v.setting };
                 this.fetchConditions();
               }}
@@ -345,6 +376,7 @@ export class VitolaReviewForm extends LitElement {
               ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === v.place_id}>${p.name}</option>`)}
               <option value="__new__">${t("reviewForm.newPlace")}</option>
             </select>
+            ${this._fromLocation ? html`<span class="muted">${t("where.fromLocation")}</span>` : nothing}
           </label>
         </div>
         ${segmented(SETTINGS, v.setting as (typeof SETTINGS)[number] | null, (s) => {

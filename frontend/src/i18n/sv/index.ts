@@ -34,6 +34,7 @@ import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
 import panel, { same as panelSame } from "./panel.ts";
 import nav, { same as navSame } from "./nav.ts";
+import where, { same as whereSame } from "./where.ts";
 
 export const sv = {
   common,
@@ -70,6 +71,7 @@ export const sv = {
   share,
   panel,
   nav,
+  where,
 };
 
 export const same: Record<string, string[]> = {
@@ -107,4 +109,5 @@ export const same: Record<string, string[]> = {
   share: shareSame,
   panel: panelSame,
   nav: navSame,
+  where: whereSame,
 };

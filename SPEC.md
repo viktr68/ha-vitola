@@ -204,7 +204,16 @@ Filled for **`started_at`**, not the time the review is saved — most reviews a
 | Outdoor, away | **Open-Meteo** historical weather for the place's coordinates and time (archive API; for the last few days the forecast API's past days). Free, no key, CC BY 4.0 → attribution shown in the panel and README |
 | Indoor, away | Nothing auto-filled; optional manual entry |
 
-**Where was I?** Optionally pre-filled from the reviewer's HA `person` location in history at `started_at`, matched to the nearest saved Place.
+**Where was I? (decided and built 2026-12-16, Erik: "Great")** The place of a smoke can be suggested from where the user was.
+- **Off until turned on.** One setting, **Place from my location** (`use_location`, off by default), whose text says it reads the user's `person` location from Home Assistant's history and that nothing leaves the box. While it is off nothing is read.
+- **Whose location:** the `person` whose `user_id` is the HA user asking. Each user only ever reads their own person; a user with no person gets nothing. No setting picks another person.
+- **When:** at `started_at`: the live state when that is within 2 minutes of now (Start smoke), else the state in effect then, read from the **recorder** (Log a smoke). Without the recorder only the live state is there, so older times get nothing.
+- **Matching:** the nearest saved place with coordinates within **300 m** of the person's GPS position (home or away). Else, when the person was in the `home` zone, a home place: the home place this user smoked at last, else the first home place; indoor or outdoor can't be told from a location, so this is only the likeliest. No match (away, no place near): nothing is suggested.
+- **Where it applies:** the panel's **Start smoke** (cigar page and Log a smoke) and **Log a smoke** for a new review. Not when editing a review, not when joining a gathering (its place is the gathering's), and not in the `vitola.start_smoke` / `vitola.log_review` actions (an automation has its own way to say the place).
+- **Only a suggestion:** it fills the place (and the place's setting) as if picked, with "From your location" under the field. It never replaces a place the user picked in the form. In Log a smoke, changing `started_at` suggests again until the user picks a place; a time with no match leaves the place as it is. The conditions then fill for that place as usual.
+- **Use my location** on the place form, next to the coordinates (away places), fills latitude and longitude from the user's person's **current** location. Shown only while the setting is on. Chosen over the browser's own location because that needs HTTPS, which many Home Assistant installs don't have, and the person is what the suggestion matches against anyway. No location: it says so in a line, nothing else changes.
+- **Nothing fails:** without the recorder, without a person for the user, or with no GPS in the history, nothing is suggested and no error is shown.
+- Websocket: `vitola/where` (`started_at` optional, default now) → `{place_id, match}` with `match` = `near` (with `distance_m`) or `home`, or `{place_id: null, reason}` (`off`, `no_person`, `no_location`, `no_match`); `vitola/my_location` → `{latitude, longitude, accuracy}` or `{latitude: null, reason}`. Any HA user. No storage change; nothing about the location is stored except the place picked.
 **Privacy defaults:** using phone location is **off** until the user turns it on; the Open-Meteo lookup is **off** until turned on and says it sends coordinates to an outside service; "store place name only" drops coordinates from the review. Photo EXIF GPS is stripped on upload.
 
 Also stored per review, from the humidor sensors: the humidor's average humidity over the 7 days before the smoke ("how was it kept").
@@ -219,7 +228,7 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 - Values: temperature, humidity, dew point, wind speed, gusts and the condition (WMO weather code mapped to Home Assistant's condition names; clear is `sunny` by day, `clear-night` at night). Units follow Home Assistant's unit system (°F and mph for US customary). Each value's `source` is `open-meteo`.
 - Answers are kept in memory for an hour per rounded place and hour, so editing a review doesn't ask again. Any failure (offline, timeout 10 s, bad answer) fills nothing and never blocks a review.
 - The review form shows "Weather: Open-Meteo.com (CC BY 4.0)" under values that came from it, and says why nothing was filled (setting off, no coordinates, indoor). The README credits Open-Meteo.
-- Not in this step: the phone-location prefill ("Where was I?") and "store place name only".
+- Not in this step: "store place name only". The phone-location prefill ("Where was I?") is built, above.
 
 ### 5a. Humidor climate history
 

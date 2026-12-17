@@ -296,6 +296,8 @@ export interface Settings {
   weather_entity: string | null;
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;
+  /** "Where was I?": suggest a smoke's place from the user's person location (SPEC §5). */
+  use_location?: boolean;
   custom_flavors: string[];
   /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
   default_aging_goal: number | null;
@@ -574,6 +576,15 @@ export const api = {
       duration_min?: number | null;
     },
   ) => hass.callWS<Record<string, Condition>>({ type: "vitola/conditions", ...q }),
+  /** Where was I? The place suggested from the caller's own location at a time (SPEC §5). */
+  where: (hass: Hass, started_at?: string) =>
+    hass.callWS<{ place_id: string | null; match?: "near" | "home"; reason?: string }>({
+      type: "vitola/where",
+      ...(started_at ? { started_at } : {}),
+    }),
+  /** The caller's person's current coordinates, for a place. */
+  myLocation: (hass: Hass) =>
+    hass.callWS<{ latitude: number | null; longitude?: number; accuracy?: number | null }>({ type: "vitola/my_location" }),
   smokeStart: (
     hass: Hass,
     q: {

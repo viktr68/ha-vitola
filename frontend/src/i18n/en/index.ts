@@ -34,6 +34,7 @@ import print from "./print.ts";
 import share from "./share.ts";
 import panel from "./panel.ts";
 import nav from "./nav.ts";
+import where from "./where.ts";
 
 export const en = {
   common,
@@ -70,4 +71,5 @@ export const en = {
   share,
   panel,
   nav,
+  where,
 };

@@ -142,6 +142,19 @@ export class VitolaSettingsView extends LitElement {
         <p class="muted">${t("settings.weatherAwayText")}</p>
       </div>
 
+      <div class="card">
+        <h3>${t("where.settingsTitle")}</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!s.use_location}
+            @change=${(e: Event) => this.save({ use_location: (e.target as HTMLInputElement).checked })}
+          />
+          ${t("where.settingsCheck")}
+        </label>
+        <p class="muted">${t("where.settingsText")}</p>
+      </div>
+
       <vitola-band-scan-settings .hass=${this.hass} .settings=${s}></vitola-band-scan-settings>
 
       <div class="card">
