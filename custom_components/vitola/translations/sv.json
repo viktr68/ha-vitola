@@ -379,7 +379,7 @@
         },
         "preference": {
           "name": "Gillad eller ny",
-          "description": "Något du vet att du gillar (favorit, skulle köpa igen eller ett snittbetyg på 85 eller mer) eller något du inte har recenserat än."
+          "description": "Något du vet att du gillar (favorit, skulle köpa igen eller ett snittbetyg på 85 eller mer) eller något du inte har skrivit omdöme om än."
         },
         "include_last": {
           "name": "Ta med sista cigarrer",
