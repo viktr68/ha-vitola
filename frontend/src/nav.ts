@@ -9,6 +9,7 @@ export type Route =
   | { view: "settings" }
   | { view: "import" }
   | { view: "cigar"; id: string }
+  | { view: "compare"; cigarId: string }
   | { view: "purchase"; cigarId?: string; humidorId?: string; wishlistId?: string }
   | { view: "purchase-edit"; id: string }
   | { view: "humidor-form"; id?: string }
@@ -63,6 +64,8 @@ export function toPath(route: Route): string {
       return `/humidor/${route.id}/climate`;
     case "cigar-form":
       return `/cigar/${route.id}/edit`;
+    case "compare":
+      return `/cigar/${route.cigarId}/compare`;
     case "journal":
       return "/journal";
     case "stats":
@@ -116,6 +119,7 @@ export function fromPath(path: string): Route {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "cigar" && parts[1]) {
     if (parts[2] === "share") return { view: "share", cigarId: parts[1] };
+    if (parts[2] === "compare") return { view: "compare", cigarId: parts[1] };
     return parts[2] === "edit" ? { view: "cigar-form", id: parts[1] } : { view: "cigar", id: parts[1] };
   }
   if (parts[0] === "purchase") {

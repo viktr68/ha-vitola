@@ -4,6 +4,10 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 
 ## Unreleased
 
+## Unreleased
+
+- **Compare by rest.** On a cigar's page with two or more reviews, "Compare by rest" puts its smokes side by side, ordered by how long the stick had rested when you smoked it (counted from when its purchase went into the humidor, as the aging goal is). Each column has the date, the rest and the box's age when the purchase has a box date, the score, per third the top flavors and strength and body, draw and burn, and the summary's first line; tap the date to open the review. Above the columns, a small chart of score against rest once three smokes have both. Smokes not from a purchase have unknown rest and come last. When more than one person has smoked the cigar, each column says who, and a Yours / Everyone choice narrows it down. Columns scroll sideways on a phone; a wide screen shows up to four. Read-only, no storage change.
+
 - **Your palate.** Stats has a new section that shows what your smokes taste like: a radar of the nine flavor groups (earth, spice, sweet and the rest) and your top flavors, for the period you picked. Each flavor counts by its intensity in each third, and counts more in smokes you scored above your own average (1.5×) and less in those below (half). Tags you added yourself count in the top flavors but stay off the radar.
 - **A cigar's flavor profile.** Once a review of a cigar has flavors, its page shows the same radar from all its reviews, or only yours, with its top flavors. "Compare with…" puts another cigar you have reviewed on the same radar.
 - **More like this.** A cigar page now lists up to five other cigars in stock that are most like it, with where the sticks are and why: "82 % alike: same wrapper, similar cedar and cocoa". How alike comes from the flavor profiles of your household's reviews (60 %) and the cigars' wrapper, strength, country, shape and size (40 %), or from those alone for cigars nobody has reviewed with flavors yet.

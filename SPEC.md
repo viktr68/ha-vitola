@@ -695,6 +695,19 @@ What your smokes taste like, from the household's own reviews only (after Distil
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
+### 9j. Compare by rest (decided 2026-12-16)
+
+The same cigar smoked after different rest times, side by side. Reviews already know which purchase the stick came from, and the purchase knows when resting started (§4a), so this needs no new data: read-only, no storage change, no new websocket command (the panel already holds the reviews and purchases).
+
+- **Where:** on the cigar page, the Reviews card has **Compare by rest** when the cigar has two or more reviews. It opens `/vitola/cigar/<cigar id>/compare` (back returns to the cigar page). With fewer than two reviews (one deleted since) the screen says there is nothing to compare yet.
+- **Rest when smoked:** from the purchase's rest start (§4a: into humidor, else received, else ordered, else saved) to the review's `started_at`, in whole days by the viewer's local dates, never below 0 (as Stats counts it, §9b). Shown as a span ("rested 4 months", the same wording as the cigar page). When the purchase has `box_date`, the box's age at the smoke is shown too ("box 2 years old").
+- **Order:** shortest rest first; same rest by date smoked. Reviews with no purchase (a stick from a lounge or a gift), or whose purchase was deleted, have unknown rest: they go last, by date, marked "Rest unknown (not from a purchase)".
+- **Each column:** the date (tap the header to open the review), rest (and box age), score on the user's scale, who smoked it (only when this cigar's reviews come from more than one person), per third the top 3 flavors by intensity and strength / body, draw and burn, and the summary's first line. A row nobody filled in (no draws noted, say) is left out for every column; a column with nothing for a row shows a dash, so rows line up across columns.
+- **Score against rest:** a small chart above the columns when at least three of the shown reviews have both a known rest and a score: a dot per smoke (x = days rested, y = score on the user's scale, the axis starting a little below the lowest score as in Stats), joined left to right by a line. Tapping a dot shows its rest, score and date. SVG, the Stats chart element, theme colors.
+- **Filter by person:** **Yours** / **Everyone** (default Everyone), shown only when this cigar's reviews come from more than one person. Yours is the reviews whose `smoked_by` is the viewer. The chart follows the filter.
+- **Layout:** columns scroll sideways at phone width (each column at least 160 px, snapping to a column); on a wide screen up to four fit at once, and fewer columns share the width. Rows line up across columns (CSS subgrid). HA theme, light and dark.
+- **Texts:** the `compare` area in English and Swedish (§6c); spans and box age reuse the `aging` texts.
+
 ---
 
 ## 10. Build phases

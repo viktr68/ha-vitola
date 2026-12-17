@@ -9,6 +9,7 @@ import { api, Index, type Hass } from "./api";
 import { firstHolding } from "./box-view";
 import "./cigar-form";
 import "./cigar-view";
+import "./compare-view";
 import "./climate-view";
 import "./count-history";
 import "./count-view";
@@ -113,6 +114,8 @@ class VitolaPanel extends LitElement {
         return "Vitola";
       case "cigar":
         return cigarName(this._index?.cigars.get(route.id));
+      case "compare":
+        return cigarName(this._index?.cigars.get(route.cigarId));
       case "purchase":
         return t("panel.addPurchase");
       case "purchase-edit":
@@ -264,6 +267,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
       case "cigar":
         return html`<vitola-cigar-view .hass=${this.hass} .index=${index} .cigarId=${route.id}></vitola-cigar-view>`;
+      case "compare":
+        return html`<vitola-compare-view .hass=${this.hass} .index=${index} .cigarId=${route.cigarId}></vitola-compare-view>`;
       case "purchase":
         // keyed by path so a fresh form starts each time
         return html`<vitola-purchase-form
