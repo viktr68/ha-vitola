@@ -248,6 +248,8 @@ CONDITION_KEYS = [
     "wind_gust",
     "condition",
     "pm25",
+    "voc",
+    "co2",
     "humidor_humidity_7d",
 ]
 
@@ -374,6 +376,8 @@ PLACE_FIELDS: Fields = {
     "temperature_entity": (_entity, None),
     "humidity_entity": (_entity, None),
     "pm25_entity": (_entity, None),
+    "voc_entity": (_entity, None),
+    "co2_entity": (_entity, None),
     "notes": (_text, ""),
 }
 

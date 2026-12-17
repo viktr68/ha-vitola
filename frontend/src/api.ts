@@ -199,6 +199,8 @@ export interface Place extends Base {
   temperature_entity: string | null;
   humidity_entity: string | null;
   pm25_entity: string | null;
+  voc_entity: string | null;
+  co2_entity: string | null;
   notes: string;
 }
 

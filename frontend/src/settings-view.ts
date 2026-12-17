@@ -184,7 +184,7 @@ export class VitolaSettingsView extends LitElement {
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>${t("settings.addPlace")}</button>
         </div>
         ${this.index.data.places.map((p) => {
-          const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity].filter(Boolean).length;
+          const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity, p.voc_entity, p.co2_entity].filter(Boolean).length;
           return html`<div class="line" @click=${() => navigate(this, { view: "place-form", id: p.id })}>
             <span class="grow">${p.name}</span>
             <span class="muted">${enumLabel("setting", p.setting)} · ${p.is_home ? (linked ? t("settings.placeSensors", { count: linked }) : t("settings.placeHome")) : t("settings.placeAway")}</span>

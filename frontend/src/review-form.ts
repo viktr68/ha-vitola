@@ -40,6 +40,8 @@ import { shared } from "./styles";
 import { blankThird, thirdFields, thirdStyles } from "./third-fields";
 
 const SETTINGS = ["indoor", "outdoor", "covered_outdoor"] as const;
+// Air quality a place at home can link a sensor for (SPEC §5).
+const AIR_KEYS = ["pm25", "voc", "co2"] as const;
 const CUTS = ["straight", "v_cut", "punch", "none"] as const;
 const LIGHTS = ["torch", "soft_flame", "cedar", "matches"] as const;
 const BURNS = ["even", "some_correction", "canoe", "tunnel"] as const;
@@ -282,6 +284,9 @@ export class VitolaReviewForm extends LitElement {
   private conditionKeys(): string[] {
     const outdoor = this._v.setting && this._v.setting !== "indoor";
     const keys = ["temperature", "humidity", ...(outdoor ? ["wind_speed", "condition"] : [])];
+    // A field for each air sensor the place links, so a value can be typed before anything is filled.
+    const place = this._v.place_id ? this.index.places.get(this._v.place_id) : undefined;
+    if (place?.is_home) for (const key of AIR_KEYS) if (place[`${key}_entity`]) keys.push(key);
     for (const key of CONDITION_ORDER) {
       if (this._v.conditions[key] && !keys.includes(key)) keys.push(key);
     }
@@ -293,7 +298,15 @@ export class VitolaReviewForm extends LitElement {
     if (key === "temperature" || key === "dew_point") return units.temperature;
     if (key === "humidity" || key === "humidor_humidity_7d") return "%";
     if (key === "wind_speed" || key === "wind_gust") return units.wind_speed ?? null;
-    if (key === "pm25") return "µg/m³";
+    if ((AIR_KEYS as readonly string[]).includes(key)) {
+      // Typed by hand: the unit the place's sensor reports, so it matches the filled values.
+      const place = this._v.place_id ? this.index.places.get(this._v.place_id) : undefined;
+      const entity = place?.[`${key as (typeof AIR_KEYS)[number]}_entity`];
+      const unit = entity ? this.hass.states[entity]?.attributes.unit_of_measurement : undefined;
+      if (unit) return String(unit);
+      if (key === "pm25") return "µg/m³";
+      if (key === "co2") return "ppm";
+    }
     return null;
   }
 
@@ -688,7 +701,7 @@ export class VitolaReviewForm extends LitElement {
     }
     const outdoor = this._v.setting && this._v.setting !== "indoor";
     const hints: string[] = [];
-    if (!place.temperature_entity && !place.humidity_entity && !(outdoor && this.index.settings.weather_entity)) {
+    if (!place.temperature_entity && !place.humidity_entity && !AIR_KEYS.some((k) => place[`${k}_entity`]) && !(outdoor && this.index.settings.weather_entity)) {
       hints.push(outdoor ? t("reviewForm.linkSensorsOutdoor", { place: place.name }) : t("reviewForm.linkSensors", { place: place.name }));
     }
     if (!this.index.data.recorder) hints.push(t("reviewForm.recorderOff"));

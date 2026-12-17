@@ -64,7 +64,7 @@ Running low (§5c): `humidification_low` and `humidification_low_told`, set only
 
 ### Place
 Where a cigar was smoked. Reusable, picked from a list.
-`name` ("Cigar Lounge", "Veranda", "Club X", "Golf course"), `setting` (indoor / outdoor / covered-outdoor), `is_home` (bool), `latitude/longitude` (optional), `temperature_entity` / `humidity_entity` (optional, for indoor places at home), `notes`.
+`name` ("Cigar Lounge", "Veranda", "Club X", "Golf course"), `setting` (indoor / outdoor / covered-outdoor), `is_home` (bool), `latitude/longitude` (optional), `temperature_entity` / `humidity_entity` (optional, for indoor places at home), `pm25_entity` / `voc_entity` / `co2_entity` (optional air-quality sensors, mainly for indoor places at home, §5), `notes`.
 A default home-indoor and home-outdoor place are created at setup.
 
 ### Store
@@ -199,7 +199,7 @@ Filled for **`started_at`**, not the time the review is saved — most reviews a
 
 | Setting | Source |
 |---|---|
-| Indoor, at home | The place's linked temperature / humidity entities, read from the **recorder** history at `started_at` (plus PM2.5 if linked) |
+| Indoor, at home | The place's linked temperature / humidity entities, read from the **recorder** history at `started_at` (plus the air-quality sensors if linked: PM2.5, VOC, CO₂) |
 | Outdoor, at home | The configured **weather entity** history + any outdoor sensors: temperature, humidity, **wind speed & gusts**, condition, dew point |
 | Outdoor, away | **Open-Meteo** historical weather for the place's coordinates and time (archive API; for the last few days the forecast API's past days). Free, no key, CC BY 4.0 → attribution shown in the panel and README |
 | Indoor, away | Nothing auto-filled; optional manual entry |
@@ -219,6 +219,10 @@ Filled for **`started_at`**, not the time the review is saved — most reviews a
 Also stored per review, from the humidor sensors: the humidor's average humidity over the 7 days before the smoke ("how was it kept").
 
 **Over the whole smoke (2026-12-16, with the live session §9d):** when a review has both `started_at` and `duration_min`, every number is the time-weighted **average from `started_at` to `started_at + duration_min`** (cut off at now), stored with its `min` and `max` (so the max gust and the temperature range are kept); the weather condition is the one in effect longest. Same sources as above: the recorder for home places, Open-Meteo's hourly values for away places (one request covering the smoke's hours, only when that setting is on; nothing else is sent). Without a duration, or without the recorder, it is the single reading at `started_at` as before. Each value keeps its `source` and stays editable; changing the duration in the form fills them again unless typed by hand.
+
+**Air quality (decided 2026-12-16, Phase 7 Batch A):** a place at home can link a **PM2.5**, a **VOC** and a **CO₂** sensor, any of them, picked in the place form from sensors whose device class fits (`pm25`; `volatile_organic_compounds` or `volatile_organic_compounds_parts`; `carbon_dioxide`). They are meant for indoor places (a lounge room, a garage), but an outdoor place at home can link them too. A smoke there stores `pm25`, `voc` and `co2` in its conditions like temperature: the time-weighted average with `min` and `max` over the smoke when there is a duration, else the reading at `started_at`, each with its `source` and editable. Units are kept as the sensor reports them (µg/m³, ppb, ppm…), never converted. A value typed by hand takes the linked sensor's unit (else µg/m³ for PM2.5, ppm for CO₂). The review page and the review form show them with the other conditions; the form shows a field for each sensor the place links even before anything is filled.
+- **No separate "at the end" reading.** The `max` already is the peak, which is what tells how smoky the room got; with steady smoking the end reading is usually that peak anyway, and a fourth number per value would crowd the review. "Clear the air after a smoke" is the smoke-automation blueprint's job, with a sensor picked there.
+- **Not in Stats.** Air quality is a property of the room, not of the cigar, and few users will have the sensors; nothing is added to §9b. The journal CSV carries no conditions today, so it gets no air columns either; the JSON export and restore carry the place links and the review values as stored.
 
 **Open-Meteo, as built (decided and built 2026-12-16, Erik: "Weather for away smokes"):**
 - One setting, **Weather away from home**, off by default. Its text says it sends the place's coordinates and the smoke's time to open-meteo.com. Nothing is sent while it is off.

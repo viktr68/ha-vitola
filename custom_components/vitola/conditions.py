@@ -1,7 +1,8 @@
 """Conditions during a smoke, from Home Assistant's own history (SPEC §5).
 
 Phase 2 covers the at-home sources:
-- indoor at home: the place's temperature / humidity / PM2.5 sensors;
+- indoor at home: the place's temperature / humidity sensors and its air-quality
+  sensors (PM2.5, VOC, CO2), kept in the sensor's own unit;
 - outdoor at home: the weather entity, with the place's own outdoor sensors
   taking precedence for temperature and humidity.
 Away from home, outdoors: Open-Meteo for the place's coordinates, only when
@@ -213,6 +214,8 @@ async def async_conditions(
             "temperature": place["temperature_entity"],
             "humidity": place["humidity_entity"],
             "pm25": place.get("pm25_entity"),
+            "voc": place.get("voc_entity"),
+            "co2": place.get("co2_entity"),
         }
         weather_entity = manager.settings["weather_entity"] if setting != "indoor" else None
         states = await _states_at(hass, [*sensors.values(), weather_entity], started_at)

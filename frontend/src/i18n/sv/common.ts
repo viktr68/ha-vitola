@@ -40,7 +40,9 @@ export default {
   conditionWindGust: "Byar",
   conditionCondition: "Väder",
   conditionPm25: "PM2.5",
+  conditionVoc: "VOC",
+  conditionCo2: "CO₂",
   conditionHumidorHumidity7d: "Humidorn, 7 dagar innan",
 } satisfies Translated<typeof en>;
 
-export const same = ["conditionPm25"];
+export const same = ["conditionPm25", "conditionVoc", "conditionCo2"];
