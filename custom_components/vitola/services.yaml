@@ -221,6 +221,9 @@ suggest_smoke:
       default: false
       selector:
         boolean:
+    like_cigar_id:
+      selector:
+        text:
     surprise:
       default: false
       selector:

@@ -364,6 +364,10 @@
           "name": "Include last sticks",
           "description": "Also suggest a cigar you have only one stick of."
         },
+        "like_cigar_id": {
+          "name": "Something like",
+          "description": "A cigar ID: only cigars alike enough to it (by flavor profile, wrapper, strength, country, shape and size), most alike first. Never the cigar itself."
+        },
         "surprise": {
           "name": "Surprise me",
           "description": "Shuffle everything that fits instead of ranking it."

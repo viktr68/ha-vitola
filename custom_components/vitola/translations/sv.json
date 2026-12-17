@@ -364,6 +364,10 @@
           "name": "Ta med sista cigarrer",
           "description": "Föreslå även en cigarr som du bara har en kvar av."
         },
+        "like_cigar_id": {
+          "name": "Något som liknar",
+          "description": "Ett cigarr-ID: bara cigarrer som liknar den tillräckligt (smakprofil, täckblad, styrka, land, format och storlek), mest lika först. Aldrig cigarren själv."
+        },
         "surprise": {
           "name": "Överraska mig",
           "description": "Blanda allt som passar i stället för att rangordna det."

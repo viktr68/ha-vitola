@@ -37,6 +37,7 @@ import panel, { same as panelSame } from "./panel.ts";
 import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
 import palate, { same as palateSame } from "./palate.ts";
+import like, { same as likeSame } from "./like.ts";
 
 export const sv = {
   common,
@@ -76,6 +77,7 @@ export const sv = {
   nav,
   where,
   palate,
+  like,
 };
 
 export const same: Record<string, string[]> = {
@@ -116,4 +118,5 @@ export const same: Record<string, string[]> = {
   nav: navSame,
   where: whereSame,
   palate: palateSame,
+  like: likeSame,
 };

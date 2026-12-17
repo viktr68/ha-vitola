@@ -6,6 +6,8 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 
 - **Your palate.** Stats has a new section that shows what your smokes taste like: a radar of the nine flavor groups (earth, spice, sweet and the rest) and your top flavors, for the period you picked. Each flavor counts by its intensity in each third, and counts more in smokes you scored above your own average (1.5×) and less in those below (half). Tags you added yourself count in the top flavors but stay off the radar.
 - **A cigar's flavor profile.** Once a review of a cigar has flavors, its page shows the same radar from all its reviews, or only yours, with its top flavors. "Compare with…" puts another cigar you have reviewed on the same radar.
+- **More like this.** A cigar page now lists up to five other cigars in stock that are most like it, with where the sticks are and why: "82 % alike: same wrapper, similar cedar and cocoa". How alike comes from the flavor profiles of your household's reviews (60 %) and the cigars' wrapper, strength, country, shape and size (40 %), or from those alone for cigars nobody has reviewed with flavors yet.
+- **Something like…** in What should I smoke?: pick any cigar and the picker suggests what in stock is most like it, still with its usual rules (never the cigar itself, last sticks only when you ask, ready and oldest stock first). The `vitola.suggest_smoke` action takes it as `like_cigar_id`.
 - Worked out from your own reviews when you open the screen; nothing is stored or fetched. No storage change.
 
 ## 0.11.0

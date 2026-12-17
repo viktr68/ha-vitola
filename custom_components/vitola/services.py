@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from . import bandscan, gatherings, sessions
 from .conditions import async_conditions
 from .const import DOMAIN
-from .manager import VitolaError, VitolaManager
+from .manager import VitolaError, VitolaManager, not_found
 from .messages import NOT_LOADED, plain
 from . import picker
 from .aging import GOAL_UNITS
@@ -100,6 +100,8 @@ SUGGEST_FIELDS = {
     vol.Optional("ready_only", default=False): cv.boolean,
     vol.Optional("preference"): vol.Any(None, vol.In(picker.PREFERENCES)),
     vol.Optional("include_last", default=False): cv.boolean,
+    # Something like… (SPEC §9k): a cigar id.
+    vol.Optional("like_cigar_id"): vol.Any(None, cv.string),
     vol.Optional("surprise", default=False): cv.boolean,
     vol.Optional("limit", default=picker.DEFAULT_LIMIT): vol.All(
         vol.Coerce(int), vol.Range(min=1, max=picker.MAX_LIMIT)
@@ -120,6 +122,9 @@ def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
             humidors.append(by_name[ref.casefold()])
         else:
             raise VitolaError("not_found", "no_humidor", id=ref)
+    like_cigar_id = values.get("like_cigar_id") or None
+    if like_cigar_id and like_cigar_id not in manager.data["cigars"]:
+        raise not_found("cigars", like_cigar_id)
     answers = picker.Answers(
         minutes=values.get("minutes"),
         strength=tuple(values.get("strength") or ()),
@@ -127,6 +132,7 @@ def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
         ready_only=values.get("ready_only", False),
         preference=values.get("preference"),
         include_last=values.get("include_last", False),
+        like_cigar_id=like_cigar_id,
     )
     return picker.suggest(
         manager.data,

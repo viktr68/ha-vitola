@@ -8,6 +8,8 @@ import { agingBadge, type AgingState } from "./aging";
 import { cigarName, dateText, enumLabel, errorText, lengthText, scoreText, t, textOf } from "./format";
 import type { Key, Message } from "./i18n/index.ts";
 import { navigate } from "./nav";
+import { LIKE_KEY } from "./pick-like";
+import "./pick-like";
 import "./photos";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -36,6 +38,8 @@ export interface Suggestion {
   minutes_source: "reviews" | "size" | "shape" | null;
   /** Why it was picked: a backend message (older servers: plain English). */
   reason: string | Message;
+  /** With "Something like…" (§9k): how alike, and why. */
+  like_reason?: string | Message | null;
 }
 
 interface SuggestResult {
@@ -56,6 +60,7 @@ interface Answers {
   ready_only: boolean;
   preference: Preference | null;
   include_last: boolean;
+  like: string | null;
 }
 
 /** Time you have → the most minutes a cigar may take (null: any length). */
@@ -83,6 +88,7 @@ const blank = (): Answers => ({
   ready_only: false,
   preference: null,
   include_last: false,
+  like: null,
 });
 
 /** Answers and place survive a trip to the cigar page and back. */
@@ -131,6 +137,14 @@ export class VitolaPickView extends LitElement {
     } catch {
       /* a bad saved value just starts fresh */
     }
+    // From a cigar page's "More like this": start over with just that answer.
+    const like = sessionStorage.getItem(LIKE_KEY);
+    if (like) {
+      sessionStorage.removeItem(LIKE_KEY);
+      this._answers = { ...blank(), like };
+      this._surprise = false;
+      this._page = 0;
+    }
     this.fetch(false);
   }
 
@@ -154,6 +168,8 @@ export class VitolaPickView extends LitElement {
         ready_only: a.ready_only,
         preference: a.preference,
         include_last: a.include_last,
+        // A cigar deleted since the answer was saved is dropped.
+        like_cigar_id: a.like && this.index.cigars.has(a.like) ? a.like : null,
         surprise: this._surprise,
         limit: FETCH,
       });
@@ -195,6 +211,7 @@ export class VitolaPickView extends LitElement {
     const fresh = blank();
     if (answer === "include_last") this.set({ include_last: true });
     else if (answer === "minutes") this.set({ time: null });
+    else if (answer === "like") this.set({ like: null });
     else this.set({ [answer]: fresh[answer as keyof Answers] } as Partial<Answers>);
   }
 
@@ -243,6 +260,8 @@ export class VitolaPickView extends LitElement {
         label: (v) => t(PREF_LABEL[v]),
       })}
 
+      <vitola-pick-like .index=${this.index} .value=${a.like} @like-changed=${(e: CustomEvent<string | null>) => this.set({ like: e.detail })}></vitola-pick-like>
+
       <label class="check">
         <input type="checkbox" .checked=${a.ready_only} @change=${(e: Event) => this.set({ ready_only: (e.target as HTMLInputElement).checked })} />
         <span>${t("pick.readyOnly")} <span class="muted hint">${t("pick.readyHint")}</span></span>
@@ -263,7 +282,7 @@ export class VitolaPickView extends LitElement {
 
   private get answered(): boolean {
     const a = this._answers;
-    return !!(a.time || a.strength.length || a.humidors.length || a.ready_only || a.preference || a.include_last);
+    return !!(a.time || a.strength.length || a.humidors.length || a.ready_only || a.preference || a.include_last || a.like);
   }
 
   private renderResults() {
@@ -336,6 +355,7 @@ export class VitolaPickView extends LitElement {
         </div>
         ${s.average_score != null ? html`<span class="score">${scoreText(this.index.settings, s.average_score)}</span>` : nothing}
       </div>
+      ${s.like_reason ? html`<p class="why like">${textOf(s.like_reason)}</p>` : nothing}
       <p class="why">${textOf(s.reason)}</p>
       <div class="facts muted">
         ${s.aging_state ? html`<span>${agingBadge(s.aging_state)}</span>` : nothing}
@@ -413,6 +433,13 @@ export class VitolaPickView extends LitElement {
       }
       .why {
         margin: 12px 0 8px;
+      }
+      .why.like {
+        margin-bottom: 0;
+        font-weight: 500;
+      }
+      .why.like + .why {
+        margin-top: 4px;
       }
       .facts {
         display: flex;
