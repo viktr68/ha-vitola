@@ -5,6 +5,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
+import { pace, paceText } from "./pace";
 import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
@@ -145,6 +146,7 @@ export class VitolaCigarView extends LitElement {
               ? html` · <span class="bad">${t("cigar.low")}</span>`
               : nothing}</span>
             ${agingBadge(state)}
+            ${stock ? html`<div class="muted">${paceText(pace(this.index.data, cigar.id))}</div>` : nothing}
           </div>
           <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>
         </div>

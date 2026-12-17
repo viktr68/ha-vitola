@@ -87,6 +87,23 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
             )
         )
 
+    # Purchases with a smoke-by window and sticks left: its last day (SPEC §4a).
+    for purchase in data["purchases"].values():
+        sticks = left.get(purchase["id"])
+        end = aging.smoke_by_on(purchase)
+        if not sticks or end is None:
+            continue
+        where = ", ".join(sorted(humidors_of.get(purchase["id"], ())))
+        events.append(
+            _day(
+                end,
+                text("smoke_by", cigar=manager.cigar_label(purchase["cigar_id"])),
+                f"smoke-by-{purchase['id']}",
+                description=text("smoke_by_description", sticks=text(_form("sticks", sticks), count=sticks)),
+                location=where or None,
+            )
+        )
+
     # Each humidor's next change of packs or beads.
     for humidor in data["humidors"].values():
         due = due_on(humidor)

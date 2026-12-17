@@ -4,7 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import "./band-scan-settings";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
-import { goalField, goalValues } from "./aging";
+import { goalField, goalValues, windowField, windowInput, windowValues } from "./aging";
 import { entitySelect } from "./entities";
 import { dateTimeText, enumLabel, errorText, t } from "./format";
 import { navigate } from "./nav";
@@ -119,6 +119,22 @@ export class VitolaSettingsView extends LitElement {
           )}
         </div>
         <p class="muted">${t("settings.restText")}</p>
+      </div>
+
+      <div class="card">
+        <h3>${t("settings.smokeByTitle")}</h3>
+        <div class="fields">
+          ${windowField(
+            t("settings.smokeWithin"),
+            windowInput({ smoke_window: s.default_smoke_window, smoke_window_unit: s.default_smoke_window_unit }),
+            (value) => {
+              const w = windowValues(value);
+              this.save({ default_smoke_window: w.smoke_window, default_smoke_window_unit: w.smoke_window_unit });
+            },
+            "",
+          )}
+        </div>
+        <p class="muted">${t("settings.smokeByText")}</p>
       </div>
 
       <div class="card">

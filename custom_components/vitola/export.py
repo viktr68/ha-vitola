@@ -76,6 +76,7 @@ STOCK_COLUMNS = [
     "box_pressed", "cap", "length_mm", "ring_gauge", "wrapper", "strength", "store", "packaging", "bought",
     "price_total", "price_per_stick", "currency", "received_on", "into_humidor_on",
     "box_code", "box_date", "notes", "aging_goal", "aging_goal_unit", "ready_on", "aging_state",
+    "smoke_by", "smoke_window", "smoke_window_unit",
 ]
 
 
@@ -118,6 +119,10 @@ def stock_csv(manager: VitolaManager) -> bytes:
                 "aging_goal_unit": purchase.get("aging_goal_unit") if purchase.get("aging_goal") else "",
                 "ready_on": (ready.isoformat() if (ready := aging.ready_on(purchase)) else ""),
                 "aging_state": aging.state(purchase, today) or "",
+                # The smoke-by date whichever way it was entered (SPEC §4a).
+                "smoke_by": (end.isoformat() if (end := aging.smoke_by_on(purchase)) else ""),
+                "smoke_window": purchase.get("smoke_window") or "",
+                "smoke_window_unit": purchase.get("smoke_window_unit") if purchase.get("smoke_window") else "",
             }
         )
     rows.sort(key=lambda r: (r["humidor"], r["shelf"], r["brand"], r["line"]))

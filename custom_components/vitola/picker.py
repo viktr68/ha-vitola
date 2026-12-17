@@ -50,8 +50,16 @@ SHAPE_SIZES: dict[str, tuple[float, int]] = {
     "cheroot": (102, 36),
 }
 
-# Aging state order: ready first, then no goal, then resting, then fresh.
-_STATE_RANK = {aging.STATE_READY: 0, None: 1, aging.STATE_RESTING: 2, aging.STATE_FRESH: 3}
+# Aging state order: past its window, window closing (smoke those before they fade,
+# SPEC §4a), ready, then no goal, then resting, then fresh.
+_STATE_RANK = {
+    aging.STATE_PAST: 0,
+    aging.STATE_CLOSING: 1,
+    aging.STATE_READY: 2,
+    None: 3,
+    aging.STATE_RESTING: 4,
+    aging.STATE_FRESH: 5,
+}
 
 # The order answers are named in when nothing fits.
 FILTER_KEYS = ["like", "minutes", "strength", "humidors", "ready_only", "preference", "include_last"]
@@ -168,7 +176,16 @@ def _reason(s: dict[str, Any], scale: str) -> Msg:
     days = s["rested_days"]
     span = span_text(days) if days else None
     rested = Msg("picker.rested", span=span) if days else Msg("picker.since_today")
-    if state == aging.STATE_READY:
+    if state == aging.STATE_PAST:
+        rest = Msg("picker.past", rested=rested)
+    elif state == aging.STATE_CLOSING:
+        left = s["days_to_smoke_by"]
+        rest = (
+            Msg("picker.closing", rested=rested, left=span_text(left))
+            if left
+            else Msg("picker.closing_today", rested=rested)
+        )
+    elif state == aging.STATE_READY:
         rest = Msg("picker.ready", rested=rested)
     elif state == aging.STATE_RESTING:
         rest = Msg("picker.resting", rested=rested, left=span_text(s["days_left"]))
@@ -283,6 +300,7 @@ def _fits(c: dict[str, Any], a: Answers, alike: dict[str, like.Likeness]) -> boo
         return False
     if a.humidors and c["humidor"]["id"] not in a.humidors:
         return False
+    # Past and closing count as smokable (SPEC §4a).
     if a.ready_only and c["aging"]["state"] in (aging.STATE_FRESH, aging.STATE_RESTING):
         return False
     if a.preference == PREF_LIKED and not info.liked:
@@ -346,6 +364,8 @@ def _suggestion(c: dict[str, Any], scale: str, alike: dict[str, like.Likeness]) 
         "rested_days": ag["rested_days"],
         "ready_on": ag["ready_on"],
         "days_left": ag["days_left"],
+        "smoke_by": ag["smoke_by"],
+        "days_to_smoke_by": ag["days_to_smoke_by"],
         "average_score": info.average,
         "scores": info.scores,
         "smokes": len(info.reviews),

@@ -2,6 +2,8 @@
   "calendar": {
     "ready": "{cigar} ready to smoke",
     "ready_description": "{sticks} rested {goal}.",
+    "smoke_by": "{cigar}: smoke by",
+    "smoke_by_description": "{sticks} left.",
     "sticks_one": "{count} stick",
     "sticks_other": "{count} sticks",
     "goal_days_one": "{count} day",
@@ -204,6 +206,9 @@
     "since_today": "in the humidor since today",
     "rested_cap": "Rested {span}",
     "since_today_cap": "In the humidor since today",
+    "past": "Past its window, {rested}",
+    "closing": "Window closing in {left}, {rested}",
+    "closing_today": "Window closes today, {rested}",
     "ready": "Ready, {rested}",
     "resting": "Resting, {rested}, ready in {left}",
     "fresh": "Fresh, {rested}",

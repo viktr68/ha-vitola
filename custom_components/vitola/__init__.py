@@ -96,12 +96,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    # Aging goals reached while HA was off fire now; then just after each midnight.
+    # Aging goals reached (and windows closing) while HA was off fire now; then just after each midnight.
     manager.check_ready()
+    manager.check_closing()
 
     @callback
     def daily_check(_now) -> None:
         manager.check_ready()
+        manager.check_closing()
 
     entry.async_on_unload(
         async_track_time_change(hass, daily_check, hour=0, minute=0, second=30)

@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { BandScanResult, Cigar, Hass } from "./api";
-import { goalField, goalValues } from "./aging";
+import { goalField, goalValues, windowField, windowInput, windowValues } from "./aging";
 import "./band-scan";
 import { enumLabel, round, t, usesInches } from "./format";
 import "./photos";
@@ -170,6 +170,17 @@ export class VitolaCigarFields extends LitElement {
           this.values = { ...this.values, ...goal };
           this.dispatchEvent(new Event("change"));
         },
+        t("cigarForm.restGoalDefault"),
+      )}
+      ${windowField(
+        t("cigarForm.smokeWithin"),
+        windowInput(this.values),
+        (value) => {
+          const { smoke_window, smoke_window_unit } = windowValues(value);
+          this.values = { ...this.values, smoke_window, smoke_window_unit };
+          this.dispatchEvent(new Event("change"));
+        },
+        "",
         t("cigarForm.restGoalDefault"),
       )}
       <div class="field">

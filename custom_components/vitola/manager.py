@@ -87,9 +87,12 @@ EVENT_STICK_SMOKED = "stick_smoked"
 EVENT_LOW_STOCK = "low_stock"
 EVENT_REVIEW_LOGGED = "review_logged"
 EVENT_READY_TO_SMOKE = "ready_to_smoke"
+EVENT_WINDOW_CLOSING = "window_closing"
 
 # A change to any of these can move a purchase's ready date (SPEC §4a).
 _AGING_KEYS = {"aging_goal", "aging_goal_unit", "into_humidor_on", "received_on", "ordered_on"}
+# ...and these its smoke-by date (the window counts from the ready date).
+_WINDOW_KEYS = _AGING_KEYS | {"smoke_by", "smoke_window", "smoke_window_unit"}
 EVENT_STOCK_COUNTED = "stock_counted"
 
 _SINGULAR = {
@@ -167,6 +170,7 @@ _MANAGED_KEYS = {
     *calibration.DEFAULTS,
     # Judged from the readings (SPEC §5c).
     *LOW_DEFAULTS,
+    "closing_notified",
 }
 
 
@@ -286,6 +290,12 @@ class VitolaManager:
         clean = _validate(UPDATE_SCHEMAS[collection], values)
         if collection == "purchases" and "quantity" in clean:
             raise VitolaError("invalid", "quantity_follows_sticks")
+        if collection == "purchases":
+            # A date and a window are two ways to say one thing: setting one clears the other.
+            if clean.get("smoke_by") and "smoke_window" not in clean:
+                clean["smoke_window"] = None
+            if clean.get("smoke_window") and "smoke_by" not in clean:
+                clean["smoke_by"] = None
         if collection == "humidors" and "shelves" in clean and "compartments" not in clean:
             # Compartments of a removed shelf go with it.
             clean["compartments"] = {
@@ -313,6 +323,8 @@ class VitolaManager:
         if collection == "purchases" and any(old.get(k) != record.get(k) for k in _AGING_KEYS):
             # The panel sends every field on save; only a real change moves the goal.
             self.settle_ready(record)
+        if collection == "purchases" and any(old.get(k) != record.get(k) for k in _WINDOW_KEYS):
+            self.settle_closing(record)
         self._sync_photos(collection, record_id, old, record)
         self._changed(Change("updated", collection, record_id))
         if collection == "reviews":
@@ -603,6 +615,8 @@ class VitolaManager:
                     raise VitolaError("invalid", "compartment_names_differ", shelf=shelf)
         if collection == "purchases":
             self.get("cigars", record["cigar_id"])
+            if record.get("smoke_by") and record.get("smoke_window"):
+                raise VitolaError("invalid", "smoke_by_or_window")
             if record["store_id"]:
                 self.get("stores", record["store_id"])
         if collection == "reviews":
@@ -665,6 +679,8 @@ class VitolaManager:
                 cigar_values = _validate(CREATE_SCHEMAS["cigars"], new_cigar)
                 values["cigar_id"] = "pending"
             clean = _validate(CREATE_SCHEMAS["purchases"], values)
+            if clean.get("smoke_by") and clean.get("smoke_window"):
+                raise VitolaError("invalid", "smoke_by_or_window")
             if new_cigar is None:
                 self.get("cigars", clean["cigar_id"])
             if clean.get("store_id"):
@@ -704,6 +720,8 @@ class VitolaManager:
             clean["currency"] = self.hass.config.currency
         if "aging_goal" not in clean:
             clean |= self.default_goal(clean["cigar_id"])
+        if "smoke_by" not in clean and "smoke_window" not in clean:
+            clean |= self.default_window(clean["cigar_id"])
 
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= deepcopy(PURCHASE_MANAGED)
@@ -715,6 +733,7 @@ class VitolaManager:
                 given | {"on": clean.get("received_on") or dt_util.now().date().isoformat()}
             ]
         self.settle_ready(purchase)
+        self.settle_closing(purchase)
         self.data["purchases"][purchase["id"]] = purchase
         # Receipt and box photos now belong to the purchase, so the clean-up of
         # unattached uploads leaves them alone.
@@ -1017,6 +1036,23 @@ class VitolaManager:
         """A goal just set or moved: already reached counts as told, so it never fires."""
         purchase["ready_notified"] = aging.is_ready(purchase, self.today())
 
+    def default_window(self, cigar_id: str) -> dict[str, Any]:
+        """The smoke-by window a new purchase gets when none is given: the cigar's, else Settings'."""
+        cigar = self.data["cigars"].get(cigar_id) or {}
+        if cigar.get("smoke_window"):
+            return {"smoke_window": cigar["smoke_window"], "smoke_window_unit": cigar["smoke_window_unit"]}
+        settings = self.settings
+        if settings["default_smoke_window"]:
+            return {
+                "smoke_window": settings["default_smoke_window"],
+                "smoke_window_unit": settings["default_smoke_window_unit"],
+            }
+        return {"smoke_window": None}
+
+    def settle_closing(self, purchase: dict[str, Any]) -> None:
+        """A window just set or moved: already closing counts as told, so it never fires."""
+        purchase["closing_notified"] = aging.is_closing(purchase, self.today())
+
     def purchase_sticks(self) -> dict[str, int]:
         """Sticks left per purchase id."""
         left: dict[str, int] = {}
@@ -1047,7 +1083,7 @@ class VitolaManager:
             "cigar_id": purchase["cigar_id"],
             "cigar": self.cigar_label(purchase["cigar_id"]),
             "sticks": sticks,
-            "ready_on": aging.ready_on(purchase).isoformat(),
+            "ready_on": ready.isoformat() if (ready := aging.ready_on(purchase)) else None,
             "aging_goal": purchase["aging_goal"],
             "aging_goal_unit": purchase["aging_goal_unit"],
             "humidors": humidors,
@@ -1072,6 +1108,34 @@ class VitolaManager:
             self._changed(Change("updated", "purchases"))
             for summary in fired:
                 self._fire(EVENT_READY_TO_SMOKE, summary)
+        return fired
+
+    def check_closing(self) -> list[dict[str, Any]]:
+        """Fire `window_closing` for each purchase whose window started closing since the last check.
+
+        Runs with check_ready. Once per window; past counts too, for a window
+        that went from open to past between two checks.
+        """
+        today = self.today()
+        left = self.purchase_sticks()
+        fired = []
+        for purchase in self.data["purchases"].values():
+            if purchase.get("closing_notified") or not left.get(purchase["id"]):
+                continue
+            if aging.is_closing(purchase, today):
+                purchase["closing_notified"] = True
+                summary = self._ready_summary(purchase, left[purchase["id"]])
+                fired.append(
+                    {
+                        key: summary[key]
+                        for key in ("purchase_id", "cigar_id", "cigar", "sticks", "humidors")
+                    }
+                    | {"smoke_by": aging.smoke_by_on(purchase).isoformat()}
+                )
+        if fired:
+            self._changed(Change("updated", "purchases"))
+            for summary in fired:
+                self._fire(EVENT_WINDOW_CLOSING, summary)
         return fired
 
     def cigar_label(self, cigar_id: str) -> str:

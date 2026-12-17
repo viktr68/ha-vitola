@@ -132,6 +132,9 @@ export interface Cigar extends Base {
   /** Default rest goal for new purchases of this cigar (SPEC §4a). */
   aging_goal: number | null;
   aging_goal_unit: "days" | "weeks" | "months";
+  /** Default smoke-by window after ready for new purchases of it (SPEC §4a). */
+  smoke_window: number | null;
+  smoke_window_unit: WindowUnit;
   /** The band; doubles as the cigar's logo and thumbnail. */
   band_photo_id: string | null;
   photo_ids: string[];
@@ -171,7 +174,15 @@ export interface Purchase extends Base {
   aging_goal_unit: "days" | "weeks" | "months";
   /** Set once "ready to smoke" was announced; managed by the integration. */
   ready_notified: boolean;
+  /** The end of the window (SPEC §4a): a date, or a time after ready; never both. */
+  smoke_by: string | null;
+  smoke_window: number | null;
+  smoke_window_unit: WindowUnit;
+  /** Set once "window closing" was announced; managed by the integration. */
+  closing_notified: boolean;
 }
+
+export type WindowUnit = "days" | "weeks" | "months" | "years";
 
 /** One cigar of an order: the purchase, where its sticks go, and any given away. */
 export interface OrderLine {
@@ -308,6 +319,9 @@ export interface Settings {
   /** Rest goal for new purchases whose cigar has none (SPEC §4a). */
   default_aging_goal: number | null;
   default_aging_goal_unit: "days" | "weeks" | "months";
+  /** Smoke-by window for new purchases whose cigar has none (SPEC §4a). */
+  default_smoke_window: number | null;
+  default_smoke_window_unit: WindowUnit;
   /** Smokes on calendar.vitola (off by default). */
   calendar_smokes: boolean;
   /** HA tag id -> what it opens (SPEC §9f); written only by vitola/tag_link. */
@@ -516,6 +530,30 @@ export interface Stats {
     score_by_rest: { label: string; average_score: number | null; smokes: number }[];
     points: { days: number; score: number; cigar_id: string }[];
   };
+  /** "Smoke these first" and "Running out" (SPEC §9b), always now. */
+  attention: {
+    smoke_first: { items: SmokeFirst[]; total: number };
+    running_out: { items: RunningOut[]; total: number };
+  };
+}
+
+export interface SmokeFirst {
+  purchase_id: string;
+  cigar_id: string;
+  sticks: number;
+  kind: "past" | "closing" | "beyond";
+  rested_days: number;
+  smoke_by: string | null;
+  usual_days: number | null;
+}
+
+export interface RunningOut {
+  cigar_id: string;
+  sticks: number;
+  days_left: number | null;
+  smokes: number;
+  average_score: number;
+  low_stock: boolean;
 }
 
 export type ExportKind = "zip" | "zip-no-photos" | "stock.csv" | "journal.csv";

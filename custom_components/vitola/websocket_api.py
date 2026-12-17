@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import bandscan, importer, linkreader, location, services, sessions, stats
+from . import bandscan, importer, linkreader, location, pace, services, sessions, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, send_error, wire
@@ -214,17 +214,17 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
 @_with_manager
 def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
     """Figures for the Stats screen (SPEC §9b)."""
-    connection.send_result(
-        msg["id"],
-        wire(
-            stats.compute(
-                manager.data,
-                period=msg["period"],
-                score_scale=int(manager.settings["score_scale"]),
-                default_currency=hass.config.currency,
-            )
-        ),
+    result = stats.compute(
+        manager.data,
+        period=msg["period"],
+        score_scale=int(manager.settings["score_scale"]),
+        default_currency=hass.config.currency,
     )
+    # "Smoke these first" and "Running out" (SPEC §9b), always "now".
+    result["attention"] = pace.attention(
+        manager.data, manager.today(), int(manager.settings["score_scale"])
+    )
+    connection.send_result(msg["id"], wire(result))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})

@@ -30,6 +30,7 @@ import importer from "./importer.ts";
 import labels from "./labels.ts";
 import place from "./place.ts";
 import stats from "./stats.ts";
+import pace from "./pace.ts";
 import restore from "./restore.ts";
 import print from "./print.ts";
 import share from "./share.ts";
@@ -71,6 +72,7 @@ export const en = {
   labels,
   place,
   stats,
+  pace,
   restore,
   print,
   share,

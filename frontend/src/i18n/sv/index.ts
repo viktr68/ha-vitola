@@ -30,6 +30,7 @@ import importer, { same as importerSame } from "./importer.ts";
 import labels, { same as labelsSame } from "./labels.ts";
 import place, { same as placeSame } from "./place.ts";
 import stats, { same as statsSame } from "./stats.ts";
+import pace, { same as paceSame } from "./pace.ts";
 import restore, { same as restoreSame } from "./restore.ts";
 import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
@@ -71,6 +72,7 @@ export const sv = {
   labels,
   place,
   stats,
+  pace,
   restore,
   print,
   share,
@@ -113,6 +115,7 @@ export const same: Record<string, string[]> = {
   labels: labelsSame,
   place: placeSame,
   stats: statsSame,
+  pace: paceSame,
   restore: restoreSame,
   print: printSame,
   share: shareSame,

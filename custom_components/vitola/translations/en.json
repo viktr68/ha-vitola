@@ -94,7 +94,8 @@
               "tag_scanned": "Tag scanned",
               "stock_counted": "Stock counted",
               "gathering_logged": "Gathering logged",
-              "humidification_low": "Humidification running low"
+              "humidification_low": "Humidification running low",
+              "window_closing": "Smoke-by window closing"
             }
           }
         }
@@ -152,6 +153,14 @@
         "low": "Low",
         "normal": "Normal",
         "high": "High"
+      }
+    },
+    "smoke_window_unit": {
+      "options": {
+        "days": "Days",
+        "weeks": "Weeks",
+        "months": "Months",
+        "years": "Years"
       }
     }
   },
@@ -227,6 +236,18 @@
         "aging_goal_unit": {
           "name": "Aging goal unit",
           "description": "Days, weeks or months. Defaults to months."
+        },
+        "smoke_by": {
+          "name": "Smoke by",
+          "description": "The last day to smoke these sticks. Use this or a smoke-by window, not both."
+        },
+        "smoke_window": {
+          "name": "Smoke-by window",
+          "description": "How long after they are ready the sticks should be smoked, in the unit below. Left out (and no smoke-by date): the cigar's default, else the one in Vitola's settings."
+        },
+        "smoke_window_unit": {
+          "name": "Smoke-by window unit",
+          "description": "Days, weeks, months or years. Defaults to years."
         }
       }
     },
@@ -917,6 +938,9 @@
     },
     "calibration_not_found": {
       "message": "That calibration is no longer there"
+    },
+    "smoke_by_or_window": {
+      "message": "Give a smoke-by date or a smoke-by window, not both"
     }
   }
 }
