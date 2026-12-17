@@ -66,6 +66,13 @@
       "humidity_alert": {
         "name": "Luftfuktighetslarm"
       },
+      "door_left_open": {
+        "name": "Dörr lämnad öppen",
+        "state": {
+          "on": "Lämnad öppen",
+          "off": "Inte lämnad öppen"
+        }
+      },
       "smoking": {
         "name": "Röker"
       }

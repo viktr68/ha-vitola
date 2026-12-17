@@ -23,7 +23,12 @@ from datetime import date, datetime, time, timedelta
 import logging
 from typing import Any
 
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
@@ -188,6 +193,99 @@ async def async_read(
     return OK, source, segments
 
 
+# --- The door ----------------------------------------------------------------
+
+# The graph gets at most this many openings (the latest); the figures count them all.
+MAX_OPENINGS = 2000
+
+
+def door_openings(
+    states: list[State], start: datetime, end: datetime
+) -> tuple[list[tuple[datetime, datetime, bool]], datetime | None]:
+    """(opened, closed, counted) per opening, and when the door's history starts.
+
+    An opening is the sensor going `on`; it lasts until the next state, whatever
+    it is (closed, or unavailable: then we don't know, so it ends there). One
+    already open when the period starts is kept for the graph but not counted.
+    The times are the real ones; the caller clips them to the period.
+    """
+    if not states:
+        return [], None
+    data_from = max(states[0].last_updated, start)
+    out: list[tuple[datetime, datetime, bool]] = []
+    opened: datetime | None = None
+    for state in states:
+        is_open = state.state == STATE_ON
+        if is_open and opened is None:
+            opened = state.last_updated
+        elif not is_open and opened is not None:
+            # on -> on (an attribute change) stays one opening; anything else ends it.
+            if state.last_updated > start:
+                out.append((opened, min(state.last_updated, end), opened > start))
+            opened = None
+    if opened is not None:
+        out.append((opened, end, opened > start))
+    return out, data_from
+
+
+def door_figures(
+    openings: list[tuple[datetime, datetime, bool]], data_from: datetime, start: datetime, end: datetime
+) -> dict[str, Any]:
+    counted = [(a, b) for a, b, c in openings if c]
+    clipped = [(max(a, start), b) for a, b, _ in openings]
+    return {
+        "count": len(counted),
+        "longest_seconds": round(max(((b - a).total_seconds() for a, b in counted), default=0)),
+        "open_seconds": round(sum((b - a).total_seconds() for a, b in clipped)),
+        "data_from": data_from.isoformat(),
+        "days": round((end - data_from).total_seconds() / 86400, 2),
+    }
+
+
+async def _raw_states(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> list[State]:
+    from homeassistant.components.recorder import get_instance, history  # noqa: PLC0415
+
+    found = await get_instance(hass).async_add_executor_job(
+        lambda: history.get_significant_states(
+            hass,
+            start,
+            end,
+            [entity_id],
+            include_start_time_state=True,
+            significant_changes_only=False,
+            no_attributes=True,
+        )
+    )
+    return [s for s in found.get(entity_id, []) if isinstance(s, State)]
+
+
+async def async_door(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> dict[str, Any]:
+    """How often the door was opened in the period, from raw history only. Never raises.
+
+    Binary sensors keep no long-term statistics, so a long period gets what the
+    recorder still holds, and `data_from` says from when.
+    """
+    out: dict[str, Any] = {"entity_id": entity_id, "status": OK, "openings": [], "figures": None}
+    if not recorder_loaded(hass):
+        out["status"] = NO_RECORDER
+        return out
+    try:
+        states = await _raw_states(hass, entity_id, start, end)
+    except Exception:  # noqa: BLE001 - history is a nice-to-have; never fail the panel
+        _LOGGER.exception("Could not read the history of %s", entity_id)
+        states = []
+    openings, data_from = door_openings(states, start, end)
+    if data_from is None or data_from >= end:
+        out["status"] = NO_DATA
+        return out
+    out["figures"] = door_figures(openings, data_from, start, end)
+    out["openings"] = [
+        [int(max(a, start).timestamp() * 1000), int(b.timestamp() * 1000)]
+        for a, b, _ in openings[-MAX_OPENINGS:]
+    ]
+    return out
+
+
 # --- Figures -----------------------------------------------------------------
 
 
@@ -344,15 +442,20 @@ async def async_humidor_history(
         "calibration": calibration.summary(humidor),
         "humidity": None,
         "temperature": None,
+        "door": None,
     }
     entities = {"humidity": humidor.get("humidity_entity"), "temperature": humidor.get("temperature_entity")}
-    if not any(entities.values()):
+    door = humidor.get("door_entity")
+    if not any(entities.values()) and not door:
         out["status"] = NO_SENSOR
         return out
     if not recorder_loaded(hass):
         out["status"] = NO_RECORDER
         return out
     out["status"] = OK
+    if door and series:
+        # Only for the graph screen: the card's 7-day line doesn't need it (SPEC §5a).
+        out["door"] = await async_door(hass, door, start, end)
     for key, entity_id in entities.items():
         if entity_id:
             out[key] = await async_sensor_climate(

@@ -181,6 +181,123 @@ async def test_humidity_alert_quiet_hours(hass: HomeAssistant, loaded_entry, cal
     assert len(calls) == 1
 
 
+async def test_humidity_alert_cleared_in_quiet_hours(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """An alert held by quiet hours that clears meanwhile is dropped, its all-clear too;
+    an alert sent before quiet hours gets its all-clear when they end."""
+    freezer.move_to("2026-03-11 04:00:00")  # 21:00 Pacific
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidity_entity": "sensor.cabinet_rh", "out_of_range_minutes": 0},
+    )
+    await hass.async_block_till_done()
+    await _automate(
+        hass, "humidity_alert", humidors=["binary_sensor.cabinet_humidity_alert"], quiet_enabled=True
+    )
+    # Out at 21:00 (sent), back at 23:00 (held), told at 07:00.
+    await _set(hass, "sensor.cabinet_rh", "75")
+    assert _messages(calls) == ["Cabinet: humidity is 75%, outside the 65–72% target."]
+    await _tick(hass, freezer, hours=2)
+    await _set(hass, "sensor.cabinet_rh", "70")
+    assert len(calls) == 1
+    # Out again at 01:00 and back at 02:00: both held, both dropped.
+    await _tick(hass, freezer, hours=2)
+    await _set(hass, "sensor.cabinet_rh", "60")
+    await _tick(hass, freezer, hours=1)
+    await _set(hass, "sensor.cabinet_rh", "70")
+    await _tick(hass, freezer, hours=5)
+    assert _messages(calls)[1:] == ["Cabinet: humidity is back in range at 70%."]
+
+
+async def test_humidity_alert_door(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """The option "also when the door is left open", with its own repeat and all-clear."""
+    freezer.move_to(NOON)
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    hass.states.async_set("binary_sensor.cabinet_contact", "off", {"device_class": "door"})
+    manager.create(
+        "humidors",
+        {
+            "name": "Cabinet",
+            "humidity_entity": "sensor.cabinet_rh",
+            "door_entity": "binary_sensor.cabinet_contact",
+            "door_open_minutes": 5,
+        },
+    )
+    await hass.async_block_till_done()
+    await _automate(
+        hass,
+        "humidity_alert",
+        humidors=["binary_sensor.cabinet_humidity_alert"],
+        doors=["binary_sensor.cabinet_door_left_open"],
+        repeat_minutes=10,
+    )
+    hass.states.async_set("binary_sensor.cabinet_contact", "on", {"device_class": "door"})
+    await _settle(hass)
+    await _tick(hass, freezer, minutes=3)
+    assert calls == []  # the humidor's own wait comes first
+    await _tick(hass, freezer, minutes=3)
+    assert hass.states.get("binary_sensor.cabinet_door_left_open").state == "on"
+    assert _messages(calls) == ["Cabinet: the door has been open for 6 minutes."]
+    await _tick(hass, freezer, minutes=10)
+    assert _messages(calls)[1:] == ["Cabinet: the door is still open, for 16 minutes now."]
+
+    hass.states.async_set("binary_sensor.cabinet_contact", "off", {"device_class": "door"})
+    await _settle(hass)
+    assert _messages(calls)[2:] == ["Cabinet: the door is closed again."]
+    await _tick(hass, freezer, minutes=30)
+    assert len(calls) == 3
+
+
+async def test_humidity_alert_door_quiet_hours(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """Off by default; with doors picked, quiet hours hold the message and drop it once closed."""
+    freezer.move_to("2026-03-11 06:00:00")  # 23:00 Pacific
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    hass.states.async_set("binary_sensor.cabinet_contact", "off")
+    manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidity_entity": "sensor.cabinet_rh", "door_entity": "binary_sensor.cabinet_contact"},
+    )
+    await hass.async_block_till_done()
+    await _automate(
+        hass,
+        "humidity_alert",
+        humidors=["binary_sensor.cabinet_humidity_alert"],
+        doors=["binary_sensor.cabinet_door_left_open"],
+        quiet_enabled=True,
+    )
+    hass.states.async_set("binary_sensor.cabinet_contact", "on")
+    await _settle(hass)
+    await _tick(hass, freezer, minutes=10)
+    assert hass.states.get("binary_sensor.cabinet_door_left_open").state == "on"
+    assert calls == []
+    # Closed in the night: at 07:00 nothing is sent.
+    hass.states.async_set("binary_sensor.cabinet_contact", "off")
+    await _settle(hass)
+    await _tick(hass, freezer, hours=8)
+    assert calls == []
+
+
+async def test_humidity_alert_without_doors(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """With no doors picked (the default), an open door sends nothing."""
+    freezer.move_to(NOON)
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    hass.states.async_set("binary_sensor.cabinet_contact", "off")
+    manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidity_entity": "sensor.cabinet_rh", "door_entity": "binary_sensor.cabinet_contact"},
+    )
+    await hass.async_block_till_done()
+    await _automate(hass, "humidity_alert", humidors=["binary_sensor.cabinet_humidity_alert"])
+    hass.states.async_set("binary_sensor.cabinet_contact", "on")
+    await _tick(hass, freezer, minutes=10)
+    assert hass.states.get("binary_sensor.cabinet_door_left_open").state == "on"
+    assert calls == []
+
+
 async def test_humidification_due_once(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
     freezer.move_to(NOON)
     manager = loaded_entry.runtime_data.manager

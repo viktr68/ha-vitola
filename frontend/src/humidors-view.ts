@@ -8,6 +8,7 @@ import { cardLine, climateApi, runningLowText } from "./climate-api";
 import { cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
+import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./count-start";
@@ -261,9 +262,10 @@ export class VitolaHumidorsView extends LitElement {
           <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
           <span class="muted">${t("humidors.sticksStat")}</span>
         </div>
+        ${doorOpen(this.hass.states, h) ? html`<span class="door-open">${t("door.cardOpen")}</span>` : nothing}
       </div>
       ${h.humidification_low ? html`<p class="bad small low">${runningLowText(h)}</p>` : nothing}
-      ${h.humidity_entity || h.temperature_entity
+      ${h.humidity_entity || h.temperature_entity || h.door_entity
         ? html`<div class="row climate">
             <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
             <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>${t("humidors.climate")}</button>
@@ -406,6 +408,15 @@ export class VitolaHumidorsView extends LitElement {
       .stat small {
         font-size: 15px;
         color: var(--secondary-text-color);
+      }
+      .door-open {
+        align-self: center;
+        padding: 2px 10px;
+        border: 1px solid var(--warning-color, #ff9800);
+        border-radius: 12px;
+        color: var(--warning-color, #ff9800);
+        font-size: 13px;
+        white-space: nowrap;
       }
       .line {
         display: flex;

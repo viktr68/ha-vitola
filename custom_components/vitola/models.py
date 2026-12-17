@@ -135,6 +135,9 @@ HUMIDOR_FIELDS: Fields = {
     "target_humidity_min": (_percent, 65.0),
     "target_humidity_max": (_percent, 72.0),
     "out_of_range_minutes": (vol.All(vol.Coerce(int), vol.Range(min=0)), 30),
+    # A door (contact) sensor: openings in the climate view, the door-left-open entity (SPEC §5a, §6).
+    "door_entity": (_optional(cv.entity_domain("binary_sensor")), None),
+    "door_open_minutes": (vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)), 5),
     "humidification": (vol.In(HUMIDIFICATION), "none"),
     "humidification_changed_on": (_date_str, None),
     # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).

@@ -1,6 +1,7 @@
 // Humidor climate history (SPEC §5a): the websocket answers and the words for them.
 
 import type { Hass, Humidor } from "./api";
+import type { DoorClimate } from "./door";
 import { t, type Key } from "./i18n/index.ts";
 
 export type ClimatePeriod = "24h" | "7d" | "30d" | "1y";
@@ -45,6 +46,8 @@ export interface HumidorClimate {
   calibration?: Record<"humidity" | "temperature", { offset: number; calibrated_on: string | null }>;
   humidity: SensorClimate | null;
   temperature: SensorClimate | null;
+  /** Openings of the linked door; null without one (or for the card's figures-only answer). */
+  door?: DoorClimate | null;
 }
 
 export interface RestedValue {

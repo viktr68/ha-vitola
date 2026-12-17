@@ -7,6 +7,7 @@ import humidors, { same as humidorsSame } from "./humidors.ts";
 import humidorForm, { same as humidorFormSame } from "./humidorForm.ts";
 import climate, { same as climateSame } from "./climate.ts";
 import calibration, { same as calibrationSame } from "./calibration.ts";
+import door, { same as doorSame } from "./door.ts";
 import box, { same as boxSame } from "./box.ts";
 import card, { same as cardSame } from "./card.ts";
 import cigar, { same as cigarSame } from "./cigar.ts";
@@ -44,6 +45,7 @@ export const sv = {
   humidorForm,
   climate,
   calibration,
+  door,
   box,
   card,
   cigar,
@@ -82,6 +84,7 @@ export const same: Record<string, string[]> = {
   humidorForm: humidorFormSame,
   climate: climateSame,
   calibration: calibrationSame,
+  door: doorSame,
   box: boxSame,
   card: cardSame,
   cigar: cigarSame,

@@ -66,6 +66,13 @@
       "humidity_alert": {
         "name": "Humidity alert"
       },
+      "door_left_open": {
+        "name": "Door left open",
+        "state": {
+          "on": "Left open",
+          "off": "Not left open"
+        }
+      },
       "smoking": {
         "name": "Smoking"
       }

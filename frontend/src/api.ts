@@ -65,6 +65,10 @@ export interface Humidor extends Base {
   target_humidity_min: number;
   target_humidity_max: number;
   out_of_range_minutes: number;
+  /** A door or contact binary_sensor; its openings show in the climate view (SPEC §5a). */
+  door_entity?: string | null;
+  /** "Door left open" turns on after the door is open this long. */
+  door_open_minutes?: number;
   humidification: string;
   humidification_changed_on: string | null;
   /** Change the packs or beads every N days; the calendar shows the next change. */

@@ -17,6 +17,7 @@ import {
 } from "./climate-api";
 import "./calibrate";
 import "./climate-graph";
+import { doorText } from "./door";
 import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
@@ -46,7 +47,7 @@ export class VitolaClimateView extends LitElement {
     // Reload when the period, the humidor or its sensors and target change; not on every state update.
     const h = this.index?.humidors.get(this.humidorId);
     const key = h
-      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on, h.calibrations?.length ?? 0].join("|")
+      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on, h.calibrations?.length ?? 0, h.door_entity].join("|")
       : "";
     if (key && key !== this._loadedKey && (changed.has("index") || changed.has("_period") || changed.has("humidorId"))) {
       this._loadedKey = key;
@@ -106,6 +107,18 @@ export class VitolaClimateView extends LitElement {
     return html`
       ${climate.humidity ? this.renderSensor(climate, climate.humidity, "humidity") : nothing}
       ${climate.temperature ? this.renderSensor(climate, climate.temperature, "temperature") : nothing}
+      ${climate.door
+        ? html`<h3>${t("door.title")}</h3>
+            <p class="figure">
+              ${doorText(
+                this.hass,
+                climate.door,
+                climate.period,
+                climate.start,
+                [climate.humidity, climate.temperature].some((s) => s?.points?.length),
+              )}
+            </p>`
+        : nothing}
       ${changed
         ? html`<p class="muted small">
             ${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
@@ -137,6 +150,7 @@ export class VitolaClimateView extends LitElement {
         .unit=${sensor.unit}
         .band=${kind === "humidity" ? climate.target : null}
         .marker=${kind === "humidity" ? climate.humidification_changed_on : null}
+        .openings=${climate.door?.openings ?? []}
         .locale=${this.hass.locale?.language || this.hass.language}
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
         .label=${kind === "humidity"
