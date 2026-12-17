@@ -28,6 +28,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
 
 from custom_components.vitola import humidification_low
+from custom_components.vitola import supplies
 from custom_components.vitola.const import DOMAIN
 
 SOURCE = Path(__file__).parent.parent / "blueprints" / "automation" / "vitola"
@@ -410,6 +411,41 @@ async def test_low_stock(hass: HomeAssistant, loaded_entry, calls) -> None:
     assert await hass.config_entries.async_reload(loaded_entry.entry_id)
     await hass.async_block_till_done()
     assert len(calls) == 2
+
+
+async def test_low_stock_supplies(hass: HomeAssistant, loaded_entry, calls) -> None:
+    """Supplies run low too (SPEC §4d): the message names the supply and its unit."""
+    manager = loaded_entry.runtime_data.manager
+    pack = supplies.add(manager, {"name": "Boveda 69 %", "kind": "humidity_pack", "rh": 69, "count": 3,
+                                  "unit": "packs", "low_stock_threshold": 2})
+    butane = supplies.add(manager, {"name": "Butane", "kind": "butane", "count": 1, "low_stock_threshold": 1})
+    await hass.async_block_till_done()
+    await _automate(hass, "low_stock")
+
+    supplies.adjust(manager, pack["id"], -1)
+    await hass.async_block_till_done()
+    supplies.take(manager, pack["id"], 5)
+    await hass.async_block_till_done()
+    supplies.adjust(manager, butane["id"], -1)
+    await hass.async_block_till_done()
+    assert _messages(calls) == ["Boveda 69 %: only 2 packs left.", "Boveda 69 %: none left.", "Butane: none left."]
+
+
+async def test_low_stock_without_supplies(hass: HomeAssistant, loaded_entry, calls) -> None:
+    manager = loaded_entry.runtime_data.manager
+    pack = supplies.add(manager, {"name": "Butane", "count": 1, "low_stock_threshold": 1})
+    humidor = manager.create("humidors", {"name": "Cabinet"})
+    cigar = manager.create("cigars", {"brand": "Oliva", "line": "V", "low_stock_threshold": 0})
+    _stock(manager, humidor, cigar, 1)
+    await hass.async_block_till_done()
+    await _automate(hass, "low_stock", supplies=False)
+
+    supplies.adjust(manager, pack["id"], -1)
+    await hass.async_block_till_done()
+    assert calls == []
+    manager.remove_sticks(next(iter(manager.data["holdings"].values()))["id"])
+    await hass.async_block_till_done()
+    assert _messages(calls) == ["Oliva V: none left."]
 
 
 async def test_ready_to_smoke(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:

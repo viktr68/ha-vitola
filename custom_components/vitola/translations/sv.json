@@ -60,6 +60,10 @@
       },
       "temperature": {
         "name": "Temperatur"
+      },
+      "supplies_low": {
+        "name": "Tillbehör snart slut",
+        "unit_of_measurement": "tillbehör"
       }
     },
     "binary_sensor": {
@@ -941,6 +945,96 @@
     },
     "smoke_by_or_window": {
       "message": "Ange ett datum för rök senast eller ett rökfönster, inte båda"
+    },
+    "no_supply": {
+      "message": "Inget tillbehör {id}"
+    },
+    "take_at_least_one": {
+      "message": "Ta minst en"
+    },
+    "csv_one_file": {
+      "message": "Skicka en CSV-fil"
+    },
+    "csv_too_big": {
+      "message": "Filen är för stor (högst {mb} MB). Dela upp den i mindre filer"
+    },
+    "csv_not_text": {
+      "message": "Det här ser inte ut som en CSV-fil. Spara arket som CSV och försök igen"
+    },
+    "csv_empty": {
+      "message": "Filen är tom"
+    },
+    "csv_no_rows": {
+      "message": "Filen har en rubrikrad men inga rader"
+    },
+    "csv_too_wide": {
+      "message": "Filen har fler än {max} kolumner"
+    },
+    "csv_too_many_rows": {
+      "message": "Filen har fler än {max} rader. Dela upp den i mindre filer"
+    },
+    "csv_unreadable": {
+      "message": "Filen går inte att läsa som CSV: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "Rad {line} går inte att importera; bocka ur den"
+    },
+    "blind_host_adds": {
+      "message": "På en blindprovning delar värden ut numren: be värden lägga till dig"
+    },
+    "blind_stick_from_number": {
+      "message": "På en blindprovning kommer cigarren från numret"
+    },
+    "blind_one_number": {
+      "message": "Ett nummer per person på en blindprovning"
+    },
+    "not_blind": {
+      "message": "Det här är ingen blindprovning"
+    },
+    "blind_no_number": {
+      "message": "Det finns inget nummer {number} på den här blindprovningen"
+    },
+    "blind_sticks_left": {
+      "message": "Det räcker inte till #{number}: {n} cigarrer kvar"
+    },
+    "blind_needs_numbers": {
+      "message": "En blindprovning behöver minst ett nummer"
+    },
+    "blind_too_many": {
+      "message": "En blindprovning har högst {max} nummer"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: välj en cigarr ur humidorn eller en sort"
+    },
+    "blind_until_reveal": {
+      "message": "En blind cigarrstund håller cigarren dold tills värden avslöjar den"
+    },
+    "blind_revealed": {
+      "message": "Den här blindprovningen är redan avslöjad"
+    },
+    "blind_host_reveals": {
+      "message": "Bara värden kan avslöja en blindprovning"
+    },
+    "blind_reveal_first": {
+      "message": "Avslöja blindprovningen först"
+    },
+    "blind_cigar": {
+      "message": "En blindprovning som inte är avslöjad använder den här cigarren"
+    },
+    "blind_own_line": {
+      "message": "På en blindprovning är du en av deltagarna, med ditt nummer"
+    },
+    "read_only": {
+      "message": "En administratör har ställt in att du bara kan läsa i Vitola. Du kan fortfarande logga och ändra dina egna cigarrstunder"
+    },
+    "not_your_review": {
+      "message": "Det omdömet är någon annans. Du kan bara ändra dina egna"
+    },
+    "not_your_smoke": {
+      "message": "Den cigarrstunden är någon annans. Du kan bara ändra dina egna"
+    },
+    "admins_only": {
+      "message": "Bara en administratör i Home Assistant kan välja vem som bara får läsa"
     }
   }
 }

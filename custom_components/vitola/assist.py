@@ -23,7 +23,9 @@ from homeassistant.util.hass_dict import HassKey
 from . import calibration
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
+from .models import hidden
 from .myhumidor import name_key
+from . import supplies
 
 RESPONSES_DIR = Path(__file__).parent / "assist_responses"
 DEFAULT_LANGUAGE = "en"
@@ -466,7 +468,7 @@ async def last_smoke(
     With no user (a voice satellite), everyone's reviews count and the answer
     says whose smoke it was.
     """
-    reviews = list(manager.data["reviews"].values())
+    reviews = [r for r in manager.data["reviews"].values() if not hidden(r)]
     mine = user_id is not None
     if mine:
         reviews = [r for r in reviews if r["smoked_by"] == user_id]
@@ -509,13 +511,14 @@ async def last_smoke(
 
 
 def low_stock(manager: VitolaManager, t: Texts) -> Reply:
-    """Cigars at or under their low-stock threshold."""
-    if not any(c.get("low_stock_threshold") is not None for c in manager.data["cigars"].values()):
+    """Cigars at or under their low-stock threshold, then supplies (SPEC §4d)."""
+    supplies_low = [t("low_item", cigar=s["name"], n=s["count"]) for s in supplies.low(manager)]
+    if not supplies_low and not any(c.get("low_stock_threshold") is not None for c in manager.data["cigars"].values()):
         return Reply(t("low_unset"))
     low = sorted(manager.low_stock(), key=lambda item: (item["remaining"], item["cigar"]))
-    if not low:
+    if not low and not supplies_low:
         return Reply(t("low_none"))
-    items = [t("low_item", cigar=item["cigar"], n=item["remaining"]) for item in low]
+    items = [t("low_item", cigar=item["cigar"], n=item["remaining"]) for item in low] + supplies_low
     return Reply(t("low", list=t.limited(items)))
 
 

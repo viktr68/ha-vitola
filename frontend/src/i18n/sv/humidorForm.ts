@@ -30,6 +30,13 @@ export default {
   lastChanged: "Senast bytt",
   changedToday: "Bytt i dag",
   changeEvery: "Byt efter (dagar)",
+  takePacks: "Ta paketen från tillbehören",
+  takeCount: "Paket",
+  takeFrom: "Från",
+  takeLeft: "{left} kvar",
+  takeHelp: "Tas när du sparar.",
+  takeMore: "Bara {left} kvar: när du sparar är det slut.",
+  takeNone: "Inga kvar: antalet stannar på 0.",
   notes: "Anteckningar",
   confirmDelete: "Ta bort {name}?",
 } satisfies Translated<typeof en>;

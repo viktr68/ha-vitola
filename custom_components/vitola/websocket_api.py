@@ -1,4 +1,5 @@
-"""Websocket commands for the panel (SPEC §3). Any HA user may call them (Q2)."""
+"""Websocket commands for the panel (SPEC §3). Any HA user may call them; each one's
+`access` mark says what a read-only user may do with it (SPEC §3a)."""
 
 from __future__ import annotations
 
@@ -13,11 +14,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from . import climate
+from . import access, climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import bandscan, importer, linkreader, location, pace, services, sessions, stats
+from . import bandscan, csvimport, importer, linkreader, location, pace, services, sessions, smoking_calendar, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, send_error, wire
@@ -76,9 +77,12 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_commit,
         ws_import_cancel,
         ws_import_undo,
+        ws_import_csv_preview,
+        ws_import_csv_commit,
         ws_read_link,
         ws_link_image,
         ws_stats,
+        ws_stats_calendar,
         ws_climate_history,
         ws_climate_purchases,
         ws_suggest,
@@ -92,6 +96,7 @@ def async_register(hass: HomeAssistant) -> None:
     ):
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
+    websocket_supplies.async_register(hass)
     websocket_stockcount.async_register(hass)
     websocket_gatherings.async_register(hass)
     websocket_restore.async_register(hass)
@@ -161,6 +166,7 @@ def _with_manager_async(func):
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/info"})
 @callback
+@access.reads
 def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Return the installed version and record counts."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
@@ -175,6 +181,7 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/data"})
 @callback
+@access.reads
 @_with_manager
 def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
     """Everything the panel shows, in one go."""
@@ -195,12 +202,15 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "session_limit_min": int(sessions.SESSION_LIMIT.total_seconds() // 60),
             "wishlist": list(data["wishlist"].values()),
             "counts": list(data["counts"].values()),
-            "gatherings": list(data["gatherings"].values()),
+            # A blind tasting's answer goes only to its host until reveal (SPEC §4c).
+            "gatherings": [gatherings.for_user(g, connection.user.id) for g in data["gatherings"].values()],
             "guests": list(data["guests"].values()),
+            "supplies": list(data["supplies"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
             "currency": hass.config.currency,
+            "access": access.for_panel(manager, connection.user),
         },
     )
 
@@ -212,6 +222,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.reads
 @_with_manager
 def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
     """Figures for the Stats screen (SPEC §9b)."""
@@ -228,8 +239,27 @@ def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], wire(result))
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stats_calendar",
+        vol.Optional("period", default="12m"): vol.In(stats.PERIODS),
+        vol.Optional("year"): vol.All(vol.Coerce(int), vol.Range(min=1900, max=9999)),
+    }
+)
+@callback
+@access.reads
+@_with_manager
+def ws_stats_calendar(hass, connection, msg, manager: VitolaManager) -> None:
+    """Smokes per day for the Stats screen's calendar (SPEC §9b)."""
+    connection.send_result(
+        msg["id"],
+        smoking_calendar.compute(manager.data, period=msg["period"], year=msg.get("year")),
+    )
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
 @callback
+@access.reads
 @_with_manager
 def ws_subscribe(hass, connection, msg, manager: VitolaManager) -> None:
     """Tell the panel whenever anything changes, so open screens refresh."""
@@ -255,6 +285,7 @@ def ws_subscribe(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_create(hass, connection, msg, manager: VitolaManager) -> None:
     record = manager.create(_EDITABLE[msg["record_type"]], msg["values"], connection.user.id)
@@ -270,8 +301,10 @@ def ws_create(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
+    _check_record(manager, connection, msg["record_type"], msg["record_id"], msg["values"])
     record = manager.update(_EDITABLE[msg["record_type"]], msg["record_id"], msg["values"])
     connection.send_result(msg["id"], record)
 
@@ -284,10 +317,40 @@ def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_delete(hass, connection, msg, manager: VitolaManager) -> None:
+    _check_record(manager, connection, msg["record_type"], msg["record_id"], {})
     manager.delete(_EDITABLE[msg["record_type"]], msg["record_id"])
     connection.send_result(msg["id"])
+
+
+def _check_record(
+    manager: VitolaManager,
+    connection: websocket_api.ActiveConnection,
+    record_type: str,
+    record_id: str,
+    values: dict[str, Any],
+) -> None:
+    """A read-only user changes only their own reviews and those reviews' photos (SPEC §3a)."""
+    if not access.is_read_only(manager, connection.user):
+        return
+    user_id = connection.user.id
+    if record_type == "review":
+        access.check_own_review(manager.get("reviews", record_id), user_id)
+        access.check_smoked_by(user_id, values)
+    elif record_type == "photo":
+        access.check_own_photo(manager, user_id, manager.get("photos", record_id))
+    else:
+        access.check_shared(manager, connection.user)
+
+
+def _check_session(
+    manager: VitolaManager, connection: websocket_api.ActiveConnection, session_id: str
+) -> None:
+    """A read-only user acts only on their own live smoke (SPEC §3a)."""
+    if access.is_read_only(manager, connection.user):
+        access.check_own_session(manager.get("sessions", session_id), connection.user.id)
 
 
 @websocket_api.websocket_command(
@@ -300,6 +363,7 @@ def ws_delete(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_add_purchase(hass, connection, msg, manager: VitolaManager) -> None:
     purchase = manager.add_purchase(
@@ -329,6 +393,7 @@ def ws_add_purchase(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_add_order(hass, connection, msg, manager: VitolaManager) -> None:
     purchases = manager.add_order(msg["lines"], user_id=connection.user.id)
@@ -346,6 +411,7 @@ def ws_add_order(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_move(hass, connection, msg, manager: VitolaManager) -> None:
     holding = manager.move(
@@ -368,8 +434,12 @@ def ws_move(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
+    # "Smoked", one stick: a read-only user's own smoke leaves stock (SPEC §3a).
+    if msg["reason"] != "smoked" or msg["quantity"] != 1:
+        access.check_shared(manager, connection.user)
     result = manager.remove_sticks(
         msg["holding_id"], msg["quantity"], msg["reason"], msg.get("to")
     )
@@ -384,6 +454,7 @@ def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_adjust(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], manager.adjust(msg["holding_id"], msg["quantity"]))
@@ -400,10 +471,13 @@ def ws_adjust(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.own
 @_with_manager_async
 async def ws_log_review(hass, connection, msg, manager: VitolaManager) -> None:
     """Log a smoke; with a holding the stick is taken out of stock."""
     values = dict(msg["review"])
+    if access.is_read_only(manager, connection.user):
+        access.check_smoked_by(connection.user.id, values)
     if msg["fill_conditions"] and not values.get("conditions"):
         if values.get("gathering_id"):
             # Joining a gathering: its conditions, plus this stick's humidor (SPEC §4c).
@@ -459,6 +533,7 @@ async def _conditions_for(
     }
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_conditions(hass, connection, msg, manager: VitolaManager) -> None:
     """What Vitola would fill in, so the form can show it before saving."""
@@ -473,6 +548,7 @@ async def ws_conditions(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_where(hass, connection, msg, manager: VitolaManager) -> None:
     """Where was I? The place suggested from the caller's own person location (SPEC §5)."""
@@ -484,6 +560,7 @@ async def ws_where(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/my_location"})
 @callback
+@access.reads
 @_with_manager
 def ws_my_location(hass, connection, msg, manager: VitolaManager) -> None:
     """The caller's person's current coordinates, for "Use my location" on a place."""
@@ -497,8 +574,11 @@ def ws_my_location(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_settings(hass, connection, msg, manager: VitolaManager) -> None:
+    if access.SETTING in msg["values"]:
+        access.check_admin(connection.user)
     connection.send_result(msg["id"], manager.update_settings(msg["values"]))
 
 
@@ -507,6 +587,7 @@ def ws_settings(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/import/start"})
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_import_start(hass, connection, msg, manager: VitolaManager) -> None:
     """Open a staging folder; the files go to /api/vitola/import/<session>."""
@@ -518,6 +599,7 @@ async def ws_import_start(hass, connection, msg, manager: VitolaManager) -> None
     {vol.Required("type"): f"{DOMAIN}/import/preview", vol.Required("session"): str}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_import_preview(hass, connection, msg, manager: VitolaManager) -> None:
     """What the uploaded backup would make. Writes nothing."""
@@ -551,6 +633,7 @@ async def ws_import_preview(hass, connection, msg, manager: VitolaManager) -> No
     }
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_import_commit(hass, connection, msg, manager: VitolaManager) -> None:
     """Write the import, all or nothing."""
@@ -565,6 +648,7 @@ async def ws_import_commit(hass, connection, msg, manager: VitolaManager) -> Non
     {vol.Required("type"): f"{DOMAIN}/import/cancel", vol.Required("session"): str}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_import_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     """Throw the uploaded files away."""
@@ -577,10 +661,75 @@ async def ws_import_cancel(hass, connection, msg, manager: VitolaManager) -> Non
     {vol.Required("type"): f"{DOMAIN}/import/undo", vol.Required("import_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_import_undo(hass, connection, msg, manager: VitolaManager) -> None:
     """Remove what an import made, unless it has been used since."""
     connection.send_result(msg["id"], importer.undo(manager, msg["import_id"]))
+
+
+_CSV_MAPPING = vol.Any(None, {str: vol.Any(None, int)})
+_CSV_OPTIONS = {
+    vol.Optional("kind"): vol.In(["stock", "journal"]),
+    vol.Optional("decimal"): vol.In(["auto", ".", ","]),
+    vol.Optional("date_order"): vol.In(["auto", "ymd", "dmy", "mdy"]),
+    vol.Optional("length_unit"): vol.In(["auto", "in", "mm"]),
+    vol.Optional("score_scale"): vol.In(["auto", "5", "10", "100"]),
+    vol.Optional("goal_unit"): vol.In(["days", "weeks", "months"]),
+}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import/csv_preview",
+        vol.Required("session"): str,
+        vol.Optional("mapping"): _CSV_MAPPING,
+        vol.Optional("options", default={}): _CSV_OPTIONS,
+    }
+)
+@websocket_api.async_response
+@access.shared
+@_with_manager_async
+async def ws_import_csv_preview(hass, connection, msg, manager: VitolaManager) -> None:
+    """Read the uploaded CSV with a mapping (or the guess) and say what it would make."""
+    preview = await csvimport.async_preview(hass, manager, msg["session"], msg.get("mapping"), msg["options"])
+    connection.send_result(msg["id"], preview)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import/csv_commit",
+        vol.Required("session"): str,
+        vol.Required("mapping"): {str: vol.Any(None, int)},
+        vol.Required("options"): _CSV_OPTIONS,
+        vol.Optional("currency"): vol.Any(None, str),
+        vol.Optional("boxes", default={}): {
+            str: {
+                vol.Optional("humidor_id"): vol.Any(None, str),
+                vol.Optional("shelf"): vol.Any(None, str),
+                vol.Optional("name"): vol.Any(None, str),
+            }
+        },
+        vol.Required("cigars"): {
+            str: {
+                vol.Optional("cigar_id"): vol.Any(None, str),
+                vol.Optional("brand"): vol.Any(None, str),
+                vol.Optional("line"): vol.Any(None, str),
+                vol.Optional("vitola_name"): vol.Any(None, str),
+                vol.Optional("shape"): vol.Any(None, str),
+            }
+        },
+        vol.Required("rows"): [str],
+    }
+)
+@websocket_api.async_response
+@access.shared
+@_with_manager_async
+async def ws_import_csv_commit(hass, connection, msg, manager: VitolaManager) -> None:
+    """Write the CSV import, all or nothing."""
+    choices = {k: msg[k] for k in ("mapping", "options", "currency", "boxes", "cigars", "rows") if k in msg}
+    entry = await csvimport.async_commit(hass, manager, msg["session"], choices, connection.user.id)
+    connection.send_result(msg["id"], entry)
 
 
 # ----- fill from link (SPEC §8) ------------------------------------------------------
@@ -590,6 +739,7 @@ def ws_import_undo(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/read_link", vol.Required("url"): vol.All(str, vol.Length(max=2000))}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_read_link(hass, connection, msg, manager: VitolaManager) -> None:
     """Read one product page's public metadata, on the user's click. Saves nothing."""
@@ -605,6 +755,7 @@ async def ws_read_link(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/link_image", vol.Required("url"): vol.All(str, vol.Length(max=2000))}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
     """Download a product picture the user ticked, as an unattached cigar photo."""
@@ -637,6 +788,7 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_climate_history(hass, connection, msg, manager: VitolaManager) -> None:
     """A humidor's humidity and temperature over a period, with stability figures (SPEC §5a)."""
@@ -653,6 +805,7 @@ async def ws_climate_history(hass, connection, msg, manager: VitolaManager) -> N
     }
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) -> None:
     """The climate each of a cigar's purchases rested in (SPEC §5a)."""
@@ -666,6 +819,7 @@ async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) ->
     {vol.Required("type"): f"{DOMAIN}/suggest", **services.SUGGEST_FIELDS}
 )
 @callback
+@access.reads
 @_with_manager
 def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
     """Suggestions from what is in stock now, for the picker's answers. Reads only."""
@@ -688,6 +842,7 @@ def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_smoke_start(hass, connection, msg, manager: VitolaManager) -> None:
     """Light one; a stick from a holding leaves stock now."""
@@ -718,9 +873,11 @@ def ws_smoke_start(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_smoke_update(hass, connection, msg, manager: VitolaManager) -> None:
     """Change the place, start time, thirds or photos while it burns."""
+    _check_session(manager, connection, msg["session_id"])
     connection.send_result(msg["id"], sessions.update(manager, msg["session_id"], msg["values"]))
 
 
@@ -732,9 +889,11 @@ def ws_smoke_update(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.own
 @_with_manager
 def ws_smoke_mark(hass, connection, msg, manager: VitolaManager) -> None:
     """The second or final third starts now."""
+    _check_session(manager, connection, msg["session_id"])
     connection.send_result(msg["id"], sessions.mark(manager, msg["session_id"], msg["third"]))
 
 
@@ -746,9 +905,11 @@ def ws_smoke_mark(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.own
 @_with_manager_async
 async def ws_smoke_finish(hass, connection, msg, manager: VitolaManager) -> None:
     """Save it as a review now; the panel opens the review form on it."""
+    _check_session(manager, connection, msg["session_id"])
     review = await sessions.async_finish(
         hass, manager, msg["session_id"], duration_min=msg.get("duration_min")
     )
@@ -759,9 +920,11 @@ async def ws_smoke_finish(hass, connection, msg, manager: VitolaManager) -> None
     {vol.Required("type"): f"{DOMAIN}/smoke/cancel", vol.Required("session_id"): str}
 )
 @callback
+@access.own
 @_with_manager
 def ws_smoke_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     """Never lit after all: the stick goes back."""
+    _check_session(manager, connection, msg["session_id"])
     connection.send_result(msg["id"], sessions.cancel(manager, msg["session_id"]))
 # At the end: it imports _with_manager from this module.
 from . import websocket_wishlist  # noqa: E402
@@ -772,6 +935,7 @@ from . import websocket_wishlist  # noqa: E402
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/band_scan_status"})
 @callback
+@access.reads
 @_with_manager
 def ws_band_scan_status(hass, connection, msg, manager: VitolaManager) -> None:
     """Whether to show Scan band, and which AI Task entity it would use."""
@@ -782,6 +946,7 @@ def ws_band_scan_status(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/scan_band", vol.Required("photo_id"): str}
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_scan_band(hass, connection, msg, manager: VitolaManager) -> None:
     """Ask AI Task to read an uploaded band photo. Saves nothing."""
@@ -796,3 +961,4 @@ from . import websocket_restore  # noqa: E402
 from . import websocket_calibration  # noqa: E402  (imports this module's helpers)
 from . import websocket_palate  # noqa: E402
 from . import websocket_year  # noqa: E402
+from . import websocket_supplies  # noqa: E402

@@ -11,6 +11,7 @@ export default {
   addToWishlist: "Lägg till i önskelistan",
   settings: "Inställningar",
   import: "Importera från My Humidor",
+  importCsv: "Importera från en CSV-fil",
   editPlace: "Ändra plats",
   addPlace: "Lägg till plats",
   review: "Omdöme",
@@ -28,6 +29,9 @@ export default {
   gathering: "Röka med andra",
   editGathering: "Ändra sällskap",
   addCigar: "Lägg till en cigarr",
+  supplies: "Tillbehör",
+  addSupply: "Lägg till tillbehör",
+  editSupply: "Ändra tillbehör",
   reviewDeleted: "Det här omdömet har tagits bort.",
   photoTooLarge: "Fotot är för stort",
 } satisfies Translated<typeof en>;

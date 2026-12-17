@@ -15,6 +15,17 @@ export interface PersonLine {
   cigar_text?: string;
   score?: number | null;
   note?: string;
+  /** A blind tasting's number (SPEC §4c). */
+  number?: number | null;
+}
+
+/** One number of a blind tasting. Until reveal, only the host gets more than `number`. */
+export interface BlindNumber {
+  number: number;
+  cigar_id?: string | null;
+  holding_id?: string | null;
+  purchase_id?: string | null;
+  humidor_id?: string | null;
 }
 
 export interface Gathering {
@@ -30,6 +41,8 @@ export interface Gathering {
   photo_ids: string[];
   conditions: Record<string, Condition>;
   people: PersonLine[];
+  /** A blind tasting (SPEC §4c), else null. */
+  blind?: { numbers: BlindNumber[]; revealed_at: string | null; revealed_by: string | null } | null;
 }
 
 export interface Guest {
@@ -40,6 +53,8 @@ export interface Guest {
 export interface User {
   id: string;
   name: string;
+  /** An HA admin: can always edit (SPEC §3a). */
+  admin?: boolean;
 }
 
 /** A person line as the panel sends it. */
@@ -52,6 +67,13 @@ export interface PersonInput {
   cigar_text?: string;
   score?: number | null;
   note?: string;
+  number?: number;
+}
+
+/** A blind tasting's number as the panel sends it: a stick, or a cigar not from the humidors. */
+export interface NumberInput {
+  holding_id?: string;
+  cigar_id?: string;
 }
 
 let users: Promise<User[]> | undefined;
@@ -74,14 +96,17 @@ export const gatheringApi = {
     own: { review: Record<string, unknown>; holding_id?: string; new_cigar?: Record<string, unknown> } | undefined,
     people: PersonInput[],
     fill_conditions: boolean,
+    blind?: NumberInput[],
   ) =>
     hass.callWS<Gathering>({
       type: "vitola/gathering/log",
       gathering,
       ...(own ? { own } : {}),
+      ...(blind ? { blind } : {}),
       people,
       fill_conditions,
     }),
+  reveal: (hass: Hass, gathering_id: string) => hass.callWS<Gathering>({ type: "vitola/gathering/reveal", gathering_id }),
   fromReview: (hass: Hass, review_id: string) =>
     hass.callWS<Gathering>({ type: "vitola/gathering/from_review", review_id }),
   update: (hass: Hass, gathering_id: string, values: Record<string, unknown>) =>
@@ -181,6 +206,40 @@ export function openFor(index: Index, userId: string | undefined): Gathering[] {
 /** True when this person (u:<id> or g:<id>) was at the gathering. */
 export function wasThere(g: Gathering, who: string): boolean {
   return g.people.some((p) => (p.user_id ? "u:" + p.user_id : "g:" + p.guest_id) === who);
+}
+
+// ----- blind tasting (SPEC §4c) -------------------------------------------------------
+
+/** A blind review not yet revealed: no cigar, in no average. */
+export const isHidden = (r: Review): boolean => !!r.blind && !r.cigar_id;
+
+/** A blind tasting whose cigars are not revealed yet. */
+export const isBlindOpen = (g: Gathering | undefined): boolean => !!g?.blind && !g.blind.revealed_at;
+
+/** The host started it, picked the sticks, and sees the answer. */
+export const isHost = (g: Gathering, userId: string | undefined): boolean => !!userId && g.created_by === userId;
+
+/** "#2" */
+export const numberText = (n: number): string => t("blind.number", { number: n });
+
+/** The cigar a number is, when this user may know it. */
+export function numberCigar(g: Gathering, n: number | null | undefined): string | undefined {
+  return g.blind?.numbers.find((x) => x.number === n)?.cigar_id ?? undefined;
+}
+
+/** A review's cigar in words: "#2, blind" until the reveal. */
+export function reviewCigarName(index: Index, r: Review): string {
+  if (isHidden(r)) return t("blind.hiddenName", { number: r.blind!.number });
+  return cigarName(index.cigars.get(r.cigar_id ?? ""));
+}
+
+/** The user's own known scores of a cigar, averaged, outside this tasting: not blind ones
+ * (the host's own, which they knew, count). */
+export function usualScore(index: Index, cigarId: string, userId: string | null | undefined, except?: string): number | null {
+  const known = index.data.reviews.filter(
+    (r) => r.cigar_id === cigarId && r.smoked_by === userId && r.score != null && (!r.blind || r.blind.knew) && (!except || r.gathering_id !== except),
+  );
+  return known.length ? known.reduce((n, r) => n + (r.score ?? 0), 0) / known.length : null;
 }
 
 /** The humidor's 7-day humidity belongs to the stick, not the evening. */

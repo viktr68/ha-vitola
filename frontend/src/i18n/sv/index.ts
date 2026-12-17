@@ -23,10 +23,12 @@ import reviewForm, { same as reviewFormSame } from "./reviewForm.ts";
 import journal, { same as journalSame } from "./journal.ts";
 import smoke, { same as smokeSame } from "./smoke.ts";
 import gathering, { same as gatheringSame } from "./gathering.ts";
+import blind, { same as blindSame } from "./blind.ts";
 import pick, { same as pickSame } from "./pick.ts";
 import count, { same as countSame } from "./count.ts";
 import settings, { same as settingsSame } from "./settings.ts";
 import importer, { same as importerSame } from "./importer.ts";
+import csvImport, { same as csvImportSame } from "./csvImport.ts";
 import labels, { same as labelsSame } from "./labels.ts";
 import place, { same as placeSame } from "./place.ts";
 import stats, { same as statsSame } from "./stats.ts";
@@ -36,11 +38,15 @@ import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
 import year, { same as yearSame } from "./year.ts";
 import panel, { same as panelSame } from "./panel.ts";
+import supplies, { same as suppliesSame } from "./supplies.ts";
 import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
 import palate, { same as palateSame } from "./palate.ts";
 import like, { same as likeSame } from "./like.ts";
 import compare, { same as compareSame } from "./compare.ts";
+import scale, { same as scaleSame } from "./scale.ts";
+import smokeCalendar, { same as smokeCalendarSame } from "./smokeCalendar.ts";
+import access, { same as accessSame } from "./access.ts";
 
 export const sv = {
   common,
@@ -66,10 +72,12 @@ export const sv = {
   journal,
   smoke,
   gathering,
+  blind,
   pick,
   count,
   settings,
   importer,
+  csvImport,
   labels,
   place,
   stats,
@@ -84,6 +92,10 @@ export const sv = {
   palate,
   like,
   compare,
+  scale,
+  smokeCalendar,
+  supplies,
+  access,
 };
 
 export const same: Record<string, string[]> = {
@@ -110,10 +122,12 @@ export const same: Record<string, string[]> = {
   journal: journalSame,
   smoke: smokeSame,
   gathering: gatheringSame,
+  blind: blindSame,
   pick: pickSame,
   count: countSame,
   settings: settingsSame,
   importer: importerSame,
+  csvImport: csvImportSame,
   labels: labelsSame,
   place: placeSame,
   stats: statsSame,
@@ -128,4 +142,8 @@ export const same: Record<string, string[]> = {
   palate: palateSame,
   like: likeSame,
   compare: compareSame,
+  scale: scaleSame,
+  smokeCalendar: smokeCalendarSame,
+  supplies: suppliesSame,
+  access: accessSame,
 };

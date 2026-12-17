@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.core import ServiceCall
 from homeassistant.helpers import config_validation as cv
 
-from . import wishlist
+from . import access, wishlist
 from .manager import VitolaError, VitolaManager
 
 ADD_SCHEMA = vol.Schema(
@@ -33,6 +33,7 @@ REMOVE_SCHEMA = vol.All(
 )
 
 
+@access.shared
 def _add(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     data = dict(call.data)
     cigar_id = data.pop("cigar_id")
@@ -40,6 +41,7 @@ def _add(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return wishlist.summary(manager, entry) | {"created": created}
 
 
+@access.shared
 def _remove(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     if entry_id := call.data.get("entry_id"):
         entry = wishlist.get(manager, entry_id)

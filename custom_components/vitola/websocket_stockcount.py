@@ -8,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import stockcount
+from . import access
 from .const import DOMAIN
 from .manager import VitolaManager
 from .websocket_api import _with_manager
@@ -55,6 +56,7 @@ def async_register(hass: HomeAssistant) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_count_start(hass, connection, msg, manager: VitolaManager) -> None:
     """Open a count of a humidor or one shelf. Changes no stock."""
@@ -64,6 +66,7 @@ def ws_count_start(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/count/get", vol.Required("count_id"): str})
 @callback
+@access.reads
 @_with_manager
 def ws_count_get(hass, connection, msg, manager: VitolaManager) -> None:
     """A count, with the rows whose stock changed since they were taken."""
@@ -85,6 +88,7 @@ def ws_count_get(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_count_set(hass, connection, msg, manager: VitolaManager) -> None:
     """Save counted numbers and reasons for some rows."""
@@ -103,6 +107,7 @@ def ws_count_set(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_count_add_row(hass, connection, msg, manager: VitolaManager) -> None:
     """A found cigar at a spot."""
@@ -116,6 +121,7 @@ def ws_count_add_row(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/count/remove_row", vol.Required("count_id"): str, vol.Required("row_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_count_remove_row(hass, connection, msg, manager: VitolaManager) -> None:
     stockcount.remove_row(manager, msg["count_id"], msg["row_id"])
@@ -124,6 +130,7 @@ def ws_count_remove_row(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/count/refresh", vol.Required("count_id"): str})
 @callback
+@access.shared
 @_with_manager
 def ws_count_refresh(hass, connection, msg, manager: VitolaManager) -> None:
     """Take the new numbers of changed rows and ask for them again."""
@@ -133,6 +140,7 @@ def ws_count_refresh(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/count/discard", vol.Required("count_id"): str})
 @callback
+@access.shared
 @_with_manager
 def ws_count_discard(hass, connection, msg, manager: VitolaManager) -> None:
     stockcount.discard(manager, msg["count_id"])
@@ -141,6 +149,7 @@ def ws_count_discard(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/count/apply", vol.Required("count_id"): str})
 @callback
+@access.shared
 @_with_manager
 def ws_count_apply(hass, connection, msg, manager: VitolaManager) -> None:
     """Make stock match the count, all or nothing."""
@@ -150,6 +159,7 @@ def ws_count_apply(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/count/undo", vol.Required("count_id"): str})
 @callback
+@access.shared
 @_with_manager
 def ws_count_undo(hass, connection, msg, manager: VitolaManager) -> None:
     """Put back what the most recent count changed, unless it changed since."""

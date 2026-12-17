@@ -5,6 +5,7 @@ import { LitElement, html, css, nothing } from "lit";
 import type { BandScanResult, Cigar, Hass } from "./api";
 import { goalField, goalValues, windowField, windowInput, windowValues } from "./aging";
 import "./band-scan";
+import "./cigar-drawing";
 import { enumLabel, round, t, usesInches } from "./format";
 import "./photos";
 import { shared } from "./styles";
@@ -133,6 +134,7 @@ export class VitolaCigarFields extends LitElement {
         />
         ${t("cigarForm.boxPressed")}
       </label>
+      <vitola-cigar-drawing class="wide preview" .hass=${this.hass} .cigar=${this.values} ruler hint></vitola-cigar-drawing>
       ${this.text("wrapper", t("cigarForm.wrapper"), "Habano, Ecuador")} ${this.text("binder", t("cigarForm.binder"))}
       <label class="field">
         ${t("cigarForm.filler")}
@@ -230,6 +232,9 @@ export class VitolaCigarFields extends LitElement {
       .check input {
         width: 20px;
         height: 20px;
+      }
+      .preview {
+        margin-bottom: 12px;
       }
       vitola-photos.band {
         max-width: 120px;

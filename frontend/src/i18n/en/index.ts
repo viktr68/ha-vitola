@@ -23,10 +23,12 @@ import reviewForm from "./reviewForm.ts";
 import journal from "./journal.ts";
 import smoke from "./smoke.ts";
 import gathering from "./gathering.ts";
+import blind from "./blind.ts";
 import pick from "./pick.ts";
 import count from "./count.ts";
 import settings from "./settings.ts";
 import importer from "./importer.ts";
+import csvImport from "./csvImport.ts";
 import labels from "./labels.ts";
 import place from "./place.ts";
 import stats from "./stats.ts";
@@ -36,11 +38,15 @@ import print from "./print.ts";
 import share from "./share.ts";
 import year from "./year.ts";
 import panel from "./panel.ts";
+import supplies from "./supplies.ts";
 import nav from "./nav.ts";
 import where from "./where.ts";
 import palate from "./palate.ts";
 import like from "./like.ts";
 import compare from "./compare.ts";
+import scale from "./scale.ts";
+import smokeCalendar from "./smokeCalendar.ts";
+import access from "./access.ts";
 
 export const en = {
   common,
@@ -66,10 +72,12 @@ export const en = {
   journal,
   smoke,
   gathering,
+  blind,
   pick,
   count,
   settings,
   importer,
+  csvImport,
   labels,
   place,
   stats,
@@ -84,4 +92,8 @@ export const en = {
   palate,
   like,
   compare,
+  scale,
+  smokeCalendar,
+  supplies,
+  access,
 };

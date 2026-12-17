@@ -27,11 +27,11 @@ import uuid
 
 from aiohttp import web
 
-from homeassistant.components.http import KEY_HASS, HomeAssistantView
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import aging, calibration, myhumidor
+from . import access, aging, calibration, myhumidor
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -117,6 +117,9 @@ class ImportUploadView(HomeAssistantView):
         if not entries:
             return web.json_response(error_body(NOT_LOADED), status=HTTPStatus.SERVICE_UNAVAILABLE)
         manager: VitolaManager = entries[0].runtime_data.manager
+        if access.is_read_only(manager, request.get(KEY_HASS_USER)):
+            # Imports and restores change what the household shares (SPEC §3a).
+            return web.json_response(error_body(Msg("read_only")), status=HTTPStatus.FORBIDDEN)
         name = request.query.get("name", "")
         try:
             folder = staging_dir(manager, session)
@@ -272,6 +275,8 @@ class _Plan:
     """Everything to write, built and checked before anything is written."""
 
     humidors: list[dict[str, Any]] = field(default_factory=list)
+    stores: list[dict[str, Any]] = field(default_factory=list)
+    places: list[dict[str, Any]] = field(default_factory=list)
     cigars: list[dict[str, Any]] = field(default_factory=list)
     purchases: list[dict[str, Any]] = field(default_factory=list)
     holdings: list[dict[str, Any]] = field(default_factory=list)
@@ -613,22 +618,26 @@ async def async_commit(
                 remove_photo_files, manager.photo_dir, {"file": processed.file, "thumb": processed.thumb}
             )
 
-    record = _write(manager, plan, import_id, user_id, backup, failed)
+    record = write_plan(manager, plan, import_id, user_id, SOURCE_MY_HUMIDOR, backup.timestamp, failed)
     await hass.async_add_executor_job(remove_session, manager, session)
     return record
 
 
-def _write(
+PLAN_COLLECTIONS = ("humidors", "stores", "places", "cigars", "purchases", "holdings", "reviews", "photos")
+
+
+def write_plan(
     manager: VitolaManager,
     plan: _Plan,
     import_id: str,
     user_id: str | None,
-    backup: myhumidor.Backup,
+    source: str,
+    file_timestamp: Any,
     failed_photos: int,
 ) -> dict[str, Any]:
     """Put the plan into the store. Nothing here can fail halfway."""
     data = manager.data
-    for collection in ("humidors", "cigars", "purchases", "holdings", "reviews", "photos"):
+    for collection in PLAN_COLLECTIONS:
         for record in getattr(plan, collection):
             data[collection][record["id"]] = record
     for f in plan.fills:
@@ -640,18 +649,19 @@ def _write(
         record["updated_at"] = _now()
     entry = {
         "id": import_id,
-        "source": SOURCE_MY_HUMIDOR,
-        "file_timestamp": backup.timestamp,
+        "source": source,
+        "file_timestamp": file_timestamp,
         "created_at": _now(),
         "created_by": user_id,
         "undone_at": None,
         "records": {
-            collection: [r["id"] for r in getattr(plan, collection)]
-            for collection in ("humidors", "cigars", "purchases", "holdings", "reviews", "photos")
+            collection: [r["id"] for r in getattr(plan, collection)] for collection in PLAN_COLLECTIONS
         },
         "fills": plan.fills,
         "counts": {
             "humidors": len(plan.humidors),
+            "stores": len(plan.stores),
+            "places": len(plan.places),
             "cigars": len(plan.cigars),
             "purchases": len(plan.purchases),
             "sticks": sum(h["quantity"] for h in plan.holdings),
@@ -678,7 +688,8 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
     entry = manager.get("imports", import_id)
     if entry["undone_at"]:
         raise VitolaError("invalid", "import_already_undone")
-    records = entry["records"]
+    # Imports before 0.11 made no stores or places.
+    records = {c: list(entry["records"].get(c, [])) for c in PLAN_COLLECTIONS}
     ours = {c: set(ids) for c, ids in records.items()}
     problems: list[Msg] = []
 
@@ -691,7 +702,7 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             return manager.cigar_label(record["id"])
         return record.get("name", record["id"])
 
-    for collection in ("humidors", "cigars", "purchases", "reviews"):
+    for collection in ("humidors", "stores", "places", "cigars", "purchases", "reviews"):
         for record_id in records[collection]:
             record = data[collection].get(record_id)
             if record is None:
@@ -728,6 +739,17 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             problems.append(
                 Msg("undo.humidor_sticks_added", humidor=data["humidors"].get(humidor_id, {}).get("name", humidor_id))
             )
+    for store_id in records["stores"]:
+        if any(p.get("store_id") == store_id and p["id"] not in ours["purchases"] for p in data["purchases"].values()):
+            problems.append(Msg("undo.store_used", store=data["stores"].get(store_id, {}).get("name", store_id)))
+    for place_id in records["places"]:
+        name = data["places"].get(place_id, {}).get("name", place_id)
+        if any(
+            r.get("place_id") == place_id and r["id"] not in ours["reviews"]
+            for collection in ("reviews", "sessions", "gatherings")
+            for r in data.get(collection, {}).values()
+        ):
+            problems.append(Msg("undo.place_used", place=name))
     if problems:
         raise cant_undo(problems)
 
@@ -739,13 +761,14 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
         if f["field"] == "photo_ids":
             continue  # the photos go below; delete_photo drops the reference
         if record.get(f["field"]) == f["value"]:
-            record[f["field"]] = None if f["field"] not in ("vitola_name",) else ""
+            # Back to the field's empty value: "" for text, None for the rest.
+            record[f["field"]] = defaults(FIELDS_BY_COLLECTION[f["collection"]]).get(f["field"])
     for photo_id in records["photos"]:
         if photo_id in data["photos"]:
             manager.delete_photo(photo_id)
     for holding_id in records["holdings"]:
         data["holdings"].pop(holding_id, None)
-    for collection in ("reviews", "purchases", "cigars", "humidors"):
+    for collection in ("reviews", "purchases", "cigars", "places", "stores", "humidors"):
         for record_id in records[collection]:
             if data[collection].pop(record_id, None) is not None:
                 manager._changed(Change("deleted", collection, record_id))  # noqa: SLF001

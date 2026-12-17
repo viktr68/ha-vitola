@@ -18,6 +18,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import slugify
 
+from . import access
 from .const import DOMAIN, PANEL_URL_PATH
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, render, send_error
@@ -188,6 +189,7 @@ def async_register(hass: HomeAssistant) -> None:
     }
 )
 @callback
+@access.shared
 def ws_tag_link(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:

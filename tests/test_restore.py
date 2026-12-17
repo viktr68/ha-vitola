@@ -29,6 +29,7 @@ from custom_components.vitola import (
     sessions,
     stockcount,
     storage,
+    supplies,
     tags,
     wishlist,
 )
@@ -133,6 +134,7 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
     plain = manager.create("cigars", {"brand": "Plainbrand"}, OLD_USER)
     wishlist.add(manager, rich["id"], {"note": "Again", "priority": "high", "quantity": 5}, user_id=OLD_USER)
     wishlist.add(manager, plain["id"], {"product_url": "https://shop.example/plain"}, user_id=OLD_USER)
+    supplies.add(manager, {"name": "Boveda 69 %", "kind": "humidity_pack", "rh": 69, "count": 3, "low_stock_threshold": 1}, OLD_USER)
     first, second = manager.add_order(
         [
             {

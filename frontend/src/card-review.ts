@@ -44,6 +44,8 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
     const me = this.hass.user?.id;
     return index
       .reviewsOf()
+      // A blind tasting's review shows once the host reveals it (SPEC §4c).
+      .filter((r) => r.cigar_id)
       .filter((r) => !this._config.only_mine || (r.smoked_by ?? r.created_by) === me)
       .slice(0, this.count);
   }
@@ -57,7 +59,7 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
   }
 
   private row(index: Index, r: Review) {
-    const cigar = index.cigars.get(r.cigar_id);
+    const cigar = index.cigars.get(r.cigar_id ?? "");
     const open = () => navigate(this, { view: "review", id: r.id });
     const lang = this.hass.locale?.language || this.hass.language;
     const date = new Date(r.started_at).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });

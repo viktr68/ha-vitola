@@ -5,6 +5,7 @@ import { define } from "./define";
 import { setLanguage } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
+import { readOnlyCard, readOnlyNote } from "./access";
 import { api, Index, type Hass } from "./api";
 import { firstHolding } from "./box-view";
 import "./cigar-form";
@@ -15,9 +16,11 @@ import "./count-history";
 import "./count-view";
 import "./gathering-form";
 import "./gathering-view";
+import "./blind-form";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
+import "./csv-import-view";
 import "./journal-view";
 import "./pick-view";
 import "./labels-view";
@@ -30,14 +33,32 @@ import "./review-view";
 import "./settings-view";
 import "./stats-view";
 import "./year-view";
+import "./supplies-view";
+import "./supply-form";
 import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
 import "./share-view";
 import { cigarName, errorText, t } from "./format";
-import { gatheringOf, gatheringTitle } from "./gathering-api";
+import { gatheringOf, gatheringTitle, reviewCigarName } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
+
+/** Forms and screens that only change what the household shares: a read-only viewer gets a line instead. */
+const SHARED_VIEWS = new Set<Route["view"]>([
+  "purchase",
+  "purchase-edit",
+  "humidor-form",
+  "cigar-form",
+  "wishlist-add",
+  "import",
+  "place-form",
+  "count",
+  "gathering-form",
+  "supply-form",
+  "import-csv",
+  "blind-form",
+]);
 
 interface PanelRoute {
   prefix: string;
@@ -137,11 +158,13 @@ class VitolaPanel extends LitElement {
         return t("panel.settings");
       case "import":
         return t("panel.import");
+      case "import-csv":
+        return t("panel.importCsv");
       case "place-form":
         return route.id ? t("panel.editPlace") : t("panel.addPlace");
       case "review": {
         const review = this._index?.reviews.get(route.id);
-        return review ? cigarName(this._index?.cigars.get(review.cigar_id)) : t("panel.review");
+        return review && this._index ? reviewCigarName(this._index, review) : t("panel.review");
       }
       case "review-form":
         return route.id ? t("panel.editReview") : t("panel.logSmoke");
@@ -173,6 +196,12 @@ class VitolaPanel extends LitElement {
       }
       case "gathering-form":
         return t("panel.editGathering");
+      case "supplies":
+        return t("panel.supplies");
+      case "supply-form":
+        return route.id ? t("panel.editSupply") : t("panel.addSupply");
+      case "blind-form":
+        return t("blind.startTitle");
     }
   }
 
@@ -204,6 +233,7 @@ class VitolaPanel extends LitElement {
         : nothing}
       <main>
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+        ${home && this._index?.readOnly ? readOnlyNote() : nothing}
         ${this.renderSmokeBar(route)}
         ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">${t("common.loading")}</p>`}
       </main>
@@ -225,13 +255,13 @@ class VitolaPanel extends LitElement {
     const index = this._index;
     if (!index) return nothing;
     const plus = html`<svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" /></svg>`;
-    if (route.view === "humidors" && index.data.humidors.length) {
+    if (route.view === "humidors" && index.data.humidors.length && !index.readOnly) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "purchase" })}>${plus} ${t("panel.addPurchase")}</button>`;
     }
     if (route.view === "journal" && index.data.reviews.length) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} ${t("panel.logSmoke")}</button>`;
     }
-    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on)) {
+    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on) && !index.readOnly) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} ${t("panel.addCigar")}</button>`;
     }
     return nothing;
@@ -265,6 +295,8 @@ class VitolaPanel extends LitElement {
       if (!present) return html`<div class="card">${t("panel.reviewDeleted")}</div>`;
     }
     if (!(route.view === "box" && route.smoke)) this._boxSmoke = undefined;
+    // Screens that only change what the household shares (SPEC §3a).
+    if (index.readOnly && SHARED_VIEWS.has(route.view)) return readOnlyCard();
     switch (route.view) {
       case "humidors":
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;
@@ -301,6 +333,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-wishlist-add .hass=${this.hass} .index=${index}></vitola-wishlist-add>`;
       case "import":
         return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
+      case "import-csv":
+        return html`<vitola-csv-import-view .hass=${this.hass} .index=${index}></vitola-csv-import-view>`;
       case "settings":
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":
@@ -346,6 +380,12 @@ class VitolaPanel extends LitElement {
         return html`<vitola-gathering-view .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-view>`;
       case "gathering-form":
         return keyed(this.route?.path ?? "", html`<vitola-gathering-form .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-form>`);
+      case "supplies":
+        return html`<vitola-supplies-view .hass=${this.hass} .index=${index}></vitola-supplies-view>`;
+      case "supply-form":
+        return keyed(this.route?.path ?? "", html`<vitola-supply-form .hass=${this.hass} .index=${index} .supplyId=${route.id}></vitola-supply-form>`);
+      case "blind-form":
+        return keyed(this.route?.path ?? "", html`<vitola-blind-form .hass=${this.hass} .index=${index}></vitola-blind-form>`);
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

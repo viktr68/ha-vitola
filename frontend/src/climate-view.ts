@@ -77,7 +77,9 @@ export class VitolaClimateView extends LitElement {
       <div class="card">
         <div class="row">
           <h2 class="grow">${humidor.name}</h2>
-          <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>${t("common.edit")}</button>
+          ${this.index.readOnly
+            ? nothing
+            : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>${t("common.edit")}</button>`}
         </div>
         ${segmented(CLIMATE_PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
@@ -90,7 +92,7 @@ export class VitolaClimateView extends LitElement {
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
         ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? t("common.loading") : ""}</p>`}
       </div>
-      ${humidor.humidity_entity || humidor.temperature_entity
+      ${(humidor.humidity_entity || humidor.temperature_entity) && !this.index.readOnly
         ? html`<vitola-calibrate .hass=${this.hass} .humidor=${humidor}></vitola-calibrate>`
         : nothing}
     `;

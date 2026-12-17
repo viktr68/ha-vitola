@@ -60,6 +60,10 @@
       },
       "temperature": {
         "name": "Temperature"
+      },
+      "supplies_low": {
+        "name": "Supplies low",
+        "unit_of_measurement": "supplies"
       }
     },
     "binary_sensor": {
@@ -941,6 +945,96 @@
     },
     "smoke_by_or_window": {
       "message": "Give a smoke-by date or a smoke-by window, not both"
+    },
+    "no_supply": {
+      "message": "No supply {id}"
+    },
+    "take_at_least_one": {
+      "message": "Take at least one"
+    },
+    "csv_one_file": {
+      "message": "Send one CSV file"
+    },
+    "csv_too_big": {
+      "message": "The file is too large ({mb} MB at most). Split it into smaller files"
+    },
+    "csv_not_text": {
+      "message": "This doesn't look like a CSV file. Save the sheet as CSV and try again"
+    },
+    "csv_empty": {
+      "message": "The file is empty"
+    },
+    "csv_no_rows": {
+      "message": "The file has a header row but no rows"
+    },
+    "csv_too_wide": {
+      "message": "The file has more than {max} columns"
+    },
+    "csv_too_many_rows": {
+      "message": "The file has more than {max} rows. Split it into smaller files"
+    },
+    "csv_unreadable": {
+      "message": "The file can't be read as CSV: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "Row {line} can't be imported; untick it"
+    },
+    "blind_host_adds": {
+      "message": "At a blind tasting the host hands out the numbers: ask them to add you"
+    },
+    "blind_stick_from_number": {
+      "message": "At a blind tasting the stick comes from the number"
+    },
+    "blind_one_number": {
+      "message": "One number per person at a blind tasting"
+    },
+    "not_blind": {
+      "message": "This isn't a blind tasting"
+    },
+    "blind_no_number": {
+      "message": "There is no number {number} at this blind tasting"
+    },
+    "blind_sticks_left": {
+      "message": "Not enough sticks for #{number}: {n} left"
+    },
+    "blind_needs_numbers": {
+      "message": "A blind tasting needs at least one number"
+    },
+    "blind_too_many": {
+      "message": "A blind tasting has at most {max} numbers"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: pick a stick or a cigar"
+    },
+    "blind_until_reveal": {
+      "message": "A blind smoke keeps its cigar hidden until the host reveals it"
+    },
+    "blind_revealed": {
+      "message": "This blind tasting is already revealed"
+    },
+    "blind_host_reveals": {
+      "message": "Only the host can reveal a blind tasting"
+    },
+    "blind_reveal_first": {
+      "message": "Reveal the blind tasting first"
+    },
+    "blind_cigar": {
+      "message": "A blind tasting not yet revealed uses this cigar"
+    },
+    "blind_own_line": {
+      "message": "At a blind tasting you are one of the people, with your number"
+    },
+    "read_only": {
+      "message": "An admin has made you read-only in Vitola. You can still log and change your own smokes"
+    },
+    "not_your_review": {
+      "message": "That review is someone else's. You can change only your own"
+    },
+    "not_your_smoke": {
+      "message": "That smoke is someone else's. You can change only your own"
+    },
+    "admins_only": {
+      "message": "Only a Home Assistant admin can choose who is read-only"
     }
   }
 }

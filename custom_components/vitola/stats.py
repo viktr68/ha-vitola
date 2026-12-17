@@ -14,7 +14,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .messages import Msg
-from .models import STRENGTHS, THIRDS
+from .models import STRENGTHS, THIRDS, hidden
 
 PERIODS = ["12m", "year", "all"]
 
@@ -149,6 +149,8 @@ def compute(
 
     reviews = []
     for r in data["reviews"].values():
+        if hidden(r):  # blind, not yet revealed: in no average (SPEC §4c)
+            continue
         when = _local_date(r.get("started_at") or r.get("created_at"))
         if in_period(when):
             reviews.append((r, when))
@@ -336,6 +338,7 @@ def compute(
             for norm, n in sorted(flavors.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
         "score_by": {name: finish_scores(name) for name in score_by},
+        "blind": _blind_vs_known(data["reviews"].values(), [r for r, _ in reviews], score),
     }
 
     # ----- money ----------------------------------------------------------------
@@ -447,3 +450,32 @@ def compute(
         "money": money,
         "aging": aging,
     }
+
+
+def _blind_vs_known(all_reviews, period_reviews, score) -> list[dict[str, Any]]:
+    """Per cigar tasted blind in the period (SPEC §4c): the blind average against the
+    known one. Known is every other scored review of it, all time; the host's own review
+    of a number they picked counts as known."""
+    def blind(r) -> bool:
+        return bool(r.get("blind")) and not r["blind"].get("knew")
+
+    blind_avg: dict[str, _Avg] = defaultdict(_Avg)
+    for r in period_reviews:
+        if blind(r) and r.get("score") is not None and r.get("cigar_id"):
+            blind_avg[r["cigar_id"]].add(r["score"])
+    known_avg: dict[str, _Avg] = defaultdict(_Avg)
+    for r in all_reviews:
+        if r.get("cigar_id") in blind_avg and not blind(r) and r.get("score") is not None:
+            known_avg[r["cigar_id"]].add(r["score"])
+    rows = [
+        {
+            "cigar_id": cigar_id,
+            "blind_score": score(avg.value),
+            "blind_smokes": avg.n,
+            "known_score": score(known_avg[cigar_id].value) if cigar_id in known_avg else None,
+            "known_smokes": known_avg[cigar_id].n if cigar_id in known_avg else 0,
+        }
+        for cigar_id, avg in blind_avg.items()
+    ]
+    rows.sort(key=lambda r: (-r["blind_smokes"], -(r["blind_score"] or 0)))
+    return rows

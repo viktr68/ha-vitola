@@ -14,6 +14,7 @@ import { navigate } from "./nav";
 import "./count-start";
 import "./photos";
 import { shared } from "./styles";
+import { isLow, suppliesOf } from "./supplies-api";
 
 /** The "Ready to smoke" list: the end of the window first. */
 const URGENT: (string | null)[] = ["past", "closing", "ready"];
@@ -78,7 +79,9 @@ export class VitolaHumidorsView extends LitElement {
       return html`<div class="card empty">
         <h2>${t("humidors.emptyTitle")}</h2>
         <p class="muted">${t("humidors.emptyText")}</p>
-        <button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="primary" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>`}
       </div>`;
     }
     const total = this.index.data.holdings.reduce((n, h) => n + h.quantity, 0);
@@ -96,7 +99,10 @@ export class VitolaHumidorsView extends LitElement {
       <div class="row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
         ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>${t("humidors.printList")}</button>` : nothing}
-        <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>
+        ${this.renderSuppliesLink()}
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>`}
       </div>
       ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>${t("humidors.pick")}</button>` : nothing}
       ${goals || this._ready
@@ -107,7 +113,7 @@ export class VitolaHumidorsView extends LitElement {
             </button>
           </div>`
         : nothing}
-      ${this._ready ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
+      ${this._ready || this.index.readOnly ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${this._ready
         ? this.renderReady(ready)
@@ -261,6 +267,14 @@ export class VitolaHumidorsView extends LitElement {
     `;
   }
 
+  /** Supplies (SPEC §4d), with how many are low. */
+  private renderSuppliesLink() {
+    const low = suppliesOf(this.index).filter(isLow).length;
+    return html`<button class="link" @click=${() => navigate(this, { view: "supplies" })}>
+      ${low ? t("humidors.suppliesLow", { count: low }) : t("humidors.supplies")}
+    </button>`;
+  }
+
   private renderHumidor(h: Humidor) {
     const count = humidorCount(this.index, h);
 
@@ -275,7 +289,9 @@ export class VitolaHumidorsView extends LitElement {
             : nothing}
         </div>
         <button class="link" @click=${() => navigate(this, { view: "labels", humidorId: h.id })}>${t("humidors.labels")}</button>
-        <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: h.id })}>${t("common.edit")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form", id: h.id })}>${t("common.edit")}</button>`}
       </div>
       <div class="stats">
         ${this.renderHumidity(h)} ${this.renderTemperature(h)}
@@ -292,7 +308,9 @@ export class VitolaHumidorsView extends LitElement {
             <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>${t("humidors.climate")}</button>
           </div>`
         : nothing}
-      <vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>
+      ${this.index.readOnly
+        ? nothing
+        : html`<vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>`}
       ${humidorLayout(this.index, h).map(
         (shelf) => html`
           ${h.shelves.length
@@ -307,9 +325,11 @@ export class VitolaHumidorsView extends LitElement {
           )}
         `,
       )}
-      <div class="actions">
-        <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>${t("humidors.addHere")}</button>
-      </div>
+      ${this.index.readOnly
+        ? nothing
+        : html`<div class="actions">
+            <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>${t("humidors.addHere")}</button>
+          </div>`}
     </div>`;
   }
 

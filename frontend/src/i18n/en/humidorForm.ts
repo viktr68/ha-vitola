@@ -29,6 +29,13 @@ export default {
   lastChanged: "Last changed",
   changedToday: "Changed today",
   changeEvery: "Change every (days)",
+  takePacks: "Take the packs from Supplies",
+  takeCount: "Packs",
+  takeFrom: "From",
+  takeLeft: "{left} left",
+  takeHelp: "Taken when you save.",
+  takeMore: "Only {left} left: saving leaves none.",
+  takeNone: "None left: the count stays at 0.",
   notes: "Notes",
   confirmDelete: "Delete {name}?",
 };

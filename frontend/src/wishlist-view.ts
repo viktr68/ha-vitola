@@ -95,7 +95,9 @@ export class VitolaWishlistView extends LitElement {
         : html`<div class="card empty">
             <h2>${t("wishlist.emptyTitle")}</h2>
             <p class="muted">${t("wishlist.emptyText")}</p>
-            <button class="primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${t("wishlist.addCigar")}</button>
+            ${this.index.readOnly
+              ? nothing
+              : html`<button class="primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${t("wishlist.addCigar")}</button>`}
           </div>`}
       ${bought.length
         ? html`<details class="card bought">
@@ -141,10 +143,12 @@ export class VitolaWishlistView extends LitElement {
           ? html` · <a href=${e.product_url} target="_blank" rel="noreferrer">${t("wishlist.link")}</a>`
           : nothing}
       </div>
-      <div class="row buttons">
-        <button class="primary" @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>${t("wishlist.buy")}</button>
-        <button ?disabled=${this._busy} @click=${() => this.edit(e)}>${editing ? t("common.close") : t("common.edit")}</button>
-      </div>
+      ${this.index.readOnly
+        ? nothing
+        : html`<div class="row buttons">
+            <button class="primary" @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>${t("wishlist.buy")}</button>
+            <button ?disabled=${this._busy} @click=${() => this.edit(e)}>${editing ? t("common.close") : t("common.edit")}</button>
+          </div>`}
       ${editing ? this.renderEdit(e) : nothing}
     </div>`;
   }
@@ -220,14 +224,16 @@ export class VitolaWishlistView extends LitElement {
         <a href="#" class="plain" @click=${(ev: Event) => (ev.preventDefault(), navigate(this, { view: "cigar", id: cigar.id }))}>${cigarName(cigar)}</a>
         <div class="muted small">${t("wishlist.boughtOn", { date: dateText(this.hass, e.bought_on) })}${e.note ? ` · ${e.note}` : ""}</div>
       </div>
-      <button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.restore(this.hass, e.id))}>${t("wishlist.putBack")}</button>
-      <button
-        class="link danger"
-        ?disabled=${this._busy}
-        @click=${() => confirm(t("wishlist.confirmDelete", { name: cigarName(cigar) })) && this.run(() => wishlistApi.remove(this.hass, e.id))}
-      >
-        ${t("common.delete")}
-      </button>
+      ${this.index.readOnly
+        ? nothing
+        : html`<button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.restore(this.hass, e.id))}>${t("wishlist.putBack")}</button>
+            <button
+              class="link danger"
+              ?disabled=${this._busy}
+              @click=${() => confirm(t("wishlist.confirmDelete", { name: cigarName(cigar) })) && this.run(() => wishlistApi.remove(this.hass, e.id))}
+            >
+              ${t("common.delete")}
+            </button>`}
     </div>`;
   }
 

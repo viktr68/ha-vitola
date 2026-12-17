@@ -42,7 +42,8 @@
     "wishlist": "rad på önskelistan",
     "counts": "inventering",
     "gatherings": "sällskap",
-    "guests": "gäst"
+    "guests": "gäst",
+    "supplies": "tillbehör"
   },
   "collection": {
     "humidors": "humidorer",
@@ -58,7 +59,8 @@
     "wishlist": "önskelista",
     "counts": "inventeringar",
     "gatherings": "sällskap",
-    "guests": "gäster"
+    "guests": "gäster",
+    "supplies": "tillbehör"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -75,6 +77,7 @@
     "counts_one": "{count} inventering",
     "gatherings_one": "{count} sällskap",
     "guests_one": "{count} gäst",
+    "supplies_one": "{count} tillbehör",
     "humidors_other": "{count} humidorer",
     "places_other": "{count} platser",
     "stores_other": "{count} butiker",
@@ -88,7 +91,8 @@
     "wishlist_other": "{count} rader på önskelistan",
     "counts_other": "{count} inventeringar",
     "gatherings_other": "{count} sällskap",
-    "guests_other": "{count} gäster"
+    "guests_other": "{count} gäster",
+    "supplies_other": "{count} tillbehör"
   },
   "undo": {
     "review_of": "omdömet av {cigar}",
@@ -104,7 +108,9 @@
     "purchase_changed": "{cigar} har rökts, getts bort eller ändrats sedan dess",
     "a_purchase": "ett köp",
     "spot_changed": "cigarrer av {cigar} på {spot} har ändrats sedan dess",
-    "humidor_deleted": "en humidor som den flyttade cigarrer från har tagits bort"
+    "humidor_deleted": "en humidor som den flyttade cigarrer från har tagits bort",
+    "store_used": "{store} har köp som lagts till sedan dess",
+    "place_used": "{place} har cigarrstunder som lagts till sedan dess"
   },
   "import": {
     "backup_files": "Säkerhetskopian har {expected} {files} av typen {kind} men {picked}. Välj alla filer i säkerhetskopian.",

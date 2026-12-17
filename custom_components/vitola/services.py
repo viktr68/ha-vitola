@@ -1,4 +1,6 @@
-"""Actions for automations, scripts and voice (SPEC §3). All return data."""
+"""Actions for automations, scripts and voice (SPEC §3). All return data.
+
+Each action function carries an `access` mark (SPEC §3a); one without counts as shared."""
 
 from __future__ import annotations
 
@@ -11,7 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from . import bandscan, gatherings, sessions
+from . import access, bandscan, gatherings, sessions
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager, not_found
@@ -196,11 +198,20 @@ def _manager(hass: HomeAssistant) -> VitolaManager:
 
 
 def _run(func):
-    """Turn Vitola's refusals into errors the UI shows to the user."""
+    """Turn Vitola's refusals into errors the UI shows to the user.
+
+    A read-only caller (SPEC §3a) is refused a shared action here; with no user in the
+    context (automations, scripts, voice satellites) every action runs, as before."""
+    kind = access.access_of(func) or access.SHARED
 
     async def handler(call: ServiceCall) -> ServiceResponse:
         try:
-            result = func(_manager(call.hass), call)
+            manager = _manager(call.hass)
+            if kind == access.SHARED and await access.async_is_read_only(
+                call.hass, manager, call.context.user_id
+            ):
+                raise VitolaError(access.CODE, "read_only")
+            result = func(manager, call)
             if hasattr(result, "__await__"):
                 result = await result
         except VitolaError as err:
@@ -213,9 +224,12 @@ def _run(func):
             ) from err
         return result
 
+    # The function's own mark, unset when it has none (a test catches that).
+    setattr(handler, access.ATTR, access.access_of(func))
     return handler
 
 
+@access.shared
 def _add_purchase(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     data = dict(call.data)
     placement = {
@@ -228,6 +242,7 @@ def _add_purchase(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return {"purchase_id": purchase["id"], "cigar": manager.cigar_label(purchase["cigar_id"])}
 
 
+@access.shared
 def _move(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     holding = manager.move(
         call.data["holding_id"],
@@ -239,6 +254,7 @@ def _move(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return {"holding_id": holding["id"], "quantity": holding["quantity"]}
 
 
+@access.own
 def _smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     holding_id = call.data.get("holding_id") or manager.pick_holding(
         call.data["cigar_id"], call.data.get("humidor_id")
@@ -246,6 +262,7 @@ def _smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return manager.remove_sticks(holding_id, 1, "smoked")
 
 
+@access.own
 async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     data = dict(call.data)
     holding_id = data.pop("holding_id", None)
@@ -280,9 +297,11 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
     return manager.review_summary(review) | {"conditions": review["conditions"]}
 
 
+@access.reads
 def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     # Automations and voice read the texts: plain text in the server's language.
     return plain(suggest(manager, dict(call.data)), manager.hass.config.language)
+@access.own
 def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     holding_id = call.data.get("holding_id")
     cigar_id = call.data.get("cigar_id")
@@ -300,8 +319,16 @@ def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return sessions.summary(manager, session)
 
 
+async def _check_session(manager: VitolaManager, call: ServiceCall, session: dict[str, Any]) -> None:
+    """A read-only caller acts only on their own live smoke (SPEC §3a)."""
+    if await access.async_is_read_only(manager.hass, manager, call.context.user_id):
+        access.check_own_session(session, call.context.user_id)
+
+
+@access.own
 async def _finish_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    await _check_session(manager, call, session)
     extra: dict[str, Any] = {}
     if "score" in call.data:
         extra["score"] = manager.score_from_scale(call.data["score"])
@@ -320,11 +347,14 @@ async def _finish_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, 
     }
 
 
-def _cancel_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+@access.own
+async def _cancel_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     session = sessions.pick(manager, call.data.get("session_id"), call.context.user_id)
+    await _check_session(manager, call, session)
     return sessions.cancel(manager, session["id"])
 
 
+@access.reads
 async def _scan_band(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     return await bandscan.async_scan(
         manager.hass,

@@ -10,6 +10,8 @@ import type { Key, Message } from "./i18n/index.ts";
 import { navigate } from "./nav";
 import { LIKE_KEY } from "./pick-like";
 import "./pick-like";
+import "./cigar-drawing";
+import { frameFor, type CigarSize } from "./cigar-shape";
 import "./photos";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -294,6 +296,8 @@ export class VitolaPickView extends LitElement {
     const shown = result.suggestions.slice(start, start + this.pageSize);
     const more = result.suggestions.length > this.pageSize;
     const end = start + this.pageSize >= result.suggestions.length;
+    // One frame for every suggestion, so their sizes compare honestly (SPEC §9l).
+    const frame = frameFor(result.suggestions.map((s) => this.sizeOf(s)));
     return html`<div class="results ${this._busy ? "busy" : ""}">
       <div class="row heading">
         <h3 class="grow">
@@ -301,7 +305,7 @@ export class VitolaPickView extends LitElement {
         </h3>
         ${this._surprise ? html`<span class="muted">${t("pick.ofTotal", { total: result.total })}</span>` : nothing}
       </div>
-      ${shown.map((s) => this.renderSuggestion(s))}
+      ${shown.map((s) => this.renderSuggestion(s, frame))}
       ${more
         ? html`<div class="actions another">
             <button @click=${() => this.another()}>
@@ -316,9 +320,11 @@ export class VitolaPickView extends LitElement {
     if (!result.in_stock) {
       return html`<div class="card results">
         <p>${t("pick.nothingInStock")}</p>
-        <div class="actions">
-          <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>${t("pick.addPurchase")}</button>
-        </div>
+        ${this.index.readOnly
+          ? nothing
+          : html`<div class="actions">
+              <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>${t("pick.addPurchase")}</button>
+            </div>`}
       </div>`;
     }
     return html`<div class="card results">
@@ -337,7 +343,12 @@ export class VitolaPickView extends LitElement {
     </div>`;
   }
 
-  private renderSuggestion(s: Suggestion) {
+  /** What the drawing needs: the cigar's own fields, else the size the suggestion carries. */
+  private sizeOf(s: Suggestion): CigarSize {
+    return this.index.cigars.get(s.cigar_id) ?? { length_mm: s.length_mm, ring_gauge: s.ring_gauge };
+  }
+
+  private renderSuggestion(s: Suggestion, frame: number) {
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
     const size = [lengthText(this.hass, s.length_mm), s.ring_gauge ? t("common.ring", { gauge: s.ring_gauge }) : ""].filter(Boolean).join(" × ");
     const facts = [size, enumLabel("strength", s.strength)].filter(Boolean).join(" · ");
@@ -355,6 +366,7 @@ export class VitolaPickView extends LitElement {
         </div>
         ${s.average_score != null ? html`<span class="score">${scoreText(this.index.settings, s.average_score)}</span>` : nothing}
       </div>
+      <vitola-cigar-drawing class="drawing" .hass=${this.hass} .cigar=${this.sizeOf(s)} .frame=${frame}></vitola-cigar-drawing>
       ${s.like_reason ? html`<p class="why like">${textOf(s.like_reason)}</p>` : nothing}
       <p class="why">${textOf(s.reason)}</p>
       <div class="facts muted">
@@ -440,6 +452,10 @@ export class VitolaPickView extends LitElement {
       }
       .why.like + .why {
         margin-top: 4px;
+      }
+      .drawing {
+        margin-top: 10px;
+        --vitola-drawing-width: 260px;
       }
       .facts {
         display: flex;

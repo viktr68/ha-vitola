@@ -7,7 +7,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from . import palate, stats
+from . import access, palate, stats
 from .const import DOMAIN
 from .manager import VitolaManager, not_found
 from .websocket_api import _with_manager
@@ -26,6 +26,7 @@ def async_register(hass: HomeAssistant) -> None:
     }
 )
 @callback
+@access.reads
 @_with_manager
 def ws_palate(hass, connection, msg, manager: VitolaManager) -> None:
     """Your palate: the caller's reviews in the period, weighted by liking."""
@@ -46,6 +47,7 @@ def ws_palate(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.reads
 @_with_manager
 def ws_palate_cigars(hass, connection, msg, manager: VitolaManager) -> None:
     """One or two cigars' profiles (everyone's reviews, or only the caller's)."""

@@ -7,6 +7,8 @@ export default {
   add: "Lägg till humidor",
   summary: { one: "{sticks} cigarrer i {count} humidor", other: "{sticks} cigarrer i {count} humidorer" },
   printList: "Skriv ut lista",
+  supplies: "Tillbehör",
+  suppliesLow: { one: "Tillbehör ({count} snart slut)", other: "Tillbehör ({count} snart slut)" },
   pick: "Vad ska jag röka?",
   filterLabel: "Visa",
   all: "Alla",

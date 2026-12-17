@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from . import gatherings
 from .conditions import async_conditions
+from . import access
 from .const import DOMAIN
 from .manager import VitolaManager
 from .websocket_api import _with_manager, _with_manager_async
@@ -26,6 +27,15 @@ _PERSON = vol.Schema(
         vol.Optional("cigar_text"): vol.Any(None, vol.All(str, vol.Length(max=200))),
         vol.Optional("score"): vol.Any(None, vol.Coerce(float)),
         vol.Optional("note"): vol.Any(None, vol.All(str, vol.Length(max=500))),
+        # A blind tasting's number (SPEC §4c).
+        vol.Optional("number"): vol.Any(None, vol.Coerce(int)),
+    }
+)
+
+_NUMBER = vol.Schema(
+    {
+        vol.Optional("holding_id"): vol.Any(None, str),
+        vol.Optional("cigar_id"): vol.Any(None, str),
     }
 )
 
@@ -44,6 +54,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_guest_rename,
         ws_guest_merge,
         ws_guest_delete,
+        ws_reveal,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -51,7 +62,8 @@ def async_register(hass: HomeAssistant) -> None:
 async def _users(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The household: HA users people log in as (not system users)."""
     return [
-        {"id": user.id, "name": user.name or ""}
+        # `admin`: Settings' "who can edit" lists admins without a switch (SPEC §3a).
+        {"id": user.id, "name": user.name or "", "admin": user.is_admin}
         for user in await hass.auth.async_get_users()
         if user.is_active and not user.system_generated
     ]
@@ -63,6 +75,7 @@ async def _known(hass: HomeAssistant) -> set[str]:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/users"})
 @websocket_api.async_response
+@access.reads
 async def ws_users(hass, connection, msg) -> None:
     """Names to show for `smoked_by` and to pick people from."""
     connection.send_result(msg["id"], {"users": await _users(hass)})
@@ -78,11 +91,14 @@ async def ws_users(hass, connection, msg) -> None:
             vol.Optional("new_cigar"): vol.Any(None, dict),
         },
         vol.Optional("people", default=list): [_PERSON],
+        # A blind tasting: the numbers, #1 first (SPEC §4c).
+        vol.Optional("blind"): vol.All([_NUMBER], vol.Length(min=1)),
         # Fill conditions from HA when the panel sends none.
         vol.Optional("fill_conditions", default=True): bool,
     }
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_log(hass, connection, msg, manager: VitolaManager) -> None:
     """Log a smoke with others: the gathering, my review and everyone's sticks."""
@@ -112,8 +128,14 @@ async def ws_log(hass, connection, msg, manager: VitolaManager) -> None:
         people=_scored(manager, msg["people"]),
         known_users=await _known(hass),
         user_id=connection.user.id,
+        blind=msg.get("blind"),
     )
-    connection.send_result(msg["id"], gathering)
+    connection.send_result(msg["id"], _seen(gathering, connection))
+
+
+def _seen(gathering: dict[str, Any], connection) -> dict[str, Any]:
+    """Before a blind tasting is revealed, only its host sees which cigar each number is."""
+    return gatherings.for_user(gathering, connection.user.id)
 
 
 def _started(value: Any):
@@ -138,13 +160,14 @@ def _scored(manager: VitolaManager, people: list[dict[str, Any]]) -> list[dict[s
     {vol.Required("type"): f"{DOMAIN}/gathering/from_review", vol.Required("review_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_from_review(hass, connection, msg, manager: VitolaManager) -> None:
     """Turn a smoke into a gathering, so others can be added to it."""
     gathering = gatherings.log_gathering(
         manager, {}, from_review_id=msg["review_id"], user_id=connection.user.id
     )
-    connection.send_result(msg["id"], gathering)
+    connection.send_result(msg["id"], _seen(gathering, connection))
 
 
 @websocket_api.websocket_command(
@@ -155,10 +178,11 @@ def ws_from_review(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(
-        msg["id"], gatherings.update_gathering(manager, msg["gathering_id"], msg["values"])
+        msg["id"], _seen(gatherings.update_gathering(manager, msg["gathering_id"], msg["values"]), connection)
     )
 
 
@@ -166,6 +190,7 @@ def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/gathering/delete", vol.Required("gathering_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_delete(hass, connection, msg, manager: VitolaManager) -> None:
     """Delete a gathering; its reviews and given-away sticks stay."""
@@ -181,6 +206,7 @@ def ws_delete(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_add_people(hass, connection, msg, manager: VitolaManager) -> None:
     gathering = gatherings.add_people(
@@ -190,7 +216,7 @@ async def ws_add_people(hass, connection, msg, manager: VitolaManager) -> None:
         known_users=await _known(hass),
         user_id=connection.user.id,
     )
-    connection.send_result(msg["id"], gathering)
+    connection.send_result(msg["id"], _seen(gathering, connection))
 
 
 @websocket_api.websocket_command(
@@ -202,6 +228,7 @@ async def ws_add_people(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_update_person(hass, connection, msg, manager: VitolaManager) -> None:
     values = dict(msg["values"])
@@ -209,7 +236,7 @@ def ws_update_person(hass, connection, msg, manager: VitolaManager) -> None:
         values["score"] = manager.score_from_scale(float(values["score"]))
     connection.send_result(
         msg["id"],
-        gatherings.update_person(manager, msg["gathering_id"], msg["line_id"], values),
+        _seen(gatherings.update_person(manager, msg["gathering_id"], msg["line_id"], values), connection),
     )
 
 
@@ -221,10 +248,11 @@ def ws_update_person(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_remove_person(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(
-        msg["id"], gatherings.remove_person(manager, msg["gathering_id"], msg["line_id"])
+        msg["id"], _seen(gatherings.remove_person(manager, msg["gathering_id"], msg["line_id"]), connection)
     )
 
 
@@ -236,6 +264,7 @@ def ws_remove_person(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_guest_rename(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], gatherings.rename_guest(manager, msg["guest_id"], msg["name"]))
@@ -249,6 +278,7 @@ def ws_guest_rename(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_guest_merge(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(
@@ -260,8 +290,23 @@ def ws_guest_merge(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/guest/delete", vol.Required("guest_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_guest_delete(hass, connection, msg, manager: VitolaManager) -> None:
     """Forget a guest's name everywhere; their sticks stay, unnamed."""
     manager.delete("guests", msg["guest_id"])
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/gathering/reveal", vol.Required("gathering_id"): str}
+)
+@websocket_api.async_response
+@access.shared
+@_with_manager_async
+async def ws_reveal(hass, connection, msg, manager: VitolaManager) -> None:
+    """The host reveals a blind tasting: every number gets its cigar (SPEC §4c)."""
+    gathering = gatherings.reveal(
+        manager, msg["gathering_id"], connection.user.id, known_users=await _known(hass)
+    )
+    connection.send_result(msg["id"], gathering)

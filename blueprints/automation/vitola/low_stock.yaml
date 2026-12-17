@@ -2,7 +2,8 @@ blueprint:
   name: Vitola - low stock
   description: >
     Sends a notification when a cigar's stock falls to its low-stock mark (set
-    on the cigar in Vitola), naming the cigar and how many are left.
+    on the cigar in Vitola), naming the cigar and how many are left. Supplies
+    such as humidity packs and butane too, when they have a low-stock level.
   domain: automation
   author: Vitola
   source_url: https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/low_stock.yaml
@@ -18,6 +19,12 @@ blueprint:
           filter:
             - integration: vitola
               domain: event
+    supplies:
+      name: Supplies too
+      description: Also tell when a supply (humidity packs, butane…) runs low.
+      default: true
+      selector:
+        boolean:
     notify_entities:
       name: Notify
       description: Where to send it, such as your phone from the Home Assistant app.
@@ -66,10 +73,15 @@ conditions:
     value_template: "{{ trigger.from_state is not none }}"
   - condition: template
     value_template: "{{ trigger.to_state.attributes.event_type == 'low_stock' }}"
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.supply is not defined or supplies }}"
 
 variables:
   quiet_enabled: !input quiet_enabled
-  cigar: "{{ trigger.to_state.attributes.cigar }}"
+  supplies: !input supplies
+  # A cigar's event names the cigar; a supply's names the supply and its unit.
+  name: "{{ trigger.to_state.attributes.cigar | default(trigger.to_state.attributes.supply) }}"
+  unit: "{{ trigger.to_state.attributes.unit | default('', true) }}"
   remaining: "{{ trigger.to_state.attributes.remaining | int(0) }}"
 
 actions:
@@ -90,4 +102,4 @@ actions:
     data:
       title: Vitola
       message: >-
-        {% if remaining == 0 %}{{ cigar }}: none left.{% else %}{{ cigar }}: only {{ remaining }} left.{% endif %}
+        {% if remaining == 0 %}{{ name }}: none left.{% else %}{{ name }}: only {{ remaining }}{{ ' ' ~ unit if unit else '' }} left.{% endif %}

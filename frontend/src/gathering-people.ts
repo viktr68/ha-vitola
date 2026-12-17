@@ -4,7 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
 import { cigarName, t } from "./format";
-import { guests, type PersonInput, type User } from "./gathering-api";
+import { guests, numberText, type PersonInput, type User } from "./gathering-api";
 import { spotText } from "./spot";
 import { shared } from "./styles";
 
@@ -13,7 +13,8 @@ export interface PersonDraft {
   /** "u:<user>", "g:<guest>", "new" (a guest typed now) or "" (not picked). */
   who: string;
   name: string;
-  /** "" (a member adds it themselves), "h:<holding>", "c:<cigar>" or "own" (a guest brought their own). */
+  /** "" (a member adds it themselves), "h:<holding>", "c:<cigar>" or "own" (a guest brought their own);
+   * at a blind tasting "n:<number>", or "" for not tasting. */
   what: string;
   text: string;
   score: string;
@@ -35,6 +36,7 @@ export function toPeople(drafts: PersonDraft[], scale: number): { people: Person
     else p.guest_name = d.name.trim();
     if (d.what.startsWith("h:")) p.holding_id = d.what.slice(2);
     if (d.what.startsWith("c:")) p.cigar_id = d.what.slice(2);
+    if (d.what.startsWith("n:")) p.number = Number(d.what.slice(2));
     if (!p.user_id) {
       if ((d.what === "own" || !d.what) && d.text.trim()) p.cigar_text = d.text.trim();
       if (d.score.trim() !== "") {
@@ -58,6 +60,8 @@ export class VitolaGatheringPeople extends LitElement {
     me: { attribute: false },
     /** Holdings already spoken for in this form (my own stick), so counts stay honest. */
     taken: { attribute: false },
+    /** A blind tasting's numbers: each person gets one instead of a stick (SPEC §4c). */
+    numbers: { attribute: false },
   };
   hass!: Hass;
   index!: Index;
@@ -65,6 +69,7 @@ export class VitolaGatheringPeople extends LitElement {
   lines: PersonDraft[] = [];
   me?: string;
   taken: string[] = [];
+  numbers: number[] = [];
 
   private emit(lines: PersonDraft[]) {
     this.lines = lines;
@@ -129,7 +134,13 @@ export class VitolaGatheringPeople extends LitElement {
       ${line.who === "new"
         ? html`<input class="spaced" placeholder=${t("gathering.guestNamePlaceholder")} autocomplete="off" .value=${line.name} @input=${(e: InputEvent) => this.change(i, { name: (e.target as HTMLInputElement).value })} />`
         : nothing}
-      ${line.who
+      ${line.who && this.numbers.length
+        ? html`<select class="spaced" aria-label=${t("blind.whichNumber")} @change=${(e: Event) => this.change(i, { what: (e.target as HTMLSelectElement).value })}>
+            <option value="" ?selected=${!line.what}>${t("blind.notTasting")}</option>
+            ${this.numbers.map((n) => html`<option value=${"n:" + n} ?selected=${line.what === "n:" + n}>${numberText(n)}</option>`)}
+          </select>`
+        : nothing}
+      ${line.who && !this.numbers.length
         ? html`<select class="spaced" aria-label=${t("gathering.whatSmoked")} @change=${(e: Event) => this.change(i, { what: (e.target as HTMLSelectElement).value })}>
             ${isUser
               ? html`<option value="" ?selected=${!line.what}>${t("gathering.addThemselves")}</option>`
@@ -150,7 +161,7 @@ export class VitolaGatheringPeople extends LitElement {
             </optgroup>
           </select>`
         : nothing}
-      ${guest && (line.what === "own" || !line.what)
+      ${guest && !this.numbers.length && (line.what === "own" || !line.what)
         ? html`<input class="spaced" placeholder=${t("gathering.whatSmokedOptional")} .value=${line.text} @input=${(e: InputEvent) => this.change(i, { text: (e.target as HTMLInputElement).value })} />`
         : nothing}
       ${line.what.startsWith("h:")

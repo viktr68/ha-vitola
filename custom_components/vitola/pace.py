@@ -12,6 +12,7 @@ from statistics import median
 from typing import Any
 
 from . import aging
+from .models import hidden
 from .stats import _local_date
 
 # Smokes are counted over the last 12 months, or since the cigar's first stock
@@ -122,7 +123,7 @@ def running_out(data: dict[str, Any], today: date, score_scale: int = 100) -> di
     """Cigars you score high that go fast, or sit at their low-stock threshold."""
     scores: dict[str, list[float]] = {}
     for r in data["reviews"].values():
-        if r.get("score") is not None:
+        if r.get("score") is not None and not hidden(r):  # blind, not yet revealed: counts nowhere (SPEC §4c)
             scores.setdefault(r["cigar_id"], []).append(r["score"])
     found = []
     for cigar_id, own in scores.items():

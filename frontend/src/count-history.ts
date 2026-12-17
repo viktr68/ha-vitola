@@ -47,7 +47,7 @@ export class VitolaCountHistory extends LitElement {
         <span class="grow muted">${h?.name ?? done[0]?.humidor_name ?? ""}</span>
       </div>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-      ${open
+      ${open && !this.index.readOnly
         ? html`<div class="card row">
             <span class="grow">${t("count.openNotice", { scope: scopeText(open), ago: agoText(this.hass, open.started_at) })}</span>
             <button class="primary" @click=${() => navigate(this, { view: "count", id: open.id })}>${t("count.resume")}</button>
@@ -72,7 +72,7 @@ export class VitolaCountHistory extends LitElement {
           : html`<span class="chip">${c.differences.length ? t("count.offChip", { count: c.differences.length }) : t("count.allMatched")}</span>`}
       </div>
       ${c.differences.map((d) => this.renderDifference(d))}
-      ${canUndo
+      ${canUndo && !this.index.readOnly
         ? html`<div class="actions">
             <button class="danger" ?disabled=${this._busy} @click=${() => this.undo(c)}>${t("count.undoCount")}</button>
           </div>`

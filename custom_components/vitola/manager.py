@@ -110,6 +110,7 @@ _SINGULAR = {
     "counts": "count",
     "gatherings": "gathering",
     "guests": "guest",
+    "supplies": "supply",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -206,6 +207,7 @@ class VitolaManager:
         self._fill_defaults()
         wishlist.fill_defaults(self)
         gatherings.fill_defaults(self)
+        supplies.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -303,6 +305,8 @@ class VitolaManager:
                 for shelf, names in record.get("compartments", {}).items()
                 if shelf in clean["shelves"]
             }
+        if collection == "reviews":
+            gatherings.check_review_update(self, record, clean)
         merged = record | clean
         self._check_record(collection, merged)
         if collection == "humidors" and ("shelves" in clean or "compartments" in clean):
@@ -599,7 +603,7 @@ class VitolaManager:
         return [r for r in self.data["reviews"].values() if r["cigar_id"] == cigar_id]
 
     def last_review(self) -> dict[str, Any] | None:
-        reviews = self.data["reviews"].values()
+        reviews = [r for r in self.data["reviews"].values() if not gatherings.hidden(r)]
         return max(reviews, key=lambda r: (r["started_at"], r["created_at"]), default=None)
 
     def _check_record(self, collection: str, record: dict[str, Any]) -> None:
@@ -620,7 +624,8 @@ class VitolaManager:
             if record["store_id"]:
                 self.get("stores", record["store_id"])
         if collection == "reviews":
-            self.get("cigars", record["cigar_id"])
+            if not gatherings.hidden(record):
+                self.get("cigars", record["cigar_id"])
             self._check_review(record)
 
     # ----- purchases and stock ----------------------------------------------
@@ -868,8 +873,12 @@ class VitolaManager:
         quantity: int = 1,
         reason: str = "smoked",
         to: str | None = None,
+        quiet: bool = False,
     ) -> dict[str, Any]:
-        """Take sticks out of stock because they were smoked or given away."""
+        """Take sticks out of stock because they were smoked or given away.
+
+        `quiet` holds back the events that name the cigar (a blind tasting, SPEC §4c).
+        """
         if reason not in ("smoked", "given_away"):
             raise VitolaError("invalid", "unknown_reason", reason=reason)
         holding = self.get("holdings", holding_id)
@@ -897,6 +906,8 @@ class VitolaManager:
             "quantity": int(quantity),
             "remaining": remaining,
         }
+        if quiet:
+            return result
         if reason == "smoked":
             self._fire(EVENT_STICK_SMOKED, result)
         self._check_low_stock(cigar_id)
@@ -1162,3 +1173,4 @@ class VitolaManager:
 from . import wishlist  # noqa: E402
 # Last: gatherings imports this module (SPEC §4c).
 from . import gatherings  # noqa: E402
+from . import supplies  # noqa: E402  (imports this module, SPEC §4d)

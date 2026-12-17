@@ -3,17 +3,25 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { THIRDS, cigarPhotoId, type Hass, type Index, type Review } from "./api";
-import { CONDITION_ORDER, conditionLabel, cigarName, conditionText, dateTimeText, enumLabel, flavorLabel, scoreText, t } from "./format";
+import { CONDITION_ORDER, conditionLabel, cigarName, conditionText, dateTimeText, enumLabel, errorText, flavorLabel, scoreText, t } from "./format";
 import {
   gatheringApi,
   gatheringOf,
   gatheringTitle,
   guestCigarText,
   guestName,
+  isBlindOpen,
+  isHidden,
+  isHost,
   namesText,
+  numberCigar,
+  numberText,
+  usualScore,
   peopleNames,
   reviewsIn,
   userName,
+  type Gathering,
+  type PersonLine,
   type User,
 } from "./gathering-api";
 import { navigate } from "./nav";
@@ -27,11 +35,15 @@ export class VitolaGatheringView extends LitElement {
     index: { attribute: false },
     gatheringId: { attribute: false },
     _users: { state: true },
+    _error: { state: true },
+    _busy: { state: true },
   };
   hass!: Hass;
   index!: Index;
   gatheringId!: string;
   _users: User[] = [];
+  _error = "";
+  _busy = false;
 
   connectedCallback() {
     super.connectedCallback();
@@ -43,27 +55,42 @@ export class VitolaGatheringView extends LitElement {
     if (!g) return html`<div class="card">${t("gathering.deleted")}</div>`;
     const me = this.hass.user?.id;
     const place = g.place_id ? this.index.places.get(g.place_id) : undefined;
-    const reviews = reviewsIn(this.index, g);
-    const joined = reviews.some((r) => r.smoked_by === me);
-    const waiting = g.people.filter((p) => p.user_id && !reviews.some((r) => r.smoked_by === p.user_id));
-    const guestLines = g.people.filter((p) => !p.user_id);
+    const all = reviewsIn(this.index, g);
+    const joined = all.some((r) => r.smoked_by === me);
+    // At a blind tasting, the numbered smokes are shown by number (SPEC §4c).
+    const reviews = all.filter((r) => !r.blind);
+    const waiting = g.people.filter((p) => p.user_id && !p.number && !all.some((r) => r.smoked_by === p.user_id));
+    const guestLines = g.people.filter((p) => !p.user_id && !p.number);
+    // My number, while it still has no score; once scored, its row opens it.
+    const myBlind = all.find((r) => r.smoked_by === me && isHidden(r) && r.score == null);
     const conditions = Object.entries(g.conditions).filter(([k, c]) => CONDITION_ORDER.includes(k) && conditionText(k, c));
     return html`
       <div class="card">
         <h2>${gatheringTitle(this.hass, this.index, g)}</h2>
         <div class="muted">${[dateTimeText(this.hass, g.started_at), place?.name, g.setting && place?.setting !== g.setting ? enumLabel("setting", g.setting).toLowerCase() : ""].filter(Boolean).join(" · ")}</div>
         <div class="muted">${t("gathering.with", { names: namesText(peopleNames(this.index, this._users, g, me)) })}</div>
+        ${g.blind
+          ? html`<div class="row wrap blind-state">
+              <span class="chip">${t("blind.tasting")}</span>
+              <span class="muted">${g.blind.revealed_at ? t("blind.revealedAt", { when: dateTimeText(this.hass, g.blind.revealed_at) }) : t("blind.notRevealed")}</span>
+            </div>`
+          : nothing}
         ${g.notes ? html`<p class="notes">${g.notes}</p>` : nothing}
         ${conditions.length
           ? html`<div class="conditions">${conditions.map(([k, c]) => html`<span class="chip">${conditionLabel(k)} ${conditionText(k, c)}</span>`)}</div>`
           : nothing}
       </div>
 
-      ${!joined
-        ? html`<button class="primary wide" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>${t("gathering.addMySmoke")}</button>`
-        : nothing}
+      ${myBlind
+        ? html`<button class="primary wide" @click=${() => navigate(this, { view: "review-form", id: myBlind.id })}>${t("blind.scoreMine", { number: myBlind.blind!.number })}</button>`
+        : !joined && !isBlindOpen(g)
+          ? html`<button class="primary wide" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>${t("gathering.addMySmoke")}</button>`
+          : nothing}
 
-      <div class="card">
+      ${g.blind ? this.renderBlind(g, all) : nothing}
+
+      ${!g.blind || reviews.length || waiting.length
+        ? html`<div class="card">
         <h3>${t("gathering.sticks")}</h3>
         ${reviews.map((r) => this.renderReview(r))}
         ${waiting.map(
@@ -73,7 +100,8 @@ export class VitolaGatheringView extends LitElement {
           </div>`,
         )}
         ${!reviews.length && !waiting.length ? html`<p class="muted">${t("gathering.noHouseholdSmokes")}</p>` : nothing}
-      </div>
+      </div>`
+        : nothing}
 
       ${guestLines.length
         ? html`<div class="card">
@@ -92,20 +120,120 @@ export class VitolaGatheringView extends LitElement {
           </div>`
         : nothing}
 
-      ${this.renderCompare(reviews)}
+      ${this.renderCompare(all.filter((r) => !isHidden(r)))}
 
       ${g.photo_ids.length
         ? html`<div class="card"><vitola-photos .hass=${this.hass} .photoIds=${g.photo_ids}></vitola-photos></div>`
         : nothing}
 
-      <div class="actions">
-        <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>${t("common.edit")}</button>
-      </div>
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${this.index.readOnly
+        ? nothing
+        : html`<div class="actions">
+            <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>${t("common.edit")}</button>
+          </div>`}
     `;
   }
 
+  /** The numbers: before reveal the host's answer and Reveal; after, what each was and everyone's scores. */
+  private renderBlind(g: Gathering, all: Review[]) {
+    const me = this.hass.user?.id;
+    const open = isBlindOpen(g);
+    const host = isHost(g, me);
+    return html`
+      ${open && host
+        ? html`<div class="card answer">
+            <h3>${t("blind.onlyYou")}</h3>
+            ${g.blind!.numbers.map(
+              (n) => html`<div class="muted">${numberText(n.number)}: ${cigarName(this.index.cigars.get(n.cigar_id ?? ""))}${n.purchase_id ? " · " + t("gathering.fromMyHumidor") : ""}</div>`,
+            )}
+            ${this.index.readOnly
+              ? nothing
+              : html`<p class="muted hint">${t("blind.revealHint")}</p>
+                  <button class="primary" ?disabled=${this._busy} @click=${() => this.reveal(g)}>${t("blind.reveal")}</button>`}
+          </div>`
+        : open
+          ? html`<div class="card"><span class="muted">${t("blind.waitForHost")}</span></div>`
+          : nothing}
+      ${g.blind!.numbers.map((n) => {
+        const cigarId = numberCigar(g, n.number);
+        const cigar = cigarId ? this.index.cigars.get(cigarId) : undefined;
+        const smokes = all.filter((r) => r.blind?.number === n.number);
+        const guestLines = g.people.filter((p) => !p.user_id && p.number === n.number);
+        return html`<div class="card">
+          <h3>${numberText(n.number)}</h3>
+          ${!open && cigarId
+            ? html`<div class="revealed"><a class="plain" href="#" @click=${(e: Event) => {
+                e.preventDefault();
+                navigate(this, { view: "cigar", id: cigarId });
+              }}>${cigarName(cigar)}</a></div>`
+            : nothing}
+          ${smokes.map((r) => this.renderBlindSmoke(r, open, cigarId))}
+          ${guestLines.map((p) => this.renderGuestVerdict(p, open && !host))}
+          ${!smokes.length && !guestLines.length ? html`<p class="muted">${t("blind.nobody")}</p>` : nothing}
+        </div>`;
+      })}
+    `;
+  }
+
+  private renderBlindSmoke(r: Review, open: boolean, cigarId: string | undefined) {
+    const me = this.hass.user?.id;
+    const mine = r.smoked_by === me;
+    const settings = this.index.settings;
+    // Before reveal, others' scores stay hidden so no one is swayed; your own you see.
+    const showScore = !open || mine;
+    const usual = !open && cigarId ? usualScore(this.index, cigarId, r.smoked_by, r.gathering_id ?? undefined) : null;
+    const note = !open && r.score != null && usual != null
+      ? mine
+        ? t("blind.youGaveUsually", { score: scoreText(settings, r.score), usual: scoreText(settings, usual) })
+        : t("blind.usually", { usual: scoreText(settings, usual) })
+      : r.blind?.knew
+        ? t("blind.knew")
+        : "";
+    return html`<div class="stick" @click=${() => navigate(this, { view: mine && open ? "review-form" : "review", id: r.id })}>
+      <div class="grow">
+        <div class="who">${userName(this._users, r.smoked_by, me)}</div>
+        ${note ? html`<div class="muted">${note}</div>` : nothing}
+        ${showScore && r.summary ? html`<div class="muted clip">${r.summary}</div>` : nothing}
+      </div>
+      ${showScore
+        ? r.score != null
+          ? html`<span class="score">${scoreText(settings, r.score)}</span>`
+          : html`<span class="muted">–</span>`
+        : html`<span class="muted">${r.score != null ? t("blind.scored") : t("blind.notScored")}</span>`}
+    </div>`;
+  }
+
+  /** A guest's impression (intryck), as jotted down by the host. */
+  private renderGuestVerdict(p: PersonLine, hide: boolean) {
+    return html`<div class="stick">
+      <div class="grow">
+        <div class="who">${guestName(this.index, p.guest_id)} <span class="muted">· ${t("blind.guest")}</span></div>
+        ${!hide && p.note ? html`<div class="muted clip">“${p.note}”</div>` : nothing}
+      </div>
+      ${p.score != null
+        ? hide
+          ? html`<span class="muted">${t("blind.scored")}</span>`
+          : html`<span class="score guest">${scoreText(this.index.settings, p.score)}</span>`
+        : nothing}
+    </div>`;
+  }
+
+  private async reveal(g: Gathering) {
+    if (!confirm(t("blind.confirmReveal"))) return;
+    this._error = "";
+    this._busy = true;
+    try {
+      await gatheringApi.reveal(this.hass, g.id);
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  }
+
   private renderReview(r: Review) {
-    const cigar = this.index.cigars.get(r.cigar_id);
+    const cigar = this.index.cigars.get(r.cigar_id ?? "");
     const photo = r.photo_ids[0] ?? cigarPhotoId(cigar);
     return html`<div class="stick" @click=${() => navigate(this, { view: "review", id: r.id })}>
       ${photo ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo} @click=${(e: Event) => e.stopPropagation()}></vitola-photo>` : nothing}
@@ -121,7 +249,7 @@ export class VitolaGatheringView extends LitElement {
   /** Flavors per third, side by side, for each cigar two or more people smoked. */
   private renderCompare(reviews: Review[]) {
     const byCigar = new Map<string, Review[]>();
-    for (const r of reviews) byCigar.set(r.cigar_id, [...(byCigar.get(r.cigar_id) ?? []), r]);
+    for (const r of reviews) if (r.cigar_id) byCigar.set(r.cigar_id, [...(byCigar.get(r.cigar_id) ?? []), r]);
     const same = [...byCigar.entries()].filter(([, rs]) => rs.length > 1);
     if (!same.length) return nothing;
     return same.map(([cigarId, rs]) => {
@@ -210,6 +338,19 @@ export class VitolaGatheringView extends LitElement {
       .score.guest {
         background: var(--secondary-background-color);
         color: var(--primary-text-color);
+      }
+      .blind-state {
+        margin-top: 6px;
+        gap: 8px;
+        align-items: center;
+      }
+      .revealed {
+        font-size: 18px;
+        font-weight: 500;
+        margin: -4px 0 4px;
+      }
+      .answer {
+        border-left: 3px solid var(--primary-color);
       }
       .table-wrap {
         overflow-x: auto;

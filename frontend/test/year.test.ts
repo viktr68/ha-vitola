@@ -112,3 +112,8 @@ test("routes", () => {
   assert.deepEqual(fromPath("/stats/year"), { view: "year", year: undefined, share: false });
   assert.deepEqual(fromPath("/stats"), { view: "stats" });
 });
+
+test("a blind smoke not yet revealed offers no year", () => {
+  const blind = { smoked_by: "me", created_by: "me", started_at: "2023-05-01T19:00:00Z", cigar_id: null, blind: { number: 1 } };
+  assert.deepEqual(yearsFromReviews([blind], "me", new Date(2026, 5, 10)), []);
+});

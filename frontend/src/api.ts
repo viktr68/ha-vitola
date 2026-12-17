@@ -1,10 +1,12 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import { canEditReview, isReadOnly, type Access } from "./access-rule";
 import { sortHumidors } from "./humidor-order";
 import { t } from "./i18n/index.ts";
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
+import type { Supply } from "./supplies-api";
 
 export interface HassEntity {
   entity_id: string;
@@ -24,7 +26,8 @@ export interface Hass {
   };
   /** The address the frontend was loaded from (labels, SPEC §9f). */
   auth?: { data?: { hassUrl?: string } };
-  locale: { language: string };
+  /** first_weekday: HA profile's "language", "monday" … "sunday". */
+  locale: { language: string; first_weekday?: string };
   language: string;
   user?: { id: string; name: string };
   callWS<T>(msg: Record<string, unknown>): Promise<T>;
@@ -71,6 +74,8 @@ export interface Humidor extends Base {
   door_open_minutes?: number;
   humidification: string;
   humidification_changed_on: string | null;
+  /** Packs taken from Supplies at the last change, offered again next time (SPEC §4d). */
+  humidification_packs?: number | null;
   /** Change the packs or beads every N days; the calendar shows the next change. */
   humidification_interval_days: number;
   /** Added to the humidity sensor's readings (SPEC §5b); set only by calibrating. */
@@ -240,7 +245,8 @@ export interface Condition {
 
 export interface Review extends Base {
   created_by: string | null;
-  cigar_id: string;
+  /** Empty on a blind-tasting review until the host reveals it (SPEC §4c). */
+  cigar_id: string | null;
   purchase_id: string | null;
   humidor_id: string | null;
   smoked_by: string | null;
@@ -275,6 +281,8 @@ export interface Review extends Base {
   live?: { second_at: string | null; final_at: string | null; auto_closed: boolean } | null;
   /** The gathering (smoking with others) it was part of. */
   gathering_id: string | null;
+  /** A blind tasting's review: its number, and whether the smoker (the host) knew it (SPEC §4c). */
+  blind?: { number: number; knew: boolean } | null;
 }
 
 /** A smoke still burning (SPEC §9d); one per user, kept on the server. */
@@ -332,6 +340,8 @@ export interface Settings {
   /** Humidors screen order (SPEC §9, screen 1); "custom" follows humidor_order (ids). */
   humidor_sort?: "custom" | "name" | "size";
   humidor_order?: string[];
+  /** HA users who may only read what the household shares (SPEC §3a); admins only change it. */
+  read_only_users?: string[];
 }
 
 export interface TagLink {
@@ -373,6 +383,8 @@ export interface VitolaData {
   /** Minutes after which Vitola closes a session left running. */
   session_limit_min: number;
   wishlist?: WishlistEntry[];
+  /** Packs, beads, butane… (SPEC §4d). Older servers send none. */
+  supplies?: Supply[];
   counts: StockCount[];
   gatherings?: Gathering[];
   guests?: Guest[];
@@ -380,6 +392,8 @@ export interface VitolaData {
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
   currency: string;
+  /** What the viewer may change (SPEC §3a). */
+  access?: Access;
 }
 
 export interface Placement {
@@ -398,6 +412,9 @@ export interface ImportEntry {
   undone_at: string | null;
   counts: {
     humidors: number;
+    /** Stores and places a CSV import made (0.11 on). */
+    stores?: number;
+    places?: number;
     cigars: number;
     purchases: number;
     sticks: number;
@@ -459,6 +476,79 @@ export interface ImportChoices {
   smokes: string[];
 }
 
+/** A CSV import's preview (SPEC §8a). Every row is read again with the mapping sent. */
+export type CsvKind = "stock" | "journal";
+export interface CsvOptions {
+  kind: CsvKind;
+  decimal: "auto" | "." | ",";
+  date_order: "auto" | "ymd" | "dmy" | "mdy";
+  length_unit: "auto" | "in" | "mm";
+  score_scale: "auto" | "5" | "10" | "100";
+  goal_unit: "days" | "weeks" | "months";
+}
+export type CsvMapping = Record<string, number | null>;
+export interface CsvRow {
+  key: string;
+  line: number;
+  cigar: string | null;
+  /** Codes: no_brand, none_left, bad_quantity. A row with any can't be imported. */
+  errors: string[];
+  /** Values that couldn't be read and are left out. */
+  dropped: { field: string; value: string }[];
+  // stock
+  quantity?: number;
+  price_total?: number | null;
+  currency?: string | null;
+  bought_on?: string | null;
+  store?: string;
+  shelf?: string;
+  box?: string;
+  aging_goal?: number | null;
+  aging_goal_unit?: "days" | "weeks" | "months";
+  notes?: string;
+  // journal
+  smoked_at?: string | null;
+  smoked_on?: string | null;
+  score?: number | null;
+  place?: string;
+}
+export interface CsvPreview {
+  source: "csv";
+  headers: string[];
+  sample: string[][];
+  delimiter: string;
+  encoding: string;
+  fields: string[];
+  mapping: CsvMapping;
+  options: CsvOptions;
+  cigars: {
+    key: string;
+    name: string;
+    brand: string;
+    line: string;
+    vitola_name: string;
+    match: string | null;
+    shape: string | null;
+    length_mm: number | null;
+    ring_gauge: number | null;
+    strength: string | null;
+    wrapper: string;
+    country: string;
+  }[];
+  boxes: { key: string; name: string; match: string | null; shelves: string[] }[];
+  new_stores: string[];
+  new_places: string[];
+  rows: CsvRow[];
+}
+export interface CsvChoices {
+  mapping: CsvMapping;
+  options: CsvOptions;
+  currency: string | null;
+  boxes: Record<string, { humidor_id: string | null; shelf: string | null; name?: string }>;
+  cigars: Record<string, { cigar_id?: string; brand?: string; line?: string; vitola_name?: string; shape?: string | null }>;
+  rows: string[];
+}
+
 /** What "Fill from link" found on a product page; suggestions only (SPEC §8). */
 export interface LinkSuggestion {
   name: string;
@@ -476,6 +566,19 @@ export interface LinkSuggestion {
 
 export type StatsPeriod = "12m" | "year" | "all";
 export type StatsGroup = "brand" | "country" | "wrapper" | "strength" | "shape";
+
+/** What `vitola/stats_calendar` returns (SPEC §9b): each day's review ids, oldest first. */
+export interface StatsCalendar {
+  period: StatsPeriod;
+  /** The calendar year shown for all time; null otherwise. */
+  year: number | null;
+  /** Years with a smoke, and this year. */
+  years: number[];
+  start: string;
+  end: string;
+  smokes: number;
+  days: Record<string, string[]>;
+}
 
 /** What `vitola/stats` returns (SPEC §9b). Scores are on the user's scale; money is per currency. */
 export interface Stats {
@@ -508,6 +611,8 @@ export interface Stats {
     reviews_with_flavors: number;
     flavors: { key: string; label: string; reviews: number }[];
     score_by: Record<"brand" | "wrapper" | "strength", { key: string; average_score: number | null; smokes: number }[]>;
+    /** Blind tastings (SPEC §4c): per cigar, blind against known scores; empty when none. */
+    blind?: { cigar_id: string; blind_score: number | null; blind_smokes: number; known_score: number | null; known_smokes: number }[];
   };
   money: {
     currencies: string[];
@@ -649,6 +754,8 @@ export const api = {
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
   stats: (hass: Hass, period: StatsPeriod) => hass.callWS<Stats>({ type: "vitola/stats", period }),
+  statsCalendar: (hass: Hass, period: StatsPeriod, year?: number) =>
+    hass.callWS<StatsCalendar>({ type: "vitola/stats_calendar", period, ...(year != null ? { year } : {}) }),
   tagLink: (hass: Hass, tag_id: string, target: Omit<TagLink, "open_on_phone"> | null, open_on_phone = true) =>
     hass.callWS<Record<string, TagLink>>({ type: "vitola/tag_link", tag_id, target, open_on_phone }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),
@@ -662,13 +769,22 @@ export const api = {
     hass.callWS<ImportEntry>({ type: "vitola/import/commit", session, ...choices }),
   importCancel: (hass: Hass, session: string) =>
     hass.callWS<void>({ type: "vitola/import/cancel", session }),
+  csvPreview: (hass: Hass, session: string, mapping?: CsvMapping, options?: Partial<CsvOptions>) =>
+    hass.callWS<CsvPreview>({
+      type: "vitola/import/csv_preview",
+      session,
+      ...(mapping ? { mapping } : {}),
+      options: options ?? {},
+    }),
+  csvCommit: (hass: Hass, session: string, choices: CsvChoices) =>
+    hass.callWS<ImportEntry>({ type: "vitola/import/csv_commit", session, ...choices }),
   importUndo: (hass: Hass, import_id: string) =>
     hass.callWS<ImportEntry>({ type: "vitola/import/undo", import_id }),
   /** Send one file to an import's staging folder, in pieces. */
-  async importFile(hass: Hass, session: string, file: File, progress: (sent: number) => void): Promise<void> {
+  async importFile(hass: Hass, session: string, file: File, progress: (sent: number) => void, name = file.name): Promise<void> {
     for (let offset = 0; offset < file.size || offset === 0; offset += PIECE) {
       const piece = file.slice(offset, offset + PIECE);
-      const url = `/api/vitola/import/${session}?name=${encodeURIComponent(file.name)}&offset=${offset}`;
+      const url = `/api/vitola/import/${session}?name=${encodeURIComponent(name)}&offset=${offset}`;
       const resp = await hass.fetchWithAuth(url, { method: "POST", body: piece });
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));
@@ -731,6 +847,19 @@ export class Index {
     return this.data.settings;
   }
 
+  /**
+   * The viewer may only read what the household shares (SPEC §3a): no button that
+   * would just fail. Their own smokes (reviews, live smokes) stay theirs.
+   */
+  get readOnly(): boolean {
+    return isReadOnly(this.data.access);
+  }
+
+  /** Whether the viewer may edit or delete this review: anyone, or a read-only user's own. */
+  canEditReview(review: Review, userId: string | undefined): boolean {
+    return canEditReview(this.data.access, review.smoked_by, userId);
+  }
+
   /** Humidors not archived, in the household's chosen order (SPEC §9, screen 1). */
   shownHumidors(): Humidor[] {
     return sortHumidors(
@@ -747,7 +876,8 @@ export class Index {
   }
 
   averageScore(reviews: Review[]): number | null {
-    const scored = reviews.filter((r) => r.score != null);
+    // A blind review not yet revealed counts in no average (SPEC §4c).
+    const scored = reviews.filter((r) => r.score != null && r.cigar_id);
     return scored.length ? scored.reduce((n, r) => n + (r.score ?? 0), 0) / scored.length : null;
   }
 

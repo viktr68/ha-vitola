@@ -28,6 +28,7 @@ COLLECTIONS: Final = (
     "counts",  # stock counts, open and finished (SPEC §4b)
     "gatherings",  # smoking with others (SPEC §4c)
     "guests",  # remembered guest names, names only (SPEC §4c)
+    "supplies",  # packs, beads, butane and other consumables (SPEC §4d)
 )
 
 # Sidebar panel (SPEC §2, §9).

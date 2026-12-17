@@ -40,13 +40,15 @@ export class VitolaWishlistToggle extends LitElement {
 
   render() {
     const entry = activeEntry(this.index, this.cigarId);
+    // A read-only viewer (SPEC §3a) sees whether it is on the list, and nothing to change.
+    if (this.index.readOnly && !entry) return nothing;
     const open = () => navigate(this, { view: "wishlist" });
     const body = entry
       ? html`<span class="grow">
             <span class="heart on" aria-hidden="true">♥</span>
             <a href="#" class="plain" @click=${(e: Event) => (e.preventDefault(), open())}>${t("wishlist.onTheWishlist")}</a>
           </span>
-          ${this.offer
+          ${this.offer || this.index.readOnly
             ? nothing
             : html`<button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.remove(this.hass, entry.id))}>
                 ${t("common.remove")}
