@@ -139,6 +139,8 @@ HUMIDOR_FIELDS: Fields = {
     "humidification_changed_on": (_date_str, None),
     # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).
     "humidification_interval_days": (vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)), 60),
+    # Remind to calibrate the hygrometer every N months; None = off (SPEC §5b).
+    "calibration_reminder_months": (_optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=60))), None),
     "photo_ids": (_str_list, []),
     "notes": (_text, ""),
     "archived": (cv.boolean, False),

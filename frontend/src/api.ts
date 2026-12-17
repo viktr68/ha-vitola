@@ -56,10 +56,28 @@ export interface Humidor extends Base {
   humidification_changed_on: string | null;
   /** Change the packs or beads every N days; the calendar shows the next change. */
   humidification_interval_days: number;
+  /** Added to the humidity sensor's readings (SPEC §5b); set only by calibrating. */
+  humidity_offset?: number;
+  /** Added to the temperature sensor's readings, in its own unit. */
+  temperature_offset?: number;
+  /** Every calibration, oldest first; the offset in effect is the latest before a moment. */
+  calibrations?: Calibration[];
+  /** Remind to calibrate every N months on the Vitola calendar; null = off. */
+  calibration_reminder_months?: number | null;
   notes: string;
   /** Photos of the humidor itself; the first is shown on its card. */
   photo_ids: string[];
   archived: boolean;
+}
+
+export interface Calibration {
+  /** When it was saved (UTC). */
+  on: string;
+  /** salt_75, boveda_62/65/69/72, reference, manual (humidity) or temperature. */
+  kind: string;
+  reference: number | null;
+  reading: number | null;
+  offset: number;
 }
 
 export interface Store extends Base {

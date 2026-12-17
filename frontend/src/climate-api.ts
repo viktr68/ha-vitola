@@ -41,6 +41,8 @@ export interface HumidorClimate {
   end: string;
   target: { min: number; max: number };
   humidification_changed_on: string | null;
+  /** The humidor's current offsets and when each was last calibrated (SPEC §5b); the figures are corrected. */
+  calibration?: Record<"humidity" | "temperature", { offset: number; calibrated_on: string | null }>;
   humidity: SensorClimate | null;
   temperature: SensorClimate | null;
 }

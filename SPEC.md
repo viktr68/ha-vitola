@@ -59,6 +59,7 @@ IDs are UUIDs. Every record has `created_at`, `updated_at`, `created_by` (HA use
 
 ### Humidor
 `name`, `type` (cabinet / desktop / tupperdor / coolerdor / walk-in / other), `capacity` (sticks, optional), `shelves` (ordered list of names: "Upper", "Lower", "Drawer 2"…), `compartments` (per shelf, an ordered list of names: `{"Upper": ["Left", "Right"]}`; a shelf with none is one open space), `humidity_entity`, `temperature_entity` (both optional), `target_humidity_min/max` (default 65–72 %), `humidification` (Boveda 62/65/69/72, beads, active, none) + `humidification_changed_on`, `photo_ids`, `notes`, `archived`.
+Calibration (§5b): `humidity_offset` and `temperature_offset` (default 0, in the sensor's own unit), `calibrations` (a list of `{on, kind, reference, reading, offset}`, oldest first) and `calibration_reminder_months` (optional, off by default). The offsets and the list are set only by calibrating (§5b), never by a plain edit of the humidor, so a form opened before a calibration can't undo it.
 
 ### Place
 Where a cigar was smoked. Reusable, picked from a list.
@@ -231,14 +232,35 @@ Also stored per review, from the humidor sensors: the humidor's average humidity
 - **Entity**: `sensor.<humidor>_humidity_in_range` (§6).
 - No storage change: everything is read from Home Assistant's history when asked.
 
+### 5b. Hygrometer calibration (decided 2026-12-16)
+
+*Some sensors calibrate in their own app (SwitchBot), so Home Assistant already gets corrected values; others can't (IKEA) and are off by however much they are. Vitola corrects the second kind, per humidor, with one offset per quantity.*
+
+- **Fields** (§4 Humidor): `humidity_offset`, `temperature_offset` (default 0) and `calibrations`, each entry `{on, kind, reference, reading, offset}`: `on` is when it was saved (UTC), `kind` the test (`salt_75`, `boveda_62`/`65`/`69`/`72`, `reference` for a typed reference value, `manual` for a typed offset with no test, `temperature` for a temperature offset), `reference` and `reading` the two numbers (null for a typed offset), `offset` the correction. The current offsets are always the latest entry's; they are stored too, so readers need not search the list. Filled on load for older humidors (`_fill_defaults`), no storage change.
+- **The offset in effect at a moment is the latest calibration made before it.** Before a humidor's first calibration of a quantity the offset is 0, so calibrating today doesn't rewrite last year. A humidor with an offset and no calibrations (made by hand in an export) uses that offset for all time.
+- **One helper** (`calibration.py`) does every correction: `offset_at(humidor, quantity, at)`, `correct(value, …)` for a live reading, and `correct_segments(…)` for history, which splits a stretch of history where a calibration falls inside it. Humidity is kept inside 0–100 %. Every reader goes through it: the humidity alert, `humidity_in_range`, the climate graph and its figures, the humidor card and the Humidors screen, Assist, the climate a purchase rested in, and the "how was it kept" value on new reviews (reviews already saved keep what they stored). Anything later built on the readings (such as "humidification running out") reads through it too.
+- **Calibrate** ("Calibrate" on the humidor's Climate screen, any HA user):
+  1. Pick the test: **salt** (75 %), a **Boveda pack** (62, 65, 69 or 72 %), a **reference** hygrometer (type its value), or **type an offset** with no test. Temperature has one choice: a reference thermometer, or a typed offset.
+  2. It says how long the sensor must sit in the test before reading: 24 hours for salt and for a Boveda pack, 2 hours next to a reference. Nothing is timed by Vitola; the user comes back.
+  3. **Read now** takes the time-weighted average of the sensor's raw (uncorrected) readings over the last 30 minutes from the recorder (`vitola/calibration/reading`); without the recorder, the current reading. It suggests `offset = reference − reading`, rounded to 0.1, editable before saving.
+  4. When the offset is more than ±8 % humidity, it asks before saving whether the sensor might be broken or still in the test bag (the reading is that far off the reference).
+  5. Saving appends a calibration and sets the current offset (`vitola/calibration/save`). Offsets beyond ±30 % humidity or ±20 degrees are refused: that sensor needs replacing, not correcting. The latest one can be removed if it was a mistake (`vitola/calibration/remove`); the one before it is in effect again.
+- **The form says plainly:** "If your sensor's own app already corrects it (SwitchBot, for example), leave this at 0, or you will correct it twice." And: a Boveda test near your target is a better reference than salt (75 %), because the error of a cheap sensor changes along its range.
+- **One point only.** A single offset per quantity; a two-point (offset and slope) correction can come later.
+- **While a test runs** the sensor reads the test, not the humidor: the alert may go off and the graph shows the test. Not hidden in this step. The step a new offset makes in the corrected history also shows in that day's largest swing.
+- **Reminder:** `calibration_reminder_months` (off by default; the form suggests 6) adds "Calibrate hygrometer: <humidor>" to `calendar.vitola` on the last humidity calibration's date plus that many months (never calibrated: the day the humidor was added plus that many months), for humidors with a humidity sensor that are not archived. One event, on its date even when overdue, like the humidification change.
+- **Entities** (§6): `sensor.<humidor>_humidity` and `sensor.<humidor>_temperature`, the corrected readings, only while a sensor is linked.
+- Export and restore carry the fields as they are.
+
 ---
 
 ## 6. Home Assistant entities
 
 Per humidor (one device per humidor):
 - `sensor.<humidor>_sticks` — count; attributes: per-shelf counts, per-compartment counts (`{shelf: {compartment: n}}`), number of distinct cigars.
-- `binary_sensor.<humidor>_humidity_alert` — `problem` device class, on when out of the target range for a configurable time (default 30 min, per humidor). Unavailable when no humidity entity is linked or it has no reading.
+- `binary_sensor.<humidor>_humidity_alert` — `problem` device class, on when the corrected humidity (§5b) is out of the target range for a configurable time (default 30 min, per humidor). Unavailable when no humidity entity is linked or it has no reading.
 - `sensor.<humidor>_humidification_age` — days since Boveda/beads changed; attributes `humidor`, `change_every_days`, `due_on` (§6a).
+- `sensor.<humidor>_humidity`, `sensor.<humidor>_temperature` — the linked sensor's reading with the humidor's calibration offset added (§5b): same unit and device class as the source, `state_class: measurement` so they get long-term statistics; attributes `source` (the linked entity), `raw` (its reading), `offset`, `calibrated_on`. Only while that sensor is linked: linking adds the entity, unlinking removes it. Unavailable while the source has no reading.
 - `sensor.<humidor>_humidity_in_range` — share of the last 7 days inside the target humidity range (%, raw history, refreshed hourly); attributes: average, min, max, largest swing. Unavailable without the recorder or a linked humidity sensor (§5a).
 
 Collection (one device "Vitola"):
@@ -249,7 +271,7 @@ Collection (one device "Vitola"):
 - `sensor.vitola_wishlist` — number of active wishlist entries; attribute `entries` (cigar, cigar id, priority, note, quantity, link, added at, in stock), kept out of the recorder's history.
 - The per-humidor stick sensor's `last_counted` attribute: when the humidor was last counted (§4b).
 - Low-stock threshold per cigar (optional) → `low_stock` event + attribute list on the total sensor.
-- `calendar.vitola` — ready dates, humidification due dates and (opt-in) smokes (§6a).
+- `calendar.vitola` — ready dates, humidification due dates, calibration reminders (§5b) and (opt-in) smokes (§6a).
 - Aging goals (§4a): `event.vitola_activity` also fires `ready_to_smoke` (purchase, cigar, sticks left, ready date) once when a purchase with sticks left reaches its goal. Checked at startup and just after midnight, so a restart catches up. Never twice for the same goal: setting, changing or importing a goal that is already reached marks it as told without firing; moving the goal later arms it again. `sensor.vitola_ready_to_smoke`: state = number of purchases that are ready and have sticks left; attributes `sticks` (their total) and `purchases` (cigar, sticks, ready date, humidors; not recorded in history).
 
 ### 6a. Notification blueprints and the calendar (decided 2026-12-16)

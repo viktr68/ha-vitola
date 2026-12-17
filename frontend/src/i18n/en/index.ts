@@ -6,6 +6,7 @@ import flavor from "./flavor.ts";
 import humidors from "./humidors.ts";
 import humidorForm from "./humidorForm.ts";
 import climate from "./climate.ts";
+import calibration from "./calibration.ts";
 import box from "./box.ts";
 import card from "./card.ts";
 import cigar from "./cigar.ts";
@@ -41,6 +42,7 @@ export const en = {
   humidors,
   humidorForm,
   climate,
+  calibration,
   box,
   card,
   cigar,

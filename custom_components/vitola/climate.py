@@ -27,6 +27,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
+from . import calibration
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -298,8 +299,12 @@ async def async_sensor_climate(
     source: str,
     bucket: timedelta | None,
     band: tuple[float, float] | None = None,
+    humidor: dict[str, Any] | None = None,
+    quantity: calibration.Quantity = "humidity",
 ) -> dict[str, Any]:
+    """One sensor's figures (and graph points), corrected by the humidor's calibration (§5b)."""
     status, used, segments = await async_read(hass, entity_id, start, end, source)
+    segments = calibration.correct_segments(segments, humidor, quantity)
     out: dict[str, Any] = {
         "entity_id": entity_id,
         "unit": _unit(hass, entity_id),
@@ -336,6 +341,7 @@ async def async_humidor_history(
         "end": end.isoformat(),
         "target": {"min": band[0], "max": band[1]},
         "humidification_changed_on": humidor.get("humidification_changed_on"),
+        "calibration": calibration.summary(humidor),
         "humidity": None,
         "temperature": None,
     }
@@ -357,6 +363,8 @@ async def async_humidor_history(
                 source,
                 bucket if series else None,
                 band if key == "humidity" else None,
+                humidor,
+                key,  # type: ignore[arg-type]
             )
     return out
 
@@ -438,6 +446,7 @@ async def async_cigar_purchases(
             if not entity_id:
                 continue
             status, segments = read[entity_id]
+            segments = calibration.correct_segments(segments, humidor, key)  # type: ignore[arg-type]
             average = _average_since(segments, since) if status == OK else None
             entry[key] = {
                 "entity_id": entity_id,

@@ -14,6 +14,7 @@ import {
   type HumidorClimate,
   type SensorClimate,
 } from "./climate-api";
+import "./calibrate";
 import "./climate-graph";
 import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
@@ -44,7 +45,7 @@ export class VitolaClimateView extends LitElement {
     // Reload when the period, the humidor or its sensors and target change; not on every state update.
     const h = this.index?.humidors.get(this.humidorId);
     const key = h
-      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on].join("|")
+      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on, h.calibrations?.length ?? 0].join("|")
       : "";
     if (key && key !== this._loadedKey && (changed.has("index") || changed.has("_period") || changed.has("humidorId"))) {
       this._loadedKey = key;
@@ -83,6 +84,9 @@ export class VitolaClimateView extends LitElement {
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
         ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? t("common.loading") : ""}</p>`}
       </div>
+      ${humidor.humidity_entity || humidor.temperature_entity
+        ? html`<vitola-calibrate .hass=${this.hass} .humidor=${humidor}></vitola-calibrate>`
+        : nothing}
     `;
   }
 

@@ -59,7 +59,7 @@ export class VitolaCigarView extends LitElement {
       this.cigarId,
       purchases.map((p) => [p.id, p.into_humidor_on, p.received_on]),
       this.index.data.holdings.filter((h) => ids.has(h.purchase_id)).map((h) => h.humidor_id),
-      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity]),
+      this.index.data.humidors.map((h) => [h.id, h.humidity_entity, h.temperature_entity, h.calibrations?.length ?? 0]),
     ]);
     if (key === this._restedKey) return;
     this._restedKey = key;

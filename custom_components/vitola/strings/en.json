@@ -12,7 +12,12 @@
     "goal_months_other": "{count} months",
     "humidification": "Change humidification: {humidor}",
     "humidification_description": "Last changed {changed_on}; changed every {days} days.",
-    "smoked": "Smoked {cigar}{score}"
+    "smoked": "Smoked {cigar}{score}",
+    "calibration": "Calibrate hygrometer: {humidor}",
+    "calibration_description": "Last calibrated {calibrated_on}; calibrated {every}.",
+    "calibration_never": "Not calibrated in Vitola yet; calibrated {every}.",
+    "calibration_every_one": "every month",
+    "calibration_every_other": "every {count} months"
   },
   "notification": {
     "tag_title": "Vitola",

@@ -18,7 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry
+from . import VitolaConfigEntry, calibration
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .manager import Change
 from .sessions import running, summary
@@ -132,15 +132,19 @@ class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):
     @callback
     def _read(self, initial: bool = False) -> None:
         state = self.hass.states.get(self._source) if self._source else None
-        self._reading = None
+        raw: float | None = None
         if state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             try:
-                self._reading = float(state.state)
+                raw = float(state.state)
             except ValueError:
-                self._reading = None
+                raw = None
+        # The corrected reading is the one compared with the range (SPEC §5b).
+        self._reading = calibration.correct(raw, self.humidor, "humidity")
         self._attr_extra_state_attributes = {
             "humidor": self.humidor["name"] if self.humidor else None,
             "humidity": self._reading,
+            "raw_humidity": raw,
+            "offset": calibration.current_offset(self.humidor, "humidity"),
             "target_min": self.humidor["target_humidity_min"] if self.humidor else None,
             "target_max": self.humidor["target_humidity_max"] if self.humidor else None,
             "source": self._source,

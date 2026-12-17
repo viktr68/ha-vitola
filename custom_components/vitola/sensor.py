@@ -1,19 +1,28 @@
-"""Stick counts, humidification age, humidity stability and ready to smoke (SPEC §6)."""
+"""Stick counts, humidification age, humidity stability, corrected readings and ready to smoke (SPEC §6)."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import PERCENTAGE, UnitOfTime
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    PERCENTAGE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    UnitOfTime,
+)
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry, climate
+from . import VitolaConfigEntry, calibration, climate
+from .const import DOMAIN
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .humidification import due_on, interval_days
+from .manager import Change
 from .sensor_wishlist import WishlistSensor
 from .stockcount import last_counted
 
@@ -43,6 +52,119 @@ async def async_setup_entry(
             HumidityInRangeSensor(manager, entry, hid, "humidity_in_range"),
         ],
     )
+    add_corrected(hass, manager, entry, async_add_entities)
+
+
+def add_corrected(
+    hass: HomeAssistant,
+    manager,
+    entry: VitolaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """The corrected humidity and temperature sensors, only while a sensor is linked (SPEC §5b).
+
+    Linking a sensor adds the entity; unlinking it removes it from the registry.
+    """
+    known: set[tuple[str, str]] = set()
+
+    @callback
+    def sync(change: Change | None = None) -> None:
+        if change is not None and change.collection != "humidors":
+            return
+        registry = er.async_get(hass)
+        new: list[SensorEntity] = []
+        for key in [k for k in known if k[0] not in manager.data["humidors"]]:
+            known.discard(key)  # the device's removal takes its entities
+        for humidor_id, humidor in manager.data["humidors"].items():
+            for quantity in calibration.QUANTITIES:
+                key = (humidor_id, quantity)
+                if humidor.get(f"{quantity}_entity"):
+                    if key not in known:
+                        known.add(key)
+                        new.append(CorrectedSensor(manager, entry, humidor_id, quantity))
+                    continue
+                known.discard(key)
+                if entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{humidor_id}_{quantity}"):
+                    registry.async_remove(entity_id)
+        if new:
+            async_add_entities(new)
+
+    sync()
+    entry.async_on_unload(manager.async_add_listener(sync))
+
+
+class CorrectedSensor(HumidorEntity, SensorEntity):
+    """The linked sensor's reading plus the humidor's calibration offset (SPEC §5b)."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, manager, entry, humidor_id: str, quantity: calibration.Quantity) -> None:
+        super().__init__(manager, entry, humidor_id, quantity)
+        self.quantity = quantity
+        self._attr_device_class = (
+            SensorDeviceClass.HUMIDITY if quantity == "humidity" else SensorDeviceClass.TEMPERATURE
+        )
+        self._source: str | None = None
+        self._unsub_source: CALLBACK_TYPE | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._stop)
+
+    @callback
+    def _stop(self) -> None:
+        if self._unsub_source:
+            self._unsub_source()
+            self._unsub_source = None
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._attr_native_value is not None
+
+    @callback
+    def _handle_change(self, change: Change) -> None:
+        if change.collection == "humidors" and change.record_id == self.humidor_id:
+            super()._handle_change(change)
+
+    @callback
+    def _refresh(self) -> None:
+        humidor = self.humidor
+        source = humidor.get(f"{self.quantity}_entity") if humidor else None
+        if source != self._source:
+            self._stop()
+            self._source = source
+            if source:
+                self._unsub_source = async_track_state_change_event(self.hass, [source], self._source_changed)
+        self._read()
+
+    @callback
+    def _source_changed(self, _event: Event[EventStateChangedData]) -> None:
+        self._read()
+        self.async_write_ha_state()
+
+    @callback
+    def _read(self) -> None:
+        # Never its own source: that would add the offset to itself forever.
+        own = self._source is not None and self._source == self.entity_id
+        state = self.hass.states.get(self._source) if self._source and not own else None
+        raw: float | None = None
+        if state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            try:
+                raw = float(state.state)
+            except ValueError:
+                raw = None
+        humidor = self.humidor
+        self._attr_native_value = calibration.correct(raw, humidor, self.quantity)
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) if state else None
+        self._attr_native_unit_of_measurement = unit or (PERCENTAGE if self.quantity == "humidity" else None)
+        self._attr_extra_state_attributes = {
+            "humidor": humidor["name"] if humidor else None,
+            "source": self._source,
+            "raw": raw,
+            "offset": calibration.current_offset(humidor, self.quantity),
+            "calibrated_on": calibration.last_calibrated(humidor, self.quantity),
+        }
 
 
 class HumidorSticksSensor(HumidorEntity, SensorEntity):
@@ -136,7 +258,14 @@ class HumidityInRangeSensor(HumidorEntity, SensorEntity):
         humidor = self.humidor
         if humidor is None or not humidor["humidity_entity"]:
             return None
-        return (humidor["humidity_entity"], humidor["target_humidity_min"], humidor["target_humidity_max"])
+        return (
+            humidor["humidity_entity"],
+            humidor["target_humidity_min"],
+            humidor["target_humidity_max"],
+            # A new calibration changes the corrected readings (SPEC §5b).
+            repr(calibration.changes(humidor, "humidity")),
+            calibration.current_offset(humidor, "humidity"),
+        )
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -159,11 +288,11 @@ class HumidityInRangeSensor(HumidorEntity, SensorEntity):
         self._inputs = inputs
         result = None
         if inputs is not None and climate.recorder_loaded(self.hass):
-            entity_id, low, high = inputs
+            entity_id, low, high = inputs[:3]
             length, source, _ = climate.PERIODS["7d"]
             end = dt_util.utcnow()
             data = await climate.async_sensor_climate(
-                self.hass, entity_id, end - length, end, source, None, (float(low), float(high))
+                self.hass, entity_id, end - length, end, source, None, (float(low), float(high)), self.humidor
             )
             result = data["figures"]
         self._has_figures = result is not None

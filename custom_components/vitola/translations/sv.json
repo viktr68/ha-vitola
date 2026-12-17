@@ -45,6 +45,12 @@
       "wishlist": {
         "name": "Önskelista",
         "unit_of_measurement": "cigarrer"
+      },
+      "humidity": {
+        "name": "Luftfuktighet"
+      },
+      "temperature": {
+        "name": "Temperatur"
       }
     },
     "binary_sensor": {
@@ -875,6 +881,21 @@
     },
     "band_scan_failed": {
       "message": "Kunde inte läsa cigarrbandet: {reason}"
+    },
+    "calibration_no_sensor": {
+      "message": "{humidor} har ingen sensor kopplad för det här"
+    },
+    "calibration_reference_needed": {
+      "message": "Ange referensvärdet"
+    },
+    "calibration_offset_needed": {
+      "message": "Ange en korrigering, eller en referens och en avläsning"
+    },
+    "calibration_offset_too_large": {
+      "message": "En korrigering på {offset} är mer än {max}. Kontrollera sensorn och testet"
+    },
+    "calibration_not_found": {
+      "message": "Den kalibreringen finns inte längre"
     }
   }
 }

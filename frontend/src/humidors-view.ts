@@ -42,7 +42,7 @@ export class VitolaHumidorsView extends LitElement {
     this._pending = null;
     for (const h of this.index.data.humidors) {
       if (h.archived || !h.humidity_entity) continue;
-      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max].join("|");
+      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0].join("|");
       if (this._climate.get(h.id)?.key === key) continue;
       this._climate.set(h.id, { key, line: "" });
       climateApi

@@ -25,7 +25,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
-from . import openmeteo
+from . import calibration, openmeteo
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -116,9 +116,12 @@ def _from_weather(state: State | None) -> dict[str, dict[str, Any]]:
 
 
 async def humidor_average(
-    hass: HomeAssistant, entity_id: str, until: datetime
+    hass: HomeAssistant, entity_id: str, until: datetime, humidor: dict[str, Any] | None = None
 ) -> dict[str, Any] | None:
-    """Time-weighted average humidity over the 7 days before `until`, with min and max."""
+    """Time-weighted average humidity over the 7 days before `until`, with min and max.
+
+    Each reading is corrected by the humidor's calibration in effect at its time (SPEC §5b).
+    """
     if not _recorder_loaded(hass):
         return None
 
@@ -144,6 +147,14 @@ async def humidor_average(
             points.append((max(state.last_updated, start), value))
     if not points:
         return None
+    # A reading held across a calibration counts with each offset for its part.
+    raw = list(points)
+    for on, _ in calibration.changes(humidor or {}, "humidity"):
+        held = [v for at, v in raw if at <= on]
+        if start < on < until and held and all(at != on for at, _ in raw):
+            points.append((on, held[-1]))
+    points.sort(key=lambda p: p[0])
+    points = [(at, calibration.correct(value, humidor, "humidity", at)) for at, value in points]
     total = weighted = 0.0
     for (at, value), (next_at, _) in zip(points, [*points[1:], (until, 0.0)]):
         seconds = max((next_at - at).total_seconds(), 0.0)
@@ -229,7 +240,7 @@ async def async_conditions(
     humidor = manager.data["humidors"].get(humidor_id or "")
     if humidor is not None and humidor["humidity_entity"]:
         try:
-            average = await humidor_average(hass, humidor["humidity_entity"], started_at)
+            average = await humidor_average(hass, humidor["humidity_entity"], started_at, humidor)
         except Exception:  # noqa: BLE001 - history is a nice-to-have; never block a review
             _LOGGER.exception("Could not read humidor history for %s", humidor["name"])
             average = None

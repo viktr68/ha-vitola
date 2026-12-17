@@ -2,6 +2,14 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Hygrometer calibration per humidor.** "Calibrate" on a humidor's Climate screen: pick the test (salt 75 %, a Boveda pack 62/65/69/72 %, a reference hygrometer you type, or a typed offset with no test), leave the sensor in it for the time shown (24 hours for salt and Boveda), press "Read now". Vitola averages the sensor's last 30 minutes and suggests the offset (reference − reading), which you can change before saving. Temperature can be corrected too, against a reference thermometer or by a typed offset. If the sensor's own app already corrects it (SwitchBot, for example), leave it at 0. When a reading is more than 8 % off, it asks whether the sensor is broken or still in the bag before saving. The latest calibration can be removed if it was a mistake.
+- The correction applies everywhere Vitola reads the sensors: the humidity alert (and the humidity alert blueprint's message), humidity in range, the climate graph and figures, the humidor card and the Humidors screen, Assist, the climate a purchase rested in, and the "how was it kept" value on new reviews. History keeps the offset that was in effect at each moment, so calibrating today doesn't rewrite last year; reviews already saved are not changed.
+- **New entities:** `sensor.<humidor>_humidity` and `sensor.<humidor>_temperature`, the corrected readings with long-term statistics, while a sensor is linked to the humidor. If your sensor already has that entity id, the new one gets `_2`.
+- **Reminder:** "Remind me to calibrate" every N months (off by default; 6 when turned on) adds "Calibrate hygrometer: <humidor>" to `calendar.vitola`.
+- No storage change: humidors get the new fields (offsets 0, no calibrations, no reminder) when Vitola starts.
+
 ## 0.10.1
 
 - Journal rows for smoking with others now show a photo: the evening's own photo, else one from a smoke that evening, else that cigar's photo, with a small people badge on the corner. Rows with no photo anywhere keep the people icon.

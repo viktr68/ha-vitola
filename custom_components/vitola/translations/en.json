@@ -45,6 +45,12 @@
       "wishlist": {
         "name": "Wishlist",
         "unit_of_measurement": "cigars"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "temperature": {
+        "name": "Temperature"
       }
     },
     "binary_sensor": {
@@ -875,6 +881,21 @@
     },
     "band_scan_failed": {
       "message": "Couldn't read the band: {reason}"
+    },
+    "calibration_no_sensor": {
+      "message": "{humidor} has no sensor linked for this"
+    },
+    "calibration_reference_needed": {
+      "message": "Give the reference value"
+    },
+    "calibration_offset_needed": {
+      "message": "Give an offset, or a reference and a reading"
+    },
+    "calibration_offset_too_large": {
+      "message": "An offset of {offset} is more than {max}. Check the sensor and the test"
+    },
+    "calibration_not_found": {
+      "message": "That calibration is no longer there"
     }
   }
 }

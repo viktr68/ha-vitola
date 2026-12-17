@@ -12,7 +12,12 @@
     "goal_months_other": "{count} månader",
     "humidification": "Byt befuktning: {humidor}",
     "humidification_description": "Senast bytt {changed_on}; byts var {days}:e dag.",
-    "smoked": "Rökte {cigar}{score}"
+    "smoked": "Rökte {cigar}{score}",
+    "calibration": "Kalibrera hygrometern: {humidor}",
+    "calibration_description": "Senast kalibrerad {calibrated_on}; kalibreras {every}.",
+    "calibration_never": "Inte kalibrerad i Vitola än; kalibreras {every}.",
+    "calibration_every_one": "varje månad",
+    "calibration_every_other": "var {count}:e månad"
   },
   "notification": {
     "tag_title": "Vitola",

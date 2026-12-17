@@ -77,6 +77,8 @@ export class VitolaHumidorForm extends LitElement {
   private sensors(deviceClass: string) {
     return Object.values(this.hass.states)
       .filter((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === deviceClass)
+      // Not Vitola's own corrected readings (SPEC §5b): a humidor would correct twice, or itself.
+      .filter((s) => (this.hass as { entities?: Record<string, { platform?: string }> }).entities?.[s.entity_id]?.platform !== "vitola")
       .map((s) => ({ id: s.entity_id, name: (s.attributes.friendly_name as string) || s.entity_id }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
