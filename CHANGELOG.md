@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.13.1
+
+- Weather on a review now reads as words in English: "Partly cloudy" instead of "Partlycloudy", and "Thunderstorm", "Sleet" and "Windy, cloudy" instead of "Lightning rainy", "Snowy rainy" and "Windy variant", the same words the share card uses. Swedish was already right.
+- The README has new screenshots, Stats included, and says what Vitola does today.
+
 ## 0.13.0
 
 - **Blind tasting.** Journal → "Start a blind tasting": pick the cigars as numbers (#1, #2…), each a stick from your humidors or a cigar not from them, and give everyone a number, yourself included; several people can share one. Household members score their number on their own phone: their review shows "#2" and nothing that gives the cigar away. Guests' impressions are jotted per person as before. As host you picked the sticks, so you see which number is which (only you do) and your own review is marked as known. When everyone is done, press Reveal: the cigar fills in on every review and guest line, and the gathering shows each number, what it was, everyone's score, and "you usually give it…" from your other reviews of it. Until then the blind reviews count in no average, Stats, entity, Assist answer, calendar or event, and other people's scores stay hidden. Stats gains a small "Blind and known" table per cigar tasted blind.
