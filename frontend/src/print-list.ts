@@ -4,19 +4,21 @@
 // styles never touch the panel or any other print stylesheet.
 
 import type { Cigar, Hass, Holding, Index, Purchase } from "./api";
+import { cigarSvg, frameFor, type CigarSize } from "./cigar-shape";
 import { cigarName, dateText, enumLabel, money, restingSince, scoreText, sizeText, t } from "./format";
 import { language, type Key } from "./i18n/index.ts";
 import { spotText } from "./spot";
 
 export type Grouping = "location" | "brand" | "menu";
-export type Column = "size" | "wrapper" | "strength" | "count" | "location" | "date_in" | "rested" | "price" | "score";
+export type Column = "size" | "silhouette" | "wrapper" | "strength" | "count" | "location" | "date_in" | "rested" | "price" | "score";
 
-export const COLUMNS: Column[] = ["size", "wrapper", "strength", "count", "location", "date_in", "rested", "price", "score"];
+export const COLUMNS: Column[] = ["size", "silhouette", "wrapper", "strength", "count", "location", "date_in", "rested", "price", "score"];
 /** The menu never shows counts, locations, dates or prices. */
-export const MENU_COLUMNS: Column[] = ["size", "wrapper", "strength", "score"];
+export const MENU_COLUMNS: Column[] = ["size", "silhouette", "wrapper", "strength", "score"];
 
 const COLUMN_KEYS: Record<Column, Key> = {
   size: "print.colSize",
+  silhouette: "scale.silhouette",
   wrapper: "print.colWrapper",
   strength: "print.colStrength",
   count: "print.colCount",
@@ -76,6 +78,8 @@ export interface PrintRow {
   price: string;
   score: string;
   photoId: string | null;
+  /** The cigar's size and shape, drawn to scale in the Silhouette column (SPEC §9l). */
+  silhouette: CigarSize;
 }
 
 export interface PrintGroup {
@@ -198,6 +202,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
         .join(" / "),
       score: scoreOf(cigar.id),
       photoId: cigar.band_photo_id ?? cigar.photo_ids?.[0] ?? null,
+      silhouette: cigar,
     };
   };
 
@@ -297,22 +302,27 @@ export function printDocument(hass: Hass, list: PrintList, photoSrc: Map<string,
   const menu = list.grouping === "menu";
   const cols = list.columns;
   const photos = !!photoSrc;
-  const span = 1 + (photos ? 1 : 0) + (menu ? 1 : cols.length);
+  const silhouettes = cols.includes("silhouette");
+  const span = 1 + (photos ? 1 : 0) + (menu ? 1 + (silhouettes ? 1 : 0) : cols.length);
+  // One frame for the whole list, so every silhouette is drawn at the same scale.
+  const frame = silhouettes ? frameFor(list.groups.flatMap((g) => g.rows.map((r) => r.silhouette))) : 0;
+  const silhouette = (r: PrintRow) => `<td class="c-silhouette">${cigarSvg(r.silhouette, { frame, palette: "print" })}</td>`;
   const img = (r: PrintRow) => {
     const src = r.photoId ? photoSrc?.get(r.photoId) : undefined;
     return `<td class="pic">${src ? `<img src="${esc(src)}" alt="">` : ""}</td>`;
   };
   const cell = (r: PrintRow, c: Column) => {
+    if (c === "silhouette") return silhouette(r);
     const v = c === "count" ? String(r.count) : r[({ date_in: "dateIn" } as Record<string, keyof PrintRow>)[c] ?? (c as keyof PrintRow)];
     return `<td class="c-${c}">${esc(String(v ?? ""))}</td>`;
   };
   const line = (r: PrintRow) => {
     if (menu) {
-      const sub = cols.filter((c) => c !== "score").map((c) => r[c as "size" | "wrapper" | "strength"]).filter(Boolean);
+      const sub = cols.filter((c) => c !== "score" && c !== "silhouette").map((c) => r[c as "size" | "wrapper" | "strength"]).filter(Boolean);
       const score = cols.includes("score") && r.score ? r.score : "";
       return `<tr class="row">${photos ? img(r) : ""}<td class="name"><span class="item">${esc(r.name)}</span>${
         sub.length ? `<span class="sub">${esc(sub.join(" · "))}</span>` : ""
-      }</td><td class="c-score">${esc(score)}</td></tr>`;
+      }</td>${silhouettes ? silhouette(r) : ""}<td class="c-score">${esc(score)}</td></tr>`;
     }
     return `<tr class="row">${photos ? img(r) : ""}<td class="name">${esc(r.name)}</td>${cols.map((c) => cell(r, c)).join("")}</tr>`;
   };
@@ -388,6 +398,8 @@ td.pic { width: 24pt; padding-right: 6pt; }
 td.pic img { width: 24pt; height: 24pt; object-fit: cover; display: block; border-radius: 2pt; }
 .totals { display: flex; flex-wrap: wrap; gap: 4pt 16pt; margin-top: 10pt; padding-top: 6pt; border-top: 1.5pt solid #000; font-weight: 600; break-inside: avoid; }
 .totals .note { font-weight: 400; }
+td.c-silhouette { width: 38mm; vertical-align: middle; }
+td.c-silhouette svg { display: block; width: 38mm; height: auto; }
 td.empty { padding: 16pt 0; color: #444; }
 body.menu { font-family: Georgia, "Times New Roman", serif; }
 body.menu tr.title th { text-align: center; border-bottom: none; padding-bottom: 10pt; }

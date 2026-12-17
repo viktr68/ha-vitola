@@ -41,6 +41,7 @@ import where, { same as whereSame } from "./where.ts";
 import palate, { same as palateSame } from "./palate.ts";
 import like, { same as likeSame } from "./like.ts";
 import compare, { same as compareSame } from "./compare.ts";
+import scale, { same as scaleSame } from "./scale.ts";
 
 export const sv = {
   common,
@@ -84,6 +85,7 @@ export const sv = {
   palate,
   like,
   compare,
+  scale,
 };
 
 export const same: Record<string, string[]> = {
@@ -128,4 +130,5 @@ export const same: Record<string, string[]> = {
   palate: palateSame,
   like: likeSame,
   compare: compareSame,
+  scale: scaleSame,
 };

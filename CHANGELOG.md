@@ -2,6 +2,14 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Drawn to scale.** Every cigar with a length and ring gauge is drawn from the side, to scale: its shape (parejo, belicoso, torpedo, pyramid, perfecto, salomon, culebra, cheroot), box press, cap (pigtail, flag, triple cap, sweet tip), a wrapper shade read from the wrapper text (Claro to Oscuro) and a plain band. It shows on the cigar page with a small ruler in inches or centimetres, in the cigar form as you type the size, and small on What should I smoke? results. Drawings shown together share one scale, so sizes compare honestly.
+- **Compare sizes** on the cigar page: pick another cigar and see both drawn one above the other.
+- The print list has an optional **Silhouette** column (also in the menu style), in grey for paper.
+- A cigar with no length or ring gauge isn't drawn (never guessed); its page says how to add them.
+- No storage change.
+
 ## 0.12.0
 
 - **Your palate.** Stats has a new section that shows what your smokes taste like: a radar of the nine flavor groups (earth, spice, sweet and the rest) and your top flavors, for the period you picked. Each flavor counts by its intensity in each third, and counts more in smokes you scored above your own average (1.5×) and less in those below (half). Tags you added yourself count in the top flavors but stay off the radar.

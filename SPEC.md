@@ -728,6 +728,21 @@ The same cigar smoked after different rest times, side by side. Reviews already 
 - **Layout:** columns scroll sideways at phone width (each column at least 160 px, snapping to a column); on a wide screen up to four fit at once, and fewer columns share the width. Rows line up across columns (CSS subgrid). HA theme, light and dark.
 - **Texts:** the `compare` area in English and Swedish (§6c); spans and box age reuse the `aging` texts.
 
+### 9l. Drawn to scale (decided 2026-12-16)
+
+Every cigar with a length and a ring gauge is drawn from the side, to scale, so sizes are easy to grasp and to compare. Nothing new is stored: the drawing reads `shape`, `length_mm`, `ring_gauge`, `box_pressed`, `cap` and `wrapper` (§4).
+
+- **Made in the panel:** an SVG built by Vitola's own code (`frontend/src/cigar-shape.ts`, pure geometry, tested; `cigar-drawing.ts`, the element). No images, no library, nothing fetched.
+- **True scale.** The drawing is in millimetres: the diameter is the ring gauge × 25.4 ÷ 64, the length is the length. Every drawing sits in a common frame **8 inches (203.2 mm) long**, or as long as the longest cigar shown together when that is longer, and every drawing in one view is the same width on screen. So two cigars shown together always compare honestly, and a robusto fills about five eighths of the frame wherever it is shown. A small **ruler** under the drawing marks inches or centimetres, following Home Assistant's unit system like every length in Vitola (§4).
+- **Shapes.** Parejos (cigarillo … gordo, other) are straight with a rounded head and an open foot. **Belicoso** a short taper to a rounded point; **torpedo** a longer one to a sharper point; **pyramid** narrows over most of its length from a wide foot; **figurado** (unnamed) a soft tapered head. **Perfecto** and **salomon** taper at both ends with a bulge between (the salomon's foot is a small closed nipple). **Culebra** is drawn as one straight cigar with a braided pattern on it (three intertwined cigars cannot be drawn honestly from one ring gauge). **Cheroot** is open at both ends, a little narrower at the head.
+- **Box-pressed:** squarer shoulders at the head and two faint lines along the body where the pressed faces meet. The outline stays the same width: from the side a pressed cigar is about as wide as its ring gauge.
+- **Caps:** pigtail a small curl from the head; flag a little folded strip over the head; triple cap three faint seam rings behind the head; sweet tip a honey-tinted tip. A plain cap is just the rounded head.
+- **Wrapper shade** from the wrapper text when it names one, on a light→dark scale: Candela (green), Claro/Connecticut (shade), Colorado claro/natural/Cameroon, Colorado/Habano/Corojo/Sumatra/Criollo/Rosado, Colorado maduro, Maduro/Broadleaf/San Andrés, Oscuro/Double maduro. The first word found wins, longer phrases first ("Connecticut Broadleaf" is a maduro). Anything else is the neutral middle (Colorado). The shade is a real tobacco colour on both light and dark themes, with a thin outline in the theme's text colour so a dark maduro still shows on a dark theme.
+- **Band:** a simple gold stripe behind the head (after the taper on a figurado). Never a logo or a name.
+- **Missing size: nothing is drawn, never a guess.** A drawing from a shape's typical size would sit next to real ones as if it were real. Where the drawing would be, the cigar page and the form say "Add a length and ring gauge to see it drawn to scale."
+- **Where:** the cigar page, under the specs, with **Compare sizes**: pick another cigar that has a size and both are drawn one above the other in one frame, with one ruler. The cigar form (and the new-cigar fields in Add purchase, Log a smoke and the wishlist) as a live preview while the size is typed. **What should I smoke?** results, small and without a ruler, all suggestions shown in one frame. The **print list** as an optional column **Silhouette** (also in the menu), in grey and black, one frame for the whole list, no ruler.
+- **Accessibility:** the drawing is an image with an `aria-label` that says the size in words ("Robusto drawn to scale, 5 inches long, ring gauge 50, box-pressed, pigtail"); the ruler is hidden from screen readers.
+
 ---
 
 ### 9k. More like this (decided 2026-12-16, built 2026-12-16)

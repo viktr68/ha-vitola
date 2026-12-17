@@ -10,6 +10,7 @@ import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, 
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
+import "./cigar-drawing";
 import "./cigar-people";
 import "./cigar-palate";
 import "./cigar-like";
@@ -153,6 +154,7 @@ export class VitolaCigarView extends LitElement {
         ${specs.length
           ? html`<dl>${specs.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
           : nothing}
+        <vitola-cigar-scale .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-scale>
         ${cigar.notes ? html`<p class="notes">${cigar.notes}</p>` : nothing}
         ${cigar.photo_ids.length
           ? html`<vitola-photos class="gallery" .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-photos>`

@@ -41,6 +41,7 @@ import where from "./where.ts";
 import palate from "./palate.ts";
 import like from "./like.ts";
 import compare from "./compare.ts";
+import scale from "./scale.ts";
 
 export const en = {
   common,
@@ -84,4 +85,5 @@ export const en = {
   palate,
   like,
   compare,
+  scale,
 };
