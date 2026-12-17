@@ -34,6 +34,7 @@ import pace, { same as paceSame } from "./pace.ts";
 import restore, { same as restoreSame } from "./restore.ts";
 import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
+import year, { same as yearSame } from "./year.ts";
 import panel, { same as panelSame } from "./panel.ts";
 import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
@@ -76,6 +77,7 @@ export const sv = {
   restore,
   print,
   share,
+  year,
   panel,
   nav,
   where,
@@ -119,6 +121,7 @@ export const same: Record<string, string[]> = {
   restore: restoreSame,
   print: printSame,
   share: shareSame,
+  year: yearSame,
   panel: panelSame,
   nav: navSame,
   where: whereSame,

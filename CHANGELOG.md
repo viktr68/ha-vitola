@@ -18,6 +18,9 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **Smoke these first and Running out.** Two short lists at the top of Stats: purchases past or near the end of their window, or rested far longer than you usually smoke that cigar; and cigars you score high that will run out within about six months at your pace, or are at their low-stock mark. Each line says why.
 - **What should I smoke?** puts sticks past or near the end of their window first, and says so ("Window closing in 10 days, rested 1 year 4 months"); `vitola.suggest_smoke` too.
 - No storage change: the new fields are filled in when Vitola loads.
+- **Your year.** A "Your year in cigars" link on Stats opens a look back at one calendar year of your own smokes: how many and how many hours (and how many had no time), your top-scored and most-smoked cigar, the brands and countries you tried for the first time, your favorite place, the stick that had rested longest, your top flavors, your busiest month, and the smokes you had with others. Parts with nothing to show are left out. Pick the year at the top: this year is offered from 1 December, earlier years whenever you smoked in them.
+- **Share your year as an image,** square or story, light or dark, made on your device like the review cards. Your favorite place, who you smoked with and your name go on it only if you tick them, each time; prices, stores, humidors, where places are and notes never do.
+- In English and Swedish. No storage change.
 
 ## 0.11.0
 

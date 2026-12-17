@@ -97,6 +97,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_restore.async_register(hass)
     websocket_calibration.async_register(hass)
     websocket_palate.async_register(hass)
+    websocket_year.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -794,3 +795,4 @@ from . import gatherings, websocket_gatherings  # noqa: E402
 from . import websocket_restore  # noqa: E402
 from . import websocket_calibration  # noqa: E402  (imports this module's helpers)
 from . import websocket_palate  # noqa: E402
+from . import websocket_year  # noqa: E402

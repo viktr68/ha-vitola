@@ -29,6 +29,7 @@ import "./review-form";
 import "./review-view";
 import "./settings-view";
 import "./stats-view";
+import "./year-view";
 import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
@@ -154,6 +155,8 @@ class VitolaPanel extends LitElement {
         return t("panel.print");
       case "share":
         return t("panel.share");
+      case "year":
+        return route.share ? t("year.shareHeading") : t("year.heading");
       case "humidor":
         return this._index?.humidors.get(route.id)?.name ?? t("panel.humidor");
       case "box":
@@ -290,6 +293,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-journal-view .hass=${this.hass} .index=${index}></vitola-journal-view>`;
       case "stats":
         return html`<vitola-stats-view .hass=${this.hass} .index=${index}></vitola-stats-view>`;
+      case "year":
+        return html`<vitola-year-view .hass=${this.hass} .index=${index} .year=${route.year} .share=${!!route.share}></vitola-year-view>`;
       case "wishlist":
         return html`<vitola-wishlist-view .hass=${this.hass} .index=${index}></vitola-wishlist-view>`;
       case "wishlist-add":

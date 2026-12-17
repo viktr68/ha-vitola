@@ -4,6 +4,7 @@ export type Route =
   | { view: "humidors" }
   | { view: "journal" }
   | { view: "stats" }
+  | { view: "year"; year?: number; share?: boolean }
   | { view: "wishlist" }
   | { view: "wishlist-add" }
   | { view: "settings" }
@@ -70,6 +71,8 @@ export function toPath(route: Route): string {
       return "/journal";
     case "stats":
       return "/stats";
+    case "year":
+      return `/stats/year${route.year ? `/${route.year}` : ""}${route.year && route.share ? "/share" : ""}`;
     case "wishlist":
       return "/wishlist";
     case "wishlist-add":
@@ -130,6 +133,10 @@ export function fromPath(path: string): Route {
     return { view: "purchase" };
   }
   if (parts[0] === "journal") return { view: "journal" };
+  if (parts[0] === "stats" && parts[1] === "year") {
+    const year = Number(parts[2]) || undefined;
+    return { view: "year", year, share: !!year && parts[3] === "share" };
+  }
   if (parts[0] === "stats") return { view: "stats" };
   if (parts[0] === "pick") return { view: "pick" };
   if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };

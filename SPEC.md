@@ -695,6 +695,41 @@ What your smokes taste like, from the household's own reviews only (after Distil
 - `user_profile(data, user_id, period=…, today=…)` (liking-weighted), `cigar_profile(data, cigar_id, user_id=None)` and `cigar_profiles(data, user_id=None)` → `{cigar_id: profile}` for every cigar with flavors (intensity only; `user_id` limits to that person's reviews).
 - Websocket: `vitola/palate` (`period`) → `{"groups": GROUPS, "profile": …}` for the caller; `vitola/palate/cigars` (`cigar_ids`: 1–2, `mine`: bool) → `{"groups": GROUPS, "cigars": {id: profile}}`; an unknown cigar is refused with `no_cigar`.
 
+### 9i. Your year (decided 2026-12-16)
+
+A look back at one calendar year of the user's own smokes, the way Untappd's yearly recap does it, worth having in December. Read-only: no new stored field, no schema change, nothing fetched from outside.
+
+- **Where:** a "Your year" link at the top of Stats opens `/vitola/stats/year/<year>`. A year picker on the page offers every year with at least one of the user's smokes, plus the current year from 1 December (before that, this year is still running and is not offered, though a direct link still works). With no year to offer, the link is not shown.
+- **Whose:** the viewer's own reviews (`smoked_by`, else `created_by` for old records), since a review is one person's smoke. The year is by the smoke's `started_at` in HA's time zone, like Stats.
+- **One websocket command, `vitola/year`** (`year`: optional; default is the newest year offered), computed in `year.py` and covered by pytest. It returns `years` (the ones to offer) and the figures below; the panel asks again whenever data changes.
+- **What is on the page**, each part left out when it has no data (never a row of zeros):
+  - *Smokes* and *hours smoked* (the sum of `duration_min`), with "N smokes had no time" when some had none; no hours at all when none had a time.
+  - *Top-scored cigar:* the highest single score of the year (ties: more smokes of that cigar this year, then the later smoke), with that score on the user's scale.
+  - *Most smoked:* the cigar smoked most often, shown only when that is at least twice (ties: higher average score, then the earlier first smoke).
+  - *New brands* and *new countries:* a brand or country whose first ever review by this user is in this year. Brands and countries match ignoring case and accents ("Padrón" = "Padron"), as everywhere else; shown with how many and their names.
+  - *Favorite place:* the place with the most smokes (ties: the most recent).
+  - *Longest rested:* the stick from the user's humidors that had rested longest when smoked (rest counted as aging does: into humidor, else received, else ordered).
+  - *Top flavors:* how many smokes had each flavor tag, a smoke counting once per tag whatever thirds it is in (the same count as Stats' taste section). A plain count; the weighted palate profile is another feature.
+  - *Busiest month* (shown only when a month had at least two smokes; ties: the earlier month), and the twelve months as small columns.
+  - *With others:* smokes that were part of a gathering (§4c), how many gatherings, and the people met most (names come from HA users and remembered guests; they stay on the box).
+- **Share as image:** the same machinery as review cards (§8b: `share-card.ts` helpers, canvas on the device, JPEG with no metadata, nothing uploaded, Share… / Save image / hold to save). Square or story, light or dark, remembered with the review card's choice. The picture shows the year, smokes, hours, top-scored and most-smoked cigar, new brands and countries (counts), busiest month, longest rest, top flavors and the number of smokes with others. **Off every time, ticked per picture:** the favorite place's name, the names of the people met, and the user's own name (from the linked person entity, as on review cards). **Never on it:** prices, stores, humidor names, coordinates, notes. File name `vitola-year-<year>.jpg`.
+- **Translations:** every text through `t()` (area `year`), English and Swedish, plurals as plural keys (§6c). Month names come from `Intl` in HA's locale.
+
+### 9j. Compare by rest (decided 2026-12-16)
+
+The same cigar smoked after different rest times, side by side. Reviews already know which purchase the stick came from, and the purchase knows when resting started (§4a), so this needs no new data: read-only, no storage change, no new websocket command (the panel already holds the reviews and purchases).
+
+- **Where:** on the cigar page, the Reviews card has **Compare by rest** when the cigar has two or more reviews. It opens `/vitola/cigar/<cigar id>/compare` (back returns to the cigar page). With fewer than two reviews (one deleted since) the screen says there is nothing to compare yet.
+- **Rest when smoked:** from the purchase's rest start (§4a: into humidor, else received, else ordered, else saved) to the review's `started_at`, in whole days by the viewer's local dates, never below 0 (as Stats counts it, §9b). Shown as a span ("rested 4 months", the same wording as the cigar page). When the purchase has `box_date`, the box's age at the smoke is shown too ("box 2 years old").
+- **Order:** shortest rest first; same rest by date smoked. Reviews with no purchase (a stick from a lounge or a gift), or whose purchase was deleted, have unknown rest: they go last, by date, marked "Rest unknown (not from a purchase)".
+- **Each column:** the date (tap the header to open the review), rest (and box age), score on the user's scale, who smoked it (only when this cigar's reviews come from more than one person), per third the top 3 flavors by intensity and strength / body, draw and burn, and the summary's first line. A row nobody filled in (no draws noted, say) is left out for every column; a column with nothing for a row shows a dash, so rows line up across columns.
+- **Score against rest:** a small chart above the columns when at least three of the shown reviews have both a known rest and a score: a dot per smoke (x = days rested, y = score on the user's scale, the axis starting a little below the lowest score as in Stats), joined left to right by a line. Tapping a dot shows its rest, score and date. SVG, the Stats chart element, theme colors.
+- **Filter by person:** **Yours** / **Everyone** (default Everyone), shown only when this cigar's reviews come from more than one person. Yours is the reviews whose `smoked_by` is the viewer. The chart follows the filter.
+- **Layout:** columns scroll sideways at phone width (each column at least 160 px, snapping to a column); on a wide screen up to four fit at once, and fewer columns share the width. Rows line up across columns (CSS subgrid). HA theme, light and dark.
+- **Texts:** the `compare` area in English and Swedish (§6c); spans and box age reuse the `aging` texts.
+
+---
+
 ### 9k. More like this (decided 2026-12-16, built 2026-12-16)
 
 "Find me something like this one" from what is in the humidors, worked out from the household's own reviews and the cigars' own facts with plain matching: no AI, no outside data, nothing stored. Other cigar apps sell this as an "AI sommelier"; Vitola already has each cigar's flavor profile (§9h) and its blend.
@@ -712,21 +747,6 @@ What your smokes taste like, from the household's own reviews only (after Distil
 
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
-
-### 9j. Compare by rest (decided 2026-12-16)
-
-The same cigar smoked after different rest times, side by side. Reviews already know which purchase the stick came from, and the purchase knows when resting started (§4a), so this needs no new data: read-only, no storage change, no new websocket command (the panel already holds the reviews and purchases).
-
-- **Where:** on the cigar page, the Reviews card has **Compare by rest** when the cigar has two or more reviews. It opens `/vitola/cigar/<cigar id>/compare` (back returns to the cigar page). With fewer than two reviews (one deleted since) the screen says there is nothing to compare yet.
-- **Rest when smoked:** from the purchase's rest start (§4a: into humidor, else received, else ordered, else saved) to the review's `started_at`, in whole days by the viewer's local dates, never below 0 (as Stats counts it, §9b). Shown as a span ("rested 4 months", the same wording as the cigar page). When the purchase has `box_date`, the box's age at the smoke is shown too ("box 2 years old").
-- **Order:** shortest rest first; same rest by date smoked. Reviews with no purchase (a stick from a lounge or a gift), or whose purchase was deleted, have unknown rest: they go last, by date, marked "Rest unknown (not from a purchase)".
-- **Each column:** the date (tap the header to open the review), rest (and box age), score on the user's scale, who smoked it (only when this cigar's reviews come from more than one person), per third the top 3 flavors by intensity and strength / body, draw and burn, and the summary's first line. A row nobody filled in (no draws noted, say) is left out for every column; a column with nothing for a row shows a dash, so rows line up across columns.
-- **Score against rest:** a small chart above the columns when at least three of the shown reviews have both a known rest and a score: a dot per smoke (x = days rested, y = score on the user's scale, the axis starting a little below the lowest score as in Stats), joined left to right by a line. Tapping a dot shows its rest, score and date. SVG, the Stats chart element, theme colors.
-- **Filter by person:** **Yours** / **Everyone** (default Everyone), shown only when this cigar's reviews come from more than one person. Yours is the reviews whose `smoked_by` is the viewer. The chart follows the filter.
-- **Layout:** columns scroll sideways at phone width (each column at least 160 px, snapping to a column); on a wide screen up to four fit at once, and fewer columns share the width. Rows line up across columns (CSS subgrid). HA theme, light and dark.
-- **Texts:** the `compare` area in English and Swedish (§6c); spans and box age reuse the `aging` texts.
-
----
 
 ## 10. Build phases
 

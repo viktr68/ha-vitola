@@ -34,6 +34,7 @@ import pace from "./pace.ts";
 import restore from "./restore.ts";
 import print from "./print.ts";
 import share from "./share.ts";
+import year from "./year.ts";
 import panel from "./panel.ts";
 import nav from "./nav.ts";
 import where from "./where.ts";
@@ -76,6 +77,7 @@ export const en = {
   restore,
   print,
   share,
+  year,
   panel,
   nav,
   where,

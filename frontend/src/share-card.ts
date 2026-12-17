@@ -32,15 +32,15 @@ export const SIZES: Record<CardShape, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
 };
 
-const PALETTES: Record<CardStyle, { bg: string; ink: string; soft: string; accent: string; accentInk: string; chip: string}> = {
+export const PALETTES: Record<CardStyle, { bg: string; ink: string; soft: string; accent: string; accentInk: string; chip: string}> = {
   light: { bg: "#f6f0e6", ink: "#2a1d14", soft: "#6d5848", accent: "#8a5226", accentInk: "#fff8ee", chip: "#e8dccb",},
   dark: { bg: "#17110e", ink: "#f4ead9", soft: "#c2ad95", accent: "#d39a5c", accentInk: "#1b130e", chip: "#2e231c",},
 };
 
-const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-const SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
+export const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+export const SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
 
-const font = (size: number, weight = 400, family = SANS) => `${weight} ${size}px ${family}`;
+export const font = (size: number, weight = 400, family = SANS) => `${weight} ${size}px ${family}`;
 
 /**
  * Split text into lines no wider than `width`. Breaks only between words; a single
@@ -109,14 +109,14 @@ export function fitText(
 }
 
 /** Draw the photo to fill the box, cropped from the centre. */
-function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number) {
+export function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number) {
   const scale = Math.max(w / img.width, h / img.height);
   const sw = w / scale;
   const sh = h / scale;
   ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -286,7 +286,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardContent, shape: CardS
   ctx.textAlign = "left";
 }
 
-function hexA(hex: string, alpha: number): string {
+export function hexA(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }

@@ -12,6 +12,7 @@ import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from ".
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
+import { yearsFromReviews } from "./year-api";
 
 const PERIODS: StatsPeriod[] = ["12m", "year", "all"];
 const PERIOD_KEYS = { "12m": "stats.period12m", year: "stats.periodYear", all: "stats.periodAll" } as const;
@@ -155,8 +156,15 @@ export class VitolaStatsView extends LitElement {
       </div>`;
     }
     const currencies = s.money.currencies;
+    const years = yearsFromReviews(this.index.data.reviews, this.hass.user?.id);
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${years.length
+        ? html`<button class="card year-link" @click=${() => navigate(this, { view: "year", year: years[0] })}>
+            <strong>${t("year.statsLink")}</strong>
+            <span class="muted">${t("year.statsLinkText", { year: years[0] })}</span>
+          </button>`
+        : nothing}
       <div class="filters">
         ${segmented(PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
@@ -516,6 +524,18 @@ export class VitolaStatsView extends LitElement {
       }
       .more {
         margin-top: 4px;
+      }
+      .year-link {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: var(--primary-text-color);
+        cursor: pointer;
+        border-left: 4px solid var(--primary-color);
       }
     `,
   ];
