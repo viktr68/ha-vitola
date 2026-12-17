@@ -26,6 +26,9 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - Sticks leave stock when the tasting starts. Anyone looking in the humidor or at the stock can see which cigars went; which number is which stays hidden. The "stick smoked", low-stock and "review logged" events for those sticks come at the reveal.
 - Export and restore carry blind tastings as they are, revealed or not.
 - No storage change: updating from 0.10.0 needs nothing.
+- **Who can edit.** An admin can make chosen Home Assistant users read-only in Vitola (Settings → Who can edit, one switch per user). A read-only user sees everything and still logs, edits and deletes their own smokes, live smokes included, and the stick they smoke still leaves stock. They can't change humidors, cigars, purchases, stock, places, stores, the wishlist, settings, labels, gatherings, imports or restores. The panel hides what they can't use and says so in one line. Admins can never be read-only. Nobody is read-only until an admin chooses, so nothing changes after updating.
+- It is checked on the server for every panel command and every action: an action run by a read-only user is refused the same way, while automations and scripts (which run with no user) work as before. Assist's "smoke one" works for a read-only user.
+- No storage change: updating needs nothing.
 
 ## 0.12.0
 

@@ -15,7 +15,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from . import calibration, climate
+from . import access, calibration, climate
 from .const import DOMAIN
 from .manager import Change, VitolaError, VitolaManager
 from .websocket_api import _with_manager, _with_manager_async
@@ -154,6 +154,7 @@ async def async_reading(
     }
 )
 @websocket_api.async_response
+@access.reads
 @_with_manager_async
 async def ws_reading(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(
@@ -175,6 +176,7 @@ _NUMBER = vol.Any(None, vol.Coerce(float))
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_save(hass, connection, msg, manager: VitolaManager) -> None:
     humidor = save(
@@ -196,6 +198,7 @@ def ws_save(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], remove(manager, msg["humidor_id"], msg["on"]))

@@ -74,6 +74,8 @@ export class VitolaReviewView extends LitElement {
     ).filter(([, v]) => v);
     const conditions = Object.entries(r.conditions).filter(([k, c]) => CONDITION_ORDER.includes(k) && conditionText(k, c));
 
+    // A read-only viewer (SPEC §3a) changes only their own reviews.
+    const editable = this.index.canEditReview(r, this.hass.user?.id);
     return html`
       <div class="card">
         <div class="row top">
@@ -90,9 +92,13 @@ export class VitolaReviewView extends LitElement {
           ${r.score != null ? html`<span class="score big">${scoreText(settings, r.score)}</span>` : nothing}
         </div>
         <div class="row wrap tags">
-          <button class="link fav" aria-pressed=${r.favorite ? "true" : "false"} @click=${() => this.toggleFavorite(r)}>
-            <span class=${r.favorite ? "star" : "muted"}>${r.favorite ? "★" : "☆"}</span> ${t("reviewForm.favorite")}
-          </button>
+          ${editable
+            ? html`<button class="link fav" aria-pressed=${r.favorite ? "true" : "false"} @click=${() => this.toggleFavorite(r)}>
+                <span class=${r.favorite ? "star" : "muted"}>${r.favorite ? "★" : "☆"}</span> ${t("reviewForm.favorite")}
+              </button>`
+            : r.favorite
+              ? html`<span class="chip"><span class="star">★</span> ${t("reviewForm.favorite")}</span>`
+              : nothing}
           ${r.blind && !hidden ? html`<span class="chip">${t("blind.chip", { number: r.blind.number })}</span>` : nothing}
           ${r.would_buy_again ? html`<span class="chip">${buyAgainText(r.would_buy_again)}</span>` : nothing}
           ${r.tags.map((t) => html`<span class="chip">${t}</span>`)}
@@ -104,7 +110,7 @@ export class VitolaReviewView extends LitElement {
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-      ${r.live?.auto_closed && r.duration_min == null
+      ${r.live?.auto_closed && r.duration_min == null && editable
         ? html`<div class="card">${t("review.autoClosed")} <a href="#" @click=${(e: Event) => {
             e.preventDefault();
             navigate(this, { view: "review-form", id: r.id });
@@ -162,8 +168,12 @@ export class VitolaReviewView extends LitElement {
 
       <div class="actions">
         ${!hidden ? html`<button class="link" @click=${() => navigate(this, { view: "share", reviewId: r.id })}>${t("review.share")}</button>` : nothing}
-        ${!r.gathering_id ? html`<button @click=${() => this.startGathering(r)}>${t("reviewForm.smokingWithOthers")}</button>` : nothing}
-        <button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>${t("common.edit")}</button>
+        ${!r.gathering_id && !this.index.readOnly
+          ? html`<button @click=${() => this.startGathering(r)}>${t("reviewForm.smokingWithOthers")}</button>`
+          : nothing}
+        ${editable
+          ? html`<button class="primary" @click=${() => navigate(this, { view: "review-form", id: r.id })}>${t("common.edit")}</button>`
+          : nothing}
       </div>
     `;
   }

@@ -28,14 +28,18 @@ export class VitolaSuppliesView extends LitElement {
       return html`<div class="card empty">
         <h2>${t("supplies.emptyTitle")}</h2>
         <p class="muted">${t("supplies.emptyText")}</p>
-        <button class="primary" @click=${() => navigate(this, { view: "supply-form" })}>${t("supplies.add")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="primary" @click=${() => navigate(this, { view: "supply-form" })}>${t("supplies.add")}</button>`}
       </div>`;
     }
     const low = list.filter((s) => isLow({ ...s, count: this.count(s) })).length;
     return html`
       <div class="row summary">
         <span class="muted grow">${low ? t("supplies.lowCount", { count: low }) : t("supplies.noneLow")}</span>
-        <button class="link" @click=${() => navigate(this, { view: "supply-form" })}>${t("supplies.add")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="link" @click=${() => navigate(this, { view: "supply-form" })}>${t("supplies.add")}</button>`}
       </div>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="card list">${list.map((s) => this.renderRow(s))}</div>
@@ -59,12 +63,13 @@ export class VitolaSuppliesView extends LitElement {
           : kind,
       s.size,
     ].filter(Boolean);
-    const open = () => navigate(this, { view: "supply-form", id: s.id });
+    const readOnly = this.index.readOnly;
+    const open = () => !readOnly && navigate(this, { view: "supply-form", id: s.id });
     return html`<div class="supply">
       <div
         class="grow what"
-        role="button"
-        tabindex="0"
+        role=${readOnly ? nothing : "button"}
+        tabindex=${readOnly ? nothing : "0"}
         @click=${open}
         @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}
       >
@@ -75,8 +80,10 @@ export class VitolaSuppliesView extends LitElement {
         <span class=${low ? "bad" : ""}>${countText(s, count)}</span>
         ${low ? html`<span class="chip low">${t("supplies.low")}</span>` : nothing}
       </div>
-      <button class="step" aria-label=${t("supplies.less", { name: s.name })} ?disabled=${count === 0} @click=${() => this.step(s, -1)}>−</button>
-      <button class="step" aria-label=${t("supplies.more", { name: s.name })} @click=${() => this.step(s, 1)}>+</button>
+      ${readOnly
+        ? nothing
+        : html`<button class="step" aria-label=${t("supplies.less", { name: s.name })} ?disabled=${count === 0} @click=${() => this.step(s, -1)}>−</button>
+            <button class="step" aria-label=${t("supplies.more", { name: s.name })} @click=${() => this.step(s, 1)}>+</button>`}
     </div>`;
   }
 

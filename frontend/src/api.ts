@@ -1,5 +1,6 @@
 // Types for Vitola's records and the websocket calls the panel makes.
 
+import { canEditReview, isReadOnly, type Access } from "./access-rule";
 import { sortHumidors } from "./humidor-order";
 import { t } from "./i18n/index.ts";
 import type { WishlistEntry } from "./wishlist-api";
@@ -339,6 +340,8 @@ export interface Settings {
   /** Humidors screen order (SPEC §9, screen 1); "custom" follows humidor_order (ids). */
   humidor_sort?: "custom" | "name" | "size";
   humidor_order?: string[];
+  /** HA users who may only read what the household shares (SPEC §3a); admins only change it. */
+  read_only_users?: string[];
 }
 
 export interface TagLink {
@@ -389,6 +392,8 @@ export interface VitolaData {
   flavor_wheel: Record<string, string[]>;
   recorder: boolean;
   currency: string;
+  /** What the viewer may change (SPEC §3a). */
+  access?: Access;
 }
 
 export interface Placement {
@@ -840,6 +845,19 @@ export class Index {
 
   get settings(): Settings {
     return this.data.settings;
+  }
+
+  /**
+   * The viewer may only read what the household shares (SPEC §3a): no button that
+   * would just fail. Their own smokes (reviews, live smokes) stay theirs.
+   */
+  get readOnly(): boolean {
+    return isReadOnly(this.data.access);
+  }
+
+  /** Whether the viewer may edit or delete this review: anyone, or a read-only user's own. */
+  canEditReview(review: Review, userId: string | undefined): boolean {
+    return canEditReview(this.data.access, review.smoked_by, userId);
   }
 
   /** Humidors not archived, in the household's chosen order (SPEC §9, screen 1). */

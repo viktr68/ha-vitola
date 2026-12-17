@@ -5,6 +5,7 @@ import { define } from "./define";
 import { setLanguage } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
+import { readOnlyCard, readOnlyNote } from "./access";
 import { api, Index, type Hass } from "./api";
 import { firstHolding } from "./box-view";
 import "./cigar-form";
@@ -42,6 +43,22 @@ import { cigarName, errorText, t } from "./format";
 import { gatheringOf, gatheringTitle, reviewCigarName } from "./gathering-api";
 import { back, fromPath, navigate, type Route } from "./nav";
 import { shared } from "./styles";
+
+/** Forms and screens that only change what the household shares: a read-only viewer gets a line instead. */
+const SHARED_VIEWS = new Set<Route["view"]>([
+  "purchase",
+  "purchase-edit",
+  "humidor-form",
+  "cigar-form",
+  "wishlist-add",
+  "import",
+  "place-form",
+  "count",
+  "gathering-form",
+  "supply-form",
+  "import-csv",
+  "blind-form",
+]);
 
 interface PanelRoute {
   prefix: string;
@@ -216,6 +233,7 @@ class VitolaPanel extends LitElement {
         : nothing}
       <main>
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+        ${home && this._index?.readOnly ? readOnlyNote() : nothing}
         ${this.renderSmokeBar(route)}
         ${this._index ? this.renderView(route, this._index) : this._error ? nothing : html`<p class="muted">${t("common.loading")}</p>`}
       </main>
@@ -237,13 +255,13 @@ class VitolaPanel extends LitElement {
     const index = this._index;
     if (!index) return nothing;
     const plus = html`<svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" /></svg>`;
-    if (route.view === "humidors" && index.data.humidors.length) {
+    if (route.view === "humidors" && index.data.humidors.length && !index.readOnly) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "purchase" })}>${plus} ${t("panel.addPurchase")}</button>`;
     }
     if (route.view === "journal" && index.data.reviews.length) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "review-form" })}>${plus} ${t("panel.logSmoke")}</button>`;
     }
-    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on)) {
+    if (route.view === "wishlist" && index.data.wishlist?.some((e) => !e.bought_on) && !index.readOnly) {
       return html`<button class="fab primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${plus} ${t("panel.addCigar")}</button>`;
     }
     return nothing;
@@ -277,6 +295,8 @@ class VitolaPanel extends LitElement {
       if (!present) return html`<div class="card">${t("panel.reviewDeleted")}</div>`;
     }
     if (!(route.view === "box" && route.smoke)) this._boxSmoke = undefined;
+    // Screens that only change what the household shares (SPEC §3a).
+    if (index.readOnly && SHARED_VIEWS.has(route.view)) return readOnlyCard();
     switch (route.view) {
       case "humidors":
         return html`<vitola-humidors-view .hass=${this.hass} .index=${index}></vitola-humidors-view>`;

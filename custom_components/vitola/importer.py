@@ -27,11 +27,11 @@ import uuid
 
 from aiohttp import web
 
-from homeassistant.components.http import KEY_HASS, HomeAssistantView
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import aging, calibration, myhumidor
+from . import access, aging, calibration, myhumidor
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -117,6 +117,9 @@ class ImportUploadView(HomeAssistantView):
         if not entries:
             return web.json_response(error_body(NOT_LOADED), status=HTTPStatus.SERVICE_UNAVAILABLE)
         manager: VitolaManager = entries[0].runtime_data.manager
+        if access.is_read_only(manager, request.get(KEY_HASS_USER)):
+            # Imports and restores change what the household shares (SPEC §3a).
+            return web.json_response(error_body(Msg("read_only")), status=HTTPStatus.FORBIDDEN)
         name = request.query.get("name", "")
         try:
             folder = staging_dir(manager, session)

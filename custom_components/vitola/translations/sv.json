@@ -1023,6 +1023,18 @@
     },
     "blind_own_line": {
       "message": "På en blindprovning är du en av deltagarna, med ditt nummer"
+    },
+    "read_only": {
+      "message": "En administratör har ställt in att du bara kan läsa i Vitola. Du kan fortfarande logga och ändra dina egna cigarrstunder"
+    },
+    "not_your_review": {
+      "message": "Det omdömet är någon annans. Du kan bara ändra dina egna"
+    },
+    "not_your_smoke": {
+      "message": "Den cigarrstunden är någon annans. Du kan bara ändra dina egna"
+    },
+    "admins_only": {
+      "message": "Bara en administratör i Home Assistant kan välja vem som bara får läsa"
     }
   }
 }

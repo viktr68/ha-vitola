@@ -53,6 +53,8 @@ export interface Guest {
 export interface User {
   id: string;
   name: string;
+  /** An HA admin: can always edit (SPEC §3a). */
+  admin?: boolean;
 }
 
 /** A person line as the panel sends it. */

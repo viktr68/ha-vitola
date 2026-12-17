@@ -3,7 +3,9 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import "./band-scan-settings";
+import { readOnlyNote } from "./access";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
+import { gatheringApi, type User } from "./gathering-api";
 import { goalField, goalValues, windowField, windowInput, windowValues } from "./aging";
 import { entitySelect } from "./entities";
 import { dateTimeText, enumLabel, errorText, t } from "./format";
@@ -22,11 +24,20 @@ export class VitolaSettingsView extends LitElement {
     index: { attribute: false },
     _flavor: { state: true },
     _error: { state: true },
+    _users: { state: true },
   };
   hass!: Hass;
   index!: Index;
   _flavor = "";
   _error = "";
+  _users: User[] = [];
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.index?.data.access?.admin) {
+      gatheringApi.users(this.hass).then((u) => (this._users = u)).catch(() => undefined);
+    }
+  }
 
   private async save(values: Partial<Settings>) {
     this._error = "";
@@ -94,10 +105,65 @@ export class VitolaSettingsView extends LitElement {
     </div>`;
   }
 
+  /** Who can edit (SPEC §3a): admins pick the HA users who may only read. */
+  private renderAccess() {
+    if (!this.index.data.access?.admin) return nothing;
+    const readOnly = this.index.settings.read_only_users ?? [];
+    const set = (id: string, on: boolean) =>
+      this.save({ read_only_users: on ? [...readOnly.filter((x) => x !== id), id] : readOnly.filter((x) => x !== id) });
+    const users = [...this._users].sort((a, b) => a.name.localeCompare(b.name));
+    return html`<div class="card">
+      <h3>${t("access.settingsTitle")}</h3>
+      <p class="muted">${t("access.settingsText")}</p>
+      ${users.map(
+        (u) => html`<div class="line static">
+          <span class="grow">${u.name || u.id}</span>
+          ${u.admin
+            ? html`<span class="muted">${t("access.admin")}</span>`
+            : html`<label class="check">
+                <input
+                  type="checkbox"
+                  aria-label=${t("access.readOnlyAria", { name: u.name || u.id })}
+                  .checked=${readOnly.includes(u.id)}
+                  @change=${(e: Event) => set(u.id, (e.target as HTMLInputElement).checked)}
+                />
+                ${t("access.readOnly")}
+              </label>`}
+        </div>`,
+      )}
+    </div>`;
+  }
+
+  /** A read-only viewer (SPEC §3a): the line, and what reads: export and the print list. */
+  private renderReadOnly() {
+    return html`
+      ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+      ${readOnlyNote()}
+      ${this.renderExport()}
+    `;
+  }
+
+  private renderExport() {
+    return html`<div class="card">
+      <h3>${t("settings.exportTitle")}</h3>
+      <p class="muted">${t("settings.exportText")}</p>
+      <div class="row wrap">
+        <button @click=${() => this.download("zip")}>${t("settings.exportZip")}</button>
+        <button @click=${() => this.download("zip-no-photos")}>${t("settings.exportNoPhotos")}</button>
+        <button @click=${() => this.download("stock.csv")}>${t("settings.exportStock")}</button>
+        <button @click=${() => this.download("journal.csv")}>${t("settings.exportJournal")}</button>
+        <button @click=${() => navigate(this, { view: "print" })}>${t("settings.printList")}</button>
+      </div>
+    </div>`;
+  }
+
   render() {
+    if (this.index.readOnly) return this.renderReadOnly();
     const s = this.index.settings;
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
+
+      ${this.renderAccess()}
 
       <div class="card">
         <h3>${t("settings.scoreTitle")}</h3>
@@ -220,17 +286,7 @@ export class VitolaSettingsView extends LitElement {
 
       <vitola-guest-list .hass=${this.hass} .index=${this.index}></vitola-guest-list>
 
-      <div class="card">
-        <h3>${t("settings.exportTitle")}</h3>
-        <p class="muted">${t("settings.exportText")}</p>
-        <div class="row wrap">
-          <button @click=${() => this.download("zip")}>${t("settings.exportZip")}</button>
-          <button @click=${() => this.download("zip-no-photos")}>${t("settings.exportNoPhotos")}</button>
-          <button @click=${() => this.download("stock.csv")}>${t("settings.exportStock")}</button>
-          <button @click=${() => this.download("journal.csv")}>${t("settings.exportJournal")}</button>
-          <button @click=${() => navigate(this, { view: "print" })}>${t("settings.printList")}</button>
-        </div>
-      </div>
+      ${this.renderExport()}
 
       <vitola-restore-card .hass=${this.hass} .index=${this.index}></vitola-restore-card>
 

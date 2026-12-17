@@ -46,6 +46,7 @@ import like, { same as likeSame } from "./like.ts";
 import compare, { same as compareSame } from "./compare.ts";
 import scale, { same as scaleSame } from "./scale.ts";
 import smokeCalendar, { same as smokeCalendarSame } from "./smokeCalendar.ts";
+import access, { same as accessSame } from "./access.ts";
 
 export const sv = {
   common,
@@ -94,6 +95,7 @@ export const sv = {
   scale,
   smokeCalendar,
   supplies,
+  access,
 };
 
 export const same: Record<string, string[]> = {
@@ -143,4 +145,5 @@ export const same: Record<string, string[]> = {
   scale: scaleSame,
   smokeCalendar: smokeCalendarSame,
   supplies: suppliesSame,
+  access: accessSame,
 };

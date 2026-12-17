@@ -320,9 +320,11 @@ export class VitolaPickView extends LitElement {
     if (!result.in_stock) {
       return html`<div class="card results">
         <p>${t("pick.nothingInStock")}</p>
-        <div class="actions">
-          <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>${t("pick.addPurchase")}</button>
-        </div>
+        ${this.index.readOnly
+          ? nothing
+          : html`<div class="actions">
+              <button class="primary" @click=${() => navigate(this, { view: "purchase" })}>${t("pick.addPurchase")}</button>
+            </div>`}
       </div>`;
     }
     return html`<div class="card results">

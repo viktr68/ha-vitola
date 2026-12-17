@@ -142,7 +142,9 @@ export class VitolaJournalView extends LitElement {
           ? html` · ${t("journal.average", { score: scale === 100 ? Math.round((average * scale) / 100) : round((average * scale) / 100, 1) })}`
           : nothing}
       </span>
-        <button class="link" @click=${() => navigate(this, { view: "blind-form" })}>${t("blind.startLink")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button class="link" @click=${() => navigate(this, { view: "blind-form" })}>${t("blind.startLink")}</button>`}
       </div>
       ${this.entries(reviews).map((e) => ("people" in e ? this.renderGathering(e) : this.renderRow(e)))}
     `;

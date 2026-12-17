@@ -3,6 +3,7 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
+import { readOnlyCard } from "./access";
 import { api, THIRDS, type Hass, type Index, type Session, type Third, type ThirdName } from "./api";
 import { cigarName, enumLabel, errorText, fromLocalInput, t, toLocalInput } from "./format";
 import { navigate } from "./nav";
@@ -170,6 +171,8 @@ export class VitolaSmokeView extends LitElement {
         <button class="primary" @click=${() => navigate(this, { view: "journal" }, true)}>${t("smoke.toJournal")}</button>
       </div>`;
     }
+    // A read-only viewer (SPEC §3a) acts only on their own smoke, or one started without a user.
+    if (this.index.readOnly && s.smoked_by != null && s.smoked_by !== this.hass.user?.id) return readOnlyCard();
     const started = new Date(s.started_at).getTime();
     const now = Date.now();
     const place = s.place_id ? this.index.places.get(s.place_id) : undefined;

@@ -12,6 +12,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import importer, restore
+from . import access
 from .const import DOMAIN
 from .manager import VitolaManager
 from .messages import send_error, wire
@@ -25,6 +26,7 @@ def async_register(hass: HomeAssistant) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/restore/status"})
 @callback
+@access.reads
 @_with_manager
 def ws_status(hass, connection, msg, manager: VitolaManager) -> None:
     """Whether a restore can go in, why not, and the last restore."""
@@ -33,6 +35,7 @@ def ws_status(hass, connection, msg, manager: VitolaManager) -> None:
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/restore/start"})
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_start(hass, connection, msg, manager: VitolaManager) -> None:
     """Open a staging folder; the zip goes to /api/vitola/import/<session>."""
@@ -47,6 +50,7 @@ async def ws_start(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/restore/preview", vol.Required("session"): str}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_preview(hass, connection, msg, manager: VitolaManager) -> None:
     """Check the zip in full and say what a restore would do. Writes nothing."""
@@ -62,6 +66,7 @@ async def ws_preview(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_apply(hass, connection, msg, manager: VitolaManager) -> None:
     """Restore, all or nothing."""
@@ -76,6 +81,7 @@ async def ws_apply(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/restore/cancel", vol.Required("session"): str}
 )
 @websocket_api.async_response
+@access.shared
 @_with_manager_async
 async def ws_cancel(hass, connection, msg, manager: VitolaManager) -> None:
     """Throw an upload away."""

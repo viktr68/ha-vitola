@@ -149,7 +149,9 @@ export class VitolaCigarView extends LitElement {
             ${agingBadge(state)}
             ${stock ? html`<div class="muted">${paceText(pace(this.index.data, cigar.id))}</div>` : nothing}
           </div>
-          <button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>
+          ${this.index.readOnly
+            ? nothing
+            : html`<button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>`}
         </div>
         ${specs.length
           ? html`<dl>${specs.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
@@ -175,7 +177,9 @@ export class VitolaCigarView extends LitElement {
       <div class="card">
         <div class="row">
           <h3 class="grow">${t("cigar.whereItIs")}</h3>
-          <button class="link" @click=${() => navigate(this, { view: "purchase", cigarId: cigar.id })}>${t("cigar.addMore")}</button>
+          ${this.index.readOnly
+            ? nothing
+            : html`<button class="link" @click=${() => navigate(this, { view: "purchase", cigarId: cigar.id })}>${t("cigar.addMore")}</button>`}
         </div>
         ${holdings.length ? holdings.map((h) => this.renderHolding(h)) : html`<p class="muted">${t("cigar.noneLeft")}</p>`}
       </div>
@@ -210,16 +214,18 @@ export class VitolaCigarView extends LitElement {
               ${p.product_url ? html` · <a href=${p.product_url} target="_blank" rel="noreferrer">${t("cigar.link")}</a>` : nothing}
             </div>
             ${this.renderRested(p.id)}
-            <div class="actions small">
-              <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>${t("common.edit")}</button>
-              <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
-                ${t("cigar.deletePurchase")}
-              </button>
-            </div>
+            ${this.index.readOnly
+              ? nothing
+              : html`<div class="actions small">
+                  <button class="link" @click=${() => navigate(this, { view: "purchase-edit", id: p.id })}>${t("common.edit")}</button>
+                  <button class="link danger" ?disabled=${this._busy} @click=${() => this.deletePurchase(p.id, p.quantity)}>
+                    ${t("cigar.deletePurchase")}
+                  </button>
+                </div>`}
           </div>`;
         })}
       </div>
-      ${!purchases.length && !this.index.reviewsOf(cigar.id).length
+      ${!purchases.length && !this.index.reviewsOf(cigar.id).length && !this.index.readOnly
         ? html`<div class="actions">
             <button class="danger" @click=${this.deleteCigar}>${t("cigar.deleteCigar")}</button>
           </div>`
@@ -247,9 +253,11 @@ export class VitolaCigarView extends LitElement {
         <button class="smoke-one" ?disabled=${this._busy} @click=${() => this.smoke(h)}>
           ${this._confirmSmoke === h.id ? t("cigar.confirm") : t("cigar.smokeOne")}
         </button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>${t("cigar.move")}</button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>${t("cigar.giveAway")}</button>
-        <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>${t("cigar.fixCount")}</button>
+        ${this.index.readOnly
+          ? nothing
+          : html`<button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>${t("cigar.move")}</button>
+              <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>${t("cigar.giveAway")}</button>
+              <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>${t("cigar.fixCount")}</button>`}
       </div>
       ${open === "start" ? this.renderStart(h) : nothing}
       ${open === "move" ? this.renderMove(h) : nothing}

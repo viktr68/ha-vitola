@@ -46,6 +46,7 @@ import like from "./like.ts";
 import compare from "./compare.ts";
 import scale from "./scale.ts";
 import smokeCalendar from "./smokeCalendar.ts";
+import access from "./access.ts";
 
 export const en = {
   common,
@@ -94,4 +95,5 @@ export const en = {
   scale,
   smokeCalendar,
   supplies,
+  access,
 };

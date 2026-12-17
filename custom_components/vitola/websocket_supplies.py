@@ -7,7 +7,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from . import supplies
+from . import access, supplies
 from .const import DOMAIN
 from .manager import VitolaManager
 from .websocket_api import _with_manager
@@ -23,6 +23,7 @@ def async_register(hass: HomeAssistant) -> None:
     {vol.Required("type"): f"{DOMAIN}/supplies/add", vol.Required("values"): dict}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_add(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], supplies.add(manager, msg["values"], connection.user.id))
@@ -36,6 +37,7 @@ def ws_add(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], supplies.update(manager, msg["supply_id"], msg["values"]))
@@ -45,6 +47,7 @@ def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/supplies/remove", vol.Required("supply_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     supplies.remove(manager, msg["supply_id"])
@@ -59,6 +62,7 @@ def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_adjust(hass, connection, msg, manager: VitolaManager) -> None:
     """The − and + on a row."""
@@ -74,6 +78,7 @@ def ws_adjust(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_take(hass, connection, msg, manager: VitolaManager) -> None:
     """Packs taken for a humidor's change; the humidor remembers how many."""

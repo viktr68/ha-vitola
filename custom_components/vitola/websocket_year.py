@@ -7,7 +7,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from . import year
+from . import access, year
 from .const import DOMAIN
 from .manager import VitolaManager
 from .websocket_api import _with_manager
@@ -24,6 +24,7 @@ def async_register(hass: HomeAssistant) -> None:
     }
 )
 @callback
+@access.reads
 @_with_manager
 def ws_year(hass, connection, msg, manager: VitolaManager) -> None:
     """One calendar year of the signed-in user's smokes."""

@@ -3,6 +3,7 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
+import { readOnlyCard } from "./access";
 import {
   api,
   THIRDS,
@@ -330,6 +331,9 @@ export class VitolaReviewForm extends LitElement {
     if (this.route.holdingId && !this._busy && !this.index.holdings.has(this.route.holdingId)) {
       return goneCard(this, t("reviewForm.goneTitle"), t("reviewForm.goneText"));
     }
+    // Someone else's review, for a read-only viewer (SPEC §3a): theirs to change.
+    const existing = this.editing ? this.index.reviews.get(this.route.id!) : undefined;
+    if (existing && !this.index.canEditReview(existing, this.hass.user?.id)) return readOnlyCard();
     const v = this._v;
     const place = v.place_id ? this.index.places.get(v.place_id) : undefined;
     const settings = this.index.settings;
@@ -387,7 +391,7 @@ export class VitolaReviewForm extends LitElement {
             >
               <option value="" ?selected=${!v.place_id}>${t("common.notSet")}</option>
               ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === v.place_id}>${p.name}</option>`)}
-              <option value="__new__">${t("reviewForm.newPlace")}</option>
+              ${this.index.readOnly ? nothing : html`<option value="__new__">${t("reviewForm.newPlace")}</option>`}
             </select>
             ${this._fromLocation ? html`<span class="muted">${t("where.fromLocation")}</span>` : nothing}
           </label>
@@ -550,7 +554,8 @@ export class VitolaReviewForm extends LitElement {
     if (joining) {
       return html`<div class="card"><span class="muted">${t("reviewForm.partOf", { title: gatheringTitle(this.hass, this.index, joining) })}</span></div>`;
     }
-    if (this.editing) return nothing;
+    // Starting a gathering gives sticks to guests: shared, so not for a read-only viewer (SPEC §3a).
+    if (this.editing || this.index.readOnly) return nothing;
     if (!this._with) {
       return html`<button class="with" @click=${() => {
         this._with = true;

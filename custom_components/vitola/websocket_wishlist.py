@@ -8,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import wishlist
+from . import access
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
 from .websocket_api import _with_manager
@@ -28,6 +29,7 @@ def async_register(hass: HomeAssistant) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_add(hass, connection, msg, manager: VitolaManager) -> None:
     """Put a cigar (existing or new) on the list; one entry per cigar."""
@@ -51,6 +53,7 @@ def ws_add(hass, connection, msg, manager: VitolaManager) -> None:
     }
 )
 @callback
+@access.shared
 @_with_manager
 def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     connection.send_result(msg["id"], wishlist.update(manager, msg["entry_id"], msg["values"]))
@@ -60,6 +63,7 @@ def ws_update(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/wishlist/remove", vol.Required("entry_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     wishlist.remove(manager, msg["entry_id"])
@@ -70,6 +74,7 @@ def ws_remove(hass, connection, msg, manager: VitolaManager) -> None:
     {vol.Required("type"): f"{DOMAIN}/wishlist/restore", vol.Required("entry_id"): str}
 )
 @callback
+@access.shared
 @_with_manager
 def ws_restore(hass, connection, msg, manager: VitolaManager) -> None:
     """Put a bought entry back on the list."""

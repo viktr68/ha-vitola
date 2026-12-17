@@ -127,9 +127,11 @@ export class VitolaGatheringView extends LitElement {
         : nothing}
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-      <div class="actions">
-        <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>${t("common.edit")}</button>
-      </div>
+      ${this.index.readOnly
+        ? nothing
+        : html`<div class="actions">
+            <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>${t("common.edit")}</button>
+          </div>`}
     `;
   }
 
@@ -145,8 +147,10 @@ export class VitolaGatheringView extends LitElement {
             ${g.blind!.numbers.map(
               (n) => html`<div class="muted">${numberText(n.number)}: ${cigarName(this.index.cigars.get(n.cigar_id ?? ""))}${n.purchase_id ? " · " + t("gathering.fromMyHumidor") : ""}</div>`,
             )}
-            <p class="muted hint">${t("blind.revealHint")}</p>
-            <button class="primary" ?disabled=${this._busy} @click=${() => this.reveal(g)}>${t("blind.reveal")}</button>
+            ${this.index.readOnly
+              ? nothing
+              : html`<p class="muted hint">${t("blind.revealHint")}</p>
+                  <button class="primary" ?disabled=${this._busy} @click=${() => this.reveal(g)}>${t("blind.reveal")}</button>`}
           </div>`
         : open
           ? html`<div class="card"><span class="muted">${t("blind.waitForHost")}</span></div>`

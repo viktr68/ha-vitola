@@ -32,6 +32,9 @@ export const shared = css`
     color: var(--secondary-text-color);
     font-size: 14px;
   }
+  .read-only-note {
+    margin: 0 4px 10px;
+  }
   .row {
     display: flex;
     align-items: center;

@@ -507,6 +507,8 @@ SETTINGS_FIELDS: Fields = {
     # Humidors screen order (SPEC §9, screen 1): "custom" follows humidor_order (humidor ids).
     "humidor_sort": (vol.In(HUMIDOR_SORTS), "custom"),
     "humidor_order": (_str_list, []),
+    # HA users who may only read what the household shares; admins never are (SPEC §3a).
+    "read_only_users": (_str_list, []),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

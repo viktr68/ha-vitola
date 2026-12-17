@@ -1023,6 +1023,18 @@
     },
     "blind_own_line": {
       "message": "At a blind tasting you are one of the people, with your number"
+    },
+    "read_only": {
+      "message": "An admin has made you read-only in Vitola. You can still log and change your own smokes"
+    },
+    "not_your_review": {
+      "message": "That review is someone else's. You can change only your own"
+    },
+    "not_your_smoke": {
+      "message": "That smoke is someone else's. You can change only your own"
+    },
+    "admins_only": {
+      "message": "Only a Home Assistant admin can choose who is read-only"
     }
   }
 }

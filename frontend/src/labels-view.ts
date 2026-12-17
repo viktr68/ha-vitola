@@ -317,7 +317,7 @@ export class VitolaLabelsView extends LitElement {
         </div>
       </div>
 
-      ${this.renderTags()} ${this._big ? this.renderBig(this._big) : nothing}
+      ${this.index.readOnly ? nothing : this.renderTags()} ${this._big ? this.renderBig(this._big) : nothing}
     `;
   }
 
