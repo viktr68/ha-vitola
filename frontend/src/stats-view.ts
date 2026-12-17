@@ -8,6 +8,7 @@ import { barRows, barStyles, type BarRow, type ChartPoint } from "./charts";
 import "./charts";
 import "./palate-stats";
 import "./stats-attention";
+import "./stats-calendar";
 import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
@@ -265,6 +266,8 @@ export class VitolaStatsView extends LitElement {
         ? html`
             <h3>${yearly ? t("stats.smokesPerYear") : t("stats.smokesPerMonth")}</h3>
             <vitola-chart kind="columns" .points=${perBucket} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>
+            <h3>${t("smokeCalendar.title")}</h3>
+            <vitola-smoke-calendar .hass=${this.hass} .index=${this.index} period=${this._period}></vitola-smoke-calendar>
             ${sm.scored
               ? html`<h3>${yearly ? t("stats.scorePerYear") : t("stats.scorePerMonth")}</h3>${this.scoreLine(scores)}`
               : nothing}

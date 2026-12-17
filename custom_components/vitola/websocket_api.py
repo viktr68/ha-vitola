@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import bandscan, importer, linkreader, location, pace, services, sessions, stats
+from . import bandscan, importer, linkreader, location, pace, services, sessions, smoking_calendar, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, send_error, wire
@@ -79,6 +79,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_read_link,
         ws_link_image,
         ws_stats,
+        ws_stats_calendar,
         ws_climate_history,
         ws_climate_purchases,
         ws_suggest,
@@ -226,6 +227,23 @@ def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
         manager.data, manager.today(), int(manager.settings["score_scale"])
     )
     connection.send_result(msg["id"], wire(result))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stats_calendar",
+        vol.Optional("period", default="12m"): vol.In(stats.PERIODS),
+        vol.Optional("year"): vol.All(vol.Coerce(int), vol.Range(min=1900, max=9999)),
+    }
+)
+@callback
+@_with_manager
+def ws_stats_calendar(hass, connection, msg, manager: VitolaManager) -> None:
+    """Smokes per day for the Stats screen's calendar (SPEC §9b)."""
+    connection.send_result(
+        msg["id"],
+        smoking_calendar.compute(manager.data, period=msg["period"], year=msg.get("year")),
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})

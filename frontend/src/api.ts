@@ -24,7 +24,8 @@ export interface Hass {
   };
   /** The address the frontend was loaded from (labels, SPEC §9f). */
   auth?: { data?: { hassUrl?: string } };
-  locale: { language: string };
+  /** first_weekday: HA profile's "language", "monday" … "sunday". */
+  locale: { language: string; first_weekday?: string };
   language: string;
   user?: { id: string; name: string };
   callWS<T>(msg: Record<string, unknown>): Promise<T>;
@@ -477,6 +478,19 @@ export interface LinkSuggestion {
 export type StatsPeriod = "12m" | "year" | "all";
 export type StatsGroup = "brand" | "country" | "wrapper" | "strength" | "shape";
 
+/** What `vitola/stats_calendar` returns (SPEC §9b): each day's review ids, oldest first. */
+export interface StatsCalendar {
+  period: StatsPeriod;
+  /** The calendar year shown for all time; null otherwise. */
+  year: number | null;
+  /** Years with a smoke, and this year. */
+  years: number[];
+  start: string;
+  end: string;
+  smokes: number;
+  days: Record<string, string[]>;
+}
+
 /** What `vitola/stats` returns (SPEC §9b). Scores are on the user's scale; money is per currency. */
 export interface Stats {
   period: StatsPeriod;
@@ -649,6 +663,8 @@ export const api = {
   settings: (hass: Hass, values: Partial<Settings>) =>
     hass.callWS<Settings>({ type: "vitola/settings", values }),
   stats: (hass: Hass, period: StatsPeriod) => hass.callWS<Stats>({ type: "vitola/stats", period }),
+  statsCalendar: (hass: Hass, period: StatsPeriod, year?: number) =>
+    hass.callWS<StatsCalendar>({ type: "vitola/stats_calendar", period, ...(year != null ? { year } : {}) }),
   tagLink: (hass: Hass, tag_id: string, target: Omit<TagLink, "open_on_phone"> | null, open_on_phone = true) =>
     hass.callWS<Record<string, TagLink>>({ type: "vitola/tag_link", tag_id, target, open_on_phone }),
   readLink: (hass: Hass, url: string) => hass.callWS<LinkSuggestion>({ type: "vitola/read_link", url }),

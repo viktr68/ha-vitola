@@ -42,6 +42,7 @@ import palate, { same as palateSame } from "./palate.ts";
 import like, { same as likeSame } from "./like.ts";
 import compare, { same as compareSame } from "./compare.ts";
 import scale, { same as scaleSame } from "./scale.ts";
+import smokeCalendar, { same as smokeCalendarSame } from "./smokeCalendar.ts";
 
 export const sv = {
   common,
@@ -86,6 +87,7 @@ export const sv = {
   like,
   compare,
   scale,
+  smokeCalendar,
 };
 
 export const same: Record<string, string[]> = {
@@ -131,4 +133,5 @@ export const same: Record<string, string[]> = {
   like: likeSame,
   compare: compareSame,
   scale: scaleSame,
+  smokeCalendar: smokeCalendarSame,
 };

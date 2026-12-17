@@ -4,6 +4,10 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 
 ## Unreleased
 
+## Unreleased
+
+- **Smoking calendar.** Stats has a calendar under Smokes per month: one square per day, darker the more you smoked that day (0, 1, 2, 3 or more), with the months above and the weekdays on the left. It follows the period you picked; for all time it shows one year at a time with a year picker. Tap a day to see that day's smokes (cigar, score, place) and open any of them. Weeks start on the day your Home Assistant profile says. On a phone it scrolls sideways and opens on the latest weeks. It counts the same smokes as the rest of Stats, the whole household's, on the day they started in Home Assistant's time zone.
+
 - **Drawn to scale.** Every cigar with a length and ring gauge is drawn from the side, to scale: its shape (parejo, belicoso, torpedo, pyramid, perfecto, salomon, culebra, cheroot), box press, cap (pigtail, flag, triple cap, sweet tip), a wrapper shade read from the wrapper text (Claro to Oscuro) and a plain band. It shows on the cigar page with a small ruler in inches or centimetres, in the cigar form as you type the size, and small on What should I smoke? results. Drawings shown together share one scale, so sizes compare honestly.
 - **Compare sizes** on the cigar page: pick another cigar and see both drawn one above the other.
 - The print list has an optional **Silhouette** column (also in the menu style), in grey for paper.

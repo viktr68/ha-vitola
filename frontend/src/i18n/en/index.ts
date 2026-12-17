@@ -42,6 +42,7 @@ import palate from "./palate.ts";
 import like from "./like.ts";
 import compare from "./compare.ts";
 import scale from "./scale.ts";
+import smokeCalendar from "./smokeCalendar.ts";
 
 export const en = {
   common,
@@ -86,4 +87,5 @@ export const en = {
   like,
   compare,
   scale,
+  smokeCalendar,
 };
