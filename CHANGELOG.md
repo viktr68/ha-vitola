@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.10.1
+
+- Journal rows for smoking with others now show a photo: the evening's own photo, else one from a smoke that evening, else that cigar's photo, with a small people badge on the corner. Rows with no photo anywhere keep the people icon.
+
 ## 0.10.0
 
 - **Swedish.** Vitola now speaks Swedish as well as English, and follows the language you picked in your Home Assistant profile: the panel, the dashboard cards and their editors, the print list, shared images, QR labels, error messages, entity names and states, the calendar, the tag-scan notification and Assist. Other languages fall back to English. Dates, numbers and money keep following your Home Assistant locale as before.
