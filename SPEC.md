@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: draft v0.5, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan was set aside that morning and then chosen the same day (§8). Later the same day: fifteen more features were built side by side and go out together as **0.8.0** (Phase 6, §10); storage 1.4 is one step from 1.3 for all of them.
+Status: draft v0.5, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan was set aside that morning and then chosen the same day (§8). Later the same day: fifteen more features were built side by side and go out together as **0.8.0** (Phase 6, §10); storage 1.4 is one step from 1.3 for all of them. Later still: Phase 7 is decided (§12), nineteen features in three batches after translations.
 
 ---
 
@@ -603,6 +603,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only at first; Swedish since 0.10.0, §6c) | `hacs/default` PR open. *Done 2026-12-15: 0.3.0 released, installed through the Marketplace on the maintainer's box, catalog PR [hacs/default#16511](https://github.com/hacs/default/pull/16511) open (review takes months).* |
 | 5 Next features (decided 2026-12-16) | In this order: export/import (§8a; first, because it also protects people's data), fill from link (§8), humidor card (§9a), lookup provider (§8, only once a source is named). Band scan was set aside, then chosen the same day and built with the next batch of features (§8). Still open from Phase 3: Open-Meteo and person-location prefill. | Each ships as its own release. The maintainer moves a real collection in through a CSV and gets the same counts back out in an export; a store link fills a purchase line; the card shows on his dashboard |
 | 6 Release 0.8.0 (built 2026-12-16) | One release: stats (§9b), aging goals (§4a), picker (§9c), live smoke session (§9d), climate history (§5a), wishlist (§9e), smoking with others (§4c), stock count (§4b, §9g), blueprints and calendar (§6a), Assist (§6b), three more cards (§9a), labels and tags (§9f), band scan (§8), print and share (§8b), restore (§8a). Next: translations, built 2026-12-16 as **0.10.0** (English and Swedish, §6c); then the Phase 7 features, then 1.0 after a stretch of real use. | Installed on the maintainer's box through the Marketplace as a pre-release and used for real; CI green; then released |
+| 7 Next features (decided 2026-12-16) | After translations (released in 0.10.0): batch A (Home Assistant sensors), batch B (journal), batch C (the rest), as in §12. 12.1–12.17 are built on their own branches; 12.18 and 12.19 are still maybes | Each batch ships as its own release |
 
 
 ---
@@ -610,10 +611,118 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 ## 11. Open questions
 
 - **Q1** Minimum HA version: 2026.11 only, or support older (HACS) installs too?
-- **Q2** Who can edit: every HA user, or admins only with others read-only? Reviews are per user either way.
+- **Q2** Who can edit: every HA user, or admins only with others read-only? Reviews are per user either way. *To settle before 1.0 (§12.13).*
 - **Q3** Units default: US (inches, °F) with metric switch — or follow HA's unit system?
 - **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them (default 100), so averages stay simple and switching loses nothing. The maintainer to confirm the default.
 - **Q5** Ship "fill from link" at all, given store terms vary? *Decided 2026-12-16: yes, try it, on the user's click only, public metadata only (§8).*
 - **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users. *Decided 2026-12-16: next, first of Phase 5 (§8a). My Humidor's backup format is mapped from a real backup; Cigarino still needs a sample.*
 - **Q7** Trademark check on "Vitola" (USPTO) before the first public release. *Checked 2026-12-15 (web search, not legal advice): one pending US application, serial 99928254, "VITOLA SMOKE, SHARE, CONNECT" (VDV Entertainment, LLC, filed 2026-07-08), covering API software and online social networking in the field of cigars. Not registered; not yet examined. "Vitola" itself is a common cigar term. Decided: keep the name Vitola.*
 - **Q8** GitHub owner for the public repo: personal account or an org? *Decided: the maintainer's personal account (the catalog PR must come from it).*
+- **Q9** Automatic export on a schedule (to a folder the user picks)? Home Assistant backups already include Vitola's data. *Open (§12).*
+
+---
+
+## 12. Phase 7: next features (decided 2026-12-16)
+
+*From a look at the cigar apps (Humidor Companion, My Humidor, Cigarino, CigarTrakr, Cigar Scanner, ACJ, Arturo, Cigarbase), the Boveda Butler app, and apps from nearby hobbies (CellarTracker for wine, Distiller for whisky, Untappd for beer). Vitola 0.9.0 already does nearly everything the cigar apps list, so these ideas come from two places: things only an app inside Home Assistant can do, and ideas the wine and whisky apps proved. The maintainer went through the list on 2026-12-16; his verdict is in brackets. Nothing here breaks a non-goal (§1).*
+
+**Build order.** Translations (Swedish first, Phase 6) still come first: the new features are then written once into the translation layer, not translated later. After that, three batches, each a release:
+
+| Batch | Features | Why together |
+|---|---|---|
+| A: Home Assistant sensors | 12.1 calibration, 12.3 smoke automations, 12.7 place from location, 12.2 humidification from readings, 12.12 door sensor, 12.11 air quality | Small, only possible inside Home Assistant, and they share the sensor plumbing. Calibration first: 12.2 and the door sensor read calibrated values |
+| B: the journal gets smarter | 12.4 palate profile, 12.5 more like this, 12.10 same cigar at different ages, 12.9 pace and smoke-by, 12.8 year in review | All built from reviews Vitola already holds. 12.5 needs 12.4. Year in review is worth shipping in December |
+| C: the rest | 12.6 CSV and Cigarino import, 12.14 supplies, 12.15 blind tasting, 12.16 drawn to scale, 12.17 smoking calendar, 12.13 who can edit (Q2) | Independent pieces. 12.6 can move earlier if someone asks to move a collection in |
+| Maybe | 12.18 budget, 12.19 milestones | The maintainer: "OK, maybe". Decide after Batch C |
+| Dropped | Smokes-per-week sensor and personal limit | The maintainer: not needed |
+| Open | Automatic export on a schedule | Not answered; Q9 |
+
+### 12.1 Hygrometer calibration [like it]
+Some sensors calibrate in their own app (SwitchBot), so what Home Assistant gets is already corrected. Others can't (IKEA), and theirs is off by however much it is.
+- **Per humidor:** `humidity_offset` and `temperature_offset` (optional, default 0), and `calibrations`, a list of `{on, kind, reference, reading, offset}`. The offset in effect at any moment is the latest one made before it.
+- **Calibrate** on the humidor's climate view: pick the test (salt 75 %, a Boveda pack 62/65/69/72 %, or a reference value you type), put the sensor in for the time shown (24 h for salt), then press "Read now". Vitola takes the average of the last 30 minutes and suggests `offset = reference − reading`, which you can edit before saving. A typed offset with no test is allowed too.
+- **The form says it plainly:** "If your sensor's own app already corrects it (SwitchBot, for example), leave this at 0, or you will correct it twice." When a sensor's reading is far off the reference (more than ±8 %), Vitola asks whether the sensor is broken or still in the bag before saving.
+- **Where it applies:** the humidity alert, `humidity_in_range`, the climate graph and figures, the humidor card, Assist, the climate a purchase rested in, and the "how was it kept" value on new reviews. Past history uses the offset in effect at each time, so calibrating today doesn't rewrite last year. Reviews already saved are not changed.
+- **New entities:** `sensor.<humidor>_humidity` and `sensor.<humidor>_temperature` (corrected readings, with `state_class` so they get statistics), for dashboards and the user's own automations. They exist only when a sensor is linked.
+- **Reminder:** an optional "calibrate every N months" per humidor (off by default; 6 is suggested) adds "Calibrate hygrometer: <humidor>" to `calendar.vitola`.
+- **One point only:** a single offset can be off at other humidities (salt is 75 %, humidors run 62–72 %). Settings says that a Boveda test near your target is the better reference. A two-point correction can come later if anyone asks.
+
+### 12.2 Humidification running out, judged from the readings [like it]
+Today "humidification due" is a fixed number of days. Vitola can also see it coming: packs or beads that are giving out make the corrected humidity drift slowly down.
+- A daily check over the last 14 days of hourly statistics: when the daily average has fallen steadily (a downward slope over at least 7 days, and the latest day at or under the target's lower edge plus 1 %), the humidor gets the state **"humidification running low"**.
+- It shows on the humidor's card, as a `humidification_low` attribute on `sensor.<humidor>_humidification_age`, and fires `humidification_low` on `event.vitola_activity` once (again only after the humidification is changed). The *humidification due* blueprint gains a "Also when the readings say it is running low" option.
+- Days opened, a heat wave or a new humidor seasoning can look the same. So the message says "looks like", never "is", and only after the 7-day trend. Without long-term statistics there is no state, never a guess.
+
+### 12.3 Smoke-time automations [like it; "needs to be customizable"]
+Vitola already has `binary_sensor.vitola_smoking` and the `smoke_started` / `smoke_finished` events. What is missing is a way to use them without writing YAML. The design for "customizable":
+- **One blueprint, "Vitola: when I smoke", set up as many times as you want.** Each copy is one rule: "on the veranda, turn on the heater and play music", "indoors at home, run the purifier and clear the air afterwards". Everything you can do in Home Assistant can go in the action fields, so the blueprint never limits what you can do.
+- **When it applies (each optional; empty means always):**
+  - *Places*: pick Vitola places. Because a blueprint can't list Vitola's places itself, this is a text list matched against the event's `place` name, and the blueprint's description says to type names as they are in Vitola. (Alternative considered: one `select` entity of places; rejected because it adds an entity used only for this.)
+  - *Setting*: indoor, outdoor, covered outdoor (several may be ticked).
+  - *At home or away*: home only, away only, or both. Needs `is_home` added to the session summary (`sessions.summary`), so the event and the binary sensor carry it. This is the only change in Vitola itself.
+  - *Who*: people (`person` entities), matched through the person's `user_id` to the event's `smoked_by`. Empty covers everyone, smokes started by automations too.
+  - *Extra conditions*: a condition selector for anything else ("only after sunset", "only when it's under 15 °C outside").
+- **What it does:**
+  - *When the smoke starts*: an action list.
+  - *When it ends* (finished, cancelled or closed after 4 hours): an action list, run after an optional delay (0–120 min).
+  - *Clear the air first* (optional): wait until a sensor you pick (PM2.5, VOC, CO₂) is at or under a value you set, then run the "ends" actions. A longest wait (default 60 min) stops it from waiting forever.
+  - *Only when nobody else is still smoking* (on by default): the "ends" actions wait until `binary_sensor.vitola_smoking` is off, so the purifier doesn't stop while a second person is still smoking.
+- **Mode:** `restart` per copy, so a new smoke during the clear-the-air wait starts again cleanly.
+- **Shipped like the other blueprints** (§6a): an import link in the README and a CI test that loads it through Home Assistant's blueprint schema. The README shows two examples (patio heater outdoors, purifier indoors).
+
+### 12.4 Your palate profile [like it]
+From Distiller's flavor graph, built from your own reviews only.
+- **Your palate:** the flavor groups of the wheel (§7) added up over your reviews, each tag weighted by its intensity and by how much you liked that smoke (score above your own average counts more). Shown on Stats as a radar of the nine groups, with your top tags under it.
+- **A cigar's profile:** the same, from all reviews of that cigar (yours, or everyone's in the household). Shown on the cigar page once it has at least one review with flavors.
+- **Compare:** two cigars on one radar ("Compare with…" on the cigar page).
+- Read-only and worked out when asked; no storage change.
+
+### 12.5 More like this [like it]
+On a cigar page and as an answer in What should I smoke? ("Something like…"): what you have in stock that is similar.
+- Similarity from the cigar's profile (12.4) where both have reviews, else from wrapper, strength, country and shape. Each result says why in one line ("same wrapper, similar cedar and cocoa").
+- Only cigars in stock. No outside data and no AI.
+
+### 12.6 Generic CSV import and a Cigarino import [great]
+Already planned in §8a and not built: a CSV import with a column-mapping step (aging goal included, §4a), and Cigarino's export once a sample file exists. Same preview, all-or-nothing and undo as the My Humidor import.
+
+### 12.7 Place filled in from where you are [great]
+The open "Where was I?" piece of §5: Start smoke and Log a smoke pick the place from the user's `person` location at `started_at`, matched to the nearest saved place with coordinates (within 300 m), else to a home place when the person is home. Off until turned on (Settings), as §5 says. Only a suggestion; the user can change it.
+
+### 12.8 Year in review [like it]
+From Untappd's yearly recap. A "Your year" page in Stats for a calendar year, opened from December 1 on: smokes and hours, top-scored cigar, most-smoked cigar, new brands and countries tried, favorite place, longest rested stick smoked, top flavors (12.4). "Share as image" makes a picture with the same rules as review cards (§8b): no prices, stores or places unless ticked.
+
+### 12.9 Pace and smoke-by windows [great]
+From CellarTracker's ready-to-drink report.
+- **Pace:** from your smokes of the last 12 months, how long each cigar's stock lasts at that rate ("about 14 months at your pace"). A cigar never smoked has no pace.
+- **Smoke by:** an optional end to the aging window per purchase (`smoke_by`, a date or a time after ready), with the cigar default and settings chain as aging goals (§4a). States gain **past its window** after it.
+- **A list on Stats:** "Smoke these first" (past or near the end of their window, or rested far beyond your usual), and "Running out" (high scores, low stock, fast pace). What should I smoke? puts sticks near the end of their window first.
+
+### 12.10 Same cigar at different ages [great]
+On the cigar page, when it has two or more reviews: a "Compare by rest" view with reviews side by side, ordered by how long the stick had rested, each with score and top flavors per third. Read-only.
+
+### 12.11 Air quality during a smoke [OK]
+A place can link PM2.5, VOC and CO₂ entities. They are saved with the conditions like temperature (average, min and max over the smoke, §5). The "clear the air" part of 12.3 uses the same entities.
+
+### 12.12 Humidor door sensor [like it]
+A humidor can link a door (contact) sensor. Vitola counts openings per day, marks them on the climate graph, and `binary_sensor.<humidor>_door_left_open` turns on after a time you set (default 5 min). The *humidity alert* blueprint gains "also when the door is left open".
+
+### 12.13 Who can edit (Q2) [OK]
+Settle Q2 before 1.0: a setting that makes chosen HA users read-only for stock (they can still write their own reviews).
+
+### 12.14 Supplies [like it]
+Count consumables in a simple list: Boveda packs (by size), beads, butane, matches, cedar. Each with a low-stock threshold; changing a humidor's humidification can take packs from the list. `low_stock` fires for them too, and the *low stock* blueprint covers them. No shopping or links to stores.
+
+### 12.15 Blind tasting at a gathering [like this]
+A gathering (§4c) can be blind: the host gives each stick a number, everyone reviews "#1", "#2" without seeing the cigar, and the host reveals them, which fills in the cigars on everyone's reviews. Reviews made blind are marked, and Stats can show how blind scores compare with your others.
+
+### 12.16 Drawn to scale [yes]
+Each cigar drawn as a side view from its length, ring gauge, shape, box press and cap (SVG, theme colors), on the cigar page, in the picker and in print. Two cigars can be shown side by side.
+
+### 12.17 Smoking calendar [OK]
+On Stats: one square per day for the year, shaded by number of smokes, tap a day for its reviews.
+
+### 12.18 Personal budget [maybe]
+A monthly spending limit per currency, with a sensor for this month's spend and an event when it's passed. Only your own purchases; no market prices.
+
+### 12.19 Milestones [maybe]
+Private, opt-in milestones from your own journal ("10 countries", "100 smokes", "first lancero"), shown on Stats. No sharing, no points.
