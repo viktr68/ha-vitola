@@ -142,6 +142,8 @@ HUMIDOR_FIELDS: Fields = {
     "door_open_minutes": (vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)), 5),
     "humidification": (vol.In(HUMIDIFICATION), "none"),
     "humidification_changed_on": (_date_str, None),
+    # Packs taken from Supplies at the last change, to offer as many next time (SPEC §4d).
+    "humidification_packs": (_pos_int, None),
     # How often the packs or beads are changed; the calendar shows the next change (SPEC §6a).
     "humidification_interval_days": (vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)), 60),
     # Remind to calibrate the hygrometer every N months; None = off (SPEC §5b).

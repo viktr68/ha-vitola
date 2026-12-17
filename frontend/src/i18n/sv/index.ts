@@ -36,6 +36,7 @@ import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
 import year, { same as yearSame } from "./year.ts";
 import panel, { same as panelSame } from "./panel.ts";
+import supplies, { same as suppliesSame } from "./supplies.ts";
 import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
 import palate, { same as palateSame } from "./palate.ts";
@@ -88,6 +89,7 @@ export const sv = {
   compare,
   scale,
   smokeCalendar,
+  supplies,
 };
 
 export const same: Record<string, string[]> = {
@@ -134,4 +136,5 @@ export const same: Record<string, string[]> = {
   compare: compareSame,
   scale: scaleSame,
   smokeCalendar: smokeCalendarSame,
+  supplies: suppliesSame,
 };

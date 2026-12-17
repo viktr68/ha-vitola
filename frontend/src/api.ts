@@ -5,6 +5,7 @@ import { t } from "./i18n/index.ts";
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
+import type { Supply } from "./supplies-api";
 
 export interface HassEntity {
   entity_id: string;
@@ -72,6 +73,8 @@ export interface Humidor extends Base {
   door_open_minutes?: number;
   humidification: string;
   humidification_changed_on: string | null;
+  /** Packs taken from Supplies at the last change, offered again next time (SPEC §4d). */
+  humidification_packs?: number | null;
   /** Change the packs or beads every N days; the calendar shows the next change. */
   humidification_interval_days: number;
   /** Added to the humidity sensor's readings (SPEC §5b); set only by calibrating. */
@@ -374,6 +377,8 @@ export interface VitolaData {
   /** Minutes after which Vitola closes a session left running. */
   session_limit_min: number;
   wishlist?: WishlistEntry[];
+  /** Packs, beads, butane… (SPEC §4d). Older servers send none. */
+  supplies?: Supply[];
   counts: StockCount[];
   gatherings?: Gathering[];
   guests?: Guest[];

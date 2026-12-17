@@ -36,6 +36,7 @@ import print from "./print.ts";
 import share from "./share.ts";
 import year from "./year.ts";
 import panel from "./panel.ts";
+import supplies from "./supplies.ts";
 import nav from "./nav.ts";
 import where from "./where.ts";
 import palate from "./palate.ts";
@@ -88,4 +89,5 @@ export const en = {
   compare,
   scale,
   smokeCalendar,
+  supplies,
 };

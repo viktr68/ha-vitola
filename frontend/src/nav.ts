@@ -30,6 +30,9 @@ export type Route =
   | { view: "count-history"; humidorId: string }
   | { view: "gathering"; id: string }
   | { view: "gathering-form"; id: string }
+  // Supplies (SPEC §4d)
+  | { view: "supplies" }
+  | { view: "supply-form"; id?: string }
   | ReviewFormRoute;
 
 /** New review from a stick in stock, a cigar, an already-smoked purchase; or an edit. */
@@ -101,6 +104,10 @@ export function toPath(route: Route): string {
       return `/gathering/${route.id}`;
     case "gathering-form":
       return `/gathering/${route.id}/edit`;
+    case "supplies":
+      return "/supplies";
+    case "supply-form":
+      return route.id ? `/supplies/${route.id}` : "/supplies/new";
     case "review-form":
       if (route.id) return `/review/${route.id}/edit`;
       if (route.gatheringId) return `/review/new/gathering/${route.gatheringId}`;
@@ -142,6 +149,10 @@ export function fromPath(path: string): Route {
   if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };
   if (parts[0] === "wishlist") return parts[1] === "add" ? { view: "wishlist-add" } : { view: "wishlist" };
   if (parts[0] === "print") return { view: "print" };
+  if (parts[0] === "supplies") {
+    if (!parts[1]) return { view: "supplies" };
+    return parts[1] === "new" ? { view: "supply-form" } : { view: "supply-form", id: parts[1] };
+  }
   if (parts[0] === "count" && parts[1]) return { view: "count", id: parts[1] };
   if (parts[0] === "counts" && parts[1]) return { view: "count-history", humidorId: parts[1] };
   if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };

@@ -93,6 +93,7 @@ def async_register(hass: HomeAssistant) -> None:
     ):
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
+    websocket_supplies.async_register(hass)
     websocket_stockcount.async_register(hass)
     websocket_gatherings.async_register(hass)
     websocket_restore.async_register(hass)
@@ -198,6 +199,7 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "counts": list(data["counts"].values()),
             "gatherings": list(data["gatherings"].values()),
             "guests": list(data["guests"].values()),
+            "supplies": list(data["supplies"].values()),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -814,3 +816,4 @@ from . import websocket_restore  # noqa: E402
 from . import websocket_calibration  # noqa: E402  (imports this module's helpers)
 from . import websocket_palate  # noqa: E402
 from . import websocket_year  # noqa: E402
+from . import websocket_supplies  # noqa: E402

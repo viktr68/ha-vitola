@@ -33,6 +33,8 @@ export default {
   calendarText:
     "The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on, it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.",
   labelsTitle: "Labels and tags",
+  suppliesTitle: "Supplies",
+  suppliesText: "Humidity packs, beads, butane and the rest, counted, with a warning when one runs low.",
   open: "Open",
   labelsText: "Print QR labels for humidors, shelves and boxes, and link Home Assistant's NFC tags to them.",
   placesTitle: "Places",

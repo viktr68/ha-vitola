@@ -34,6 +34,8 @@ export default {
   calendarText:
     "Vitola-kalendern visar alltid när köp är mogna att röka och när det är dags för befuktning. Med detta på visar den också varje cigarrstund från dagboken, med sitt betyg. Alla som kan se kalendern ser dem.",
   labelsTitle: "Etiketter och taggar",
+  suppliesTitle: "Tillbehör",
+  suppliesText: "Fuktpaket, fuktpärlor, butan och resten, räknade, med en varning när något håller på att ta slut.",
   open: "Öppna",
   labelsText: "Skriv ut QR-etiketter för humidorer, hyllor och lådor, och koppla Home Assistants NFC-taggar till dem.",
   placesTitle: "Platser",

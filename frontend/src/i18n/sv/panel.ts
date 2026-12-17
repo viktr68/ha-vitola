@@ -28,6 +28,9 @@ export default {
   gathering: "Röka med andra",
   editGathering: "Ändra sällskap",
   addCigar: "Lägg till en cigarr",
+  supplies: "Tillbehör",
+  addSupply: "Lägg till tillbehör",
+  editSupply: "Ändra tillbehör",
   reviewDeleted: "Det här omdömet har tagits bort.",
   photoTooLarge: "Fotot är för stort",
 } satisfies Translated<typeof en>;

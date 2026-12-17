@@ -30,6 +30,8 @@ import "./review-view";
 import "./settings-view";
 import "./stats-view";
 import "./year-view";
+import "./supplies-view";
+import "./supply-form";
 import "./smoke-view";
 import "./wishlist-view";
 import "./wishlist-add";
@@ -173,6 +175,10 @@ class VitolaPanel extends LitElement {
       }
       case "gathering-form":
         return t("panel.editGathering");
+      case "supplies":
+        return t("panel.supplies");
+      case "supply-form":
+        return route.id ? t("panel.editSupply") : t("panel.addSupply");
     }
   }
 
@@ -346,6 +352,10 @@ class VitolaPanel extends LitElement {
         return html`<vitola-gathering-view .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-view>`;
       case "gathering-form":
         return keyed(this.route?.path ?? "", html`<vitola-gathering-form .hass=${this.hass} .index=${index} .gatheringId=${route.id}></vitola-gathering-form>`);
+      case "supplies":
+        return html`<vitola-supplies-view .hass=${this.hass} .index=${index}></vitola-supplies-view>`;
+      case "supply-form":
+        return keyed(this.route?.path ?? "", html`<vitola-supply-form .hass=${this.hass} .index=${index} .supplyId=${route.id}></vitola-supply-form>`);
       case "review-form":
         // keyed by path so each new review starts from a blank form
         return keyed(

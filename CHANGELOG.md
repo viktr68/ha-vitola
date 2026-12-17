@@ -13,6 +13,11 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - The print list has an optional **Silhouette** column (also in the menu style), in grey for paper.
 - A cigar with no length or ring gauge isn't drawn (never guessed); its page says how to add them.
 - No storage change.
+- **Supplies.** Keep count of humidity packs, beads, butane, matches, cedar and anything else: name, kind (RH and size for humidity packs), how many, a unit, a low-stock warning and a note, with − and + on each row. Find it on the Humidors screen ("Supplies") and in Settings. No prices, stores or reordering.
+- **Packs for a humidor.** When you set a new "Last changed" date on a humidor that uses Boveda packs, its form offers to take the packs from Supplies (the ones with the same RH), as many as it took last time. Nothing is taken unless you tick it, and taking more than are left is never refused: it leaves none.
+- **Low supplies tell you.** `low_stock` on `event.vitola_activity` now also fires for a supply, with `supply` (its name), `remaining`, `threshold` and `unit`; a cigar's keeps its fields. New `sensor.vitola_supplies_low` counts the supplies that are low and lists them. The *low stock* blueprint covers supplies too ("Boveda 69 %: only 2 packs left."), with a "Supplies too" switch to leave them out; re-import it to get this. Assist's "what's running low?" names low supplies after the cigars.
+- Supplies are in the export and come back with a restore.
+- No storage change: updating from 0.10.0 needs nothing.
 
 ## 0.12.0
 

@@ -27,6 +27,9 @@ export default {
   gathering: "Smoking with others",
   editGathering: "Edit gathering",
   addCigar: "Add a cigar",
+  supplies: "Supplies",
+  addSupply: "Add supply",
+  editSupply: "Edit supply",
   reviewDeleted: "This review was deleted.",
   photoTooLarge: "The photo is too large",
 };

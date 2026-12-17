@@ -60,6 +60,10 @@
       },
       "temperature": {
         "name": "Temperatur"
+      },
+      "supplies_low": {
+        "name": "Tillbehör snart slut",
+        "unit_of_measurement": "tillbehör"
       }
     },
     "binary_sensor": {
@@ -941,6 +945,12 @@
     },
     "smoke_by_or_window": {
       "message": "Ange ett datum för rök senast eller ett rökfönster, inte båda"
+    },
+    "no_supply": {
+      "message": "Inget tillbehör {id}"
+    },
+    "take_at_least_one": {
+      "message": "Ta minst en"
     }
   }
 }

@@ -15,6 +15,7 @@ from homeassistant.helpers import intent, llm
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
+from custom_components.vitola import supplies
 from custom_components.vitola.const import DOMAIN
 from custom_components.vitola.manager import VitolaManager
 
@@ -355,6 +356,17 @@ async def test_low_stock(hass: HomeAssistant, manager, ids, with_intents) -> Non
         "Running low: Arturo Fuente Hemingway Classic with 2 left "
         "and Arturo Fuente Hemingway Short Story with 3 left."
     )
+    # Low supplies follow the cigars (SPEC §4d).
+    supplies.add(manager, {"name": "Boveda 69 %", "kind": "humidity_pack", "rh": 69, "count": 1, "low_stock_threshold": 2})
+    assert await say(hass, "VitolaLowStock") == (
+        "Running low: Arturo Fuente Hemingway Classic with 2 left, "
+        "Arturo Fuente Hemingway Short Story with 3 left and Boveda 69 % with 1 left."
+    )
+
+
+async def test_low_stock_supplies_only(hass: HomeAssistant, manager, with_intents) -> None:
+    supplies.add(manager, {"name": "Butane", "count": 0, "low_stock_threshold": 0})
+    assert await say(hass, "VitolaLowStock") == "Running low: Butane with 0 left."
 
 
 # ----- smoke -----------------------------------------------------------------

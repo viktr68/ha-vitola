@@ -196,6 +196,14 @@ export class VitolaSettingsView extends LitElement {
 
       <div class="card">
         <div class="row">
+          <h3 class="grow">${t("settings.suppliesTitle")}</h3>
+          <button class="link" @click=${() => navigate(this, { view: "supplies" })}>${t("settings.open")}</button>
+        </div>
+        <p class="muted">${t("settings.suppliesText")}</p>
+      </div>
+
+      <div class="card">
+        <div class="row">
           <h3 class="grow">${t("settings.placesTitle")}</h3>
           <button class="link" @click=${() => navigate(this, { view: "place-form" })}>${t("settings.addPlace")}</button>
         </div>

@@ -110,6 +110,7 @@ _SINGULAR = {
     "counts": "count",
     "gatherings": "gathering",
     "guests": "guest",
+    "supplies": "supply",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -206,6 +207,7 @@ class VitolaManager:
         self._fill_defaults()
         wishlist.fill_defaults(self)
         gatherings.fill_defaults(self)
+        supplies.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -1162,3 +1164,4 @@ class VitolaManager:
 from . import wishlist  # noqa: E402
 # Last: gatherings imports this module (SPEC §4c).
 from . import gatherings  # noqa: E402
+from . import supplies  # noqa: E402  (imports this module, SPEC §4d)

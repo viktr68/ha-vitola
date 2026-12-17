@@ -23,6 +23,7 @@ from .const import DOMAIN
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .humidification import due_on, interval_days
 from .manager import Change
+from .sensor_supplies import SuppliesLowSensor
 from .sensor_wishlist import WishlistSensor
 from .stockcount import last_counted
 
@@ -40,6 +41,7 @@ async def async_setup_entry(
             LastReviewSensor(manager, entry),
             ReadyToSmokeSensor(manager, entry),
             WishlistSensor(manager, entry),
+            SuppliesLowSensor(manager, entry),
         ]
     )
     add_per_humidor(

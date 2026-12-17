@@ -6,6 +6,8 @@ export default {
   add: "Add humidor",
   summary: { one: "{sticks} sticks in {count} humidor", other: "{sticks} sticks in {count} humidors" },
   printList: "Print list",
+  supplies: "Supplies",
+  suppliesLow: { one: "Supplies ({count} low)", other: "Supplies ({count} low)" },
   pick: "What should I smoke?",
   filterLabel: "Show",
   all: "All",

@@ -60,6 +60,10 @@
       },
       "temperature": {
         "name": "Temperature"
+      },
+      "supplies_low": {
+        "name": "Supplies low",
+        "unit_of_measurement": "supplies"
       }
     },
     "binary_sensor": {
@@ -941,6 +945,12 @@
     },
     "smoke_by_or_window": {
       "message": "Give a smoke-by date or a smoke-by window, not both"
+    },
+    "no_supply": {
+      "message": "No supply {id}"
+    },
+    "take_at_least_one": {
+      "message": "Take at least one"
     }
   }
 }

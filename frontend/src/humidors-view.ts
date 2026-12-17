@@ -14,6 +14,7 @@ import { navigate } from "./nav";
 import "./count-start";
 import "./photos";
 import { shared } from "./styles";
+import { isLow, suppliesOf } from "./supplies-api";
 
 /** The "Ready to smoke" list: the end of the window first. */
 const URGENT: (string | null)[] = ["past", "closing", "ready"];
@@ -96,6 +97,7 @@ export class VitolaHumidorsView extends LitElement {
       <div class="row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
         ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>${t("humidors.printList")}</button>` : nothing}
+        ${this.renderSuppliesLink()}
         <button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>
       </div>
       ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>${t("humidors.pick")}</button>` : nothing}
@@ -259,6 +261,14 @@ export class VitolaHumidorsView extends LitElement {
         : nothing}
       ${this.renderHumidor(h)}
     `;
+  }
+
+  /** Supplies (SPEC §4d), with how many are low. */
+  private renderSuppliesLink() {
+    const low = suppliesOf(this.index).filter(isLow).length;
+    return html`<button class="link" @click=${() => navigate(this, { view: "supplies" })}>
+      ${low ? t("humidors.suppliesLow", { count: low }) : t("humidors.supplies")}
+    </button>`;
   }
 
   private renderHumidor(h: Humidor) {

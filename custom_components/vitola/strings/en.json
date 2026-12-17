@@ -42,7 +42,8 @@
     "wishlist": "wishlist entry",
     "counts": "count",
     "gatherings": "gathering",
-    "guests": "guest"
+    "guests": "guest",
+    "supplies": "supply"
   },
   "collection": {
     "humidors": "humidors",
@@ -58,7 +59,8 @@
     "wishlist": "wishlist",
     "counts": "counts",
     "gatherings": "gatherings",
-    "guests": "guests"
+    "guests": "guests",
+    "supplies": "supplies"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -75,6 +77,7 @@
     "counts_one": "{count} count",
     "gatherings_one": "{count} gathering",
     "guests_one": "{count} guest",
+    "supplies_one": "{count} supply",
     "humidors_other": "{count} humidors",
     "places_other": "{count} places",
     "stores_other": "{count} stores",
@@ -88,7 +91,8 @@
     "wishlist_other": "{count} wishlist entries",
     "counts_other": "{count} counts",
     "gatherings_other": "{count} gatherings",
-    "guests_other": "{count} guests"
+    "guests_other": "{count} guests",
+    "supplies_other": "{count} supplies"
   },
   "undo": {
     "review_of": "the review of {cigar}",
