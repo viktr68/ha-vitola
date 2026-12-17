@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: draft v0.5, 2026-12-16. Owner: viktr68. Phases 0–2 are built (0.2.1: 0.2.0 plus whole orders and give-aways at purchase time); 0.3.0 adds compartments inside shelves. This file is still the thing to mark up. 2026-12-16: the next features are decided (Phase 5, §10): export/import, fill from link, a humidor card, an optional lookup. Band scan was set aside that morning and then chosen the same day (§8). Later the same day: fifteen more features were built side by side and go out together as **0.8.0** (Phase 6, §10); storage 1.4 is one step from 1.3 for all of them. Later still: Phase 7 is decided (§12), nineteen features in three batches after translations.
+Status: v0.6, 2026-12-17. Owner: viktr68. Everything decided so far is built and released: Phases 0–7 through batch C, latest release **0.13.0** (2026-12-17), English and Swedish, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. Open questions: Q1, Q3, Q4 (the default) and Q9 (§11). This file is still the thing to mark up.
 
 ---
 
@@ -150,7 +150,7 @@ The most common feature in other humidor apps (My Humidor, Cigar Humidor: Aging 
   - **Where it shows:** wherever the state badge shows today (cigar page, humidor lists, purchase editor, the picker and the pick card). The line after a purchase's badge adds "smoke by <date>" (or "window ended <date>"). Add purchase shows the smoke-by date next to the ready date. A cigar's line on the humidor lists shows its most pressing state: past, closing, ready, resting, fresh.
   - **Event:** `window_closing` on `event.vitola_activity` (purchase, cigar, sticks left, smoke-by date, humidors), once, when a purchase with sticks left becomes closing (or past, when it skipped closing between two checks). Checked with `ready_to_smoke` at startup and just after midnight. Setting, changing, importing or restoring a window that is already closing marks it as told without firing; moving it later arms it again. Decided worth it: it is the one moment the user can still act on, and an automation (or the user's own blueprint) can tell them. No new blueprint: the *ready to smoke* one is unchanged.
   - **Calendar:** "<cigar>: smoke by" on each purchase's smoke-by date, for purchases with a window and sticks left, past dates too (§6a). Location: the humidors.
-  - **Actions and data in/out:** `vitola.add_purchase` takes `smoke_by` or `smoke_window` + `smoke_window_unit` (left out: the chain above). The purchase editor and Add purchase enter it as a number and a unit, or "on a date" with a date; the cigar form and Settings as a number and a unit. The JSON export carries the fields as stored; the stock CSV adds `smoke_by` (the smoke-by date, whichever way it was entered), `smoke_window` and `smoke_window_unit`. The CSV import (§8a) reads `smoke_by` as a date.
+  - **Actions and data in/out:** `vitola.add_purchase` takes `smoke_by` or `smoke_window` + `smoke_window_unit` (left out: the chain above). The purchase editor and Add purchase enter it as a number and a unit, or "on a date" with a date; the cigar form and Settings as a number and a unit. The JSON export carries the fields as stored; the stock CSV adds `smoke_by` (the smoke-by date, whichever way it was entered), `smoke_window` and `smoke_window_unit`. The CSV import (§8a) does not read them back yet (a known gap, §10).
 - **Pace (decided 2026-12-16).** How long a cigar's stock lasts at the household's pace: "about 14 months at your pace", on the cigar page next to the stock.
   - **From** the household's smokes of that cigar **from stock** (reviews with a purchase, any user) in the last 12 months. Smokes from elsewhere (a lounge, a gift smoked on the spot) never touched the stock, so they don't say how fast it goes. Sticks taken out with `vitola.smoke` or by voice and never reviewed have no date, so they don't count either.
   - **Rate** = smokes ÷ the span they are counted over: 12 months, or less when the cigar's first purchase started resting less than 12 months ago (at least 30 days), so a box bought in October and half gone isn't read as a year's pace. Time left = sticks in stock ÷ rate, shown roughly (days, weeks, months, years as elsewhere).
@@ -225,9 +225,9 @@ Cigars are often smoked in company. Each person smokes their own stick: sometime
 
 **Privacy:** guests are other people's names in the user's own data. They stay on the box: never in entity states or attributes (which the recorder keeps), never in events, logs or any outside request. They are in the user's own export files (the JSON backup, so a restore brings them back, and the journal CSV's `with` column), which the user downloads on purpose.
 
-**Storage:** schema 1.3 → 1.4 adds the `gatherings` and `guests` collections and `gathering_id` on reviews (empty for older ones). Other branches also take 1.4; whichever merges later renumbers its step.
+**Storage:** schema 1.3 → 1.4 adds the `gatherings` and `guests` collections and `gathering_id` on reviews (empty for older ones). The other 0.8.0 features share the same 1.3 → 1.4 step.
 
-**Meeting the live smoke session** (another branch): a live session belongs to one user and one stick; it carries an optional `gathering_id`, and on finish becomes a review with that `gathering_id`. "Add my smoke" on a gathering can then also offer "Start a live smoke".
+**Meeting the live smoke session** (§9d): a live session belongs to one user and one stick; it carries an optional `gathering_id`, and on finish becomes a review with that `gathering_id`. "Add my smoke" on a gathering can then also offer "Start a live smoke".
 
 #### Blind tasting (decided 2026-12-16)
 
@@ -485,7 +485,7 @@ A built-in tag set, grouped: **earth** (soil, leather, cedar, oak, hay, mushroom
 
 ## 8. Band scan and lookup
 
-- **Band scan (set aside 2026-12-16, then chosen by the maintainer the same day; built on `feature/band-scan`):** photograph the band → Home Assistant's own AI Task reads it → the new-cigar form is pre-filled with suggestions. Vitola ships no AI and calls no outside service itself.
+- **Band scan (set aside 2026-12-16, then chosen by the maintainer the same day; released in 0.8.0):** photograph the band → Home Assistant's own AI Task reads it → the new-cigar form is pre-filled with suggestions. Vitola ships no AI and calls no outside service itself.
   - **Where:** a "Scan band" button in the new-cigar fields (Add purchase's "New cigar…", "Not from my humidors → New cigar…" when logging a smoke, and any later form that reuses the cigar fields). Not on the edit form of an existing cigar: a scan never changes a saved cigar.
   - **The photo** goes through the normal upload pipeline (resized, re-encoded as JPEG, no EXIF, under `/config/vitola/photos`) as an unattached `band` photo, and is shown as the form's band photo straight away. It becomes the cigar's `band_photo_id` only when the cigar is saved; a cancelled form leaves it to the clean-up of unattached photos (a day). It is kept on every failure, so it can still serve as the band photo.
   - **The call (route checked 2026-12-16 against HA's source and docs):** the documented action `ai_task.generate_data` (home-assistant.io/actions/ai_task.generate_data), called with `return_response`. The contributor docs say other integrations use AI Task through its actions; no Python helper is documented for them, so Vitola does not import `ai_task`. Fields: `task_name` ("Vitola band scan"), fixed `instructions`, `entity_id` (see below), a fixed `structure` (field → `description` + `selector`, optional unless `required`; the data may not hold other fields), and `attachments`, a list of Media-selector items `{media_content_id, media_content_type}`. The answer is `{conversation_id, data}`. AI Task resolves an attachment through `media_source` and only accepts local files, so Vitola has a `media_source` platform (`media-source://vitola/photo/<photo id>`) that resolves a Vitola photo to its file; it browses as an empty "Vitola" folder in Media. hassfest allows importing `media_source` without listing it (it is in its allowed internal set), and AI Task itself depends on `media_source`, so whenever AI Task is loaded the platform is too.
@@ -860,9 +860,19 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | 2 Journal | Places, reviews, thirds, flavor wheel, conditions (home sources), photo upload/serving | The maintainer logs three real smokes from the phone, photos included. *Built in 0.2.0. 2026-12-15: three reviews with phone photos logged (0.3.1, HEIC fix included); they are past smokes (Sep–Nov 2025), older than HA's history, so conditions stayed empty. Still to see: one smoke logged on the day, with conditions filled in.* |
 | 3 Outside data | Compartments inside shelves (0.3.0), Open-Meteo, person-location prefill, band scan via AI Task | An away-from-home outdoor review fills its weather correctly |
 | 4 Release | README, screenshots, brand images, first GitHub release, catalog PR (English only at first; Swedish since 0.10.0, §6c) | `hacs/default` PR open. *Done 2026-12-15: 0.3.0 released, installed through the Marketplace on the maintainer's box, catalog PR [hacs/default#16511](https://github.com/hacs/default/pull/16511) open (review takes months).* |
-| 5 Next features (decided 2026-12-16) | In this order: export/import (§8a; first, because it also protects people's data), fill from link (§8), humidor card (§9a), lookup provider (§8, only once a source is named). Band scan was set aside, then chosen the same day and built with the next batch of features (§8). Still open from Phase 3: Open-Meteo and person-location prefill. | Each ships as its own release. The maintainer moves a real collection in through a CSV and gets the same counts back out in an export; a store link fills a purchase line; the card shows on his dashboard |
+| 5 Next features (decided 2026-12-16) | In this order: export/import (§8a; first, because it also protects people's data), fill from link (§8), humidor card (§9a), lookup provider (§8, only once a source is named). Band scan was set aside, then chosen the same day and built with the next batch of features (§8). Open-Meteo and the person-location prefill, open from Phase 3, are built too (§5; the prefill in 0.11.0). | Each ships as its own release. The maintainer moves a real collection in through a CSV and gets the same counts back out in an export; a store link fills a purchase line; the card shows on his dashboard |
 | 6 Release 0.8.0 (built 2026-12-16) | One release: stats (§9b), aging goals (§4a), picker (§9c), live smoke session (§9d), climate history (§5a), wishlist (§9e), smoking with others (§4c), stock count (§4b, §9g), blueprints and calendar (§6a), Assist (§6b), three more cards (§9a), labels and tags (§9f), band scan (§8), print and share (§8b), restore (§8a). Next: translations, built 2026-12-16 as **0.10.0** (English and Swedish, §6c); then the Phase 7 features, then 1.0 after a stretch of real use. | Installed on the maintainer's box through the Marketplace as a pre-release and used for real; CI green; then released |
-| 7 Next features (decided 2026-12-16) | After translations (released in 0.10.0): batch A (Home Assistant sensors), batch B (journal), batch C (the rest), as in §12. 12.1–12.17 are built on their own branches; 12.18 and 12.19 are still maybes | Each batch ships as its own release |
+| 7 Next features (decided 2026-12-16) | After translations (released in 0.10.0): batch A (Home Assistant sensors), batch B (journal), batch C (the rest), as in §12. 12.18 and 12.19 are still maybes | Each batch ships as its own release. *Done 2026-12-17: batch A is 0.11.0, batch B is 0.12.0, batch C is 0.13.0 (12.1–12.17).* |
+
+**Still to see in real use (2026-12-17).** Everything above is built and passes its tests; these have not yet been seen working for real, and 1.0 waits for them:
+- Phase 2: one smoke logged on the day, with conditions filled in.
+- Phase 3: an away-from-home outdoor review that fills its weather from Open-Meteo.
+- Phase 5: a real collection moved in through a CSV, with the same counts back out in an export.
+- Band scan against a real AI Task entity (§8; tests mock the action).
+- Print list and share as image on a real phone (§8b's table is from documentation).
+- The Phase 7 features (0.11.0–0.13.0) used for real: calibration, humidification running low, the door sensor, "When I smoke", blind tasting, supplies, read-only users.
+
+**Known gap.** The CSV import does not read a purchase's smoke-by date or window back from Vitola's own stock CSV (`smoke_by`, `smoke_window`, `smoke_window_unit`); §4a had said it read `smoke_by`, but the code reads none of the three.
 
 
 ---
@@ -874,7 +884,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 - **Q3** Units default: US (inches, °F) with metric switch — or follow HA's unit system?
 - **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them (default 100), so averages stay simple and switching loses nothing. The maintainer to confirm the default.
 - **Q5** Ship "fill from link" at all, given store terms vary? *Decided 2026-12-16: yes, try it, on the user's click only, public metadata only (§8).*
-- **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users. *Decided 2026-12-16: next, first of Phase 5 (§8a). My Humidor's backup format is mapped from a real backup; Cigarino still needs a sample.*
+- **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users. *Decided 2026-12-16: next, first of Phase 5 (§8a). My Humidor's backup format is mapped from a real backup; CSV import built in 0.13.0. Cigarino shows no export anywhere public, so there is no preset until someone sends a real file (§8a).*
 - **Q7** Trademark check on "Vitola" (USPTO) before the first public release. *Checked 2026-12-15 (web search, not legal advice): one pending US application, serial 99928254, "VITOLA SMOKE, SHARE, CONNECT" (VDV Entertainment, LLC, filed 2026-07-08), covering API software and online social networking in the field of cigars. Not registered; not yet examined. "Vitola" itself is a common cigar term. Decided: keep the name Vitola.*
 - **Q8** GitHub owner for the public repo: personal account or an org? *Decided: the maintainer's personal account (the catalog PR must come from it).*
 - **Q9** Automatic export on a schedule (to a folder the user picks)? Home Assistant backups already include Vitola's data. *Open (§12).*
@@ -885,7 +895,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 
 *From a look at the cigar apps (Humidor Companion, My Humidor, Cigarino, CigarTrakr, Cigar Scanner, ACJ, Arturo, Cigarbase), the Boveda Butler app, and apps from nearby hobbies (CellarTracker for wine, Distiller for whisky, Untappd for beer). Vitola 0.9.0 already does nearly everything the cigar apps list, so these ideas come from two places: things only an app inside Home Assistant can do, and ideas the wine and whisky apps proved. The maintainer went through the list on 2026-12-16; his verdict is in brackets. Nothing here breaks a non-goal (§1).*
 
-**Build order.** Translations (Swedish first, Phase 6) still come first: the new features are then written once into the translation layer, not translated later. After that, three batches, each a release:
+**Build order** (as decided; all three batches are now released: A in 0.11.0, B in 0.12.0, C in 0.13.0). Translations (Swedish first, Phase 6) came first, so the new features were written once into the translation layer, not translated later. After that, three batches, each a release:
 
 | Batch | Features | Why together |
 |---|---|---|
@@ -942,7 +952,7 @@ On a cigar page and as an answer in What should I smoke? ("Something like…"): 
 - Only cigars in stock. No outside data and no AI.
 
 ### 12.6 Generic CSV import and a Cigarino import [great]
-Already planned in §8a and not built: a CSV import with a column-mapping step (aging goal included, §4a), and Cigarino's export once a sample file exists. Same preview, all-or-nothing and undo as the My Humidor import.
+Planned in §8a; the CSV import is built (0.13.0), the Cigarino preset is not (no export file exists to build it from): a CSV import with a column-mapping step (aging goal included, §4a), and Cigarino's export once a sample file exists. Same preview, all-or-nothing and undo as the My Humidor import.
 
 ### 12.7 Place filled in from where you are [great]
 The open "Where was I?" piece of §5: Start smoke and Log a smoke pick the place from the user's `person` location at `started_at`, matched to the nearest saved place with coordinates (within 300 m), else to a home place when the person is home. Off until turned on (Settings), as §5 says. Only a suggestion; the user can change it.
