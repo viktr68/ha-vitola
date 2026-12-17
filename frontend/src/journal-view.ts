@@ -19,7 +19,10 @@ import {
   type User,
 } from "./gathering-api";
 import "./photos";
+import { gatheringPhotoId } from "./gathering-photo";
 import { shared } from "./styles";
+
+const PEOPLE_ICON = html`<svg viewBox="0 0 24 24"><path d="M16 17V19H2V17S2 13 9 13 16 17 16 17M12.5 7.5A3.5 3.5 0 1 0 9 11A3.5 3.5 0 0 0 12.5 7.5M15.94 13A5.32 5.32 0 0 1 18 17V19H22V17S22 13.37 15.94 13M15 4A3.39 3.39 0 0 0 13.07 4.59A5 5 0 0 1 13.07 10.41A3.39 3.39 0 0 0 15 11A3.5 3.5 0 0 0 15 4Z" /></svg>`;
 
 type Sort = "newest" | "score";
 
@@ -167,10 +170,16 @@ export class VitolaJournalView extends LitElement {
     const mine = this.index.data.reviews.filter((r) => r.gathering_id === g.id);
     const guestSticks = g.people.filter((p) => !p.user_id).length;
     const sticks = mine.length + guestSticks;
+    const photo = gatheringPhotoId(g, mine, (id) => cigarPhotoId(this.index.cigars.get(id)));
     return html`<div class="card review gathering" @click=${() => navigate(this, { view: "gathering", id: g.id })}>
-      <div class="people-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M16 17V19H2V17S2 13 9 13 16 17 16 17M12.5 7.5A3.5 3.5 0 1 0 9 11A3.5 3.5 0 0 0 12.5 7.5M15.94 13A5.32 5.32 0 0 1 18 17V19H22V17S22 13.37 15.94 13M15 4A3.39 3.39 0 0 0 13.07 4.59A5 5 0 0 1 13.07 10.41A3.39 3.39 0 0 0 15 11A3.5 3.5 0 0 0 15 4Z" /></svg>
-      </div>
+      ${photo
+        ? html`<div class="thumb-wrap">
+            <vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo} @click=${(e: Event) => e.stopPropagation()}></vitola-photo>
+            <span class="people-badge" aria-hidden="true">${PEOPLE_ICON}</span>
+          </div>`
+        : html`<div class="people-icon" aria-hidden="true">
+            ${PEOPLE_ICON}
+          </div>`}
       <div class="grow">
         <div class="name">${gatheringTitle(this.hass, this.index, g)}</div>
         <div class="muted">${[dateText(this.hass, g.started_at.slice(0, 10)), place?.name, t("common.sticks", { count: sticks })].filter(Boolean).join(" · ")}</div>
@@ -245,6 +254,33 @@ export class VitolaJournalView extends LitElement {
         border-radius: 8px;
         background: var(--secondary-background-color);
         color: var(--primary-color);
+      }
+      .thumb-wrap {
+        position: relative;
+        flex: none;
+      }
+      .thumb-wrap .thumb {
+        display: block;
+      }
+      .people-badge {
+        position: absolute;
+        right: -4px;
+        bottom: -4px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+        border: 2px solid var(--card-background-color, #fff);
+        pointer-events: none;
+      }
+      .people-badge svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
       }
       .people-icon svg {
         width: 30px;
