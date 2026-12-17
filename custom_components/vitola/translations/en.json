@@ -475,5 +475,406 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Vitola is not loaded"
+    },
+    "message": {
+      "message": "{message}"
+    },
+    "invalid_value": {
+      "message": "{error}"
+    },
+    "given_away_not_number": {
+      "message": "Given away must be a number of sticks"
+    },
+    "no_humidor": {
+      "message": "No humidor {id}"
+    },
+    "no_place": {
+      "message": "No place {id}"
+    },
+    "no_store": {
+      "message": "No store {id}"
+    },
+    "no_cigar": {
+      "message": "No cigar {id}"
+    },
+    "no_purchase": {
+      "message": "No purchase {id}"
+    },
+    "no_holding": {
+      "message": "No holding {id}"
+    },
+    "no_review": {
+      "message": "No review {id}"
+    },
+    "no_photo": {
+      "message": "No photo {id}"
+    },
+    "no_import": {
+      "message": "No import {id}"
+    },
+    "no_smoke_session": {
+      "message": "No smoke session {id}"
+    },
+    "no_wishlist_entry": {
+      "message": "No wishlist entry {id}"
+    },
+    "no_count": {
+      "message": "No count {id}"
+    },
+    "no_gathering": {
+      "message": "No gathering {id}"
+    },
+    "no_guest": {
+      "message": "No guest {id}"
+    },
+    "no_record": {
+      "message": "No record {id}"
+    },
+    "use_purchase_action": {
+      "message": "Use the purchase action for that"
+    },
+    "use_review_action": {
+      "message": "Use the review action for that"
+    },
+    "use_photo_action": {
+      "message": "Use the photo action for that"
+    },
+    "quantity_follows_sticks": {
+      "message": "Quantity follows the sticks; use adjust to correct a count"
+    },
+    "move_sticks_off": {
+      "message": "Move the sticks off {spots} first"
+    },
+    "smoke_still_going": {
+      "message": "A smoke of it is still going; finish or cancel it first"
+    },
+    "humidor_has_sticks": {
+      "message": "Move or smoke the sticks in it first"
+    },
+    "delete_purchases_first": {
+      "message": "Delete this cigar's purchases first"
+    },
+    "delete_reviews_first": {
+      "message": "Delete this cigar's reviews first"
+    },
+    "place_reviews_one": {
+      "message": "{count} review was smoked here"
+    },
+    "place_reviews_other": {
+      "message": "{count} reviews were smoked here"
+    },
+    "place_gatherings_one": {
+      "message": "{count} gathering was here"
+    },
+    "place_gatherings_other": {
+      "message": "{count} gatherings were here"
+    },
+    "photo_other_record": {
+      "message": "That photo belongs to another record"
+    },
+    "photo_twice": {
+      "message": "The same photo is listed twice"
+    },
+    "stick_has_cigar": {
+      "message": "A stick from stock already has its cigar"
+    },
+    "purchase_other_cigar": {
+      "message": "That purchase is a different cigar"
+    },
+    "score_range": {
+      "message": "Score must be between 0 and {scale}"
+    },
+    "humidity_min_above_max": {
+      "message": "Target humidity min is above max"
+    },
+    "shelf_names_differ": {
+      "message": "Shelf names must be different"
+    },
+    "no_shelf_named": {
+      "message": "There is no shelf named {shelf}"
+    },
+    "compartment_names_differ": {
+      "message": "Compartment names on {shelf} must be different"
+    },
+    "order_empty": {
+      "message": "An order needs at least one cigar"
+    },
+    "placed_mismatch": {
+      "message": "Placed {placed} sticks but the purchase is {quantity}"
+    },
+    "placed_given_mismatch": {
+      "message": "Placed {placed} and gave away {gone} sticks but the purchase is {quantity}"
+    },
+    "order_line": {
+      "message": "Cigar {number}: {error}"
+    },
+    "say_which_humidor": {
+      "message": "Say which humidor the sticks go in"
+    },
+    "placement_min": {
+      "message": "Each placement needs at least 1 stick"
+    },
+    "humidor_no_shelf_named": {
+      "message": "{humidor} has no shelf named {shelf}"
+    },
+    "humidor_no_shelf": {
+      "message": "{humidor} has no shelf {shelf}"
+    },
+    "compartment_needs_shelf": {
+      "message": "A compartment needs a shelf"
+    },
+    "shelf_no_compartment": {
+      "message": "{shelf} has no compartment named {compartment}"
+    },
+    "take_mismatch": {
+      "message": "There are {there} sticks there, not {quantity}"
+    },
+    "unknown_reason": {
+      "message": "Unknown reason {reason}"
+    },
+    "none_in_stock": {
+      "message": "No {cigar} in stock"
+    },
+    "count_negative": {
+      "message": "A count cannot be negative"
+    },
+    "delete_purchase_instead": {
+      "message": "Delete the purchase instead"
+    },
+    "cant_undo": {
+      "message": "Can't undo: {problems}"
+    },
+    "row_error": {
+      "message": "{row}: {error}"
+    },
+    "backup_not_json": {
+      "message": "{name} is not a JSON file"
+    },
+    "backup_two_backups": {
+      "message": "These files come from two different backups"
+    },
+    "backup_foreign_file": {
+      "message": "{name} is not part of a My Humidor backup"
+    },
+    "backup_no_metadata": {
+      "message": "The backup's metadata file is missing (humidor-backup-metadata-….json)"
+    },
+    "backup_version": {
+      "message": "Vitola reads My Humidor backups version 2, not {version}"
+    },
+    "backup_other_backup": {
+      "message": "{name} comes from a different backup"
+    },
+    "backup_row_count": {
+      "message": "The backup says {total} {kind} but the files hold {rows}"
+    },
+    "backup_row_no_name": {
+      "message": "A row ({key}) has no cigar name"
+    },
+    "import_unknown": {
+      "message": "Unknown import"
+    },
+    "import_expired": {
+      "message": "This import has expired; start again"
+    },
+    "import_no_files": {
+      "message": "No files were uploaded"
+    },
+    "import_unknown_rows": {
+      "message": "Unknown rows: {rows}"
+    },
+    "import_nothing_ticked": {
+      "message": "Nothing is ticked to import"
+    },
+    "import_say_cigar": {
+      "message": "Say which cigar {key} is"
+    },
+    "import_needs_brand": {
+      "message": "{key}: a new cigar needs a brand"
+    },
+    "import_none_left": {
+      "message": "{name}: none left to import"
+    },
+    "import_say_box": {
+      "message": "Say where the sticks of box {box} go"
+    },
+    "import_new_humidor_shelves": {
+      "message": "A new humidor has no shelves yet"
+    },
+    "import_already_undone": {
+      "message": "This import was already undone"
+    },
+    "upload_bad_name": {
+      "message": "Unusable file name"
+    },
+    "upload_too_large": {
+      "message": "The files are too large (1 GB at most)"
+    },
+    "upload_out_of_order": {
+      "message": "Piece out of order"
+    },
+    "upload_no_file": {
+      "message": "No file in the upload"
+    },
+    "unknown_photo_kind": {
+      "message": "Unknown photo kind {kind}"
+    },
+    "restore_expired": {
+      "message": "This restore has expired; start again"
+    },
+    "restore_no_file": {
+      "message": "No file was uploaded"
+    },
+    "restore_one_zip": {
+      "message": "Upload one zip only"
+    },
+    "restore_busy": {
+      "message": "A restore is already running"
+    },
+    "cant_restore": {
+      "message": "Can't restore: {problems}"
+    },
+    "restore_added_meanwhile": {
+      "message": "Something was added while restoring: {reasons}"
+    },
+    "count_finished": {
+      "message": "This count is already finished"
+    },
+    "count_humidor_gone": {
+      "message": "That humidor is gone; discard this count"
+    },
+    "count_shelf_gone": {
+      "message": "{humidor} has no shelf {shelf} any more; discard this count"
+    },
+    "count_already_open": {
+      "message": "A count of {humidor} is already open; resume or discard it"
+    },
+    "count_no_row": {
+      "message": "No row {id} in this count"
+    },
+    "count_spot_outside": {
+      "message": "That spot is not part of this count"
+    },
+    "count_only_found_removed": {
+      "message": "Only a found cigar can be removed; count it as 0 instead"
+    },
+    "not_a_date": {
+      "message": "Not a date: {value}"
+    },
+    "count_moved_uncounted": {
+      "message": "{cigar} moved to {spot}, but none were counted there; add them there as found"
+    },
+    "count_move_same": {
+      "message": "{cigar} can't move to where it is"
+    },
+    "count_stale": {
+      "message": "Stock changed since these rows were counted; count them again first"
+    },
+    "count_uncounted_one": {
+      "message": "{count} row is not counted yet"
+    },
+    "count_uncounted_other": {
+      "message": "{count} rows are not counted yet"
+    },
+    "count_row_error": {
+      "message": "{where}: {error}"
+    },
+    "count_undo_not_applied": {
+      "message": "Only an applied count can be undone"
+    },
+    "count_undo_not_latest": {
+      "message": "Only the most recent count can be undone"
+    },
+    "smoke_already_going": {
+      "message": "You already have a smoke going: {cigar}"
+    },
+    "no_smoke_going": {
+      "message": "No smoke is going"
+    },
+    "several_smokes_going": {
+      "message": "More than one smoke is going; say which (session_id)"
+    },
+    "smoke_in_future": {
+      "message": "A smoke can't start in the future"
+    },
+    "pick_what_smoking": {
+      "message": "Pick what you're smoking"
+    },
+    "unknown_setting": {
+      "message": "Unknown setting {setting}"
+    },
+    "smoke_needs_start": {
+      "message": "A smoke needs a start time"
+    },
+    "mark_third": {
+      "message": "Mark the second or final third"
+    },
+    "smoke_humidor_gone": {
+      "message": "The humidor it came from is gone, so it can't go back; finish the smoke instead"
+    },
+    "smoke_already_finished": {
+      "message": "That smoke was already finished"
+    },
+    "say_who": {
+      "message": "Say who: a Home Assistant user or a guest"
+    },
+    "unknown_user": {
+      "message": "Unknown Home Assistant user"
+    },
+    "only_of_cigar_there": {
+      "message": "There are only {n} of {cigar} there"
+    },
+    "member_own_review": {
+      "message": "A household member writes their own review"
+    },
+    "person_line": {
+      "message": "Person {number}: {error}"
+    },
+    "only_sticks_there": {
+      "message": "There are only {n} sticks there"
+    },
+    "smoke_in_gathering": {
+      "message": "That smoke is already part of a gathering"
+    },
+    "member_smoke_review": {
+      "message": "A household member's smoke is their review"
+    },
+    "no_person": {
+      "message": "No person {id} in that gathering"
+    },
+    "gathering_needs_time": {
+      "message": "A gathering needs a time"
+    },
+    "guest_exists": {
+      "message": "{name} is already a guest; merge them instead"
+    },
+    "pick_two_guests": {
+      "message": "Pick two different guests"
+    },
+    "guest_smoked_cigar": {
+      "message": "A guest smoked this cigar at a gathering"
+    },
+    "already_on_wishlist": {
+      "message": "{cigar} is already on the wishlist"
+    },
+    "off_wishlist_first": {
+      "message": "Take this cigar off the wishlist first"
+    },
+    "not_on_wishlist": {
+      "message": "{cigar} is not on the wishlist"
+    },
+    "give_cigar": {
+      "message": "Give a cigar or a new cigar"
+    },
+    "tag_id_needed": {
+      "message": "A tag id is needed"
+    },
+    "band_scan_failed": {
+      "message": "Couldn't read the band: {reason}"
+    }
   }
 }

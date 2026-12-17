@@ -15,6 +15,7 @@ from datetime import datetime
 from http import HTTPStatus
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 import uuid
 
 from aiohttp import web
@@ -25,6 +26,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .messages import NOT_LOADED, Msg, error_body
 from .models import PHOTO_KINDS
 
 PHOTO_MAX_EDGE = 2048
@@ -42,7 +44,11 @@ _DATETIME = 306
 
 
 class PhotoError(ValueError):
-    """The upload is not an image we can use."""
+    """The upload is not an image we can use. Its text is a `photo.*` message (SPEC §6c)."""
+
+    def __init__(self, key: str = "unreadable", /, **params: Any) -> None:
+        self.message = Msg(f"photo.{key}", **params)
+        super().__init__(self.message.render())
 
 
 @dataclass
@@ -88,7 +94,7 @@ def open_image(content: bytes) -> Image.Image:
         image = Image.open(BytesIO(content))
         image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
-        raise PhotoError("Not an image Vitola can read. Use JPEG, PNG, WebP or HEIC.") from err
+        raise PhotoError("unreadable") from err
     return image
 
 
@@ -124,8 +130,9 @@ def _manager(hass: HomeAssistant):
     return entries[0].runtime_data.manager if entries else None
 
 
-def _error(message: str, status: HTTPStatus) -> web.Response:
-    return web.json_response({"message": message}, status=status)
+def _error(message: Msg, status: HTTPStatus) -> web.Response:
+    """English `message`, plus the key and placeholders the panel translates (SPEC §6c)."""
+    return web.json_response(error_body(message), status=status)
 
 
 class PhotoUploadView(HomeAssistantView):
@@ -139,15 +146,15 @@ class PhotoUploadView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         manager = _manager(hass)
         if manager is None:
-            return _error("Vitola is not loaded", HTTPStatus.SERVICE_UNAVAILABLE)
+            return _error(NOT_LOADED, HTTPStatus.SERVICE_UNAVAILABLE)
         # Bodies over HA's limit (16 MB) are refused by aiohttp with a 413.
         form = await request.post()
         upload = form.get("file")
         if not isinstance(upload, web.FileField):
-            return _error("No file in the upload", HTTPStatus.BAD_REQUEST)
+            return _error(Msg("upload_no_file"), HTTPStatus.BAD_REQUEST)
         kind = form.get("kind") or None
         if kind is not None and kind not in PHOTO_KINDS:
-            return _error(f"Unknown photo kind {kind}", HTTPStatus.BAD_REQUEST)
+            return _error(Msg("unknown_photo_kind", kind=str(kind)), HTTPStatus.BAD_REQUEST)
 
         content = await hass.async_add_executor_job(upload.file.read)
         try:
@@ -155,7 +162,7 @@ class PhotoUploadView(HomeAssistantView):
                 process_upload, content, manager.photo_dir
             )
         except PhotoError as err:
-            return _error(str(err), HTTPStatus.BAD_REQUEST)
+            return _error(err.message, HTTPStatus.BAD_REQUEST)
         user = request[KEY_HASS_USER]
         photo = manager.add_photo(
             {

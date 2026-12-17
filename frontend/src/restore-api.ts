@@ -1,6 +1,10 @@
 // Restore from a Vitola zip (SPEC §8a): types and calls. The zip goes up through the import's chunked upload.
 
 import type { Hass } from "./api";
+import type { Message } from "./i18n/index.ts";
+
+/** Text the server writes: a {key, params} message, or plain English from an older Vitola. Shown with textOf(). */
+export type ServerText = string | Message;
 
 export interface RestoreInfo {
   restored_at: string;
@@ -13,7 +17,7 @@ export interface RestoreInfo {
 
 export interface RestoreStatus {
   available: boolean;
-  reasons: string[];
+  reasons: ServerText[];
   restored: RestoreInfo | null;
   schema_version: string;
 }
@@ -24,7 +28,7 @@ export interface RestorePreview {
   schema_version: string;
   migrated: boolean;
   counts: Record<string, number>;
-  count_text: string[];
+  count_text: ServerText[];
   sticks: number;
   settings_changed: boolean;
   photos: number;
@@ -32,16 +36,16 @@ export interface RestorePreview {
   thumbnails_made: number;
   files_ignored: number;
   smokes_closed: number;
-  links_cleared: string[];
+  links_cleared: ServerText[];
   photos_attached: number;
-  settings_links_gone: string[];
-  entities_not_found: { entity_id: string; where: string; field: string }[];
+  settings_links_gone: ServerText[];
+  entities_not_found: { entity_id: string; where: ServerText; field: string }[];
   unknown_users: { user_id: string; records: number }[];
 }
 
 export interface RestoreCheck {
   ok: boolean;
-  problems: string[];
+  problems: ServerText[];
   preview: RestorePreview | Record<string, never>;
 }
 

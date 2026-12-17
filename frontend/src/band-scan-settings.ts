@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, type BandScanStatus, type Hass, type Settings } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { shared } from "./styles";
 
 const DEFAULT = "";
@@ -43,11 +43,11 @@ export class VitolaBandScanSettings extends LitElement {
     switch (status.reason) {
       case "no_ai_task":
       case "no_entity":
-        return "Needs an AI Task entity that accepts images, set up in Home Assistant from an AI integration (Settings → Devices & services).";
+        return t("bandScan.needsEntity");
       case "entity_missing":
-        return "The picked AI Task entity is gone or unavailable. Pick another one.";
+        return t("bandScan.entityMissing");
       case "pick_entity":
-        return "Pick which AI Task entity reads bands, or set a preferred one in Settings → System → AI.";
+        return t("bandScan.pickEntity");
       default:
         return "";
     }
@@ -61,39 +61,35 @@ export class VitolaBandScanSettings extends LitElement {
     const picked = s.band_scan_entity ?? DEFAULT;
     const needed = status ? this.needed(status) : "";
     return html`<div class="card">
-      <h3>Band scan</h3>
+      <h3>${t("bandScan.title")}</h3>
       <label class="check">
         <input
           type="checkbox"
           .checked=${enabled}
           @change=${(e: Event) => this.save({ band_scan: (e.target as HTMLInputElement).checked })}
         />
-        Show Scan band when adding a new cigar
+        ${t("bandScan.showToggle")}
       </label>
       ${entities.length
         ? html`<div class="fields">
             <label class="field">
-              AI Task entity
+              ${t("bandScan.entity")}
               <select
                 @change=${(e: Event) => this.save({ band_scan_entity: (e.target as HTMLSelectElement).value || null })}
               >
-                <option value=${DEFAULT} ?selected=${picked === DEFAULT}>Home Assistant's default</option>
+                <option value=${DEFAULT} ?selected=${picked === DEFAULT}>${t("bandScan.haDefault")}</option>
                 ${entities.map(
                   (en) => html`<option value=${en.entity_id} ?selected=${picked === en.entity_id}>${en.name}</option>`,
                 )}
                 ${picked && !entities.some((en) => en.entity_id === picked)
-                  ? html`<option value=${picked} selected>${picked} (missing)</option>`
+                  ? html`<option value=${picked} selected>${t("bandScan.missing", { entity: picked })}</option>`
                   : nothing}
               </select>
             </label>
           </div>`
         : nothing}
       ${enabled && needed ? html`<p>${needed}</p>` : nothing}
-      <p class="muted">
-        Only when you press Scan band: the band photo goes to the AI service you set up in Home Assistant, which may be a
-        cloud service, and it suggests the brand, line, vitola name, wrapper and country printed on it. Vitola itself
-        ships no AI and sends the photo nowhere else. Nothing is saved until you save the cigar.
-      </p>
+      <p class="muted">${t("bandScan.privacy")}</p>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
     </div>`;
   }

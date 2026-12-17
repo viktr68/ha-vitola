@@ -5,7 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index } from "./api";
-import { cigarName, dateText, errorText, label, scoreText, sizeText } from "./format";
+import { cigarName, dateText, enumLabel, errorText, scoreText, sizeText, t } from "./format";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
@@ -25,7 +25,7 @@ interface Draft {
 /** A person's name for an HA user id, from the person entities; "you" for the viewer. */
 export function userName(hass: Hass, userId: string | null): string {
   if (!userId) return "";
-  if (hass.user?.id === userId) return "you";
+  if (hass.user?.id === userId) return t("wishlist.you");
   const person = Object.values(hass.states).find(
     (s) => s.entity_id.startsWith("person.") && s.attributes.user_id === userId,
   );
@@ -81,28 +81,25 @@ export class VitolaWishlistView extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${active.length
         ? html`<div class="row bar">
-              <span class="muted grow">${active.length} ${active.length === 1 ? "cigar" : "cigars"}</span>
+              <span class="muted grow">${t("common.cigars", { count: active.length })}</span>
               <label class="muted sort">
-                Sort
+                ${t("wishlist.sort")}
                 <select @change=${(e: Event) => (this._sort = (e.target as HTMLSelectElement).value as Sort)}>
-                  <option value="priority" ?selected=${this._sort === "priority"}>Priority</option>
-                  <option value="newest" ?selected=${this._sort === "newest"}>Date added</option>
-                  <option value="brand" ?selected=${this._sort === "brand"}>Brand</option>
+                  <option value="priority" ?selected=${this._sort === "priority"}>${t("wishlist.sortPriority")}</option>
+                  <option value="newest" ?selected=${this._sort === "newest"}>${t("wishlist.sortNewest")}</option>
+                  <option value="brand" ?selected=${this._sort === "brand"}>${t("wishlist.sortBrand")}</option>
                 </select>
               </label>
             </div>
             ${active.map((e) => this.renderEntry(e))}`
         : html`<div class="card empty">
-            <h2>Nothing on the wishlist</h2>
-            <p class="muted">
-              Keep cigars you want to try or buy again here. Add one from its page, from a review you'd buy again, or
-              here. Buying it ticks it off.
-            </p>
-            <button class="primary" @click=${() => navigate(this, { view: "wishlist-add" })}>Add a cigar</button>
+            <h2>${t("wishlist.emptyTitle")}</h2>
+            <p class="muted">${t("wishlist.emptyText")}</p>
+            <button class="primary" @click=${() => navigate(this, { view: "wishlist-add" })}>${t("wishlist.addCigar")}</button>
           </div>`}
       ${bought.length
         ? html`<details class="card bought">
-            <summary><h3>Bought (${bought.length})</h3></summary>
+            <summary><h3>${t("wishlist.boughtCount", { count: bought.length })}</h3></summary>
             ${bought.map((e) => this.renderBought(e))}
           </details>`
         : nothing}
@@ -127,24 +124,26 @@ export class VitolaWishlistView extends LitElement {
           <a href="#" class="name plain" @click=${(ev: Event) => (ev.preventDefault(), navigate(this, { view: "cigar", id: cigar.id }))}>
             ${cigarName(cigar)}
           </a>
-          ${size || cigar.shape ? html`<div class="muted">${[label(cigar.shape), size].filter(Boolean).join(" · ")}</div>` : nothing}
+          ${size || cigar.shape ? html`<div class="muted">${[enumLabel("shape", cigar.shape), size].filter(Boolean).join(" · ")}</div>` : nothing}
           <div class="row wrap chips">
-            ${e.priority !== "normal" ? html`<span class="chip prio-${e.priority}">${label(e.priority)} priority</span>` : nothing}
-            <span class="chip">${stock ? `${stock} in stock` : "none in stock"}</span>
-            ${average != null ? html`<span class="chip">your average ${scoreText(this.index.settings, average)}</span>` : nothing}
-            ${e.quantity ? html`<span class="chip">want ${e.quantity}</span>` : nothing}
+            ${e.priority !== "normal" ? html`<span class="chip prio-${e.priority}">${e.priority === "high" ? t("wishlist.priorityHigh") : t("wishlist.priorityLow")}</span>` : nothing}
+            <span class="chip">${stock ? t("wishlist.inStock", { count: stock }) : t("wishlist.noneInStock")}</span>
+            ${average != null ? html`<span class="chip">${t("wishlist.yourAverage", { score: scoreText(this.index.settings, average) })}</span>` : nothing}
+            ${e.quantity ? html`<span class="chip">${t("wishlist.want", { count: e.quantity })}</span>` : nothing}
           </div>
         </div>
       </div>
       ${e.note ? html`<p class="note">${e.note}</p>` : nothing}
       <div class="muted small">
-        Added ${dateText(this.hass, e.created_at.slice(0, 10))}${who ? ` by ${who}` : ""}${e.product_url
-          ? html` · <a href=${e.product_url} target="_blank" rel="noreferrer">link</a>`
+        ${who
+          ? t("wishlist.addedBy", { date: dateText(this.hass, e.created_at.slice(0, 10)), who })
+          : t("wishlist.added", { date: dateText(this.hass, e.created_at.slice(0, 10)) })}${e.product_url
+          ? html` · <a href=${e.product_url} target="_blank" rel="noreferrer">${t("wishlist.link")}</a>`
           : nothing}
       </div>
       <div class="row buttons">
-        <button class="primary" @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>Buy</button>
-        <button ?disabled=${this._busy} @click=${() => this.edit(e)}>${editing ? "Close" : "Edit"}</button>
+        <button class="primary" @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>${t("wishlist.buy")}</button>
+        <button ?disabled=${this._busy} @click=${() => this.edit(e)}>${editing ? t("common.close") : t("common.edit")}</button>
       </div>
       ${editing ? this.renderEdit(e) : nothing}
     </div>`;
@@ -169,28 +168,31 @@ export class VitolaWishlistView extends LitElement {
     const set = (change: Partial<Draft>) => (this._draft = { ...d, ...change });
     return html`<div class="drawer fields">
       <label class="field wide">
-        Note
+        ${t("wishlist.note")}
         <textarea
-          placeholder="Why, or who recommended it"
+          placeholder=${t("wishlist.notePlaceholder")}
           .value=${d.note}
           @input=${(ev: InputEvent) => set({ note: (ev.target as HTMLTextAreaElement).value })}
         ></textarea>
       </label>
       <div class="field wide">
-        Priority
-        ${segmented(PRIORITIES, d.priority, (p) => set({ priority: p ?? "normal" }), { clearable: false })}
+        ${t("wishlist.priority")}
+        ${segmented(PRIORITIES, d.priority, (p) => set({ priority: p ?? "normal" }), {
+          clearable: false,
+          label: (p) => enumLabel("priority", p),
+        })}
       </div>
       <label class="field wide">
-        Product link
+        ${t("wishlist.productLink")}
         <input type="url" inputmode="url" placeholder="https://…" .value=${d.product_url} @input=${(ev: InputEvent) => set({ product_url: (ev.target as HTMLInputElement).value })} />
       </label>
       <label class="field">
-        How many you'd like
+        ${t("wishlist.howMany")}
         <input type="number" inputmode="numeric" min="1" .value=${d.quantity} @input=${(ev: InputEvent) => set({ quantity: (ev.target as HTMLInputElement).value })} />
       </label>
       <div class="actions wide">
         <button class="danger" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.remove(this.hass, e.id))}>
-          Remove from wishlist
+          ${t("wishlist.removeFromWishlist")}
         </button>
         <button
           class="primary"
@@ -205,7 +207,7 @@ export class VitolaWishlistView extends LitElement {
               }),
             )}
         >
-          Save
+          ${t("common.save")}
         </button>
       </div>
     </div>`;
@@ -216,15 +218,15 @@ export class VitolaWishlistView extends LitElement {
     return html`<div class="bought-row">
       <div class="grow">
         <a href="#" class="plain" @click=${(ev: Event) => (ev.preventDefault(), navigate(this, { view: "cigar", id: cigar.id }))}>${cigarName(cigar)}</a>
-        <div class="muted small">Bought ${dateText(this.hass, e.bought_on)}${e.note ? ` · ${e.note}` : ""}</div>
+        <div class="muted small">${t("wishlist.boughtOn", { date: dateText(this.hass, e.bought_on) })}${e.note ? ` · ${e.note}` : ""}</div>
       </div>
-      <button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.restore(this.hass, e.id))}>Put back</button>
+      <button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.restore(this.hass, e.id))}>${t("wishlist.putBack")}</button>
       <button
         class="link danger"
         ?disabled=${this._busy}
-        @click=${() => confirm(`Delete ${cigarName(cigar)} from the wishlist?`) && this.run(() => wishlistApi.remove(this.hass, e.id))}
+        @click=${() => confirm(t("wishlist.confirmDelete", { name: cigarName(cigar) })) && this.run(() => wishlistApi.remove(this.hass, e.id))}
       >
-        Delete
+        ${t("common.delete")}
       </button>
     </div>`;
   }

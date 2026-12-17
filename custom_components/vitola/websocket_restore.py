@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from . import importer, restore
 from .const import DOMAIN
 from .manager import VitolaManager
+from .messages import send_error, wire
 from .websocket_api import _with_manager, _with_manager_async
 
 
@@ -27,7 +28,7 @@ def async_register(hass: HomeAssistant) -> None:
 @_with_manager
 def ws_status(hass, connection, msg, manager: VitolaManager) -> None:
     """Whether a restore can go in, why not, and the last restore."""
-    connection.send_result(msg["id"], restore.status(manager))
+    connection.send_result(msg["id"], wire(restore.status(manager)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/restore/start"})
@@ -36,9 +37,7 @@ def ws_status(hass, connection, msg, manager: VitolaManager) -> None:
 async def ws_start(hass, connection, msg, manager: VitolaManager) -> None:
     """Open a staging folder; the zip goes to /api/vitola/import/<session>."""
     if reasons := restore.not_empty(manager):
-        connection.send_error(
-            msg["id"], "in_use", "Restore only goes into an empty Vitola. This one has " + ", ".join(reasons) + "."
-        )
+        send_error(connection, msg["id"], "in_use", restore.not_empty_message(reasons))
         return
     session = await hass.async_add_executor_job(restore.start_session, manager)
     connection.send_result(msg["id"], {"session": session})
@@ -51,7 +50,7 @@ async def ws_start(hass, connection, msg, manager: VitolaManager) -> None:
 @_with_manager_async
 async def ws_preview(hass, connection, msg, manager: VitolaManager) -> None:
     """Check the zip in full and say what a restore would do. Writes nothing."""
-    connection.send_result(msg["id"], await restore.async_preview(hass, manager, msg["session"]))
+    connection.send_result(msg["id"], wire(await restore.async_preview(hass, manager, msg["session"])))
 
 
 @websocket_api.websocket_command(

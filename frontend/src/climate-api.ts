@@ -1,6 +1,7 @@
 // Humidor climate history (SPEC §5a): the websocket answers and the words for them.
 
 import type { Hass } from "./api";
+import { t, type Key } from "./i18n/index.ts";
 
 export type ClimatePeriod = "24h" | "7d" | "30d" | "1y";
 export const CLIMATE_PERIODS: readonly ClimatePeriod[] = ["24h", "7d", "30d", "1y"];
@@ -70,19 +71,22 @@ export const climateApi = {
     }),
 };
 
-export const PERIOD_LABEL: Record<ClimatePeriod, string> = {
-  "24h": "24 h",
-  "7d": "7 days",
-  "30d": "30 days",
-  "1y": "1 year",
+const PERIOD_LABEL: Record<ClimatePeriod, Key> = {
+  "24h": "climate.period24h",
+  "7d": "climate.period7d",
+  "30d": "climate.period30d",
+  "1y": "climate.period1y",
 };
 
-const PERIOD_WORDS: Record<ClimatePeriod, string> = {
-  "24h": "the last 24 hours",
-  "7d": "the last 7 days",
-  "30d": "the last 30 days",
-  "1y": "the last year",
+const PERIOD_WORDS: Record<ClimatePeriod, Key> = {
+  "24h": "climate.last24h",
+  "7d": "climate.last7d",
+  "30d": "climate.last30d",
+  "1y": "climate.last1y",
 };
+
+/** The period's name on its button: "7 days". */
+export const periodLabel = (period: ClimatePeriod): string => t(PERIOD_LABEL[period]);
 
 /** 68% and 18.2°C as the live readings show them; other units after a space. */
 export function valueText(value: number | null | undefined, unit: string | null, places = 1): string {
@@ -120,23 +124,24 @@ export function stabilityText(
   if (!f) return "";
   const unit = sensor.unit;
   const late = startsLate(f.data_from, climate.start);
-  const span = late
-    ? `the time since ${shortDate(hass, f.data_from)}, when its history starts`
-    : PERIOD_WORDS[climate.period];
+  const since = shortDate(hass, f.data_from);
+  const span = late ? t("climate.spanSince", { date: since }) : t(PERIOD_WORDS[climate.period]);
+  const figures = { average: valueText(f.average, unit), min: valueText(f.min, unit), max: valueText(f.max, unit) };
   const parts: string[] = [];
   if (kind === "humidity" && f.in_range != null) {
     const { min, max } = climate.target;
-    parts.push(`In range ${Math.round(f.in_range)}% of ${span} (target ${min}–${max}%).`);
-    parts.push(`Average ${valueText(f.average, unit)}, lowest ${valueText(f.min, unit)}, highest ${valueText(f.max, unit)}.`);
+    parts.push(t("climate.inRange", { percent: Math.round(f.in_range), span, min, max }));
+    parts.push(t("climate.figures", figures));
   } else {
-    parts.push(
-      `${late ? `Since ${shortDate(hass, f.data_from)}, when its history starts` : `Over ${span}`}: average ${valueText(f.average, unit)}, ` +
-        `lowest ${valueText(f.min, unit)}, highest ${valueText(f.max, unit)}.`,
-    );
+    parts.push(late ? t("climate.figuresSince", { ...figures, date: since }) : t("climate.figuresOver", { ...figures, span }));
   }
   if (f.swing && f.swing.value > 0) {
-    const when = climate.period === "24h" ? `at ${shortTime(hass, f.swing.at)}` : `on ${shortDate(hass, f.swing.at)}`;
-    parts.push(`Largest swing within a day: ${valueText(f.swing.value, unit)}, ${when}.`);
+    const value = valueText(f.swing.value, unit);
+    parts.push(
+      climate.period === "24h"
+        ? t("climate.swingAt", { value, time: shortTime(hass, f.swing.at) })
+        : t("climate.swingOn", { value, date: shortDate(hass, f.swing.at) }),
+    );
   }
   return parts.join(" ");
 }
@@ -148,8 +153,8 @@ export function cardLine(climate: HumidorClimate): string {
   const unit = climate.humidity!.unit;
   const range = `${valueText(h.min, unit, 0)}–${valueText(h.max, unit, 0)}`;
   return h.in_range != null
-    ? `7 days: ${Math.round(h.in_range)}% in range · ${range}`
-    : `7 days: ${range}`;
+    ? t("climate.cardInRange", { percent: Math.round(h.in_range), range })
+    : t("climate.cardRange", { range });
 }
 
 /** Why a sensor has nothing to show, in words. */
@@ -157,11 +162,10 @@ export function sensorProblem(sensor: SensorClimate, period: ClimatePeriod): str
   switch (sensor.status) {
     case "no_statistics":
       return period === "24h" || period === "7d"
-        ? `No history for ${sensor.entity_id} in this period.`
-        : `${sensor.entity_id} keeps no long-term statistics (it has no state class), so only recent history ` +
-            `can be shown: pick 24 hours or 7 days.`;
+        ? t("climate.noHistory", { entity: sensor.entity_id })
+        : t("climate.noStatistics", { entity: sensor.entity_id });
     case "no_data":
-      return `No history for ${sensor.entity_id} in this period yet.`;
+      return t("climate.noHistoryYet", { entity: sensor.entity_id });
     default:
       return "";
   }

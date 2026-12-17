@@ -47,10 +47,7 @@ def _remove(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
         manager.get("cigars", call.data["cigar_id"])
         entry = wishlist.active_for(manager, call.data["cigar_id"])
         if entry is None:
-            raise VitolaError(
-                "not_found",
-                f"{manager.cigar_label(call.data['cigar_id'])} is not on the wishlist",
-            )
+            raise VitolaError("not_found", "not_on_wishlist", cigar=manager.cigar_label(call.data["cigar_id"]))
     result = wishlist.summary(manager, entry)
     wishlist.remove(manager, entry["id"])
     return result

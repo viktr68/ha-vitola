@@ -6,15 +6,16 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
+import { language, type Key } from "./i18n/index.ts";
 import { photoUrl } from "./photos";
 import {
   COLUMNS,
-  COLUMN_LABELS,
   DEFAULT_OPTIONS,
-  DEFAULT_TITLES,
   MENU_COLUMNS,
   buildPrintList,
+  columnLabel,
+  defaultTitle,
   printDocument,
   type Column,
   type Grouping,
@@ -25,11 +26,11 @@ import { segmented } from "./segmented";
 import { shared } from "./styles";
 
 const GROUPINGS: Grouping[] = ["location", "brand", "menu"];
-const GROUPING_LABELS: Record<Grouping, string> = { location: "Where it is", brand: "By brand", menu: "Menu" };
-const GROUPING_HELP: Record<Grouping, string> = {
-  location: "By humidor, shelf and compartment: a list for the humidor door.",
-  brand: "Every cigar by brand, wherever it sits: a collector's master list.",
-  menu: "Brand, cigar, size, strength and your score, to hand to a guest. No prices, counts or places.",
+const GROUPING_LABELS: Record<Grouping, Key> = { location: "print.groupingLocation", brand: "print.groupingBrand", menu: "print.groupingMenu" };
+const GROUPING_HELP: Record<Grouping, Key> = {
+  location: "print.helpLocation",
+  brand: "print.helpBrand",
+  menu: "print.helpMenu",
 };
 /** Width the preview lays the page out at (A4/Letter at 96 dpi, less margins), then scales to fit. */
 const PAGE_PX = 720;
@@ -146,7 +147,7 @@ export class VitolaPrintView extends LitElement {
       const list = this.list();
       const photos = this._o.photos ? await this.signedThumbs(list) : null;
       if (token !== this._token) return;
-      this._doc = printDocument(this.hass, list, photos, this.hass.language);
+      this._doc = printDocument(this.hass, list, photos, language());
       this._error = "";
     } catch (err) {
       this._error = errorText(err);
@@ -200,7 +201,7 @@ export class VitolaPrintView extends LitElement {
         }
       }
     }
-    const doc = printDocument(this.hass, list, photos, this.hass.language);
+    const doc = printDocument(this.hass, list, photos, language());
     const name = `${list.title.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "vitola"}.html`;
     return new File([doc], name, { type: "text/html" });
   }
@@ -258,54 +259,50 @@ export class VitolaPrintView extends LitElement {
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="card">
-        <h3>Style</h3>
-        ${segmented(GROUPINGS, o.grouping, (x) => x && this.set({ grouping: x }), { clearable: false, label: (x) => GROUPING_LABELS[x] })}
-        <p class="muted">${GROUPING_HELP[o.grouping]}</p>
+        <h3>${t("print.style")}</h3>
+        ${segmented(GROUPINGS, o.grouping, (x) => x && this.set({ grouping: x }), { clearable: false, label: (x) => t(GROUPING_LABELS[x]) })}
+        <p class="muted">${t(GROUPING_HELP[o.grouping])}</p>
 
         ${humidors.length > 1
-          ? html`<h3>Humidors</h3>
+          ? html`<h3>${t("print.humidors")}</h3>
               <div class="checks">${humidors.map((h) => check(picked(h.id), (v) => toggleHumidor(h.id, v), h.name, picked(h.id) && o.humidors?.length === 1))}</div>`
           : nothing}
 
-        <h3>Columns</h3>
-        <div class="checks">${columns.map((c) => check(o.columns.includes(c), (v) => toggleColumn(c, v), COLUMN_LABELS[c]))}</div>
+        <h3>${t("print.columns")}</h3>
+        <div class="checks">${columns.map((c) => check(o.columns.includes(c), (v) => toggleColumn(c, v), columnLabel(c)))}</div>
         <div class="checks">
-          ${check(o.photos, (v) => this.set({ photos: v }), "Thumbnails")}
-          ${o.grouping === "menu" ? nothing : check(o.prices, (v) => this.set({ prices: v }), "Prices (per stick, and the value in the totals)")}
+          ${check(o.photos, (v) => this.set({ photos: v }), t("print.thumbnails"))}
+          ${o.grouping === "menu" ? nothing : check(o.prices, (v) => this.set({ prices: v }), t("print.prices"))}
         </div>
 
-        <h3>Heading</h3>
+        <h3>${t("print.heading")}</h3>
         <div class="fields">
-          <label class="field wide">Title
-            <input .value=${o.title} placeholder=${DEFAULT_TITLES[o.grouping]} @change=${(e: Event) => this.set({ title: (e.target as HTMLInputElement).value })} />
+          <label class="field wide">${t("print.title")}
+            <input .value=${o.title} placeholder=${defaultTitle(o.grouping)} @change=${(e: Event) => this.set({ title: (e.target as HTMLInputElement).value })} />
           </label>
         </div>
-        ${check(o.dateLine, (v) => this.set({ dateLine: v }), "Today's date under the title")}
+        ${check(o.dateLine, (v) => this.set({ dateLine: v }), t("print.dateLine"))}
       </div>
 
       <div class="card">
         <div class="actions first">
           ${app
             ? nothing
-            : html`<button class="primary" ?disabled=${this._busy || !this._doc} @click=${this.print}>Print</button>`}
+            : html`<button class="primary" ?disabled=${this._busy || !this._doc} @click=${this.print}>${t("print.print")}</button>`}
           ${this.canShareFiles
-            ? html`<button class=${app ? "primary" : ""} ?disabled=${this._busy} @click=${this.share}>Share file…</button>`
+            ? html`<button class=${app ? "primary" : ""} ?disabled=${this._busy} @click=${this.share}>${t("print.shareFile")}</button>`
             : nothing}
-          <button class=${app && !this.canShareFiles ? "primary" : ""} ?disabled=${this._busy} @click=${this.save}>Save as file</button>
+          <button class=${app && !this.canShareFiles ? "primary" : ""} ?disabled=${this._busy} @click=${this.save}>${t("print.saveFile")}</button>
         </div>
         <p class="muted">
-          ${app
-            ? html`The Home Assistant app can't print. ${app === "ios" ? "Share or save" : "Save"} the file and open it in
-                ${app === "ios" ? "Safari (or Files)" : "Chrome"} to print it or save it as a PDF; or open Vitola in your
-                phone's browser and print from there.`
-            : "Your browser's print dialog can also save it as a PDF; pick A4 or Letter there."}
-          Made on this device; Vitola sends it nowhere.
+          ${app ? t(app === "ios" ? "print.appIos" : "print.appAndroid") : t("print.browserHint")}
+          ${t("print.madeHere")}
         </p>
       </div>
 
       <div class="paper" style=${`height:${Math.ceil(this._height * this._scale)}px`}>
         <iframe
-          title="Print preview"
+          title=${t("print.preview")}
           sandbox="allow-same-origin allow-modals"
           .srcdoc=${this._doc}
           style=${`width:${PAGE_PX}px;height:${this._height}px;transform:scale(${this._scale})`}

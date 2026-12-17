@@ -23,6 +23,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from . import aging
+from .const import DOMAIN
+from .messages import Items, Msg, error_parts, plural
 from .models import (
     CREATE_SCHEMAS,
     FIELDS_BY_COLLECTION,
@@ -40,11 +42,33 @@ from .storage import VitolaData
 
 
 class VitolaError(HomeAssistantError):
-    """A request Vitola refused, with a short machine-readable code."""
+    """A request Vitola refused, with a short machine-readable code.
 
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
+    The text is an exception translation (`translations/<lang>.json` -> `exceptions`):
+    `key` and its placeholders, which may be messages themselves (an error that wraps
+    another). str(err) is the English text, for logs (SPEC §6c).
+    """
+
+    def __init__(self, code: str, key: str, /, **params: Any) -> None:
+        message = Msg(key, **params)
+        super().__init__(
+            message.render(),
+            translation_domain=DOMAIN,
+            translation_key=key,
+            translation_placeholders=message.flat(),
+        )
         self.code = code
+        self._msg = message
+
+    @classmethod
+    def of(cls, code: str, message: Msg) -> VitolaError:
+        """An error with any message as its text (a strings text goes inside `message`)."""
+        key, params = error_parts(message)
+        return cls(code, key, **params)
+
+    def as_message(self) -> Msg:
+        """The text as a message, nested messages intact."""
+        return self._msg
 
 
 @dataclass(frozen=True)
@@ -89,6 +113,18 @@ _SINGULAR = {
 ORPHAN_PHOTO_AGE = timedelta(days=1)
 
 
+def not_found(collection: str, record_id: Any) -> VitolaError:
+    """"No humidor <id>", "No cigar <id>"…: one text per kind of record."""
+    key = "no_" + _SINGULAR.get(collection, "record").replace(" ", "_")
+    return VitolaError("not_found", key, id=str(record_id))
+
+
+def cant_undo(problems: list[Msg]) -> VitolaError:
+    """"Can't undo: a; b." with each problem once, in the English order."""
+    listed = Items(sorted(set(problems), key=str), "; ")
+    return VitolaError("in_use", "cant_undo", problems=Msg("list.sentence", items=listed))
+
+
 def _now() -> str:
     return dt_util.utcnow().isoformat()
 
@@ -100,9 +136,9 @@ def _given_away(value: Any) -> dict[str, Any] | None:
     try:
         quantity = int(value.get("quantity") or 0)
     except (TypeError, ValueError) as err:
-        raise VitolaError("invalid", "Given away must be a number of sticks") from err
+        raise VitolaError("invalid", "given_away_not_number") from err
     if quantity < 0:
-        raise VitolaError("invalid", "Given away must be a number of sticks")
+        raise VitolaError("invalid", "given_away_not_number")
     if quantity == 0:
         return None
     return {"quantity": quantity, "to": str(value.get("to") or "").strip()}
@@ -134,7 +170,7 @@ def _validate(schema: vol.Schema, data: dict[str, Any]) -> dict[str, Any]:
     try:
         return schema(data)
     except vol.Invalid as err:
-        raise VitolaError("invalid", str(err)) from err
+        raise VitolaError("invalid", "invalid_value", error=str(err)) from err
 
 
 def store_domain(url: str | None) -> str | None:
@@ -205,9 +241,7 @@ class VitolaManager:
     def get(self, collection: str, record_id: str | None) -> dict[str, Any]:
         record = self.data[collection].get(record_id) if record_id else None
         if record is None:
-            raise VitolaError(
-                "not_found", f"No {_SINGULAR.get(collection, collection)} {record_id}"
-            )
+            raise not_found(collection, record_id)
         return record
 
     def _stamp(self, record: dict[str, Any], user_id: str | None) -> None:
@@ -224,7 +258,7 @@ class VitolaManager:
     ) -> dict[str, Any]:
         """Create a humidor, place, store or cigar."""
         if collection in ("purchases", "reviews", "photos"):
-            raise VitolaError("invalid", f"Use the {_SINGULAR[collection]} action for that")
+            raise VitolaError("invalid", f"use_{_SINGULAR[collection]}_action")
         clean = _validate(CREATE_SCHEMAS[collection], values)
         record = defaults(FIELDS_BY_COLLECTION[collection]) | clean
         self._check_record(collection, record)
@@ -242,10 +276,7 @@ class VitolaManager:
         record = self.get(collection, record_id)
         clean = _validate(UPDATE_SCHEMAS[collection], values)
         if collection == "purchases" and "quantity" in clean:
-            raise VitolaError(
-                "invalid",
-                "Quantity follows the sticks; use adjust to correct a count",
-            )
+            raise VitolaError("invalid", "quantity_follows_sticks")
         if collection == "humidors" and "shelves" in clean and "compartments" not in clean:
             # Compartments of a removed shelf go with it.
             clean["compartments"] = {
@@ -265,10 +296,7 @@ class VitolaManager:
                 ].get(h["shelf"], []):
                     gone.add(f"{h['shelf']} / {h['compartment']}")
             if gone:
-                raise VitolaError(
-                    "in_use",
-                    f"Move the sticks off {', '.join(sorted(gone))} first",
-                )
+                raise VitolaError("in_use", "move_sticks_off", spots=Items(sorted(gone), ", "))
         self._check_photos(collection, record_id, merged)
         old = dict(record)
         record.update(clean)
@@ -287,26 +315,24 @@ class VitolaManager:
         record = self.get(collection, record_id)
         ref = {"cigars": "cigar_id", "places": "place_id", "purchases": "purchase_id"}.get(collection)
         if ref and any(s[ref] == record_id for s in self.data["sessions"].values()):
-            raise VitolaError("in_use", "A smoke of it is still going; finish or cancel it first")
+            raise VitolaError("in_use", "smoke_still_going")
         if collection in ("gatherings", "guests"):
             gatherings.delete(self, collection, record_id)
             return
         if collection == "humidors" and self.holdings_in(record_id):
-            raise VitolaError("in_use", "Move or smoke the sticks in it first")
+            raise VitolaError("in_use", "humidor_has_sticks")
         if collection == "cigars" and any(
             p["cigar_id"] == record_id for p in self.data["purchases"].values()
         ):
-            raise VitolaError("in_use", "Delete this cigar's purchases first")
+            raise VitolaError("in_use", "delete_purchases_first")
         if collection == "cigars" and self.reviews_of(record_id):
-            raise VitolaError("in_use", "Delete this cigar's reviews first")
+            raise VitolaError("in_use", "delete_reviews_first")
         if collection == "cigars":
             wishlist.check_cigar_delete(self, record_id)
         if collection == "places":
             used = sum(1 for r in self.data["reviews"].values() if r["place_id"] == record_id)
             if used:
-                raise VitolaError(
-                    "in_use", f"{used} {'review was' if used == 1 else 'reviews were'} smoked here"
-                )
+                raise VitolaError.of("in_use", plural("place_reviews", used))
         gatherings.on_delete(self, collection, record_id)
         if collection == "photos":
             self.delete_photo(record_id)
@@ -386,7 +412,7 @@ class VitolaManager:
             if photo["parent_id"] is not None and (
                 photo["parent_collection"] != collection or photo["parent_id"] != record_id
             ):
-                raise VitolaError("invalid", "That photo belongs to another record")
+                raise VitolaError("invalid", "photo_other_record")
 
     def _check_new_photos(self, records: list[tuple[str, dict[str, Any]]]) -> None:
         """Records about to be created together: their photos are free and none is listed twice."""
@@ -395,7 +421,7 @@ class VitolaManager:
             refs = self._photo_refs(collection, record)
             self._check_photos(collection, None, record)
             if refs & seen:
-                raise VitolaError("invalid", "The same photo is listed twice")
+                raise VitolaError("invalid", "photo_twice")
             seen |= refs
 
     def _sync_photos(
@@ -417,7 +443,7 @@ class VitolaManager:
         """Delete a photo, its files, and any reference to it."""
         photo = self.data["photos"].pop(photo_id, None)
         if photo is None:
-            raise VitolaError("not_found", f"No photo {photo_id}")
+            raise VitolaError("not_found", "no_photo", id=str(photo_id))
         parent = (
             self.data.get(photo["parent_collection"] or "", {}).get(photo["parent_id"])
             if photo["parent_id"]
@@ -473,7 +499,7 @@ class VitolaManager:
             }
         if new_cigar is not None:
             if holding is not None:
-                raise VitolaError("invalid", "A stick from stock already has its cigar")
+                raise VitolaError("invalid", "stick_has_cigar")
             cigar_values = _validate(CREATE_SCHEMAS["cigars"], new_cigar)
             values["cigar_id"] = "pending"
         clean = _validate(CREATE_SCHEMAS["reviews"], values)
@@ -512,7 +538,7 @@ class VitolaManager:
         if review["purchase_id"]:
             purchase = self.get("purchases", review["purchase_id"])
             if purchase["cigar_id"] != review["cigar_id"]:
-                raise VitolaError("invalid", "That purchase is a different cigar")
+                raise VitolaError("invalid", "purchase_other_cigar")
         if review["humidor_id"]:
             self.get("humidors", review["humidor_id"])
         if review.get("gathering_id"):
@@ -545,7 +571,7 @@ class VitolaManager:
             return None
         scale = int(self.settings["score_scale"])
         if not 0 <= value <= scale:
-            raise VitolaError("invalid", f"Score must be between 0 and {scale}")
+            raise VitolaError("invalid", "score_range", scale=scale)
         return value * 100 / scale
 
     def reviews_of(self, cigar_id: str) -> list[dict[str, Any]]:
@@ -558,16 +584,14 @@ class VitolaManager:
     def _check_record(self, collection: str, record: dict[str, Any]) -> None:
         if collection == "humidors":
             if record["target_humidity_min"] > record["target_humidity_max"]:
-                raise VitolaError("invalid", "Target humidity min is above max")
+                raise VitolaError("invalid", "humidity_min_above_max")
             if len(set(record["shelves"])) != len(record["shelves"]):
-                raise VitolaError("invalid", "Shelf names must be different")
+                raise VitolaError("invalid", "shelf_names_differ")
             for shelf, names in record["compartments"].items():
                 if shelf not in record["shelves"]:
-                    raise VitolaError("invalid", f"There is no shelf named {shelf}")
+                    raise VitolaError("invalid", "no_shelf_named", shelf=shelf)
                 if len(set(names)) != len(names):
-                    raise VitolaError(
-                        "invalid", f"Compartment names on {shelf} must be different"
-                    )
+                    raise VitolaError("invalid", "compartment_names_differ", shelf=shelf)
         if collection == "purchases":
             self.get("cigars", record["cigar_id"])
             if record["store_id"]:
@@ -609,7 +633,7 @@ class VitolaManager:
         of one order share an `order_id`.
         """
         if not lines:
-            raise VitolaError("invalid", "An order needs at least one cigar")
+            raise VitolaError("invalid", "order_empty")
         prepared = [self._prepare_line(line, n, len(lines)) for n, line in enumerate(lines, 1)]
         self._check_new_photos(
             [("cigars", item[1]) for item in prepared if item[1] is not None]
@@ -642,13 +666,14 @@ class VitolaManager:
             placed = self._check_placements(placements, allow_none=given is not None)
             gone = given["quantity"] if given else 0
             if placed + gone != clean["quantity"]:
-                what = f"Placed {placed}" + (f" and gave away {gone}" if gone else "")
-                raise VitolaError(
-                    "invalid", f"{what} sticks but the purchase is {clean['quantity']}"
-                )
+                if gone:
+                    raise VitolaError(
+                        "invalid", "placed_given_mismatch", placed=placed, gone=gone, quantity=clean["quantity"]
+                    )
+                raise VitolaError("invalid", "placed_mismatch", placed=placed, quantity=clean["quantity"])
         except VitolaError as err:
             if count > 1:
-                raise VitolaError(err.code, f"Cigar {number}: {err}") from err
+                raise VitolaError(err.code, "order_line", number=number, error=err.as_message()) from err
             raise
         return clean, cigar_values, placements, given
 
@@ -711,13 +736,13 @@ class VitolaManager:
         self, placements: list[dict[str, Any]], *, allow_none: bool = False
     ) -> int:
         if not placements and not allow_none:
-            raise VitolaError("invalid", "Say which humidor the sticks go in")
+            raise VitolaError("invalid", "say_which_humidor")
         total = 0
         for place in placements:
             humidor = self.get("humidors", place.get("humidor_id"))
             quantity = int(place.get("quantity") or 0)
             if quantity < 1:
-                raise VitolaError("invalid", "Each placement needs at least 1 stick")
+                raise VitolaError("invalid", "placement_min")
             self._check_shelf(humidor, place.get("shelf"), place.get("compartment"))
             total += quantity
         return total
@@ -727,17 +752,13 @@ class VitolaManager:
         humidor: dict[str, Any], shelf: str | None, compartment: str | None = None
     ) -> None:
         if shelf and shelf not in humidor["shelves"]:
-            raise VitolaError(
-                "invalid", f"{humidor['name']} has no shelf named {shelf}"
-            )
+            raise VitolaError("invalid", "humidor_no_shelf_named", humidor=humidor["name"], shelf=shelf)
         if not compartment:
             return
         if not shelf:
-            raise VitolaError("invalid", "A compartment needs a shelf")
+            raise VitolaError("invalid", "compartment_needs_shelf")
         if compartment not in humidor.get("compartments", {}).get(shelf, []):
-            raise VitolaError(
-                "invalid", f"{shelf} has no compartment named {compartment}"
-            )
+            raise VitolaError("invalid", "shelf_no_compartment", shelf=shelf, compartment=compartment)
 
     def _store_for_url(self, url: str | None, user_id: str | None) -> str | None:
         """Find or create the store for a product link's domain."""
@@ -784,9 +805,7 @@ class VitolaManager:
 
     def _take(self, holding: dict[str, Any], quantity: int) -> None:
         if quantity < 1 or quantity > holding["quantity"]:
-            raise VitolaError(
-                "invalid", f"There are {holding['quantity']} sticks there, not {quantity}"
-            )
+            raise VitolaError("invalid", "take_mismatch", there=holding["quantity"], quantity=quantity)
         holding["quantity"] -= quantity
         if holding["quantity"] == 0:
             del self.data["holdings"][holding["id"]]
@@ -824,7 +843,7 @@ class VitolaManager:
     ) -> dict[str, Any]:
         """Take sticks out of stock because they were smoked or given away."""
         if reason not in ("smoked", "given_away"):
-            raise VitolaError("invalid", f"Unknown reason {reason}")
+            raise VitolaError("invalid", "unknown_reason", reason=reason)
         holding = self.get("holdings", holding_id)
         purchase = self.get("purchases", holding["purchase_id"])
         self._take(holding, int(quantity))
@@ -865,7 +884,7 @@ class VitolaManager:
             and (humidor_id is None or h["humidor_id"] == humidor_id)
         ]
         if not candidates:
-            raise VitolaError("out_of_stock", f"No {self.cigar_label(cigar_id)} in stock")
+            raise VitolaError("out_of_stock", "none_in_stock", cigar=self.cigar_label(cigar_id))
         return min(candidates, key=lambda h: self.resting_since(h["purchase_id"]))["id"]
 
     def adjust(self, holding_id: str, quantity: int) -> dict[str, Any]:
@@ -874,10 +893,10 @@ class VitolaManager:
         purchase = self.get("purchases", holding["purchase_id"])
         quantity = int(quantity)
         if quantity < 0:
-            raise VitolaError("invalid", "A count cannot be negative")
+            raise VitolaError("invalid", "count_negative")
         delta = quantity - holding["quantity"]
         if purchase["quantity"] + delta < 1:
-            raise VitolaError("invalid", "Delete the purchase instead")
+            raise VitolaError("invalid", "delete_purchase_instead")
         purchase["quantity"] += delta
         purchase["updated_at"] = _now()
         if quantity == 0:

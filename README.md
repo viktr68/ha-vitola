@@ -4,7 +4,7 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: early (0.3).** Humidors with shelves and compartments, cigars, purchases, where every stick is, and a tasting journal with conditions from Home Assistant and photos. Weather for smokes away from home and band scanning come later. English only for now. See [SPEC.md](SPEC.md) for the plan.
+> **Status: early (0.3).** Humidors with shelves and compartments, cigars, purchases, where every stick is, and a tasting journal with conditions from Home Assistant and photos. Weather for smokes away from home and band scanning come later. In English and Swedish. See [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
@@ -40,6 +40,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`.
 - **Ask Assist** about your humidor, by voice or text (see below).
+- **English and Swedish**: the panel, the cards, the print list, shared images, entities, errors and Assist follow the language you picked in your Home Assistant profile. Other languages fall back to English.
 
 ## Dashboard cards
 
@@ -107,13 +108,13 @@ Four automation blueprints send a notification to your phone (through the Home A
 | Low stock | A cigar falls to its low-stock mark; names it and how many are left. | A low-stock mark on the cigar. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Flow_stock.yaml) |
 | Ready to smoke | A purchase reaches its aging goal; names the cigar, the sticks and where they are. Optionally only for some humidors. | An aging goal on the purchase (or a default one). | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fready_to_smoke.yaml) |
 
-Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes.
+Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes. The blueprints are in English: Home Assistant has no way to translate a blueprint, so edit the messages in your automation if you want them in another language.
 
 **Calendar:** `calendar.vitola` shows the day each purchase is ready to smoke and the day each humidor's humidification is due (set "Change every" on the humidor; 60 days by default). Turn on "Show smokes on the Vitola calendar" in Vitola's settings to add your smokes and their scores too.
 
 ## Ask Assist
 
-Vitola works with your own Assist setup. It adds intents to Home Assistant; your conversation agent does the talking. Vitola itself makes no AI calls and sends nothing anywhere. English only for now.
+Vitola works with your own Assist setup. It adds intents to Home Assistant; your conversation agent does the talking. Vitola itself makes no AI calls and sends nothing anywhere. It answers in English or Swedish, the language of your Assist pipeline; in another language it answers in English.
 
 You can ask:
 
@@ -124,11 +125,13 @@ You can ask:
 - "What's running low?" (cigars at or under their low-stock level)
 - "I'm smoking a Padrón Exclusivo from the desk" takes one stick out of stock, like the `vitola.smoke` action. If the name fits more than one cigar, or the cigar is in more than one place, it changes nothing and tells you the choices.
 
+In Swedish: "Hur många cigarrer har jag?", "Vad finns i skåpet?", "Var är mina Hemingways?", "Hur mår humidorerna?", "Vad rökte jag senast?", "Vad håller på att ta slut?", "Jag röker en Padrón Exclusivo från skåpet".
+
 Names are matched ignoring case, accents and punctuation, on brand, line and vitola name, and plurals are fine. Vitola never guesses a near-miss: a name it doesn't know gets "I found no cigar called …". "What did I smoke" uses the Home Assistant user you are signed in as; from a voice satellite, where there is no user, it uses everyone's reviews and says whose smoke it was. Nothing is deleted, bought or moved by voice.
 
 **With an AI agent** (OpenAI, Anthropic, Google, Ollama and others), allow it to control Home Assistant with **Assist**: Vitola's intents are offered to it as tools. Nothing else to set up.
 
-**With the built-in Home Assistant agent**, add the sentences: copy [`docs/assist/en/vitola.yaml`](docs/assist/en/vitola.yaml) to `custom_sentences/en/vitola.yaml` in your config folder and restart Home Assistant. (Integrations from the Marketplace can't add sentences to the built-in agent themselves.) Edit the file to add your own ways of asking.
+**With the built-in Home Assistant agent**, add the sentences for your language: copy [`docs/assist/en/vitola.yaml`](docs/assist/en/vitola.yaml) to `custom_sentences/en/vitola.yaml` in your config folder (Swedish: [`docs/assist/sv/vitola.yaml`](docs/assist/sv/vitola.yaml) to `custom_sentences/sv/vitola.yaml`; both if you use both) and restart Home Assistant. (Integrations from the Marketplace can't add sentences to the built-in agent themselves.) Edit the file to add your own ways of asking.
 
 ## Labels and tags
 

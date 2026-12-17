@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Humidor, type Index } from "./api";
-import { errorText, label, today } from "./format";
+import { enumLabel, errorText, t, today } from "./format";
 import { back } from "./nav";
 import "./photos";
 import { shared } from "./styles";
@@ -88,7 +88,7 @@ export class VitolaHumidorForm extends LitElement {
     return html`<label class="field wide">
       ${title}
       <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || null)}>
-        <option value="" ?selected=${!current}>None</option>
+        <option value="" ?selected=${!current}>${t("common.none")}</option>
         ${options.map((o) => html`<option value=${o.id} ?selected=${o.id === current}>${o.name}</option>`)}
       </select>
     </label>`;
@@ -119,21 +119,21 @@ export class VitolaHumidorForm extends LitElement {
       <div class="card">
         <div class="fields">
           <label class="field">
-            Name *
-            <input .value=${v.name} placeholder="Cabinet" @input=${(e: InputEvent) => this.set("name", (e.target as HTMLInputElement).value)} />
+            ${t("humidorForm.name")}
+            <input .value=${v.name} placeholder=${t("humidorForm.namePlaceholder")} @input=${(e: InputEvent) => this.set("name", (e.target as HTMLInputElement).value)} />
           </label>
           <label class="field">
-            Type
+            ${t("humidorForm.type")}
             <select @change=${(e: Event) => this.set("type", (e.target as HTMLSelectElement).value)}>
-              ${TYPES.map((t) => html`<option value=${t} ?selected=${t === v.type}>${label(t)}</option>`)}
+              ${TYPES.map((type) => html`<option value=${type} ?selected=${type === v.type}>${enumLabel("humidorType", type)}</option>`)}
             </select>
           </label>
-          ${this.number("capacity", "Capacity (sticks)", "Optional")}
+          ${this.number("capacity", t("humidorForm.capacity"), t("humidorForm.optional"))}
         </div>
       </div>
 
       <div class="card">
-        <h3>Photos</h3>
+        <h3>${t("humidorForm.photos")}</h3>
         <vitola-photos
           .hass=${this.hass}
           .photoIds=${v.photo_ids}
@@ -141,37 +141,37 @@ export class VitolaHumidorForm extends LitElement {
           editable
           @photos-changed=${(e: CustomEvent<string[]>) => this.set("photo_ids", e.detail)}
         ></vitola-photos>
-        <p class="muted">The first photo is shown on the humidor's card.</p>
+        <p class="muted">${t("humidorForm.photosHelp")}</p>
       </div>
 
       <div class="card">
-        <h3>Climate</h3>
+        <h3>${t("humidorForm.climate")}</h3>
         <div class="fields">
-          ${this.entitySelect("humidity_entity", "Humidity sensor", "humidity")}
-          ${this.entitySelect("temperature_entity", "Temperature sensor", "temperature")}
-          ${this.number("target_humidity_min", "Target min %")} ${this.number("target_humidity_max", "Target max %")}
-          ${this.number("out_of_range_minutes", "Alert after (minutes)")}
+          ${this.entitySelect("humidity_entity", t("humidorForm.humiditySensor"), "humidity")}
+          ${this.entitySelect("temperature_entity", t("humidorForm.temperatureSensor"), "temperature")}
+          ${this.number("target_humidity_min", t("humidorForm.targetMin"))} ${this.number("target_humidity_max", t("humidorForm.targetMax"))}
+          ${this.number("out_of_range_minutes", t("humidorForm.alertAfter"))}
         </div>
-        <p class="muted">The humidity alert turns on when humidity stays outside the target range this long.</p>
+        <p class="muted">${t("humidorForm.alertHelp")}</p>
       </div>
 
       <div class="card">
-        <h3>Shelves</h3>
+        <h3>${t("humidorForm.shelves")}</h3>
         ${v.shelves.map(
           (shelf, i) => html`<div class="shelf">
             <div class="row">
               <input
                 class="grow"
                 .value=${shelf}
-                placeholder="Shelf name"
+                placeholder=${t("humidorForm.shelfName")}
                 @input=${(e: InputEvent) => {
                   const shelves = [...v.shelves];
                   shelves[i] = (e.target as HTMLInputElement).value;
                   this.set("shelves", shelves);
                 }}
               />
-              <button class="link" ?disabled=${i === 0} aria-label="Move up" @click=${() => this.moveShelf(i, -1)}>↑</button>
-              <button class="link danger" aria-label="Remove shelf" @click=${() => this.removeShelf(i)}>✕</button>
+              <button class="link" ?disabled=${i === 0} aria-label=${t("humidorForm.moveUp")} @click=${() => this.moveShelf(i, -1)}>↑</button>
+              <button class="link danger" aria-label=${t("humidorForm.removeShelf")} @click=${() => this.removeShelf(i)}>✕</button>
             </div>
             ${(this._comps[i] ?? []).map(
               (name, j) => html`<div class="row compartment">
@@ -179,31 +179,31 @@ export class VitolaHumidorForm extends LitElement {
                 <input
                   class="grow"
                   .value=${name}
-                  placeholder="Compartment name"
+                  placeholder=${t("humidorForm.compartmentName")}
                   @input=${(e: InputEvent) => this.setComp(i, j, (e.target as HTMLInputElement).value)}
                 />
-                <button class="link" ?disabled=${j === 0} aria-label="Move up" @click=${() => this.moveComp(i, j)}>↑</button>
-                <button class="link danger" aria-label="Remove compartment" @click=${() => this.removeComp(i, j)}>✕</button>
+                <button class="link" ?disabled=${j === 0} aria-label=${t("humidorForm.moveUp")} @click=${() => this.moveComp(i, j)}>↑</button>
+                <button class="link danger" aria-label=${t("humidorForm.removeCompartment")} @click=${() => this.removeComp(i, j)}>✕</button>
               </div>`,
             )}
-            <button class="link compartment-add" @click=${() => this.addComp(i)}>Add compartment</button>
+            <button class="link compartment-add" @click=${() => this.addComp(i)}>${t("humidorForm.addCompartment")}</button>
           </div>`,
         )}
-        <button class="link" @click=${this.addShelf}>Add shelf</button>
+        <button class="link" @click=${this.addShelf}>${t("humidorForm.addShelf")}</button>
       </div>
 
       <div class="card">
-        <h3>Humidification</h3>
+        <h3>${t("humidorForm.humidification")}</h3>
         <div class="fields">
           <label class="field">
-            Kind
+            ${t("humidorForm.kind")}
             <select @change=${(e: Event) => this.set("humidification", (e.target as HTMLSelectElement).value)}>
-              ${HUMIDIFICATION.map((h) => html`<option value=${h} ?selected=${h === v.humidification}>${label(h).replace("Boveda ", "Boveda ")}</option>`)}
+              ${HUMIDIFICATION.map((h) => html`<option value=${h} ?selected=${h === v.humidification}>${enumLabel("humidification", h)}</option>`)}
             </select>
           </label>
           ${v.humidification !== "none" && v.humidification !== "active"
             ? html`<label class="field">
-                Last changed
+                ${t("humidorForm.lastChanged")}
                 <input
                   type="date"
                   .value=${v.humidification_changed_on ?? ""}
@@ -212,10 +212,10 @@ export class VitolaHumidorForm extends LitElement {
               </label>
               <div class="field">
                 &nbsp;
-                <button @click=${() => this.set("humidification_changed_on", today())}>Changed today</button>
+                <button @click=${() => this.set("humidification_changed_on", today())}>${t("humidorForm.changedToday")}</button>
               </div>
               <label class="field">
-                Change every (days)
+                ${t("humidorForm.changeEvery")}
                 <input
                   type="number"
                   min="1"
@@ -230,17 +230,17 @@ export class VitolaHumidorForm extends LitElement {
             : nothing}
         </div>
         <label class="field">
-          Notes
+          ${t("humidorForm.notes")}
           <textarea .value=${v.notes} @input=${(e: InputEvent) => this.set("notes", (e.target as HTMLTextAreaElement).value)}></textarea>
         </label>
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        ${editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteHumidor}>Delete</button>` : nothing}
+        ${editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteHumidor}>${t("common.delete")}</button>` : nothing}
         <span class="grow"></span>
-        <button @click=${() => back(this)}>Cancel</button>
-        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${editing ? "Save" : "Add humidor"}</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${editing ? t("common.save") : t("humidors.add")}</button>
       </div>
     `;
   }
@@ -300,7 +300,7 @@ export class VitolaHumidorForm extends LitElement {
       if (names.length) compartments[shelf] = names;
     });
     const values = { ...this._v, shelves, compartments };
-    if (!values.name.trim()) return void (this._error = "Give it a name.");
+    if (!values.name.trim()) return void (this._error = t("humidorForm.nameMissing"));
     this._busy = true;
     this._error = "";
     try {
@@ -315,7 +315,7 @@ export class VitolaHumidorForm extends LitElement {
   };
 
   private deleteHumidor = async () => {
-    if (!this.humidorId || !confirm(`Delete ${this._v.name}?`)) return;
+    if (!this.humidorId || !confirm(t("humidorForm.confirmDelete", { name: this._v.name }))) return;
     this._busy = true;
     try {
       await api.remove(this.hass, "humidor", this.humidorId);

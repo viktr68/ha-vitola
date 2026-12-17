@@ -2,6 +2,8 @@
 // subscription for all cards on a page, a small card base and an editor base.
 
 import { LitElement, html, css, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from "lit";
+import { setLanguage, t, type Key } from "./i18n/index.ts";
+import { errorText } from "./i18n/messages.ts";
 import { api, Index, type Hass } from "./api";
 import "./photos";
 
@@ -17,8 +19,8 @@ let timer: number | undefined;
 /** A websocket error as the card shows it; Vitola missing gets a plain line. */
 export const errorOf = (err: any): string =>
   err?.code === "not_loaded" || err?.code === "unknown_command"
-    ? "Vitola is not set up. Add it under Settings → Devices & services."
-    : err?.message ?? String(err);
+    ? t("card.notSetUp")
+    : errorText(err);
 
 async function load(hass: Hass) {
   try {
@@ -80,7 +82,7 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
   protected abstract body(index: Index): TemplateResult | TemplateResult[];
 
   setConfig(config: C) {
-    if (!config) throw new Error("Invalid configuration");
+    if (!config) throw new Error(t("card.invalidConfig"));
     this._config = { show_photos: true, ...this.defaults(), ...config };
   }
 
@@ -97,6 +99,10 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
     super.disconnectedCallback();
     this._detach?.();
     this._detach = undefined;
+  }
+
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("hass")) setLanguage(this.hass);
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -128,7 +134,7 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
       ? html`<div class="muted">${this._error}</div>`
       : this._index
         ? this.body(this._index)
-        : html`<div class="muted">Loading…</div>`;
+        : html`<div class="muted">${t("common.loading")}</div>`;
     return html`<ha-card>
       <div class="title">${this._config.title || this.defaultTitle()}</div>
       ${content}
@@ -271,6 +277,10 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
     this._detach = undefined;
   }
 
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("hass")) setLanguage(this.hass);
+  }
+
   protected updated() {
     if (this.hass && !this._detach) {
       this._detach = attach(this.hass, (index, error) => {
@@ -410,11 +420,30 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
   `;
 }
 
-/** Listed in the dashboard's card picker. */
-export function listCard(type: string, name: string, description: string, preview = true): void {
+/**
+ * Offer a card in the dashboard card picker. The name and description are read when the picker opens,
+ * not now: this bundle loads before Home Assistant knows the user's language (SPEC §6c).
+ */
+export function listCard(type: string, name: Key, description: Key, preview = true): void {
   const w = window as any;
   w.customCards = w.customCards || [];
   if (!w.customCards.some((c: { type: string }) => c.type === type)) {
-    w.customCards.push({ type, name, description, preview, documentationURL: "https://github.com/viktr68/ha-vitola" });
+    const language = () => {
+      const hass = (document.querySelector("home-assistant") as any)?.hass;
+      if (hass) setLanguage(hass);
+    };
+    w.customCards.push({
+      type,
+      get name() {
+        language();
+        return t(name);
+      },
+      get description() {
+        language();
+        return t(description);
+      },
+      preview,
+      documentationURL: "https://github.com/viktr68/ha-vitola",
+    });
   }
 }

@@ -3,6 +3,7 @@
 
 import { html, nothing } from "lit";
 import type { Humidor } from "./api";
+import { t } from "./i18n/index.ts";
 
 export interface Spot {
   shelf: string;
@@ -34,9 +35,9 @@ export function spotSelect(
   if (!humidor?.shelves.length) return nothing;
   const current = value(spot.shelf, spot.shelf ? spot.compartment : "");
   return html`<label class="field">
-    Shelf
+    ${t("humidors.shelf")}
     <select @change=${(e: Event) => onChange(parseSpot((e.target as HTMLSelectElement).value))}>
-      <option value=${value("", "")} ?selected=${!spot.shelf}>No shelf</option>
+      <option value=${value("", "")} ?selected=${!spot.shelf}>${t("humidors.noShelf")}</option>
       ${humidor.shelves.map(
         (shelf) => html`<option value=${value(shelf, "")} ?selected=${current === value(shelf, "")}>${shelf}</option>
           ${compartmentsOf(humidor, shelf).map(

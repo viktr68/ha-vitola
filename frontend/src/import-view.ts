@@ -6,7 +6,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type ImportChoices, type ImportEntry, type ImportPreview, type Index } from "./api";
 import { SHAPES } from "./cigar-fields";
 import { goalText } from "./aging";
-import { cigarName, dateText, errorText, label, lengthText, money } from "./format";
+import { cigarName, dateText, enumLabel, errorText, lengthText, money, t } from "./format";
 import { navigate } from "./nav";
 import { shared } from "./styles";
 
@@ -95,9 +95,9 @@ export class VitolaImportView extends LitElement {
   // ----- duplicates: a row that looks already in Vitola starts unticked ---------------
 
   private stockReason(row: ImportPreview["stock"][number]): string {
-    if (row.quantity < 1) return "None left";
+    if (row.quantity < 1) return t("importer.noneLeft");
     const id = this._cigars[row.cigar]?.cigarId;
-    if (id && this.index.stock(id) > 0) return `${cigarName(this.index.cigars.get(id))} already has sticks in Vitola`;
+    if (id && this.index.stock(id) > 0) return t("importer.alreadyStock", { cigar: cigarName(this.index.cigars.get(id)) });
     return "";
   }
 
@@ -106,7 +106,7 @@ export class VitolaImportView extends LitElement {
     if (!id || !row.smoked_at) return "";
     const day = localDate(this.hass, row.smoked_at);
     const same = this.index.reviewsOf(id).some((r) => r.started_at && localDate(this.hass, r.started_at) === day);
-    return same ? "A review of this cigar on the same day is already in Vitola" : "";
+    return same ? t("importer.alreadyReview") : "";
   }
 
   private ticked(key: string, reason: string, disabled = false): boolean {
@@ -129,12 +129,12 @@ export class VitolaImportView extends LitElement {
     const cigar = this.index.cigars.get(cigarId);
     if (!cigar) return [];
     const out: string[] = [];
-    if (!cigar.shape && c.shape && c.shape !== "other") out.push(`shape ${label(c.shape)}`);
-    if (!cigar.vitola_name && c.vitola_name) out.push(`vitola name ${c.vitola_name}`);
-    if (cigar.length_mm == null && c.length_mm) out.push(`length ${lengthText(this.hass, c.length_mm)}`);
-    if (cigar.ring_gauge == null && c.ring_gauge) out.push(`ring ${c.ring_gauge}`);
-    if (!cigar.strength && c.strength) out.push(`strength ${label(c.strength)}`);
-    if (!cigar.photo_ids.length && !cigar.band_photo_id && c.has_photo) out.push("a photo");
+    if (!cigar.shape && c.shape && c.shape !== "other") out.push(t("importer.fillShape", { value: enumLabel("shape", c.shape) }));
+    if (!cigar.vitola_name && c.vitola_name) out.push(t("importer.fillVitolaName", { value: c.vitola_name }));
+    if (cigar.length_mm == null && c.length_mm) out.push(t("importer.fillLength", { value: lengthText(this.hass, c.length_mm) }));
+    if (cigar.ring_gauge == null && c.ring_gauge) out.push(t("importer.fillRing", { value: c.ring_gauge }));
+    if (!cigar.strength && c.strength) out.push(t("importer.fillStrength", { value: enumLabel("strength", c.strength) }));
+    if (!cigar.photo_ids.length && !cigar.band_photo_id && c.has_photo) out.push(t("importer.fillPhoto"));
     return out;
   }
 
@@ -192,7 +192,7 @@ export class VitolaImportView extends LitElement {
         return html`${error}${this.renderPick()}`;
       case "upload": {
         const pct = this._total ? Math.round((this._sent / this._total) * 100) : 0;
-        return html`<div class="card"><p>Sending the backup… ${pct}%</p><progress max="100" value=${pct}></progress></div>`;
+        return html`<div class="card"><p>${t("importer.sending", { pct })}</p><progress max="100" value=${pct}></progress></div>`;
       }
       case "preview":
       case "saving":
@@ -204,19 +204,16 @@ export class VitolaImportView extends LitElement {
 
   private renderPick() {
     return html`<div class="card">
-      <h3>Pick the backup</h3>
+      <h3>${t("importer.pickTitle")}</h3>
       <p>
-        In My Humidor, make a backup with photos and save it to Files. Then pick
-        <strong>all</strong> its files here: the metadata file and every chunk file
-        (<code>humidor-backup-…json</code>), or a zip of them.
+        ${t("importer.pickBefore")}
+        <strong>${t("importer.pickAll")}</strong> ${t("importer.pickMiddle")}
+        (<code>humidor-backup-…json</code>)${t("importer.pickAfter")}
       </p>
-      <p class="muted">
-        Nothing is saved until you check the preview and press Import. Cigars, reviews and humidors already in
-        Vitola are never overwritten: only fields that are empty get filled in.
-      </p>
+      <p class="muted">${t("importer.pickNote")}</p>
       <label class="pick">
         <input type="file" multiple accept=".json,.zip,application/json,application/zip" @change=${this.pick} />
-        <span class="button primary">Choose files</span>
+        <span class="button primary">${t("importer.chooseFiles")}</span>
       </label>
     </div>`;
   }
@@ -234,35 +231,35 @@ export class VitolaImportView extends LitElement {
     return html`
       ${boxKeys.size
         ? html`<div class="card">
-            <h3>Humidors</h3>
-            <p class="muted">Each My Humidor box is its own humidor. Send it to a new one or to one you already have.</p>
+            <h3>${t("importer.humidorsTitle")}</h3>
+            <p class="muted">${t("importer.humidorsText")}</p>
             ${p.boxes
               .filter((b) => boxKeys.has(b.key))
               .map((b) => {
                 const choice = this._boxes[b.key];
                 const target = choice.humidorId ? this.index.humidors.get(choice.humidorId) : undefined;
                 return html`<div class="item">
-                  <div class="row"><strong class="grow">${b.name}</strong><span class="muted">${b.size ? `${b.size} sticks` : ""}</span></div>
+                  <div class="row"><strong class="grow">${b.name}</strong><span class="muted">${b.size ? t("importer.boxSize", { count: b.size }) : ""}</span></div>
                   <div class="fields">
                     <label class="field">
-                      Goes to
+                      ${t("importer.goesTo")}
                       <select @change=${(e: Event) => this.setBox(b.key, { humidorId: (e.target as HTMLSelectElement).value || null, shelf: null })}>
-                        <option value="" ?selected=${!choice.humidorId}>New humidor “${b.name}”</option>
+                        <option value="" ?selected=${!choice.humidorId}>${t("importer.newHumidor", { name: b.name })}</option>
                         ${humidors.map((h) => html`<option value=${h.id} ?selected=${h.id === choice.humidorId}>${h.name}</option>`)}
                       </select>
                     </label>
                     ${target?.shelves.length
                       ? html`<label class="field">
-                          Shelf
+                          ${t("importer.shelf")}
                           <select @change=${(e: Event) => this.setBox(b.key, { ...choice, shelf: (e.target as HTMLSelectElement).value || null })}>
-                            <option value="" ?selected=${!choice.shelf}>No shelf</option>
+                            <option value="" ?selected=${!choice.shelf}>${t("importer.noShelf")}</option>
                             ${target.shelves.map((s) => html`<option value=${s} ?selected=${s === choice.shelf}>${s}</option>`)}
                           </select>
                         </label>`
                       : nothing}
                   </div>
                   ${target && target.capacity == null && b.size
-                    ? html`<p class="muted fill">Fills in: capacity ${b.size}</p>`
+                    ? html`<p class="muted fill">${t("importer.fillsIn", { list: t("importer.fillCapacity", { value: b.size }) })}</p>`
                     : nothing}
                 </div>`;
               })}
@@ -270,8 +267,8 @@ export class VitolaImportView extends LitElement {
         : nothing}
 
       <div class="card">
-        <h3>Cigars</h3>
-        <p class="muted">My Humidor keeps the name as one text. Check the brand and line, or pick the cigar if it is already in Vitola.</p>
+        <h3>${t("importer.cigarsTitle")}</h3>
+        <p class="muted">${t("importer.cigarsText")}</p>
         ${p.cigars
           .filter((c) => cigarKeys.has(c.key))
           .map((c) => {
@@ -281,41 +278,41 @@ export class VitolaImportView extends LitElement {
               <div class="row"><strong class="grow">${c.name}</strong></div>
               <div class="fields">
                 <label class="field wide">
-                  Cigar
+                  ${t("importer.cigar")}
                   <select @change=${(e: Event) => this.setCigar(c.key, { cigarId: (e.target as HTMLSelectElement).value || null })}>
-                    <option value="" ?selected=${!choice.cigarId}>New cigar</option>
+                    <option value="" ?selected=${!choice.cigarId}>${t("importer.newCigar")}</option>
                     ${cigars.map((x) => html`<option value=${x.id} ?selected=${x.id === choice.cigarId}>${cigarName(x)}</option>`)}
                   </select>
                 </label>
                 ${choice.cigarId
                   ? nothing
                   : html`
-                      ${this.text(c.key, "brand", "Brand")} ${this.text(c.key, "line", "Line")}
-                      ${this.text(c.key, "vitolaName", "Vitola name")}
+                      ${this.text(c.key, "brand", t("importer.brand"))} ${this.text(c.key, "line", t("importer.line"))}
+                      ${this.text(c.key, "vitolaName", t("importer.vitolaName"))}
                       <label class="field">
-                        Shape
+                        ${t("importer.shape")}
                         <select @change=${(e: Event) => this.setCigar(c.key, { shape: (e.target as HTMLSelectElement).value || null })}>
                           <option value="" ?selected=${!choice.shape}>—</option>
-                          ${SHAPES.map((s) => html`<option value=${s} ?selected=${s === choice.shape}>${label(s)}</option>`)}
+                          ${SHAPES.map((s) => html`<option value=${s} ?selected=${s === choice.shape}>${enumLabel("shape", s)}</option>`)}
                         </select>
                       </label>
                     `}
               </div>
               ${choice.cigarId
-                ? html`<p class="muted fill">${fills.length ? `Fills in: ${fills.join(", ")}` : "Nothing on it changes."}</p>`
+                ? html`<p class="muted fill">${fills.length ? t("importer.fillsIn", { list: fills.join(", ") }) : t("importer.nothingChanges")}</p>`
                 : c.length_mm || c.ring_gauge
-                  ? html`<p class="muted fill">${[c.length_mm ? lengthText(this.hass, c.length_mm) : "", c.ring_gauge ? `ring ${c.ring_gauge}` : ""].filter(Boolean).join(" × ")}</p>`
+                  ? html`<p class="muted fill">${[c.length_mm ? lengthText(this.hass, c.length_mm) : "", c.ring_gauge ? t("importer.ring", { value: c.ring_gauge }) : ""].filter(Boolean).join(" × ")}</p>`
                   : nothing}
             </div>`;
           })}
-        ${cigarKeys.size ? nothing : html`<p class="muted">Tick some stock or smokes below.</p>`}
+        ${cigarKeys.size ? nothing : html`<p class="muted">${t("importer.tickSome")}</p>`}
       </div>
 
       <div class="card">
-        <div class="row"><h3 class="grow">Stock</h3><span class="muted">${p.stock.length} rows</span></div>
-        <p class="muted">The count is what is left now; My Humidor doesn't keep how many were bought. Prices are per stick.</p>
+        <div class="row"><h3 class="grow">${t("importer.stockTitle")}</h3><span class="muted">${t("importer.rows", { count: p.stock.length })}</span></div>
+        <p class="muted">${t("importer.stockText")}</p>
         <label class="field narrow">
-          Currency
+          ${t("importer.currency")}
           <input .value=${this._currency} maxlength="3" @input=${(e: InputEvent) => (this._currency = (e.target as HTMLInputElement).value.toUpperCase())} />
         </label>
         ${p.stock.map((r) => {
@@ -323,35 +320,39 @@ export class VitolaImportView extends LitElement {
           const box = p.boxes.find((b) => b.key === r.box);
           return this.tickRow(r.key, reason, r.quantity < 1, html`
             <span class="grow">${r.name}</span>
-            <span class="muted">${r.quantity} · ${box?.name ?? "—"}${r.added_on ? ` · ${dateText(this.hass, r.added_on)}` : ""}${r.price ? ` · ${money(this.hass, r.price, this._currency || null)}` : ""}${r.aging_goal_months ? ` · rest goal ${goalText(r.aging_goal_months, "months")}` : ""}${r.has_photo ? " · photo" : ""}</span>
+            <span class="muted">${r.quantity} · ${box?.name ?? "—"}${r.added_on ? ` · ${dateText(this.hass, r.added_on)}` : ""}${r.price ? ` · ${money(this.hass, r.price, this._currency || null)}` : ""}${r.aging_goal_months ? ` · ${t("importer.restGoal", { goal: goalText(r.aging_goal_months, "months") })}` : ""}${r.has_photo ? ` · ${t("importer.photo")}` : ""}</span>
           `);
         })}
       </div>
 
       <div class="card">
-        <div class="row"><h3 class="grow">Smokes</h3><span class="muted">${p.smokes.length} reviews</span></div>
-        <p class="muted">Scores move from 5 stars to 100 points. The other ratings are kept as text in the summary.</p>
+        <div class="row"><h3 class="grow">${t("importer.smokesTitle")}</h3><span class="muted">${t("importer.reviewsCount", { count: p.smokes.length })}</span></div>
+        <p class="muted">${t("importer.smokesText")}</p>
         ${p.smokes.map((r) =>
           this.tickRow(r.key, this.smokeReason(r), false, html`
             <span class="grow">${r.name}</span>
-            <span class="muted">${r.smoked_on ? dateText(this.hass, r.smoked_on) : ""}${r.score != null ? ` · ${r.score}` : ""}${r.photos ? " · photo" : ""}</span>
+            <span class="muted">${r.smoked_on ? dateText(this.hass, r.smoked_on) : ""}${r.score != null ? ` · ${r.score}` : ""}${r.photos ? ` · ${t("importer.photo")}` : ""}</span>
           `),
         )}
       </div>
 
       <div class="card summary">
         <p>
-          Adds ${newCigars} new cigar${newCigars === 1 ? "" : "s"}, ${stock.length} purchase${stock.length === 1 ? "" : "s"}
-          (${sticks} stick${sticks === 1 ? "" : "s"}) and ${smokes.length} review${smokes.length === 1 ? "" : "s"}.
-          You can undo it from Settings until any of it is used.
+          ${t("importer.adds", {
+            cigars: t("importer.newCigars", { count: newCigars }),
+            purchases: t("importer.purchases", { count: stock.length }),
+            sticks: t("common.sticks", { count: sticks }),
+            reviews: t("importer.reviews", { count: smokes.length }),
+          })}
+          ${t("importer.undoHint")}
         </p>
         <div class="actions">
-          <button @click=${() => navigate(this, { view: "settings" }, true)}>Cancel</button>
+          <button @click=${() => navigate(this, { view: "settings" }, true)}>${t("common.cancel")}</button>
           <button class="primary" ?disabled=${saving || missingBrand || !(stock.length + smokes.length)} @click=${this.commit}>
-            ${saving ? "Importing…" : "Import"}
+            ${saving ? t("importer.importing") : t("importer.import")}
           </button>
         </div>
-        ${missingBrand ? html`<p class="bad">Every new cigar needs a brand.</p>` : nothing}
+        ${missingBrand ? html`<p class="bad">${t("importer.needBrand")}</p>` : nothing}
       </div>
     `;
   }
@@ -359,16 +360,20 @@ export class VitolaImportView extends LitElement {
   private renderDone() {
     const c = this._result!.counts;
     return html`<div class="card">
-      <h3>Imported</h3>
+      <h3>${t("importer.imported")}</h3>
       <p>
-        ${c.humidors ? `${c.humidors} humidor${c.humidors === 1 ? "" : "s"}, ` : ""}${c.cigars} cigar${c.cigars === 1 ? "" : "s"},
-        ${c.purchases} purchase${c.purchases === 1 ? "" : "s"} (${c.sticks} sticks), ${c.reviews} review${c.reviews === 1 ? "" : "s"}
-        and ${c.photos} photo${c.photos === 1 ? "" : "s"}${c.fields_filled ? `; ${c.fields_filled} empty field${c.fields_filled === 1 ? "" : "s"} filled` : ""}.
+        ${c.humidors ? `${t("importer.humidors", { count: c.humidors })}, ` : ""}${t("importer.done", {
+          cigars: t("importer.cigars", { count: c.cigars }),
+          purchases: t("importer.purchases", { count: c.purchases }),
+          sticks: t("importer.sticksAll", { count: c.sticks }),
+          reviews: t("importer.reviews", { count: c.reviews }),
+          photos: t("importer.photos", { count: c.photos }),
+        })}${c.fields_filled ? t("importer.fieldsFilled", { count: c.fields_filled }) : ""}.
       </p>
-      ${c.photos_skipped ? html`<p class="muted">${c.photos_skipped} photo${c.photos_skipped === 1 ? "" : "s"} could not be read and ${c.photos_skipped === 1 ? "was" : "were"} left out.</p>` : nothing}
+      ${c.photos_skipped ? html`<p class="muted">${t("importer.photosSkipped", { count: c.photos_skipped })}</p>` : nothing}
       <div class="actions">
-        <button class="danger" @click=${this.undo}>Undo import</button>
-        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>Go to humidors</button>
+        <button class="danger" @click=${this.undo}>${t("importer.undoImport")}</button>
+        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>${t("importer.goToHumidors")}</button>
       </div>
     </div>`;
   }

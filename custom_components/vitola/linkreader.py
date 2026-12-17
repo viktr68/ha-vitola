@@ -28,6 +28,7 @@ from aiohttp.resolver import ThreadedResolver
 
 from . import myhumidor
 from .manager import VitolaManager, store_domain
+from .messages import Msg
 
 USER_AGENT = "Vitola (Home Assistant)"
 TIMEOUT = aiohttp.ClientTimeout(total=10)
@@ -38,7 +39,11 @@ _PORTS = {"http": 80, "https": 443}
 
 
 class LinkError(Exception):
-    """The page could not be read; the message is shown as is."""
+    """The page could not be read. Its text is a `link.*` message (SPEC §6c)."""
+
+    def __init__(self, key: str, /, **params: Any) -> None:
+        self.message = Msg(f"link.{key}", **params)
+        super().__init__(self.message.render())
 
 
 # ----- fetching, public addresses only -----------------------------------------------
@@ -64,7 +69,7 @@ class PublicResolver(AbstractResolver):
         results = await self._inner.resolve(host, port, family)
         public = [r for r in results if is_public(r["host"])]
         if not public:
-            raise LinkError("That link points to a private or local address; Vitola only reads public web pages.")
+            raise LinkError("private_address")
         return public
 
     async def close(self) -> None:
@@ -74,21 +79,21 @@ class PublicResolver(AbstractResolver):
 def check_url(url: str) -> str:
     parsed = urlparse(url.strip())
     if parsed.scheme not in _PORTS or not parsed.hostname:
-        raise LinkError("Use a web link starting with http:// or https://")
+        raise LinkError("not_web_link")
     if parsed.port not in (None, _PORTS[parsed.scheme]):
-        raise LinkError("Vitola only reads pages on the normal web ports")
+        raise LinkError("web_ports")
     if parsed.username or parsed.password:
-        raise LinkError("Links with a user name or password are not read")
+        raise LinkError("credentials")
     # An IP written in the link is checked here; names are checked at connect time.
     host = parsed.hostname.strip("[]")
     try:
         ipaddress.ip_address(host)
     except ValueError:
         if host.lower() == "localhost" or host.lower().endswith((".local", ".localhost", ".internal", ".home.arpa", ".lan")):
-            raise LinkError("That link points to a local address; Vitola only reads public web pages.") from None
+            raise LinkError("local_address") from None
     else:
         if not is_public(host):
-            raise LinkError("That link points to a private or local address; Vitola only reads public web pages.")
+            raise LinkError("private_address")
     return parsed.geturl()
 
 
@@ -110,19 +115,19 @@ async def fetch(url: str, *, accept: str, max_bytes: int, kinds: tuple[str, ...]
                         current = check_url(urljoin(current, resp.headers["Location"]))
                         continue
                     if resp.status in (401, 403, 429) or resp.status == 503:
-                        raise LinkError("The store didn't let Vitola read that page. Fill it in by hand.")
+                        raise LinkError("refused")
                     if resp.status >= 400:
-                        raise LinkError(f"The page answered with error {resp.status}.")
+                        raise LinkError("http_error", status=resp.status)
                     ctype = resp.headers.get("Content-Type", "").split(";")[0].strip().lower()
                     if not ctype.startswith(kinds):
-                        raise LinkError("That link is not a web page." if kinds[0] == "text/html" else "That is not a picture.")
+                        raise LinkError("not_page" if kinds[0] == "text/html" else "not_picture")
                     body = bytearray()
                     async for chunk in resp.content.iter_chunked(64 * 1024):
                         body += chunk
                         if len(body) > max_bytes:
                             if kinds[0] == "text/html":
                                 break  # the metadata is near the top; keep what we have
-                            raise LinkError("The picture is too large.")
+                            raise LinkError("picture_too_large")
                     return str(resp.url), bytes(body[:max_bytes]), ctype
             except LinkError:
                 raise
@@ -131,8 +136,8 @@ async def fetch(url: str, *, accept: str, max_bytes: int, kinds: tuple[str, ...]
                     raise err.__cause__ from None
                 if isinstance(err, aiohttp.ClientConnectorError) and isinstance(err.os_error, LinkError):
                     raise err.os_error from None
-                raise LinkError("Couldn't reach that page.") from err
-        raise LinkError("The link redirects too many times.")
+                raise LinkError("unreachable") from err
+        raise LinkError("redirects")
 
 
 # ----- reading the page ----------------------------------------------------------------
@@ -389,7 +394,7 @@ async def async_read_link(manager: VitolaManager, url: str) -> dict[str, Any]:
     )
     facts = await manager.hass.async_add_executor_job(read_page, final, body)
     if not (facts.product_name or facts.price is not None or facts.image_url):
-        raise LinkError("That page has nothing Vitola can read. Fill it in by hand.")
+        raise LinkError("nothing_readable")
     return suggestions(manager, facts)
 
 

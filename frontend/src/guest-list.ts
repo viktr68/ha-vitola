@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { gatheringApi, gatherings, guests, type Guest } from "./gathering-api";
 import { shared } from "./styles";
 
@@ -29,9 +29,9 @@ export class VitolaGuestList extends LitElement {
   render() {
     const list = guests(this.index);
     return html`<div class="card">
-      <h3>Guests</h3>
-      <p class="muted">Names of people you smoked with, so you can pick them again. Names only: they stay on this Home Assistant and are never sent anywhere.</p>
-      ${list.length ? list.map((g) => this.renderGuest(g, list)) : html`<p class="muted">None yet. Add one with "Smoking with others" when you log a smoke.</p>`}
+      <h3>${t("gathering.guests")}</h3>
+      <p class="muted">${t("gathering.guestsIntro")}</p>
+      ${list.length ? list.map((g) => this.renderGuest(g, list)) : html`<p class="muted">${t("gathering.guestsNone")}</p>`}
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
     </div>`;
   }
@@ -46,32 +46,32 @@ export class VitolaGuestList extends LitElement {
         this._error = "";
       }}>
         <span class="grow">${g.name}</span>
-        <span class="muted">${times} ${times === 1 ? "time" : "times"}</span>
+        <span class="muted">${t("gathering.times", { count: times })}</span>
       </div>`;
     }
     const others = list.filter((x) => x.id !== g.id);
     return html`<div class="edit">
       <div class="row">
-        <input class="grow" aria-label="Name" .value=${this._name} @input=${(e: InputEvent) => (this._name = (e.target as HTMLInputElement).value)} />
-        <button ?disabled=${this._busy || !this._name.trim() || this._name.trim() === g.name} @click=${() => this.run(() => gatheringApi.renameGuest(this.hass, g.id, this._name))}>Rename</button>
+        <input class="grow" aria-label=${t("gathering.name")} .value=${this._name} @input=${(e: InputEvent) => (this._name = (e.target as HTMLInputElement).value)} />
+        <button ?disabled=${this._busy || !this._name.trim() || this._name.trim() === g.name} @click=${() => this.run(() => gatheringApi.renameGuest(this.hass, g.id, this._name))}>${t("gathering.rename")}</button>
       </div>
       ${others.length
         ? html`<div class="row">
-            <select class="grow" aria-label="Same person as" @change=${(e: Event) => (this._into = (e.target as HTMLSelectElement).value)}>
-              <option value="" ?selected=${!this._into}>Same person as…</option>
+            <select class="grow" aria-label=${t("gathering.samePersonAs")} @change=${(e: Event) => (this._into = (e.target as HTMLSelectElement).value)}>
+              <option value="" ?selected=${!this._into}>${t("gathering.samePersonAsPick")}</option>
               ${others.map((o) => html`<option value=${o.id} ?selected=${this._into === o.id}>${o.name}</option>`)}
             </select>
-            <button ?disabled=${this._busy || !this._into} @click=${() => this.run(() => gatheringApi.mergeGuest(this.hass, g.id, this._into))}>Merge</button>
+            <button ?disabled=${this._busy || !this._into} @click=${() => this.run(() => gatheringApi.mergeGuest(this.hass, g.id, this._into))}>${t("gathering.merge")}</button>
           </div>`
         : nothing}
       <div class="row">
         <button class="danger" ?disabled=${this._busy} @click=${() => {
-          if (confirm(`Forget ${g.name}? The name goes from every gathering and give-away; the sticks stay recorded as an unnamed guest.`)) {
+          if (confirm(t("gathering.confirmForget", { name: g.name }))) {
             this.run(() => gatheringApi.forgetGuest(this.hass, g.id));
           }
-        }}>Forget name</button>
+        }}>${t("gathering.forgetName")}</button>
         <span class="grow"></span>
-        <button class="link" @click=${() => (this._open = "")}>Done</button>
+        <button class="link" @click=${() => (this._open = "")}>${t("common.done")}</button>
       </div>
     </div>`;
   }

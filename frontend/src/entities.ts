@@ -1,5 +1,6 @@
 import { html } from "lit";
 import type { Hass } from "./api";
+import { t } from "./i18n/index.ts";
 
 /** A <select> of entities matching `match`; keeps a linked one that has disappeared. */
 export function entitySelect(
@@ -17,7 +18,7 @@ export function entitySelect(
   return html`<label class="field wide">
     ${title}
     <select @change=${(e: Event) => pick((e.target as HTMLSelectElement).value || null)}>
-      <option value="" ?selected=${!current}>None</option>
+      <option value="" ?selected=${!current}>${t("common.none")}</option>
       ${options.map((o) => html`<option value=${o.id} ?selected=${o.id === current}>${o.name}</option>`)}
     </select>
   </label>`;

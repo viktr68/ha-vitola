@@ -4,7 +4,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { errorText } from "./format";
+import { errorText, t } from "./format";
 import { navigate } from "./nav";
 import { shared } from "./styles";
 import { activeEntry, wishlistApi } from "./wishlist-api";
@@ -44,16 +44,16 @@ export class VitolaWishlistToggle extends LitElement {
     const body = entry
       ? html`<span class="grow">
             <span class="heart on" aria-hidden="true">♥</span>
-            <a href="#" class="plain" @click=${(e: Event) => (e.preventDefault(), open())}>On the wishlist</a>
+            <a href="#" class="plain" @click=${(e: Event) => (e.preventDefault(), open())}>${t("wishlist.onTheWishlist")}</a>
           </span>
           ${this.offer
             ? nothing
             : html`<button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.remove(this.hass, entry.id))}>
-                Remove
+                ${t("common.remove")}
               </button>`}`
-      : html`<span class="grow muted">${this.offer ? "You'd buy it again." : "Want more of these?"}</span>
+      : html`<span class="grow muted">${this.offer ? t("wishlist.offerBuyAgain") : t("wishlist.wantMore")}</span>
           <button ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.add(this.hass, { cigar_id: this.cigarId }))}>
-            <span class="heart" aria-hidden="true">♡</span> Add to wishlist
+            <span class="heart" aria-hidden="true">♡</span> ${t("wishlist.addToWishlist")}
           </button>`;
     return html`<div class="row">${body}</div>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}`;

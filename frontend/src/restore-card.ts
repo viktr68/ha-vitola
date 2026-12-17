@@ -4,8 +4,8 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index } from "./api";
-import { dateTimeText, errorText } from "./format";
-import { restoreApi, type RestorePreview, type RestoreStatus } from "./restore-api";
+import { dateTimeText, errorText, t, textOf } from "./format";
+import { restoreApi, type RestorePreview, type RestoreStatus, type ServerText } from "./restore-api";
 import { shared } from "./styles";
 
 type Step = "idle" | "upload" | "checking" | "refused" | "preview" | "restoring" | "done";
@@ -29,7 +29,7 @@ export class VitolaRestoreCard extends LitElement {
   _step: Step = "idle";
   _sent = 0;
   _total = 0;
-  _problems: string[] = [];
+  _problems: ServerText[] = [];
   _preview?: RestorePreview;
   _mine: Record<string, boolean> = {};
   _error = "";
@@ -117,90 +117,90 @@ export class VitolaRestoreCard extends LitElement {
   private renderRestored() {
     const r = this._status?.restored;
     if (!r) return nothing;
-    const made = r.exported_at ? ` from an export made ${dateTimeText(this.hass, r.exported_at)}` : "";
-    const by = r.vitola_version ? ` by Vitola ${r.vitola_version}` : "";
-    return html`<p class="muted">Restored ${dateTimeText(this.hass, r.restored_at)}${made}${by}.</p>`;
+    const params = {
+      when: dateTimeText(this.hass, r.restored_at),
+      exported: r.exported_at ? dateTimeText(this.hass, r.exported_at) : "",
+      version: r.vitola_version ?? "",
+    };
+    const text = r.exported_at
+      ? r.vitola_version
+        ? t("restore.restoredFromBy", params)
+        : t("restore.restoredFrom", params)
+      : r.vitola_version
+        ? t("restore.restoredBy", params)
+        : t("restore.restored", params);
+    return html`<p class="muted">${text}</p>`;
   }
 
   private renderPick() {
     const s = this._status;
     if (!s) return nothing;
     if (!s.available) {
-      return html`<p class="muted">
-        Restore only goes into an empty Vitola, so nothing here is overwritten. This one has
-        ${s.reasons.join(", ")}. On a new Home Assistant it is empty until you add something; to start over, delete
-        those first.
-      </p>`;
+      return html`<p class="muted">${t("restore.notEmpty", { reasons: s.reasons.map(textOf).join(", ") })}</p>`;
     }
     return html`
-      <p class="muted">
-        Bring back a zip made by Export: moving to a new Home Assistant, or starting over. You see what's in it before
-        anything is saved, and then everything goes in at once, or nothing.
-      </p>
+      <p class="muted">${t("restore.pickText")}</p>
       <label class="file">
         <input type="file" accept=".zip,application/zip" @change=${this.pick} />
-        <span class="button">Pick the zip</span>
+        <span class="button">${t("restore.pickZip")}</span>
       </label>
     `;
   }
 
   private renderPreview(p: RestorePreview) {
     const notes: unknown[] = [];
-    if (p.migrated) notes.push(html`<li>Made by an older Vitola (schema ${p.schema_version}); it is brought up to date on the way in.</li>`);
-    if (p.smokes_closed)
-      notes.push(html`<li>${p.smokes_closed} smoke${p.smokes_closed > 1 ? "s" : ""} still going when the zip was made
-        will be saved as ${p.smokes_closed > 1 ? "reviews" : "a review"}, closed the way Vitola closes one left
-        running.</li>`);
-    if (p.photos_dropped)
-      notes.push(html`<li>${p.photos_dropped} photo${p.photos_dropped > 1 ? "s aren't" : " isn't"} in the zip (an export
-        without photos?), so ${p.photos_dropped > 1 ? "they are" : "it is"} left out.</li>`);
-    if (p.thumbnails_made) notes.push(html`<li>${p.thumbnails_made} missing thumbnail${p.thumbnails_made > 1 ? "s" : ""} will be made again.</li>`);
-    if (p.files_ignored) notes.push(html`<li>${p.files_ignored} file${p.files_ignored > 1 ? "s" : ""} in the zip belong to nothing and are skipped.</li>`);
-    if (p.photos_attached)
-      notes.push(html`<li>${p.photos_attached} receipt or box photo${p.photos_attached > 1 ? "s" : ""} that an older
-        Vitola left loose will be kept with ${p.photos_attached > 1 ? "their purchases" : "its purchase"}.</li>`);
-    for (const link of p.links_cleared) notes.push(html`<li>${link} is cleared.</li>`);
-    for (const link of p.settings_links_gone)
-      notes.push(html`<li>${link}: the link is kept and shows as gone until you link the tag again.</li>`);
+    const note = (text: string) => notes.push(html`<li>${text}</li>`);
+    if (p.migrated) note(t("restore.migrated", { schema: p.schema_version }));
+    if (p.smokes_closed) note(t("restore.smokesClosed", { count: p.smokes_closed }));
+    if (p.photos_dropped) note(t("restore.photosDropped", { count: p.photos_dropped }));
+    if (p.thumbnails_made) note(t("restore.thumbnailsMade", { count: p.thumbnails_made }));
+    if (p.files_ignored) note(t("restore.filesIgnored", { count: p.files_ignored }));
+    if (p.photos_attached) note(t("restore.photosAttached", { count: p.photos_attached }));
+    for (const link of p.links_cleared) note(t("restore.linkCleared", { link: textOf(link) }));
+    for (const link of p.settings_links_gone) note(t("restore.settingsLinkGone", { link: textOf(link) }));
+    const made = { when: p.exported_at ? dateTimeText(this.hass, p.exported_at) : "", version: p.vitola_version ?? "" };
     return html`
       <p>
-        ${p.exported_at ? html`Exported ${dateTimeText(this.hass, p.exported_at)}` : "An export"}${p.vitola_version
-          ? html` by Vitola ${p.vitola_version}`
-          : nothing}.
+        ${p.exported_at
+          ? p.vitola_version
+            ? t("restore.exportedBy", made)
+            : t("restore.exported", made)
+          : p.vitola_version
+            ? t("restore.anExportBy", made)
+            : t("restore.anExport")}
       </p>
       <ul class="counts">
-        ${p.count_text.map((text) => html`<li>${text}</li>`)}
-        <li>${p.sticks} sticks in stock</li>
-        ${p.settings_changed ? html`<li>your settings</li>` : nothing}
+        ${p.count_text.map((text) => html`<li>${textOf(text)}</li>`)}
+        <li>${t("restore.sticksInStock", { count: p.sticks })}</li>
+        ${p.settings_changed ? html`<li>${t("restore.yourSettings")}</li>` : nothing}
       </ul>
       ${notes.length ? html`<ul class="notes">${notes}</ul>` : nothing}
       ${p.entities_not_found.length
-        ? html`<h4>Not found here, check them</h4>
-            <p class="muted">These sensors and entities are kept as they were, but this Home Assistant has none by that
-              name. Pick the right ones afterwards.</p>
+        ? html`<h4>${t("restore.notFoundTitle")}</h4>
+            <p class="muted">${t("restore.notFoundText")}</p>
             <ul class="notes">
-              ${p.entities_not_found.map((e) => html`<li>${e.where}: <code>${e.entity_id}</code></li>`)}
+              ${p.entities_not_found.map((e) => html`<li>${textOf(e.where)}: <code>${e.entity_id}</code></li>`)}
             </ul>`
         : nothing}
       ${p.unknown_users.length
-        ? html`<h4>People from the other Home Assistant</h4>
-            <p class="muted">Reviews and records made by users who aren't on this Home Assistant show as by an unknown
-              person. Tick the ones that were you to make them yours.</p>
+        ? html`<h4>${t("restore.peopleTitle")}</h4>
+            <p class="muted">${t("restore.peopleText")}</p>
             ${p.unknown_users.map(
               (u, i) => html`<label class="check">
                 <input type="checkbox" .checked=${!!this._mine[u.user_id]}
                   @change=${(e: Event) => (this._mine = { ...this._mine, [u.user_id]: (e.target as HTMLInputElement).checked })} />
-                ${p.unknown_users.length > 1 ? `Person ${i + 1}` : "The person"} with ${u.records} record${u.records > 1 ? "s" : ""}
-                was me${this.hass.user ? ` (${this.hass.user.name})` : ""}
+                ${p.unknown_users.length > 1
+                  ? t("restore.personWasMe", { n: i + 1, count: u.records })
+                  : t("restore.thePersonWasMe", { count: u.records })}${this.hass.user ? ` (${this.hass.user.name})` : ""}
               </label>`,
             )}`
         : nothing}
-      <p class="muted">Nothing is saved until you press Restore. There's no undo: to go back, start over with an empty Vitola.</p>
+      <p class="muted">${t("restore.noUndo")}</p>
       <div class="row wrap">
         <button class="primary" ?disabled=${this._step === "restoring"} @click=${this.restore}>
-          ${this._step === "restoring" ? "Restoring…" : "Restore"}
+          ${this._step === "restoring" ? t("restore.restoring") : t("restore.restore")}
         </button>
-        <button ?disabled=${this._step === "restoring"} @click=${this.cancel}>Cancel</button>
+        <button ?disabled=${this._step === "restoring"} @click=${this.cancel}>${t("common.cancel")}</button>
       </div>
     `;
   }
@@ -211,27 +211,27 @@ export class VitolaRestoreCard extends LitElement {
         return this.renderPick();
       case "upload": {
         const pct = this._total ? Math.round((this._sent / this._total) * 100) : 0;
-        return html`<p>Sending the zip… ${pct}%</p><progress max="100" value=${pct}></progress>`;
+        return html`<p>${t("restore.sending", { pct })}</p><progress max="100" value=${pct}></progress>`;
       }
       case "checking":
-        return html`<p>Checking every record and photo…</p><progress></progress>`;
+        return html`<p>${t("restore.checking")}</p><progress></progress>`;
       case "refused":
         return html`<div class="error-box">
-            <strong>This zip can't be restored. Nothing was saved.</strong>
-            <ul>${this._problems.map((p) => html`<li>${p}</li>`)}</ul>
+            <strong>${t("restore.refused")}</strong>
+            <ul>${this._problems.map((p) => html`<li>${textOf(p)}</li>`)}</ul>
           </div>
-          <button @click=${this.cancel}>Pick another zip</button>`;
+          <button @click=${this.cancel}>${t("restore.pickAnother")}</button>`;
       case "preview":
       case "restoring":
         return this._preview ? this.renderPreview(this._preview) : nothing;
       case "done":
-        return html`<p class="ok">Restored. Everything from the zip is in Vitola now.</p>`;
+        return html`<p class="ok">${t("restore.done")}</p>`;
     }
   }
 
   render() {
     return html`<div class="card">
-      <h3>Restore from a Vitola zip</h3>
+      <h3>${t("restore.title")}</h3>
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       ${this.renderRestored()} ${this.renderBody()}
     </div>`;

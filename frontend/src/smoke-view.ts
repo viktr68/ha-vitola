@@ -4,12 +4,12 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Session, type Third, type ThirdName } from "./api";
-import { cigarName, errorText, fromLocalInput, label, toLocalInput } from "./format";
+import { cigarName, enumLabel, errorText, fromLocalInput, t, toLocalInput } from "./format";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
-import { thirdFields, thirdStyles } from "./third-fields";
+import { thirdFields, thirdStyles, thirdTitle } from "./third-fields";
 
 const SETTINGS = ["indoor", "outdoor", "covered_outdoor"] as const;
 const SAVE_DELAY = 800;
@@ -25,7 +25,7 @@ export function clockText(ms: number): string {
 /** "7 min", "1 h 12 min" */
 export function elapsedText(ms: number): string {
   const m = Math.max(0, Math.floor(ms / 60_000));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`;
+  return m < 60 ? t("smoke.elapsedMin", { minutes: m }) : t("smoke.elapsedHours", { hours: Math.floor(m / 60), minutes: pad(m % 60) });
 }
 
 /** The third being smoked now. */
@@ -146,8 +146,7 @@ export class VitolaSmokeView extends LitElement {
 
   private cancel = () => {
     const s = this.session;
-    const back = s?.from_stock ? " The stick goes back in the humidor." : "";
-    if (!confirm(`Cancel this smoke? Nothing is saved to the journal.${back}`)) return;
+    if (!confirm(s?.from_stock ? t("smoke.confirmCancelStock") : t("smoke.confirmCancel"))) return;
     this.run(async () => {
       window.clearTimeout(this._saveTimer);
       this._dirty = false;
@@ -166,9 +165,9 @@ export class VitolaSmokeView extends LitElement {
     const s = this.session;
     if (!s) {
       return html`<div class="card">
-        <h2>This smoke is over</h2>
-        <p class="muted">It was finished or cancelled, maybe on another device.</p>
-        <button class="primary" @click=${() => navigate(this, { view: "journal" }, true)}>Go to the journal</button>
+        <h2>${t("smoke.overTitle")}</h2>
+        <p class="muted">${t("smoke.overText")}</p>
+        <button class="primary" @click=${() => navigate(this, { view: "journal" }, true)}>${t("smoke.toJournal")}</button>
       </div>`;
     }
     const started = new Date(s.started_at).getTime();
@@ -181,18 +180,18 @@ export class VitolaSmokeView extends LitElement {
 
     return html`
       <div class="card live">
-        <div class="clock" role="timer" aria-label="Time since it was lit">${clockText(now - started)}</div>
-        <div class="now">${label(current)} third${current !== "first" ? html` · since ${time(s.thirds_at[current])}` : nothing}</div>
+        <div class="clock" role="timer" aria-label=${t("smoke.clockLabel")}>${clockText(now - started)}</div>
+        <div class="now">${thirdTitle(current)}${current !== "first" ? html` · ${t("smoke.since", { time: time(s.thirds_at[current]) })}` : nothing}</div>
         <div class="muted">
-          Lit ${time(s.started_at)}${place ? html` · ${place.name}` : nothing}${s.setting && s.setting !== place?.setting ? html` · ${label(s.setting).toLowerCase()}` : nothing}
-          <button class="link" @click=${() => (this._editing = !this._editing)}>${this._editing ? "Done" : "Change"}</button>
+          ${t("smoke.lit", { time: time(s.started_at) })}${place ? html` · ${place.name}` : nothing}${s.setting && s.setting !== place?.setting ? html` · ${enumLabel("setting", s.setting).toLowerCase()}` : nothing}
+          <button class="link" @click=${() => (this._editing = !this._editing)}>${this._editing ? t("common.done") : t("smoke.change")}</button>
         </div>
         ${this._editing ? this.renderEdit(s) : nothing}
         <div class="marks">
           ${(["second", "final"] as const).map((third) =>
             s.thirds_at[third]
-              ? html`<button class="mark done" disabled>✓ ${label(third)} · ${time(s.thirds_at[third])}</button>`
-              : html`<button class="mark" ?disabled=${this._busy} @click=${() => this.mark(third)}>${label(third)} third</button>`,
+              ? html`<button class="mark done" disabled>✓ ${enumLabel("third", third)} · ${time(s.thirds_at[third])}</button>`
+              : html`<button class="mark" ?disabled=${this._busy} @click=${() => this.mark(third)}>${thirdTitle(third)}</button>`,
           )}
         </div>
       </div>
@@ -200,16 +199,16 @@ export class VitolaSmokeView extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
 
       <div class="actions finish">
-        <button class="primary big" ?disabled=${this._busy} @click=${this.finish}>Finish</button>
+        <button class="primary big" ?disabled=${this._busy} @click=${this.finish}>${t("smoke.finish")}</button>
       </div>
 
       ${this._thirds
         ? html`<div class="card">
-            <h3>Notes as you go</h3>
+            <h3>${t("smoke.notesAsYouGo")}</h3>
             <div class="tabs" role="tablist">
               ${THIRDS.map(
-                (t) => html`<button role="tab" aria-selected=${this._tab === t ? "true" : "false"} @click=${() => (this._tab = t)}>
-                  ${label(t)}${this._thirds![t].flavors.length ? html` <span class="chip">${this._thirds![t].flavors.length}</span>` : nothing}
+                (third) => html`<button role="tab" aria-selected=${this._tab === third ? "true" : "false"} @click=${() => (this._tab = third)}>
+                  ${enumLabel("third", third)}${this._thirds![third].flavors.length ? html` <span class="chip">${this._thirds![third].flavors.length}</span>` : nothing}
                 </button>`,
               )}
             </div>
@@ -218,7 +217,7 @@ export class VitolaSmokeView extends LitElement {
         : nothing}
 
       <div class="card">
-        <h3>Photos</h3>
+        <h3>${t("smoke.photos")}</h3>
         <vitola-photos
           .hass=${this.hass}
           .photoIds=${s.photo_ids}
@@ -228,12 +227,9 @@ export class VitolaSmokeView extends LitElement {
         ></vitola-photos>
       </div>
 
-      <p class="muted small">
-        Finish saves it to the journal straight away and opens the review for the rest. Left running, it is closed after
-        ${limitHours} hours.
-      </p>
+      <p class="muted small">${t("smoke.footnote", { hours: limitHours })}</p>
       <div class="actions">
-        <button class="danger" ?disabled=${this._busy} @click=${this.cancel}>Cancel smoke</button>
+        <button class="danger" ?disabled=${this._busy} @click=${this.cancel}>${t("smoke.cancelSmoke")}</button>
       </div>
     `;
   }
@@ -242,7 +238,7 @@ export class VitolaSmokeView extends LitElement {
     return html`<div class="edit">
       <div class="fields">
         <label class="field">
-          Lit at
+          ${t("smoke.litAt")}
           <input
             type="datetime-local"
             .value=${toLocalInput(s.started_at)}
@@ -253,14 +249,14 @@ export class VitolaSmokeView extends LitElement {
           />
         </label>
         <label class="field">
-          Place
+          ${t("smoke.place")}
           <select @change=${(e: Event) => this.saveSession({ place_id: (e.target as HTMLSelectElement).value || null })}>
-            <option value="" ?selected=${!s.place_id}>Not set</option>
+            <option value="" ?selected=${!s.place_id}>${t("common.notSet")}</option>
             ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === s.place_id}>${p.name}</option>`)}
           </select>
         </label>
       </div>
-      ${segmented(SETTINGS, s.setting as (typeof SETTINGS)[number] | null, (x) => this.saveSession({ setting: x }))}
+      ${segmented(SETTINGS, s.setting as (typeof SETTINGS)[number] | null, (x) => this.saveSession({ setting: x }), { label: (x) => enumLabel("setting", x) })}
     </div>`;
   }
 
@@ -347,7 +343,7 @@ export class VitolaSmokeBar extends LitElement {
       (s) => html`<button class="bar" @click=${() => navigate(this, { view: "smoke", id: s.id })}>
         <span class="dot" aria-hidden="true"></span>
         <span class="grow name">${cigarName(this.index.cigars.get(s.cigar_id))}</span>
-        <span class="time">${label(currentThird(s))} third · ${elapsedText(Date.now() - new Date(s.started_at).getTime())}</span>
+        <span class="time">${thirdTitle(currentThird(s))} · ${elapsedText(Date.now() - new Date(s.started_at).getTime())}</span>
       </button>`,
     );
   }

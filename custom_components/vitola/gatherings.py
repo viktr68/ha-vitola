@@ -91,10 +91,10 @@ def _now() -> str:
     return dt_util.utcnow().isoformat()
 
 
-def _error(code: str, message: str):
+def _error(code: str, key: str, /, **params: Any):
     from .manager import VitolaError  # noqa: PLC0415 - circular
 
-    return VitolaError(code, message)
+    return VitolaError(code, key, **params)
 
 
 def _validate(schema: vol.Schema, values: dict[str, Any]) -> dict[str, Any]:
@@ -207,9 +207,9 @@ def _prepare_people(
             guest_id = line.get("guest_id") or None
             name = " ".join(str(line.get("guest_name") or "").split())
             if sum(bool(x) for x in (user_id, guest_id, name)) != 1:
-                raise _error("invalid", "Say who: a Home Assistant user or a guest")
+                raise _error("invalid", "say_who")
             if user_id and known_users is not None and user_id not in known_users:
-                raise _error("invalid", "Unknown Home Assistant user")
+                raise _error("invalid", "unknown_user")
             if guest_id:
                 manager.get("guests", guest_id)
             if name:
@@ -221,26 +221,27 @@ def _prepare_people(
             holding_id = line.get("holding_id") or None
             cigar_id = line.get("cigar_id") or None
             if holding_id and cigar_id:
-                raise _error("invalid", "A stick from stock already has its cigar")
+                raise _error("invalid", "stick_has_cigar")
             if holding_id:
                 holding = manager.get("holdings", holding_id)
                 taken[holding_id] += 1
                 if taken[holding_id] > holding["quantity"]:
                     raise _error(
                         "invalid",
-                        f"There are only {holding['quantity']} of "
-                        f"{manager.cigar_label(manager.data['purchases'][holding['purchase_id']]['cigar_id'])} there",
+                        "only_of_cigar_there",
+                        n=holding["quantity"],
+                        cigar=manager.cigar_label(manager.data["purchases"][holding["purchase_id"]]["cigar_id"]),
                     )
             if cigar_id:
                 manager.get("cigars", cigar_id)
             extra = _validate(GUEST_LINE_UPDATE, {k: line[k] for k in ("cigar_text", "score", "note") if k in line})
             if user_id and any(extra.get(k) for k in ("cigar_text", "score", "note")):
-                raise _error("invalid", "A household member writes their own review")
+                raise _error("invalid", "member_own_review")
         except Exception as err:
             from .manager import VitolaError  # noqa: PLC0415 - circular
 
             if isinstance(err, VitolaError) and len(people) > 1:
-                raise _error(err.code, f"Person {number}: {err}") from err
+                raise _error(err.code, "person_line", number=number, error=err.as_message()) from err
             raise
         prepared.append(
             {
@@ -346,7 +347,7 @@ def _check_own(
         holding = manager.get("holdings", holding_id)
         taken[holding_id] += 1
         if taken[holding_id] > holding["quantity"]:
-            raise _error("invalid", f"There are only {holding['quantity']} sticks there")
+            raise _error("invalid", "only_sticks_there", n=holding["quantity"])
         values["cigar_id"] = manager.data["purchases"][holding["purchase_id"]]["cigar_id"]
     if new_cigar is not None:
         _validate(CREATE_SCHEMAS["cigars"], new_cigar)
@@ -381,7 +382,7 @@ def log_gathering(
     if from_review_id:
         source = manager.get("reviews", from_review_id)
         if source.get("gathering_id"):
-            raise _error("invalid", "That smoke is already part of a gathering")
+            raise _error("invalid", "smoke_in_gathering")
         for key in _SHARED:
             gathering[key] = gathering[key] or source[key]
         gathering["conditions"] = gathering["conditions"] or shared_conditions(source["conditions"])
@@ -395,7 +396,7 @@ def log_gathering(
     prepared = _prepare_people(manager, people or [], taken, known_users)
     if own is not None and (own.get("review") or {}).get("photo_ids"):
         if set(own["review"]["photo_ids"]) & set(gathering["photo_ids"]):
-            raise _error("invalid", "The same photo is listed twice")
+            raise _error("invalid", "photo_twice")
 
     # Everything is valid: now write.
     now = _now()
@@ -460,7 +461,7 @@ def update_person(
     gathering = manager.get("gatherings", gathering_id)
     line = _line(gathering, line_id)
     if line.get("user_id"):
-        raise _error("invalid", "A household member's smoke is their review")
+        raise _error("invalid", "member_smoke_review")
     clean = _validate(GUEST_LINE_UPDATE, values)
     line.update(clean)
     gathering["updated_at"] = _now()
@@ -488,7 +489,7 @@ def remove_person(manager: VitolaManager, gathering_id: str, line_id: str) -> di
 def _line(gathering: dict[str, Any], line_id: str) -> dict[str, Any]:
     line = next((p for p in gathering["people"] if p["id"] == line_id), None)
     if line is None:
-        raise _error("not_found", f"No person {line_id} in that gathering")
+        raise _error("not_found", "no_person", id=str(line_id))
     return line
 
 
@@ -514,7 +515,7 @@ def update_gathering(
     if clean.get("place_id"):
         manager.get("places", clean["place_id"])
     if "started_at" in clean and not clean["started_at"]:
-        raise _error("invalid", "A gathering needs a time")
+        raise _error("invalid", "gathering_needs_time")
     merged = gathering | clean
     manager._check_photos("gatherings", gathering_id, merged)  # noqa: SLF001
     old = deepcopy(gathering)
@@ -569,7 +570,7 @@ def rename_guest(manager: VitolaManager, guest_id: str, name: str) -> dict[str, 
     name = _validate(vol.Schema({vol.Required("name"): _name}), {"name": name})["name"]
     other = find_guest(manager, name)
     if other is not None and other["id"] != guest_id:
-        raise _error("invalid", f"{other['name']} is already a guest; merge them instead")
+        raise _error("invalid", "guest_exists", name=other["name"])
     guest["name"] = " ".join(name.split())
     guest["updated_at"] = _now()
     for entry in _given_to(manager, guest_id):
@@ -583,7 +584,7 @@ def merge_guests(manager: VitolaManager, source_id: str, target_id: str) -> dict
     manager.get("guests", source_id)
     target = manager.get("guests", target_id)
     if source_id == target_id:
-        raise _error("invalid", "Pick two different guests")
+        raise _error("invalid", "pick_two_guests")
     for gathering in manager.data["gatherings"].values():
         for line in gathering["people"]:
             if line.get("guest_id") == source_id:
@@ -643,11 +644,9 @@ def on_delete(manager: VitolaManager, collection: str, record_id: str) -> None:
     if collection == "places":
         used = sum(1 for g in manager.data["gatherings"].values() if g["place_id"] == record_id)
         if used:
-            raise _error(
-                "in_use", f"{used} {'gathering was' if used == 1 else 'gatherings were'} here"
-            )
+            raise _error("in_use", f"place_gatherings_{'one' if used == 1 else 'other'}", count=used)
     if collection == "cigars" and any(line.get("cigar_id") == record_id for line in lines):
-        raise _error("in_use", "A guest smoked this cigar at a gathering")
+        raise _error("in_use", "guest_smoked_cigar")
     if collection == "purchases":
         for line in lines:
             if line.get("purchase_id") == record_id:

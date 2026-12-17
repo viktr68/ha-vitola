@@ -1,0 +1,107 @@
+// Every Swedish area, and the keys that are the same word in both languages.
+
+import common, { same as commonSame } from "./common.ts";
+import enums, { same as enumSame } from "./enum.ts";
+import flavor, { same as flavorSame } from "./flavor.ts";
+import humidors, { same as humidorsSame } from "./humidors.ts";
+import humidorForm, { same as humidorFormSame } from "./humidorForm.ts";
+import climate, { same as climateSame } from "./climate.ts";
+import box, { same as boxSame } from "./box.ts";
+import card, { same as cardSame } from "./card.ts";
+import cigar, { same as cigarSame } from "./cigar.ts";
+import cigarForm, { same as cigarFormSame } from "./cigarForm.ts";
+import purchase, { same as purchaseSame } from "./purchase.ts";
+import bandScan, { same as bandScanSame } from "./bandScan.ts";
+import photos, { same as photosSame } from "./photos.ts";
+import aging, { same as agingSame } from "./aging.ts";
+import wishlist, { same as wishlistSame } from "./wishlist.ts";
+import links, { same as linksSame } from "./links.ts";
+import review, { same as reviewSame } from "./review.ts";
+import reviewForm, { same as reviewFormSame } from "./reviewForm.ts";
+import journal, { same as journalSame } from "./journal.ts";
+import smoke, { same as smokeSame } from "./smoke.ts";
+import gathering, { same as gatheringSame } from "./gathering.ts";
+import pick, { same as pickSame } from "./pick.ts";
+import count, { same as countSame } from "./count.ts";
+import settings, { same as settingsSame } from "./settings.ts";
+import importer, { same as importerSame } from "./importer.ts";
+import labels, { same as labelsSame } from "./labels.ts";
+import place, { same as placeSame } from "./place.ts";
+import stats, { same as statsSame } from "./stats.ts";
+import restore, { same as restoreSame } from "./restore.ts";
+import print, { same as printSame } from "./print.ts";
+import share, { same as shareSame } from "./share.ts";
+import panel, { same as panelSame } from "./panel.ts";
+import nav, { same as navSame } from "./nav.ts";
+
+export const sv = {
+  common,
+  enum: enums,
+  flavor,
+  humidors,
+  humidorForm,
+  climate,
+  box,
+  card,
+  cigar,
+  cigarForm,
+  purchase,
+  bandScan,
+  photos,
+  aging,
+  wishlist,
+  links,
+  review,
+  reviewForm,
+  journal,
+  smoke,
+  gathering,
+  pick,
+  count,
+  settings,
+  importer,
+  labels,
+  place,
+  stats,
+  restore,
+  print,
+  share,
+  panel,
+  nav,
+};
+
+export const same: Record<string, string[]> = {
+  common: commonSame,
+  enum: enumSame,
+  flavor: flavorSame,
+  humidors: humidorsSame,
+  humidorForm: humidorFormSame,
+  climate: climateSame,
+  box: boxSame,
+  card: cardSame,
+  cigar: cigarSame,
+  cigarForm: cigarFormSame,
+  purchase: purchaseSame,
+  bandScan: bandScanSame,
+  photos: photosSame,
+  aging: agingSame,
+  wishlist: wishlistSame,
+  links: linksSame,
+  review: reviewSame,
+  reviewForm: reviewFormSame,
+  journal: journalSame,
+  smoke: smokeSame,
+  gathering: gatheringSame,
+  pick: pickSame,
+  count: countSame,
+  settings: settingsSame,
+  importer: importerSame,
+  labels: labelsSame,
+  place: placeSame,
+  stats: statsSame,
+  restore: restoreSame,
+  print: printSame,
+  share: shareSame,
+  panel: panelSame,
+  nav: navSame,
+};
