@@ -4,9 +4,9 @@ import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { cigarPhotoId, type Hass, type Humidor, type Index } from "./api";
 import {
-  ACTION_LABELS,
   FEWER,
   MORE,
+  actionLabel,
   agoText,
   countApi,
   defaultParts,
@@ -15,6 +15,7 @@ import {
   need,
   partsFit,
   purchasesOf,
+  reasonLabel,
   rowsAt,
   scopeText,
   sourcesFor,
@@ -29,7 +30,7 @@ import {
   type StockCount,
   type TakeBack,
 } from "./count-api";
-import { cigarName, dateText, errorText, sizeText } from "./format";
+import { cigarName, dateText, errorText, sizeText, t } from "./format";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
@@ -154,21 +155,21 @@ export class VitolaCountView extends LitElement {
     if (!view) {
       return this._error
         ? html`<div class="error-box">${this._error}</div>
-            <button @click=${() => navigate(this, { view: "humidors" }, true)}>Back to humidors</button>`
-        : html`<p class="muted">Loading…</p>`;
+            <button @click=${() => navigate(this, { view: "humidors" }, true)}>${t("count.backToHumidors")}</button>`
+        : html`<p class="muted">${t("common.loading")}</p>`;
     }
     const count = view.count;
     if (count.status !== "open") {
       return html`<div class="card">
-        <p>This count is finished.</p>
-        <button @click=${() => navigate(this, { view: "count-history", humidorId: count.humidor_id })}>Past counts</button>
+        <p>${t("count.finished")}</p>
+        <button @click=${() => navigate(this, { view: "count-history", humidorId: count.humidor_id })}>${t("count.pastCounts")}</button>
       </div>`;
     }
     const h = this.humidor;
     if (!h) {
       return html`<div class="card">
-        <p>The humidor of this count is gone.</p>
-        <button class="danger" @click=${this.discard}>Discard count</button>
+        <p>${t("count.humidorGone")}</p>
+        <button class="danger" @click=${this.discard}>${t("count.discard")}</button>
       </div>`;
     }
     const steps = stepsOf(h, count);
@@ -178,22 +179,22 @@ export class VitolaCountView extends LitElement {
       ${view.changed.length ? this.renderChanged(view.changed, h) : nothing}
       ${step < steps.length ? this.renderStep(count, h, steps, step) : this.renderReview(count, h, steps)}
       <div class="leave">
-        <button class="link" @click=${() => navigate(this, { view: "humidors" })}>Leave for later</button>
-        <button class="link danger" @click=${this.discard}>Discard count</button>
+        <button class="link" @click=${() => navigate(this, { view: "humidors" })}>${t("count.leaveForLater")}</button>
+        <button class="link danger" @click=${this.discard}>${t("count.discard")}</button>
       </div>
     `;
   }
 
   private renderChanged(changed: CountChange[], h: Humidor) {
     return html`<div class="card warn" role="alert">
-      <h2>Stock changed since you started</h2>
-      <p class="muted">These were smoked, moved or added while the count was open. Count them again before applying.</p>
+      <h2>${t("count.changedTitle")}</h2>
+      <p class="muted">${t("count.changedText")}</p>
       <ul>
         ${changed.map(
           (c) => html`<li>${c.cigar} · ${spotText(c.shelf, c.compartment, h)}: ${c.before} → ${c.after}</li>`,
         )}
       </ul>
-      <button class="primary" ?disabled=${this._busy} @click=${this.recount}>Count these again</button>
+      <button class="primary" ?disabled=${this._busy} @click=${this.recount}>${t("count.countAgain")}</button>
     </div>`;
   }
 
@@ -227,33 +228,33 @@ export class VitolaCountView extends LitElement {
             <div class="muted">${h.name} · ${scopeText(count)}</div>
             <h2>${spotText(spot.shelf, spot.compartment, h)}</h2>
           </div>
-          <span class="chip">${i + 1} of ${steps.length}</span>
+          <span class="chip">${t("count.stepOf", { n: i + 1, total: steps.length })}</span>
         </div>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax=${steps.length} aria-valuenow=${i + 1}>
           <span style="width:${((i + 1) / steps.length) * 100}%"></span>
         </div>
-        <div class="muted small">${counted} of ${count.rows.length} rows counted</div>
+        <div class="muted small">${t("count.rowsCounted", { done: counted, total: count.rows.length })}</div>
       </div>
       <div class="card">
         ${rows.length
           ? rows.map((r) => this.renderRow(r))
-          : html`<p class="muted">Vitola lists nothing here. Anything you find, add below.</p>`}
+          : html`<p class="muted">${t("count.nothingListed")}</p>`}
         <div class="spot-actions">
           ${open.length
             ? html`<button class="primary wide" @click=${() => this.edit(open.map((row) => ({ row, counted: row.expected })))}>
-                ${CHECK} All correct here
+                ${CHECK} ${t("count.allCorrect")}
               </button>`
             : nothing}
           <button class="wide" @click=${() => (this._finder = !this._finder)} aria-expanded=${this._finder ? "true" : "false"}>
-            Add a found cigar
+            ${t("count.addFound")}
           </button>
         </div>
         ${this._finder ? this.renderFinder(count, spot) : nothing}
       </div>
       <div class="bottom">
-        <button ?disabled=${i === 0} @click=${() => this.goTo(i - 1)}>Back</button>
+        <button ?disabled=${i === 0} @click=${() => this.goTo(i - 1)}>${t("common.back")}</button>
         <button class="primary" @click=${() => this.goTo(i + 1)}>
-          ${i + 1 < steps.length ? "Next" : "Review"}
+          ${i + 1 < steps.length ? t("count.next") : t("count.review")}
         </button>
       </div>
     `;
@@ -271,16 +272,16 @@ export class VitolaCountView extends LitElement {
           ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo}></vitola-photo>`
           : html`<span class="thumb blank"></span>`}
         <div class="grow">
-          <div class="name">${cigarName(cigar)}${r.found ? html` <span class="chip">found</span>` : nothing}</div>
+          <div class="name">${cigarName(cigar)}${r.found ? html` <span class="chip">${t("count.found")}</span>` : nothing}</div>
           <div class="muted">
-            ${cigar && sizeText(this.hass, cigar) ? html`${sizeText(this.hass, cigar)} · ` : nothing}expected ${r.expected}
+            ${cigar && sizeText(this.hass, cigar) ? html`${sizeText(this.hass, cigar)} · ` : nothing}${t("count.expected", { expected: r.expected })}
             ${r.counted != null && !correct
               ? html` · <span class="bad">${diff > 0 ? "+" : "−"}${Math.abs(diff)}</span>`
               : nothing}
           </div>
         </div>
         ${r.found && !r.expected
-          ? html`<button class="link" aria-label="Remove" @click=${() => this.removeRow(r)}>Remove</button>`
+          ? html`<button class="link" aria-label=${t("common.remove")} @click=${() => this.removeRow(r)}>${t("common.remove")}</button>`
           : nothing}
       </div>
       <div class="controls">
@@ -289,15 +290,15 @@ export class VitolaCountView extends LitElement {
           aria-pressed=${correct ? "true" : "false"}
           @click=${() => this.edit([{ row: r, counted: correct ? null : r.expected }])}
         >
-          ${CHECK} Correct
+          ${CHECK} ${t("count.correct")}
         </button>
-        <div class="stepper" role="group" aria-label="Counted">
-          <button aria-label="One fewer" ?disabled=${shown <= 0} @click=${() => this.setCount(r, shown - 1)}>−</button>
+        <div class="stepper" role="group" aria-label=${t("count.counted")}>
+          <button aria-label=${t("count.oneFewer")} ?disabled=${shown <= 0} @click=${() => this.setCount(r, shown - 1)}>−</button>
           <input
             type="number"
             inputmode="numeric"
             min="0"
-            aria-label="Counted"
+            aria-label=${t("count.counted")}
             .value=${r.counted == null ? "" : String(r.counted)}
             placeholder=${String(r.expected)}
             @change=${(e: Event) => {
@@ -305,7 +306,7 @@ export class VitolaCountView extends LitElement {
               this.edit([{ row: r, counted: v === "" ? null : Math.max(0, parseInt(v, 10) || 0) }]);
             }}
           />
-          <button aria-label="One more" @click=${() => this.setCount(r, shown + 1)}>+</button>
+          <button aria-label=${t("count.oneMore")} @click=${() => this.setCount(r, shown + 1)}>+</button>
         </div>
       </div>
     </div>`;
@@ -328,21 +329,21 @@ export class VitolaCountView extends LitElement {
     return html`<div class="finder">
       <input
         type="search"
-        placeholder="Find a cigar"
-        aria-label="Find a cigar"
+        placeholder=${t("count.findCigar")}
+        aria-label=${t("count.findCigar")}
         .value=${this._query}
         @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)}
       />
       ${cigars.map(
         ({ c, elsewhere }) => html`<button class="pick" @click=${() => this.addFound(spot, c.id)}>
           <span class="grow">${cigarName(c)}</span>
-          <span class="muted">${elsewhere ? `${elsewhere} elsewhere` : "none in stock"}</span>
+          <span class="muted">${elsewhere ? t("count.elsewhereCount", { count: elsewhere }) : t("count.noneInStock")}</span>
         </button>`,
       )}
       <p class="muted">
-        Not in Vitola?
-        <button class="link" @click=${() => navigate(this, { view: "purchase", humidorId: count.humidor_id })}>Add purchase</button>
-        — put it on ${spotText(spot.shelf, spot.compartment, this.humidor)}; the count will ask for it again.
+        ${t("count.notInVitola")}
+        <button class="link" @click=${() => navigate(this, { view: "purchase", humidorId: count.humidor_id })}>${t("count.addPurchase")}</button>
+        ${t("count.putItOn", { spot: spotText(spot.shelf, spot.compartment, this.humidor) })}
       </p>
     </div>`;
   }
@@ -396,37 +397,37 @@ export class VitolaCountView extends LitElement {
     const firstOpen = steps.findIndex((s) => uncounted.some((r) => r.shelf === s.shelf && r.compartment === s.compartment));
     return html`
       <div class="card head">
-        <div class="muted">${h.name} · ${scopeText(count)} · started ${agoText(this.hass, count.started_at)}</div>
-        <h2>Review</h2>
-        <div class="muted">${count.rows.length} rows · ${off} ${off === 1 ? "difference" : "differences"}</div>
+        <div class="muted">${h.name} · ${scopeText(count)} · ${t("count.started", { ago: agoText(this.hass, count.started_at) })}</div>
+        <h2>${t("count.review")}</h2>
+        <div class="muted">${t("count.rowsTotal", { count: count.rows.length })} · ${t("count.differences", { count: off })}</div>
       </div>
       ${uncounted.length
         ? html`<div class="card warn">
-            ${uncounted.length} ${uncounted.length === 1 ? "row isn't" : "rows aren't"} counted yet.
-            <button class="link" @click=${() => this.goTo(Math.max(0, firstOpen))}>Go there</button>
+            ${t("count.uncounted", { count: uncounted.length })}
+            <button class="link" @click=${() => this.goTo(Math.max(0, firstOpen))}>${t("count.goThere")}</button>
           </div>`
         : nothing}
       ${!diffs.length && !uncounted.length
         ? html`<div class="card ok-card">
-            <h2>${CHECK} Everything matches</h2>
-            <p class="muted">Vitola agrees with your hand count. Saving records the count.</p>
+            <h2>${CHECK} ${t("count.everythingMatches")}</h2>
+            <p class="muted">${t("count.matchesText")}</p>
           </div>`
         : nothing}
       ${diffs.map((r) => this.renderDiff(count, h, r, need(r, moved), moved.get(r.id) ?? 0))}
       ${settled.length
         ? html`<div class="card">
-            <h3>Explained by moves in this count</h3>
+            <h3>${t("count.explainedTitle")}</h3>
             ${settled.map(
               (r) => html`<div class="muted">
-                ${cigarName(this.index.cigars.get(r.cigar_id))} · ${spotText(r.shelf, r.compartment, h)}: ${moved.get(r.id)} moved here
+                ${cigarName(this.index.cigars.get(r.cigar_id))} · ${spotText(r.shelf, r.compartment, h)}: ${t("count.movedHere", { count: moved.get(r.id) })}
               </div>`,
             )}
           </div>`
         : nothing}
       <div class="bottom">
-        <button @click=${() => this.goTo(Math.max(0, steps.length - 1))}>Back</button>
+        <button @click=${() => this.goTo(Math.max(0, steps.length - 1))}>${t("common.back")}</button>
         <button class="primary" ?disabled=${!ready || this._busy} @click=${this.apply}>
-          ${diffs.length ? "Apply count" : "Save count"}
+          ${diffs.length ? t("count.applyCount") : t("count.saveCount")}
         </button>
       </div>
     `;
@@ -443,19 +444,19 @@ export class VitolaCountView extends LitElement {
         <div class="grow">
           <div class="name">${cigarName(cigar)}</div>
           <div class="muted">
-            ${spotText(row.shelf, row.compartment, h)} · expected ${row.expected}, counted ${row.counted}
-            ${movedIn ? html` · ${movedIn} moved here` : nothing}
+            ${spotText(row.shelf, row.compartment, h)} · ${t("count.expectedCounted", { expected: row.expected, counted: row.counted })}
+            ${movedIn ? html` · ${t("count.movedHere", { count: movedIn })}` : nothing}
           </div>
         </div>
-        <span class="chip ${n < 0 ? "minus" : "plus"}">${Math.abs(n)} ${n < 0 ? "missing" : "extra"}</span>
+        <span class="chip ${n < 0 ? "minus" : "plus"}">${n < 0 ? t("count.missing", { count: Math.abs(n) }) : t("count.extra", { count: Math.abs(n) })}</span>
       </div>
-      <h3>${n < 0 ? "What happened to them?" : "Where did they come from?"}</h3>
+      <h3>${n < 0 ? t("count.whatHappened") : t("count.whereFrom")}</h3>
       ${parts.map((p, i) => this.renderPart(count, row, n, p, i, setParts))}
       ${!fits
-        ? html`<div class="bad small">Reasons cover ${total} of ${Math.abs(n)}.</div>`
+        ? html`<div class="bad small">${t("count.reasonsCover", { total, count: Math.abs(n) })}</div>`
         : nothing}
       ${Math.abs(n) > 1 && parts.length < Math.abs(n)
-        ? html`<button class="link" @click=${() => setParts(this.split(parts, n))}>Split over another reason</button>`
+        ? html`<button class="link" @click=${() => setParts(this.split(parts, n))}>${t("count.split")}</button>`
         : nothing}
     </div>`;
   }
@@ -485,18 +486,18 @@ export class VitolaCountView extends LitElement {
     return html`<div class="part">
       ${parts.length > 1
         ? html`<div class="row">
-            <div class="stepper small" role="group" aria-label="Sticks">
-              <button aria-label="One fewer" ?disabled=${part.quantity <= 1} @click=${() => change({ quantity: part.quantity - 1 })}>−</button>
+            <div class="stepper small" role="group" aria-label=${t("count.sticksLabel")}>
+              <button aria-label=${t("count.oneFewer")} ?disabled=${part.quantity <= 1} @click=${() => change({ quantity: part.quantity - 1 })}>−</button>
               <span class="qty">${part.quantity}</span>
-              <button aria-label="One more" @click=${() => change({ quantity: part.quantity + 1 })}>+</button>
+              <button aria-label=${t("count.oneMore")} @click=${() => change({ quantity: part.quantity + 1 })}>+</button>
             </div>
-            <span class="grow muted">${part.quantity === 1 ? "stick" : "sticks"}</span>
-            <button class="link" @click=${() => setParts(parts.filter((_, j) => j !== i))}>Remove</button>
+            <span class="grow muted">${t("count.stickUnit", { count: part.quantity })}</span>
+            <button class="link" @click=${() => setParts(parts.filter((_, j) => j !== i))}>${t("common.remove")}</button>
           </div>`
         : nothing}
       ${segmented(options, part.action, (a) => a && change(this.fresh(count, row, a, part.quantity)), {
         clearable: false,
-        label: (a) => ACTION_LABELS[a],
+        label: (a) => actionLabel(a),
       })}
       ${this.renderDetails(count, row, part, change, setParts, i)}
     </div>`;
@@ -541,22 +542,23 @@ export class VitolaCountView extends LitElement {
     </label>`;
     switch (part.action) {
       case "smoked":
-        return html`<div class="fields">${date("Smoked on (optional)")}</div>
-          <div class="muted small">Counts as smoked; no review is made.</div>`;
+        return html`<div class="fields">${date(t("count.smokedOn"))}</div>
+          <div class="muted small">${t("count.smokedNote")}</div>`;
       case "given_away":
         return html`<div class="fields">
           <label class="field">
-            To (optional)
+            ${t("count.givenTo")}
             <input .value=${part.to ?? ""} @change=${(e: Event) => change({ to: (e.target as HTMLInputElement).value })} />
           </label>
-          ${date("On (optional)")}
+          ${date(t("count.givenOn"))}
         </div>`;
       case "written_off":
         return html`${segmented(["lost", "damaged", "unknown"] as const, part.reason ?? "unknown", (r) => r && change({ reason: r }), {
             clearable: false,
+            label: (r) => reasonLabel(r),
           })}
-          <div class="fields">${date("Noticed on (optional)")}</div>
-          <div class="muted small">Written off: still bought and paid for, never counted as smoked.</div>`;
+          <div class="fields">${date(t("count.noticedOn"))}</div>
+          <div class="muted small">${t("count.writtenOffNote")}</div>`;
       case "moved":
         return this.renderMoveTo(count, row, part, change);
       case "moved_here":
@@ -566,12 +568,12 @@ export class VitolaCountView extends LitElement {
       case "quantity": {
         const purchases = purchasesOf(this.index, row.cigar_id);
         return html`<label class="field">
-            Purchase
+            ${t("count.purchase")}
             <select @change=${(e: Event) => change({ purchase_id: (e.target as HTMLSelectElement).value })}>
               ${purchases.map((p) => html`<option value=${p.id} ?selected=${p.id === part.purchase_id}>${this.purchaseText(p.id)}</option>`)}
             </select>
           </label>
-          <div class="muted small">Its quantity goes up. The total paid stays, so the price per stick falls.</div>`;
+          <div class="muted small">${t("count.quantityNote")}</div>`;
       }
     }
   }
@@ -581,7 +583,7 @@ export class VitolaCountView extends LitElement {
     if (!p) return "";
     const store = p.store_id ? this.index.stores.get(p.store_id)?.name : "";
     const day = p.received_on ?? p.ordered_on ?? p.created_at.slice(0, 10);
-    return [`${p.quantity} bought`, dateText(this.hass, day), store].filter(Boolean).join(" · ");
+    return [t("count.bought", { count: p.quantity }), dateText(this.hass, day), store].filter(Boolean).join(" · ");
   }
 
   private renderMoveTo(count: StockCount, row: CountRow, part: CountPart, change: (v: Partial<CountPart>) => void) {
@@ -590,9 +592,10 @@ export class VitolaCountView extends LitElement {
       const add = (shelf: string | null, compartment: string | null) => {
         if (h.id === count.humidor_id && shelf === row.shelf && compartment === row.compartment) return;
         const inCount = inScope(count, h.id, shelf);
+        const where = `${h.name}${shelf ? ` · ${spotText(shelf, compartment)}` : ""}`;
         spots.push({
           value: JSON.stringify([h.id, shelf, compartment]),
-          text: `${h.name}${shelf ? ` · ${spotText(shelf, compartment)}` : ""}${inCount ? " (in this count)" : ""}`,
+          text: inCount ? t("count.inThisCount", { where }) : where,
           inCount,
         });
       };
@@ -605,18 +608,18 @@ export class VitolaCountView extends LitElement {
     const current = JSON.stringify([part.humidor_id ?? null, part.shelf || null, part.shelf ? part.compartment || null : null]);
     const target = spots.find((s) => s.value === current);
     return html`<label class="field">
-        Moved to
+        ${t("count.movedTo")}
         <select
           @change=${(e: Event) => {
             const [humidor_id, shelf, compartment] = JSON.parse((e.target as HTMLSelectElement).value);
             change({ humidor_id, shelf, compartment });
           }}
         >
-          ${!target ? html`<option selected disabled value="">Pick where</option>` : nothing}
+          ${!target ? html`<option selected disabled value="">${t("count.pickWhere")}</option>` : nothing}
           ${spots.map((s) => html`<option value=${s.value} ?selected=${s.value === current}>${s.text}</option>`)}
         </select>
       </label>
-      ${target?.inCount ? html`<div class="muted small">Count them there too; that row needs no reason then.</div>` : nothing}`;
+      ${target?.inCount ? html`<div class="muted small">${t("count.countThereToo")}</div>` : nothing}`;
   }
 
   private renderMoveFrom(
@@ -635,13 +638,13 @@ export class VitolaCountView extends LitElement {
       const x = this.index.holdings.get(id);
       if (!x) return "";
       const h = this.index.humidors.get(x.humidor_id);
-      return `${h?.name ?? ""}${x.shelf ? ` · ${spotText(x.shelf, x.compartment ?? null)}` : ""} · ${x.quantity} there`;
+      return `${h?.name ?? ""}${x.shelf ? ` · ${spotText(x.shelf, x.compartment ?? null)}` : ""} · ${t("count.there", { count: x.quantity })}`;
     };
     if (!sources.length && !short.length) {
-      return html`<div class="muted small">This cigar has no stock anywhere else. Pick "Still here" or "Bought more".</div>`;
+      return html`<div class="muted small">${t("count.noStockElsewhere")}</div>`;
     }
     return html`<label class="field">
-      Came from
+      ${t("count.cameFrom")}
       <select
         @change=${(e: Event) => {
           const value = (e.target as HTMLSelectElement).value;
@@ -663,10 +666,10 @@ export class VitolaCountView extends LitElement {
           }
         }}
       >
-        ${!part.holding_id ? html`<option selected disabled value="">Pick where</option>` : nothing}
+        ${!part.holding_id ? html`<option selected disabled value="">${t("count.pickWhere")}</option>` : nothing}
         ${short.map(
           (r) => html`<option value=${`row:${r.id}`}>
-            ${spotText(r.shelf, r.compartment, this.humidor)} (${-need(r, moved)} short in this count)
+            ${t("count.shortInCount", { spot: spotText(r.shelf, r.compartment, this.humidor), count: -need(r, moved) })}
           </option>`,
         )}
         ${sources.map((s) => html`<option value=${s.id} ?selected=${s.id === part.holding_id}>${holdingText(s.id)}</option>`)}
@@ -680,23 +683,23 @@ export class VitolaCountView extends LitElement {
       kinds.some((k) => takeBackAvailable(this.index, p, k) > 0),
     );
     if (!purchases.length) {
-      return html`<div class="muted small">No stick of this cigar is marked smoked, given away or written off that could be taken back.</div>`;
+      return html`<div class="muted small">${t("count.noTakeBack")}</div>`;
     }
     const p = this.index.purchases.get(part.purchase_id ?? "") ?? purchases[0];
     const available = kinds.filter((k) => takeBackAvailable(this.index, p, k) > 0);
     return html`<label class="field">
-        Purchase
+        ${t("count.purchase")}
         <select @change=${(e: Event) => change({ purchase_id: (e.target as HTMLSelectElement).value, from: null })}>
           ${purchases.map((x) => html`<option value=${x.id} ?selected=${x.id === p.id}>${this.purchaseText(x.id)}</option>`)}
         </select>
       </label>
-      <div class="muted small">It was marked as</div>
+      <div class="muted small">${t("count.markedAs")}</div>
       ${segmented(available, part.from ?? null, (f) => change({ purchase_id: p.id, from: f }), {
         clearable: false,
-        label: (k) => `${ACTION_LABELS[k] ?? k} (${takeBackAvailable(this.index, p, k)})`,
+        label: (k) => t("count.takeBackOption", { label: actionLabel(k), count: takeBackAvailable(this.index, p, k) }),
       })}
-      ${part.from == null ? html`<div class="bad small">Pick one.</div>` : nothing}
-      <div class="muted small">A smoke that has a review stays smoked.</div>`;
+      ${part.from == null ? html`<div class="bad small">${t("count.pickOne")}</div>` : nothing}
+      <div class="muted small">${t("count.reviewStays")}</div>`;
   }
 
   // ----- finish -----------------------------------------------------------------------------
@@ -718,7 +721,7 @@ export class VitolaCountView extends LitElement {
 
   private discard = async () => {
     const view = this._view;
-    if (!view || !confirm("Discard this count? Nothing in stock has changed.")) return;
+    if (!view || !confirm(t("count.discardConfirm"))) return;
     try {
       await countApi.discard(this.hass, view.count.id);
       navigate(this, { view: "humidors" }, true);
@@ -730,15 +733,16 @@ export class VitolaCountView extends LitElement {
   private renderDone(record: StockCount) {
     const n = record.differences.length;
     return html`<div class="card ok-card">
-      <h2>${CHECK} Count ${n ? "applied" : "saved"}</h2>
+      <h2>${CHECK} ${n ? t("count.doneApplied") : t("count.doneSaved")}</h2>
       <p>
-        ${record.rows_checked} ${record.rows_checked === 1 ? "row" : "rows"} checked,
-        ${n ? `${n} ${n === 1 ? "difference" : "differences"} put right` : "everything matched"}.
-        ${record.humidor_name} now matches your hand count.
+        ${n
+          ? t("count.doneFixed", { rows: t("count.rowsChecked", { count: record.rows_checked }), count: n })
+          : t("count.doneMatched", { rows: t("count.rowsChecked", { count: record.rows_checked }) })}
+        ${t("count.doneMatches", { name: record.humidor_name })}
       </p>
       <div class="actions">
-        <button @click=${() => navigate(this, { view: "count-history", humidorId: record.humidor_id }, true)}>Past counts</button>
-        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>Done</button>
+        <button @click=${() => navigate(this, { view: "count-history", humidorId: record.humidor_id }, true)}>${t("count.pastCounts")}</button>
+        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>${t("common.done")}</button>
       </div>
     </div>`;
   }

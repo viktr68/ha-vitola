@@ -18,6 +18,7 @@ from . import VitolaConfigEntry, aging
 from .entity import VitolaEntity, collection_device
 from .humidification import due_on, interval_days
 from .manager import VitolaManager
+from .messages import render
 
 
 async def async_setup_entry(
@@ -35,6 +36,12 @@ def _day(start: date, summary: str, uid: str, **extra: Any) -> CalendarEvent:
     )
 
 
+def _form(key: str, count: Any) -> str:
+    """`<key>_one` or `<key>_other` (the panel's renderer takes plain strings, so plurals
+    are two keys rather than a {one, other} value)."""
+    return f"{key}_{'one' if count == 1 else 'other'}"
+
+
 def _score(value: float | None) -> str:
     if value is None:
         return ""
@@ -45,6 +52,11 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
     """Every event the calendar holds, in order of start."""
     data = manager.data
     events: list[CalendarEvent] = []
+    # No user to ask: the server's language, with English for what it lacks (SPEC §6c).
+    lang = manager.hass.config.language
+
+    def text(key: str, **params: Any) -> str:
+        return render(f"calendar.{key}", lang, **params)
 
     # Purchases with a goal and sticks left: the day they are ready.
     left = manager.purchase_sticks()
@@ -64,11 +76,12 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
         events.append(
             _day(
                 ready,
-                f"{manager.cigar_label(purchase['cigar_id'])} ready to smoke",
+                text("ready", cigar=manager.cigar_label(purchase["cigar_id"])),
                 f"ready-{purchase['id']}",
-                description=(
-                    f"{sticks} stick{'s' if sticks != 1 else ''} rested "
-                    f"{goal} {unit[:-1] if goal == 1 else unit}."
+                description=text(
+                    "ready_description",
+                    sticks=text(_form("sticks", sticks), count=sticks),
+                    goal=text(_form(f"goal_{unit}", goal), count=goal),
                 ),
                 location=where or None,
             )
@@ -82,11 +95,12 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
         events.append(
             _day(
                 due,
-                f"Change humidification: {humidor['name']}",
+                text("humidification", humidor=humidor["name"]),
                 f"humidification-{humidor['id']}",
-                description=(
-                    f"Last changed {humidor['humidification_changed_on']}; "
-                    f"changed every {interval_days(humidor)} days."
+                description=text(
+                    "humidification_description",
+                    changed_on=humidor["humidification_changed_on"],
+                    days=interval_days(humidor),
                 ),
             )
         )
@@ -102,7 +116,7 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
             events.append(
                 _day(
                     dt_util.as_local(started).date(),
-                    f"Smoked {manager.cigar_label(review['cigar_id'])}{_score(score)}",
+                    text("smoked", cigar=manager.cigar_label(review["cigar_id"]), score=_score(score)),
                     f"review-{review['id']}",
                     location=place["name"] if place else None,
                 )

@@ -8,6 +8,7 @@ import { define } from "./define";
 import { LitElement, html, svg, css, nothing, type PropertyValues } from "lit";
 import type { ClimatePeriod, ClimatePoint } from "./climate-api";
 import { valueText } from "./climate-api";
+import { t } from "./i18n/index.ts";
 
 const HEIGHT = 180;
 const PAD = { left: 40, right: 10, top: 10, bottom: 24 };
@@ -171,7 +172,7 @@ export class VitolaClimateGraph extends LitElement {
         ${markerT >= t0 && markerT <= t1
           ? svg`<line class="marker" x1=${x(markerT)} x2=${x(markerT)} y1=${PAD.top} y2=${HEIGHT - PAD.bottom}></line>
               <text class="marker-text" x=${Math.min(x(markerT) + 4, width - PAD.right - 4)} y=${PAD.top + 10}
-                text-anchor=${x(markerT) > width - 90 ? "end" : "start"}>Humidification</text>`
+                text-anchor=${x(markerT) > width - 90 ? "end" : "start"}>${t("climate.markerHumidification")}</text>`
           : nothing}
         ${picked
           ? svg`<line class="pick" x1=${x(picked[0] + half)} x2=${x(picked[0] + half)} y1=${PAD.top} y2=${HEIGHT - PAD.bottom}></line>

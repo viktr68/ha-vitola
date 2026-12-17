@@ -7,7 +7,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type LinkSuggestion } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
-import { cigarName, errorText, label } from "./format";
+import { cigarName, enumLabel, errorText, t } from "./format";
 import { back, navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -59,7 +59,7 @@ export class VitolaWishlistAdd extends LitElement {
   private async readLink() {
     const url = this._url.trim();
     if (!/^https?:\/\//i.test(url)) {
-      this._linkError = "Paste a link starting with https://";
+      this._linkError = t("purchase.pasteHttps");
       return;
     }
     this._reading = true;
@@ -100,7 +100,7 @@ export class VitolaWishlistAdd extends LitElement {
         const photo = await api.linkImage(this.hass, f.image_url);
         this._newCigar = { ...this._newCigar, photo_ids: [...(this._newCigar.photo_ids ?? []), photo.id] };
       } catch (err) {
-        this._linkError = `The picture couldn't be fetched: ${errorText(err)}`;
+        this._linkError = t("purchase.pictureFailed", { error: errorText(err) });
       } finally {
         this._reading = false;
       }
@@ -117,25 +117,25 @@ export class VitolaWishlistAdd extends LitElement {
       <span>${text}</span>
     </label>`;
     return html`<div class="wide found">
-      <div class="muted small">Found on ${f.facts.domain}: “${f.name || f.facts.product_name}”. Tick what to use:</div>
+      <div class="muted small">${t("purchase.foundOn", { domain: f.facts.domain, name: f.name || f.facts.product_name })}</div>
       ${c.brand || existing
         ? tick(
             this._useCigar,
             (v) => (this._useCigar = v),
             existing
-              ? html`Cigar: <strong>${cigarName(existing)}</strong> (already in Vitola)`
-              : html`New cigar: <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${label(c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`,
+              ? html`${t("purchase.foundCigar")} <strong>${cigarName(existing)}</strong> ${t("purchase.foundAlready")}`
+              : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`,
           )
-        : html`<div class="muted small">No cigar details on that page.</div>`}
+        : html`<div class="muted small">${t("purchase.foundNoDetails")}</div>`}
       ${f.image_url
-        ? tick(this._usePicture, (v) => (this._usePicture = v), html`Use the store's picture as a cigar photo${willBeNew ? "" : " (only for a new cigar)"}`, !willBeNew)
+        ? tick(this._usePicture, (v) => (this._usePicture = v), willBeNew ? t("purchase.useStorePicture") : t("purchase.useStorePictureNewOnly"), !willBeNew)
         : nothing}
       <div class="row">
-        <button class="link" @click=${() => (this._found = undefined)}>Dismiss</button>
+        <button class="link" @click=${() => (this._found = undefined)}>${t("purchase.dismiss")}</button>
         <span class="grow"></span>
-        <button class="primary" ?disabled=${this._reading} @click=${() => this.useFound()}>${this._reading ? "Fetching picture…" : "Use these"}</button>
+        <button class="primary" ?disabled=${this._reading} @click=${() => this.useFound()}>${this._reading ? t("purchase.fetchingPicture") : t("purchase.useThese")}</button>
       </div>
-      <div class="muted small">The form is only filled in; nothing is saved until you save.</div>
+      <div class="muted small">${t("purchase.foundHint")}</div>
     </div>`;
   }
 
@@ -148,30 +148,30 @@ export class VitolaWishlistAdd extends LitElement {
       <div class="card">
         <div class="fields">
           <label class="field wide">
-            Product link
-            <input type="url" inputmode="url" placeholder="https://… (optional)" .value=${this._url} @input=${(e: InputEvent) => (this._url = (e.target as HTMLInputElement).value)} />
+            ${t("wishlist.productLink")}
+            <input type="url" inputmode="url" placeholder=${t("purchase.linkPlaceholder")} .value=${this._url} @input=${(e: InputEvent) => (this._url = (e.target as HTMLInputElement).value)} />
           </label>
           <div class="wide row link-row">
             <button class="link" ?disabled=${!this._url.trim() || this._reading} @click=${() => this.readLink()}>
-              ${this._reading ? "Reading…" : "Fill from link"}
+              ${this._reading ? t("purchase.reading") : t("purchase.fillFromLink")}
             </button>
-            <span class="muted small">Vitola opens this one page and reads its public product details.</span>
+            <span class="muted small">${t("purchase.fillFromLinkHint")}</span>
           </div>
           ${this._linkError ? html`<div class="wide error-box">${this._linkError}</div>` : nothing}
           ${this._found ? this.renderFound(this._found) : nothing}
           <label class="field wide">
-            Cigar *
+            ${t("wishlist.cigar")}
             <select @change=${(e: Event) => (this._cigar = (e.target as HTMLSelectElement).value)}>
-              <option value="" ?selected=${this._cigar === ""} disabled>Pick a cigar</option>
+              <option value="" ?selected=${this._cigar === ""} disabled>${t("wishlist.pickCigar")}</option>
               ${cigars.map(
                 (c) => html`<option value=${c.id} ?selected=${this._cigar === c.id}>
-                  ${cigarName(c)}${activeEntry(this.index, c.id) ? " (on the wishlist)" : ""}
+                  ${activeEntry(this.index, c.id) ? t("wishlist.onWishlistOption", { name: cigarName(c) }) : cigarName(c)}
                 </option>`,
               )}
-              <option value=${NEW} ?selected=${this._cigar === NEW}>New cigar…</option>
+              <option value=${NEW} ?selected=${this._cigar === NEW}>${t("wishlist.newCigar")}</option>
             </select>
           </label>
-          ${already ? html`<div class="wide muted small">Already on the wishlist; saving changes its entry.</div>` : nothing}
+          ${already ? html`<div class="wide muted small">${t("wishlist.alreadyOn")}</div>` : nothing}
         </div>
         ${this._cigar === NEW
           ? html`<vitola-cigar-fields
@@ -187,32 +187,35 @@ export class VitolaWishlistAdd extends LitElement {
       <div class="card">
         <div class="fields">
           <label class="field wide">
-            Note
-            <textarea placeholder="Why, or who recommended it" .value=${this._note} @input=${(e: InputEvent) => (this._note = (e.target as HTMLTextAreaElement).value)}></textarea>
+            ${t("wishlist.note")}
+            <textarea placeholder=${t("wishlist.notePlaceholder")} .value=${this._note} @input=${(e: InputEvent) => (this._note = (e.target as HTMLTextAreaElement).value)}></textarea>
           </label>
           <div class="field wide">
-            Priority
-            ${segmented(PRIORITIES, this._priority, (p) => (this._priority = p ?? "normal"), { clearable: false })}
+            ${t("wishlist.priority")}
+            ${segmented(PRIORITIES, this._priority, (p) => (this._priority = p ?? "normal"), {
+              clearable: false,
+              label: (p) => enumLabel("priority", p),
+            })}
           </div>
           <label class="field">
-            How many you'd like
-            <input type="number" inputmode="numeric" min="1" placeholder="Optional" .value=${this._quantity} @input=${(e: InputEvent) => (this._quantity = (e.target as HTMLInputElement).value)} />
+            ${t("wishlist.howMany")}
+            <input type="number" inputmode="numeric" min="1" placeholder=${t("wishlist.optional")} .value=${this._quantity} @input=${(e: InputEvent) => (this._quantity = (e.target as HTMLInputElement).value)} />
           </label>
         </div>
       </div>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        <button @click=${() => back(this)}>Cancel</button>
-        <button class="primary" ?disabled=${this._busy} @click=${this.save}>Add to wishlist</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${t("wishlist.addToWishlist")}</button>
       </div>
     `;
   }
 
   private save = async () => {
     this._error = "";
-    if (!this._cigar) return void (this._error = "Pick a cigar or add a new one.");
-    if (this._cigar === NEW && !this._newCigar.brand?.trim()) return void (this._error = "The new cigar needs a brand.");
+    if (!this._cigar) return void (this._error = t("wishlist.pickOrNew"));
+    if (this._cigar === NEW && !this._newCigar.brand?.trim()) return void (this._error = t("wishlist.newNeedsBrand"));
     const values = {
       note: this._note,
       priority: this._priority,

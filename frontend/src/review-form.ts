@@ -16,14 +16,16 @@ import {
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
 import {
-  CONDITION_LABELS,
+  CONDITION_ORDER,
+  conditionLabel,
   cigarName,
   conditionText,
+  enumLabel,
   errorText,
   fromLocalInput,
-  label,
   scoreFromScale,
   scoreToScale,
+  t,
   toLocalInput,
 } from "./format";
 import { goneCard } from "./gone";
@@ -44,8 +46,21 @@ const BURNS = ["even", "some_correction", "canoe", "tunnel"] as const;
 const FIRMNESS = ["flaky", "medium", "firm"] as const;
 const BUY_AGAIN = ["yes", "maybe", "no"] as const;
 const ONE_TO_FIVE = [1, 2, 3, 4, 5] as const;
-const DRAW = ["Tight", "Firm", "Right", "Easy", "Loose"];
-const DRINKS = ["Coffee", "Espresso", "Whisky", "Bourbon", "Rum", "Cognac", "Port", "Beer", "Wine", "Tea", "Water", "Soda"];
+const DRAW = ["reviewForm.draw1", "reviewForm.draw2", "reviewForm.draw3", "reviewForm.draw4", "reviewForm.draw5"] as const;
+const DRINKS = [
+  "reviewForm.drinkCoffee",
+  "reviewForm.drinkEspresso",
+  "reviewForm.drinkWhisky",
+  "reviewForm.drinkBourbon",
+  "reviewForm.drinkRum",
+  "reviewForm.drinkCognac",
+  "reviewForm.drinkPort",
+  "reviewForm.drinkBeer",
+  "reviewForm.drinkWine",
+  "reviewForm.drinkTea",
+  "reviewForm.drinkWater",
+  "reviewForm.drinkSoda",
+] as const;
 const NEW = "new";
 
 type Values = Omit<Review, "id" | "created_at" | "updated_at" | "created_by" | "smoked_by" | "started_at" | "live">;
@@ -239,7 +254,7 @@ export class VitolaReviewForm extends LitElement {
   private conditionKeys(): string[] {
     const outdoor = this._v.setting && this._v.setting !== "indoor";
     const keys = ["temperature", "humidity", ...(outdoor ? ["wind_speed", "condition"] : [])];
-    for (const key of Object.keys(CONDITION_LABELS)) {
+    for (const key of CONDITION_ORDER) {
       if (this._v.conditions[key] && !keys.includes(key)) keys.push(key);
     }
     return keys;
@@ -272,7 +287,7 @@ export class VitolaReviewForm extends LitElement {
   render() {
     // A stale link (an old tag or bookmark) to sticks that are gone: say so instead of a form (SPEC §9f).
     if (this.route.holdingId && !this._busy && !this.index.holdings.has(this.route.holdingId)) {
-      return goneCard(this, "Those sticks are gone", "They were smoked, given away or moved since this link was made. Pick a cigar from your humidors.");
+      return goneCard(this, t("reviewForm.goneTitle"), t("reviewForm.goneText"));
     }
     const v = this._v;
     const place = v.place_id ? this.index.places.get(v.place_id) : undefined;
@@ -282,15 +297,15 @@ export class VitolaReviewForm extends LitElement {
     return html`
       ${this.renderStick()}
       ${live?.auto_closed && v.duration_min == null
-        ? html`<div class="card note">This smoke was still going after ${Math.round(this.index.data.session_limit_min / 60)} hours, so Vitola closed it. Fill in how many minutes it lasted.</div>`
+        ? html`<div class="card note">${t("reviewForm.autoClosed", { hours: Math.round(this.index.data.session_limit_min / 60) })}</div>`
         : nothing}
       ${this.renderWith()}
 
       <div class="card">
-        <h3>When and where</h3>
+        <h3>${t("reviewForm.whenWhere")}</h3>
         <div class="fields">
           <label class="field started">
-            Started
+            ${t("reviewForm.started")}
             <input
               type="datetime-local"
               .value=${this._started}
@@ -301,7 +316,7 @@ export class VitolaReviewForm extends LitElement {
             />
           </label>
           <label class="field">
-            Minutes
+            ${t("reviewForm.minutes")}
             <input
               type="number"
               inputmode="numeric"
@@ -317,7 +332,7 @@ export class VitolaReviewForm extends LitElement {
             />
           </label>
           <label class="field wide">
-            Place
+            ${t("reviewForm.place")}
             <select
               @change=${(e: Event) => {
                 const id = (e.target as HTMLSelectElement).value || null;
@@ -326,37 +341,37 @@ export class VitolaReviewForm extends LitElement {
                 this.fetchConditions();
               }}
             >
-              <option value="" ?selected=${!v.place_id}>Not set</option>
+              <option value="" ?selected=${!v.place_id}>${t("common.notSet")}</option>
               ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === v.place_id}>${p.name}</option>`)}
-              <option value="__new__">New place…</option>
+              <option value="__new__">${t("reviewForm.newPlace")}</option>
             </select>
           </label>
         </div>
         ${segmented(SETTINGS, v.setting as (typeof SETTINGS)[number] | null, (s) => {
           this.set("setting", s);
           this.fetchConditions();
-        })}
+        }, { label: (s) => enumLabel("setting", s) })}
         <div class="fields spaced">
           <label class="field wide">
-            Occasion
-            <input .value=${v.occasion} placeholder="After dinner" @input=${(e: InputEvent) => this.set("occasion", (e.target as HTMLInputElement).value)} />
+            ${t("reviewForm.occasion")}
+            <input .value=${v.occasion} placeholder=${t("reviewForm.occasionPlaceholder")} @input=${(e: InputEvent) => this.set("occasion", (e.target as HTMLInputElement).value)} />
           </label>
         </div>
       </div>
 
       <div class="card">
         <div class="row">
-          <h3 class="grow">Conditions</h3>
-          ${this._fetching ? html`<span class="muted">Reading…</span>` : html`<button class="link" @click=${() => {
+          <h3 class="grow">${t("reviewForm.conditions")}</h3>
+          ${this._fetching ? html`<span class="muted">${t("reviewForm.reading")}</span>` : html`<button class="link" @click=${() => {
             this._edited.clear();
             this.fetchConditions(0);
-          }}>Fill from Home Assistant</button>`}
+          }}>${t("reviewForm.fillFromHa")}</button>`}
         </div>
         <div class="fields">
           ${this.conditionKeys().map((key) => {
             const c = v.conditions[key];
             return html`<label class="field">
-              ${CONDITION_LABELS[key]}${c?.unit && key !== "condition" ? html` (${c.unit})` : nothing}
+              ${conditionLabel(key)}${c?.unit && key !== "condition" ? html` (${c.unit})` : nothing}
               <input
                 type=${key === "condition" ? "text" : "number"}
                 inputmode=${key === "condition" ? "text" : "decimal"}
@@ -374,11 +389,11 @@ export class VitolaReviewForm extends LitElement {
       </div>
 
       <div class="card">
-        <h3>By third</h3>
+        <h3>${t("reviewForm.byThird")}</h3>
         <div class="tabs" role="tablist">
           ${THIRDS.map(
-            (t) => html`<button role="tab" aria-selected=${this._third === t ? "true" : "false"} @click=${() => (this._third = t)}>
-              ${label(t)}${v.thirds[t].flavors.length ? html` <span class="chip">${v.thirds[t].flavors.length}</span>` : nothing}
+            (third) => html`<button role="tab" aria-selected=${this._third === third ? "true" : "false"} @click=${() => (this._third = third)}>
+              ${enumLabel("third", third)}${v.thirds[third].flavors.length ? html` <span class="chip">${v.thirds[third].flavors.length}</span>` : nothing}
             </button>`,
           )}
         </div>
@@ -386,7 +401,7 @@ export class VitolaReviewForm extends LitElement {
       </div>
 
       <div class="card">
-        <h3>Overall</h3>
+        <h3>${t("reviewForm.overall")}</h3>
         <div class="score-row">
           <input
             type="range"
@@ -413,23 +428,23 @@ export class VitolaReviewForm extends LitElement {
           />
           <span class="muted">/ ${scale}</span>
         </div>
-        <div class="field-label">Would buy again</div>
-        ${segmented(BUY_AGAIN, v.would_buy_again as (typeof BUY_AGAIN)[number] | null, (x) => this.set("would_buy_again", x))}
+        <div class="field-label">${t("reviewForm.wouldBuyAgain")}</div>
+        ${segmented(BUY_AGAIN, v.would_buy_again as (typeof BUY_AGAIN)[number] | null, (x) => this.set("would_buy_again", x), { label: (x) => enumLabel("buyAgain", x) })}
         <label class="check">
           <input type="checkbox" .checked=${v.favorite} @change=${(e: Event) => this.set("favorite", (e.target as HTMLInputElement).checked)} />
-          Favorite
+          ${t("reviewForm.favorite")}
         </label>
         <div class="fields">
-          ${this.text("aroma", "Aroma")} ${this.text("retrohale", "Retrohale")} ${this.text("finish", "Finish")}
+          ${this.text("aroma", t("reviewForm.aroma"))} ${this.text("retrohale", t("reviewForm.retrohale"))} ${this.text("finish", t("reviewForm.finish"))}
           <label class="field wide">
-            Summary
+            ${t("reviewForm.summary")}
             <textarea .value=${v.summary} @input=${(e: InputEvent) => this.set("summary", (e.target as HTMLTextAreaElement).value)}></textarea>
           </label>
         </div>
       </div>
 
       <div class="card">
-        <h3>Photos</h3>
+        <h3>${t("reviewForm.photos")}</h3>
         <vitola-photos
           .hass=${this.hass}
           .photoIds=${v.photo_ids}
@@ -440,69 +455,69 @@ export class VitolaReviewForm extends LitElement {
       </div>
 
       <details class="card">
-        <summary><h3>Pairing and prep</h3></summary>
+        <summary><h3>${t("reviewForm.pairing")}</h3></summary>
         <div class="fields">
           <label class="field">
-            Drink
+            ${t("reviewForm.drink")}
             <input list="drinks" .value=${v.pairing_drink} @input=${(e: InputEvent) => this.set("pairing_drink", (e.target as HTMLInputElement).value)} />
-            <datalist id="drinks">${DRINKS.map((d) => html`<option value=${d}></option>`)}</datalist>
+            <datalist id="drinks">${DRINKS.map((d) => html`<option value=${t(d)}></option>`)}</datalist>
           </label>
-          ${this.text("pairing_notes", "Pairing notes")}
+          ${this.text("pairing_notes", t("reviewForm.pairingNotes"))}
         </div>
-        <div class="field-label">Cut</div>
-        ${segmented(CUTS, v.cut as (typeof CUTS)[number] | null, (x) => this.set("cut", x), { label: (c) => (c === "v_cut" ? "V-cut" : label(c)) })}
-        <div class="field-label">Light</div>
-        ${segmented(LIGHTS, v.light as (typeof LIGHTS)[number] | null, (x) => this.set("light", x))}
+        <div class="field-label">${t("reviewForm.cut")}</div>
+        ${segmented(CUTS, v.cut as (typeof CUTS)[number] | null, (x) => this.set("cut", x), { label: (c) => enumLabel("cut", c) })}
+        <div class="field-label">${t("reviewForm.light")}</div>
+        ${segmented(LIGHTS, v.light as (typeof LIGHTS)[number] | null, (x) => this.set("light", x), { label: (x) => enumLabel("light", x) })}
       </details>
 
       <details class="card">
-        <summary><h3>Construction</h3></summary>
-        <div class="field-label">Draw</div>
-        ${segmented(ONE_TO_FIVE, v.draw as (typeof ONE_TO_FIVE)[number] | null, (x) => this.set("draw", x), { label: (n) => DRAW[n - 1] })}
-        <div class="field-label">Burn</div>
-        ${segmented(BURNS, v.burn as (typeof BURNS)[number] | null, (x) => this.set("burn", x))}
-        <div class="field-label">Ash</div>
-        ${segmented(FIRMNESS, v.ash_firmness as (typeof FIRMNESS)[number] | null, (x) => this.set("ash_firmness", x))}
+        <summary><h3>${t("reviewForm.construction")}</h3></summary>
+        <div class="field-label">${t("reviewForm.draw")}</div>
+        ${segmented(ONE_TO_FIVE, v.draw as (typeof ONE_TO_FIVE)[number] | null, (x) => this.set("draw", x), { label: (n) => t(DRAW[n - 1]) })}
+        <div class="field-label">${t("reviewForm.burn")}</div>
+        ${segmented(BURNS, v.burn as (typeof BURNS)[number] | null, (x) => this.set("burn", x), { label: (x) => enumLabel("burn", x) })}
+        <div class="field-label">${t("reviewForm.ash")}</div>
+        ${segmented(FIRMNESS, v.ash_firmness as (typeof FIRMNESS)[number] | null, (x) => this.set("ash_firmness", x), { label: (x) => enumLabel("ashFirmness", x) })}
         <div class="fields spaced">
-          ${this.text("ash_color", "Ash color", "Light grey")} ${this.text("ash_hold", "Ash held", "1 inch")}
-          ${this.text("wrapper_condition", "Wrapper", "Oily, no cracks")}
+          ${this.text("ash_color", t("reviewForm.ashColor"), t("reviewForm.ashColorPlaceholder"))} ${this.text("ash_hold", t("reviewForm.ashHeld"), t("reviewForm.ashHeldPlaceholder"))}
+          ${this.text("wrapper_condition", t("reviewForm.wrapper"), t("reviewForm.wrapperPlaceholder"))}
         </div>
       </details>
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        ${this.editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteReview}>Delete</button><span class="grow"></span>` : nothing}
-        <button @click=${() => back(this)}>Cancel</button>
+        ${this.editing ? html`<button class="danger" ?disabled=${this._busy} @click=${this.deleteReview}>${t("common.delete")}</button><span class="grow"></span>` : nothing}
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
         <button class="primary" ?disabled=${this._busy} @click=${this.save}>${this.saveLabel()}</button>
       </div>
     `;
   }
 
   private saveLabel(): string {
-    if (this.editing) return "Save";
-    if (this._with) return "Save for everyone";
-    return this.holdingId ? "Save and take from stock" : "Save review";
+    if (this.editing) return t("common.save");
+    if (this._with) return t("reviewForm.saveEveryone");
+    return this.holdingId ? t("reviewForm.saveTakeStock") : t("reviewForm.saveReview");
   }
 
   /** Joining a gathering, or turning this smoke into one with "Smoking with others". */
   private renderWith() {
     const joining = gatheringOf(this.index, this.route.gatheringId);
     if (joining) {
-      return html`<div class="card"><span class="muted">Part of ${gatheringTitle(this.hass, this.index, joining)}: place, time and conditions are filled from it.</span></div>`;
+      return html`<div class="card"><span class="muted">${t("reviewForm.partOf", { title: gatheringTitle(this.hass, this.index, joining) })}</span></div>`;
     }
     if (this.editing) return nothing;
     if (!this._with) {
       return html`<button class="with" @click=${() => {
         this._with = true;
         if (!this._people.length) this._people = [blankDraft()];
-      }}>Smoking with others…</button>`;
+      }}>${t("reviewForm.smokingWithOthers")}</button>`;
     }
     return html`<div class="card">
       <div class="row">
-        <h3 class="grow">With</h3>
-        <button class="link" @click=${() => (this._with = false)}>Just me</button>
+        <h3 class="grow">${t("reviewForm.with")}</h3>
+        <button class="link" @click=${() => (this._with = false)}>${t("reviewForm.justMe")}</button>
       </div>
-      <p class="muted hint">Place, time and conditions below are entered once for everyone. Household members add their own scores; for a guest you can jot theirs.</p>
+      <p class="muted hint">${t("reviewForm.withHint")}</p>
       <vitola-gathering-people
         .hass=${this.hass}
         .index=${this.index}
@@ -520,17 +535,17 @@ export class VitolaReviewForm extends LitElement {
       const cigar = this.index.cigars.get(this._v.cigar_id);
       return html`<div class="card">
         <h2>${cigarName(cigar)}</h2>
-        ${this.route.purchaseId ? html`<span class="muted">Already taken out of stock.</span>` : nothing}
-        ${this.route.cigarId ? html`<span class="muted">Not from your humidors; stock is not changed.</span>` : nothing}
+        ${this.route.purchaseId ? html`<span class="muted">${t("reviewForm.alreadyTaken")}</span>` : nothing}
+        ${this.route.cigarId ? html`<span class="muted">${t("reviewForm.notFromYourHumidors")}</span>` : nothing}
         ${this.route.cigarId ? this.renderStartNow() : nothing}
       </div>`;
     }
     if (this.route.holdingId) {
       const holding = this.index.holdings.get(this.route.holdingId);
-      if (!holding) return html`<div class="card error-box">Those sticks are gone. Go back and pick another.</div>`;
+      if (!holding) return html`<div class="card error-box">${t("reviewForm.goneShort")}</div>`;
       return html`<div class="card">
         <h2>${cigarName(this.index.cigarOf(holding))}</h2>
-        <span class="muted">${this.holdingText(holding.id, false)} · one stick comes out of stock when you save.</span>
+        <span class="muted">${t("reviewForm.holdingNote", { where: this.holdingText(holding.id, false) })}</span>
         ${this.renderStartNow()}
       </div>`;
     }
@@ -539,7 +554,7 @@ export class VitolaReviewForm extends LitElement {
     );
     const cigars = [...this.index.data.cigars].sort((a, b) => cigarName(a).localeCompare(cigarName(b)));
     return html`<div class="card">
-      <h3>What are you smoking?</h3>
+      <h3>${t("reviewForm.whatSmoking")}</h3>
       <label class="field">
         <select
           @change=${(e: Event) => {
@@ -547,20 +562,20 @@ export class VitolaReviewForm extends LitElement {
             this.fetchConditions();
           }}
         >
-          <option value="" ?selected=${!this._source} disabled>Pick a cigar</option>
+          <option value="" ?selected=${!this._source} disabled>${t("reviewForm.pickCigar")}</option>
           ${holdings.length
-            ? html`<optgroup label="From my humidors">
+            ? html`<optgroup label=${t("reviewForm.fromMyHumidors")}>
                 ${holdings.map((h) => html`<option value=${"h:" + h.id} ?selected=${this._source === "h:" + h.id}>${this.holdingText(h.id, true)}</option>`)}
               </optgroup>`
             : nothing}
-          <optgroup label="Not from my humidors">
+          <optgroup label=${t("reviewForm.notFromMyHumidors")}>
             ${cigars.map((c) => html`<option value=${"c:" + c.id} ?selected=${this._source === "c:" + c.id}>${cigarName(c)}</option>`)}
-            <option value=${NEW} ?selected=${this._source === NEW}>New cigar…</option>
+            <option value=${NEW} ?selected=${this._source === NEW}>${t("reviewForm.newCigar")}</option>
           </optgroup>
         </select>
       </label>
-      ${this.holdingId ? html`<span class="muted">One stick comes out of stock when you save.</span>` : nothing}
-      ${this._source.startsWith("c:") ? html`<span class="muted">Stock is not changed.</span>` : nothing}
+      ${this.holdingId ? html`<span class="muted">${t("reviewForm.oneStickOut")}</span>` : nothing}
+      ${this._source.startsWith("c:") ? html`<span class="muted">${t("reviewForm.stockUnchanged")}</span>` : nothing}
       ${this._source === NEW
         ? html`<vitola-cigar-fields
             scan
@@ -584,21 +599,21 @@ export class VitolaReviewForm extends LitElement {
     const going = this.index.sessionsFor(this.hass.user?.id).find((s) => s.smoked_by === this.hass.user?.id);
     if (going) {
       return html`<div class="row start-now">
-        <span class="grow muted">You have a smoke going: ${cigarName(this.index.cigars.get(going.cigar_id))}.</span>
-        <button @click=${() => navigate(this, { view: "smoke", id: going.id })}>Open it</button>
+        <span class="grow muted">${t("reviewForm.smokeGoing", { cigar: cigarName(this.index.cigars.get(going.cigar_id)) })}</span>
+        <button @click=${() => navigate(this, { view: "smoke", id: going.id })}>${t("reviewForm.openIt")}</button>
       </div>`;
     }
     return html`<div class="row start-now">
-      <span class="grow muted">Lighting it now?</span>
-      <button ?disabled=${this._busy} @click=${this.startNow}>Start smoke</button>
+      <span class="grow muted">${t("reviewForm.lightingNow")}</span>
+      <button ?disabled=${this._busy} @click=${this.startNow}>${t("reviewForm.startSmoke")}</button>
     </div>
     ${this._startError ? html`<div class="error-box">${this._startError}</div>` : nothing}`;
   }
 
   private startNow = async () => {
     this._startError = "";
-    if (!this.cigarId && this._source !== NEW) return void (this._startError = "Pick what you're smoking.");
-    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._startError = "The new cigar needs a brand.");
+    if (!this.cigarId && this._source !== NEW) return void (this._startError = t("reviewForm.errPick"));
+    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._startError = t("reviewForm.errBrand"));
     this._busy = true;
     try {
       const holdingId = this.holdingId;
@@ -623,29 +638,29 @@ export class VitolaReviewForm extends LitElement {
   }
 
   private conditionsNote(place: ReturnType<Index["places"]["get"]>) {
-    if (!place) return html`<p class="muted">Pick a place to fill these from Home Assistant.</p>`;
+    if (!place) return html`<p class="muted">${t("reviewForm.noPlace")}</p>`;
     if (!place.is_home) {
       const outdoor = (this._v.setting ?? place.setting) !== "indoor";
       const fromWeb = Object.values(this._v.conditions).some((c) => c.source === "open-meteo");
-      if (fromWeb) return html`<p class="muted">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> (CC BY 4.0).</p>`;
-      if (!outdoor) return html`<p class="muted">Indoors away from home nothing is filled in; type what you know.</p>`;
+      if (fromWeb) return html`<p class="muted">${t("reviewForm.weatherBefore")}<a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>${t("reviewForm.weatherAfter")}</p>`;
+      if (!outdoor) return html`<p class="muted">${t("reviewForm.indoorsAway")}</p>`;
       if (!this.index.settings.online_weather) {
-        return html`<p class="muted">Turn on "Weather away from home" in Vitola's settings to fill this in from Open-Meteo, or type what you know.</p>`;
+        return html`<p class="muted">${t("reviewForm.turnOnWeather")}</p>`;
       }
       if (place.latitude == null || place.longitude == null) {
-        return html`<p class="muted">Add coordinates to ${place.name} to fill in the weather, or type what you know.</p>`;
+        return html`<p class="muted">${t("reviewForm.addCoordinates", { place: place.name })}</p>`;
       }
       return this._fetched && !this._fetching
-        ? html`<p class="muted">Open-Meteo had no weather for that time; type what you know.</p>`
+        ? html`<p class="muted">${t("reviewForm.noOpenMeteo")}</p>`
         : nothing;
     }
     const outdoor = this._v.setting && this._v.setting !== "indoor";
-    const hints = [];
+    const hints: string[] = [];
     if (!place.temperature_entity && !place.humidity_entity && !(outdoor && this.index.settings.weather_entity)) {
-      hints.push(html`Link sensors to ${place.name}${outdoor ? html`, or pick a weather entity in settings,` : nothing} to fill these in.`);
+      hints.push(outdoor ? t("reviewForm.linkSensorsOutdoor", { place: place.name }) : t("reviewForm.linkSensors", { place: place.name }));
     }
-    if (!this.index.data.recorder) hints.push(html` The recorder is off, so only a smoke happening now can be filled.`);
-    return hints.length ? html`<p class="muted">${hints}</p>` : nothing;
+    if (!this.index.data.recorder) hints.push(t("reviewForm.recorderOff"));
+    return hints.length ? html`<p class="muted">${hints.join(" ")}</p>` : nothing;
   }
 
   private renderThird(name: ThirdName) {
@@ -665,11 +680,11 @@ export class VitolaReviewForm extends LitElement {
     this._error = "";
     const scale = Number(this.index.settings.score_scale);
     if (this._score != null && (this._score < 0 || this._score > scale)) {
-      return void (this._error = `The score goes from 0 to ${scale}.`);
+      return void (this._error = t("reviewForm.errScore", { scale }));
     }
-    if (!this.editing && !this.cigarId && this._source !== NEW) return void (this._error = "Pick what you're smoking.");
-    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._error = "The new cigar needs a brand.");
-    if (!this._started) return void (this._error = "When did you light it?");
+    if (!this.editing && !this.cigarId && this._source !== NEW) return void (this._error = t("reviewForm.errPick"));
+    if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._error = t("reviewForm.errBrand"));
+    if (!this._started) return void (this._error = t("reviewForm.errWhen"));
 
     const { cigar_id, purchase_id, humidor_id, ...rest } = this._v;
     const values: Record<string, unknown> = {
@@ -710,7 +725,7 @@ export class VitolaReviewForm extends LitElement {
   /** My review plus everyone else's sticks, as one gathering (SPEC §4c). */
   private async saveGathering(values: Record<string, unknown>) {
     const { people, error } = toPeople(this._people, Number(this.index.settings.score_scale));
-    if (error) throw new Error(error.charAt(0).toUpperCase() + error.slice(1));
+    if (error) throw new Error(error);
     const { started_at, place_id, setting, conditions, occasion, ...review } = values;
     const shared = this._fetched ? sharedConditions(conditions as Record<string, Condition>) : {};
     const gathering = await gatheringApi.log(
@@ -728,7 +743,7 @@ export class VitolaReviewForm extends LitElement {
   }
 
   private deleteReview = async () => {
-    if (!this.route.id || !confirm("Delete this review and its photos? The stick stays smoked.")) return;
+    if (!this.route.id || !confirm(t("reviewForm.confirmDelete"))) return;
     this._busy = true;
     try {
       await api.remove(this.hass, "review", this.route.id);

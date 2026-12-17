@@ -12,11 +12,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 from copy import deepcopy
 from datetime import date
-from typing import Any
+from typing import Any, NoReturn
 
 from homeassistant.util import dt as dt_util
 
-from .manager import EVENT_STOCK_COUNTED, Change, VitolaError, VitolaManager, _new_id, _now
+from .manager import EVENT_STOCK_COUNTED, Change, VitolaError, VitolaManager, _new_id, _now, cant_undo
+from .messages import Msg, plural
 
 OPEN = "open"
 APPLIED = "applied"
@@ -53,10 +54,10 @@ def _key(row: dict[str, Any]) -> Key:
     return (row["shelf"], row["compartment"], row["cigar_id"])
 
 
-def _spot_text(shelf: str | None, compartment: str | None) -> str:
+def _spot_text(shelf: str | None, compartment: str | None) -> Msg | str:
     if not shelf:
-        return "outside any shelf"
-    return f"{shelf} / {compartment}" if compartment else shelf
+        return Msg("count.outside_shelves")
+    return Msg("count.spot", shelf=shelf, compartment=compartment) if compartment else shelf
 
 
 def in_scope(count: dict[str, Any], humidor_id: str, shelf: str | None) -> bool:
@@ -100,16 +101,16 @@ def last_counted(manager: VitolaManager, humidor_id: str) -> str | None:
 def _get_open(manager: VitolaManager, count_id: str) -> dict[str, Any]:
     count = manager.get("counts", count_id)
     if count["status"] != OPEN:
-        raise VitolaError("invalid", "This count is already finished")
+        raise VitolaError("invalid", "count_finished")
     return count
 
 
 def _check_scope(manager: VitolaManager, count: dict[str, Any]) -> dict[str, Any]:
     humidor = manager.data["humidors"].get(count["humidor_id"])
     if humidor is None:
-        raise VitolaError("not_found", "That humidor is gone; discard this count")
+        raise VitolaError("not_found", "count_humidor_gone")
     if count["shelf"] is not None and count["shelf"] not in humidor["shelves"]:
-        raise VitolaError("invalid", f"{humidor['name']} has no shelf {count['shelf']} any more; discard this count")
+        raise VitolaError("invalid", "count_shelf_gone", humidor=humidor["name"], shelf=count["shelf"])
     return humidor
 
 
@@ -164,9 +165,9 @@ def start(manager: VitolaManager, humidor_id: str, shelf: str | None, user_id: s
     humidor = manager.get("humidors", humidor_id)
     shelf = shelf or None
     if shelf is not None and shelf not in humidor["shelves"]:
-        raise VitolaError("invalid", f"{humidor['name']} has no shelf named {shelf}")
+        raise VitolaError("invalid", "humidor_no_shelf_named", humidor=humidor["name"], shelf=shelf)
     if open_count(manager, humidor_id):
-        raise VitolaError("count_open", f"A count of {humidor['name']} is already open; resume or discard it")
+        raise VitolaError("count_open", "count_already_open", humidor=humidor["name"])
     now = _now()
     count: dict[str, Any] = {
         "id": _new_id(),
@@ -210,7 +211,7 @@ def _find_row(count: dict[str, Any], row_id: str) -> dict[str, Any]:
     for row in count["rows"]:
         if row["id"] == row_id:
             return row
-    raise VitolaError("not_found", f"No row {row_id} in this count")
+    raise VitolaError("not_found", "count_no_row", id=str(row_id))
 
 
 def set_rows(
@@ -221,7 +222,7 @@ def set_rows(
     targets = [(_find_row(count, r["id"]), r) for r in rows]
     for _, values in targets:
         if values.get("counted") is not None and int(values["counted"]) < 0:
-            raise VitolaError("invalid", "A count cannot be negative")
+            raise VitolaError("invalid", "count_negative")
     for row, values in targets:
         if "counted" in values:
             row["counted"] = None if values["counted"] is None else int(values["counted"])
@@ -246,10 +247,10 @@ def add_row(
     shelf, compartment = shelf or None, (compartment or None) if shelf else None
     manager._check_shelf(humidor, shelf, compartment)  # noqa: SLF001
     if not in_scope(count, humidor["id"], shelf):
-        raise VitolaError("invalid", "That spot is not part of this count")
+        raise VitolaError("invalid", "count_spot_outside")
     manager.get("cigars", cigar_id)
     if int(counted) < 0:
-        raise VitolaError("invalid", "A count cannot be negative")
+        raise VitolaError("invalid", "count_negative")
     key = (shelf, compartment, cigar_id)
     row = next((r for r in count["rows"] if _key(r) == key), None)
     if row is None:
@@ -264,7 +265,7 @@ def remove_row(manager: VitolaManager, count_id: str, row_id: str) -> dict[str, 
     count = _get_open(manager, count_id)
     row = _find_row(count, row_id)
     if not row["found"] or row["expected"]:
-        raise VitolaError("invalid", "Only a found cigar can be removed; count it as 0 instead")
+        raise VitolaError("invalid", "count_only_found_removed")
     count["rows"].remove(row)
     return _touch(manager, count)
 
@@ -321,10 +322,14 @@ class _Work:
         self.humidor = humidor
         self.purchases = deepcopy(manager.data["purchases"])
         self.holdings = deepcopy(manager.data["holdings"])
-        self.where = ""
+        self.where: Msg | str = ""
 
-    def fail(self, message: str) -> None:
-        raise VitolaError("invalid", f"{self.where}: {message}" if self.where else message)
+    def fail(self, key: str, **params: Any) -> NoReturn:
+        """Refuse, naming the row being checked (a `count.*` text)."""
+        message = Msg(f"count.{key}", **params)
+        if self.where:
+            raise VitolaError("invalid", "count_row_error", where=self.where, error=message)
+        raise VitolaError.of("invalid", message)
 
     def resting(self, purchase_id: str) -> str:
         return self.manager.resting_since(purchase_id)
@@ -346,7 +351,7 @@ class _Work:
             key=lambda h: (self.resting(h["purchase_id"]), h["id"]),
         )
         if sum(h["quantity"] for h in found) < n:
-            self.fail(f"there aren't {n} sticks there to take")
+            self.fail("no_sticks_to_take", n=n)
         taken: list[tuple[str, int]] = []
         for h in found:
             if not n:
@@ -385,9 +390,9 @@ class _Work:
     def purchase_of_cigar(self, purchase_id: str | None, cigar_id: str) -> dict[str, Any]:
         purchase = self.purchases.get(purchase_id or "")
         if purchase is None:
-            self.fail("pick the purchase")
+            self.fail("pick_purchase")
         if purchase["cigar_id"] != cigar_id:
-            self.fail("that purchase is a different cigar")
+            self.fail("purchase_other_cigar")
         return purchase
 
 
@@ -405,7 +410,7 @@ def _date(value: Any) -> str:
     try:
         return date.fromisoformat(str(value)[:10]).isoformat()
     except ValueError as err:
-        raise VitolaError("invalid", f"Not a date: {value}") from err
+        raise VitolaError("invalid", "not_a_date", value=str(value)) from err
 
 
 def _part_quantity(work: _Work, part: dict[str, Any]) -> int:
@@ -414,7 +419,7 @@ def _part_quantity(work: _Work, part: dict[str, Any]) -> int:
     except (TypeError, ValueError):
         n = 0
     if n < 1:
-        work.fail("each reason needs at least 1 stick")
+        work.fail("reason_min")
     return n
 
 
@@ -437,11 +442,12 @@ def _incoming(manager: VitolaManager, count: dict[str, Any]) -> dict[str, int]:
             if target is None:
                 raise VitolaError(
                     "invalid",
-                    f"{manager.cigar_label(row['cigar_id'])} moved to {_spot_text(shelf, compartment)}, "
-                    "but none were counted there; add them there as found",
+                    "count_moved_uncounted",
+                    cigar=manager.cigar_label(row["cigar_id"]),
+                    spot=_spot_text(shelf, compartment),
                 )
             if target is row:
-                raise VitolaError("invalid", f"{manager.cigar_label(row['cigar_id'])} can't move to where it is")
+                raise VitolaError("invalid", "count_move_same", cigar=manager.cigar_label(row["cigar_id"]))
             try:
                 incoming[target["id"]] = incoming.get(target["id"], 0) + int(part.get("quantity") or 0)
             except (TypeError, ValueError):
@@ -459,17 +465,21 @@ def apply(manager: VitolaManager, count_id: str, user_id: str | None, user_name:
     count = _get_open(manager, count_id)
     humidor = _check_scope(manager, count)
     if changed_rows(manager, count):
-        raise VitolaError("stale", "Stock changed since these rows were counted; count them again first")
+        raise VitolaError("stale", "count_stale")
     uncounted = [r for r in count["rows"] if r["counted"] is None]
     if uncounted:
-        raise VitolaError("invalid", f"{len(uncounted)} {'row is' if len(uncounted) == 1 else 'rows are'} not counted yet")
+        raise VitolaError.of("invalid", plural("count_uncounted", len(uncounted)))
 
     incoming = _incoming(manager, count)
     work = _Work(manager, count, humidor)
     differences = []
 
-    def label(row: dict[str, Any]) -> str:
-        return f"{manager.cigar_label(row['cigar_id'])} ({_spot_text(row['shelf'], row['compartment'])})"
+    def label(row: dict[str, Any]) -> Msg:
+        return Msg(
+            "count.row_label",
+            cigar=manager.cigar_label(row["cigar_id"]),
+            spot=_spot_text(row["shelf"], row["compartment"]),
+        )
 
     # Check every row's reasons against its difference.
     for row in count["rows"]:
@@ -481,19 +491,14 @@ def apply(manager: VitolaManager, count_id: str, user_id: str | None, user_name:
             parts = []
         moved_in = incoming.get(row["id"], 0)
         if moved_in and n < 0:
-            work.fail(
-                f"{moved_in} moved here from elsewhere in this count, so {row['expected'] + moved_in} "
-                f"should be here, but {row['counted']} were counted"
-            )
+            work.fail("moved_in", moved_in=moved_in, should=row["expected"] + moved_in, counted=row["counted"])
         for part in parts:
             if part.get("action") not in allowed:
-                work.fail(f"{part.get('action')} doesn't fit {'missing' if n < 0 else 'extra'} sticks")
+                work.fail("misfit_missing" if n < 0 else "misfit_extra", action=str(part.get("action")))
         total = sum(_part_quantity(work, p) for p in parts)
         if total != abs(n):
-            work.fail(
-                f"{abs(n)} {'missing' if n < 0 else 'extra'} {'stick' if abs(n) == 1 else 'sticks'}, "
-                f"but the reasons cover {total}"
-            )
+            kind = "missing" if n < 0 else "extra"
+            work.fail(f"cover_{kind}_{'one' if abs(n) == 1 else 'other'}", count=abs(n), total=total)
 
     # Missing sticks first: take them all, then say where they went.
     taken: list[tuple[dict[str, Any], dict[str, Any], list[tuple[str, int]]]] = []
@@ -521,12 +526,12 @@ def apply(manager: VitolaManager, count_id: str, user_id: str | None, user_name:
         row = counted.get(key)
         got = sum(holdings.values())
         if row is None:
-            work.fail(f"{manager.cigar_label(key[2])} would end up at {_spot_text(key[0], key[1])}, which wasn't counted")
+            work.fail("ends_uncounted", cigar=manager.cigar_label(key[2]), spot=_spot_text(key[0], key[1]))
         elif got != row["counted"]:
-            work.fail(f"{label(row)} would end at {got}, not the {row['counted']} counted")
+            work.fail("ends_at", row=label(row), got=got, counted=row["counted"])
     for key, row in counted.items():
         if key not in end and row["counted"]:
-            work.fail(f"{label(row)} would end at 0, not the {row['counted']} counted")
+            work.fail("ends_at", row=label(row), got=0, counted=row["counted"])
     changes = _diff(manager, work)
     _check_sum(work, {c["purchase_id"] for c in changes["purchases"]})
 
@@ -595,7 +600,7 @@ def _fewer(
     if action == "moved":
         target = _target(manager, part)
     if action == "written_off" and (part.get("reason") or "unknown") not in WRITE_OFF_REASONS:
-        work.fail(f"unknown reason {part.get('reason')}")
+        work.fail("unknown_reason", reason=str(part.get("reason")))
     for purchase_id, k in lots:
         purchase = work.purchases[purchase_id]
         if action == "smoked":
@@ -621,13 +626,13 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
     if action == "moved_here":
         source = work.holdings.get(part.get("holding_id") or "")
         if source is None:
-            work.fail("pick where they came from")
+            work.fail("pick_source")
         if in_scope(count, source["humidor_id"], source["shelf"]):
-            work.fail("that place is part of this count; say the sticks moved from there instead")
+            work.fail("source_in_count")
         if work.purchases[source["purchase_id"]]["cigar_id"] != row["cigar_id"]:
-            work.fail("those sticks are a different cigar")
+            work.fail("other_cigar")
         if source["quantity"] < k:
-            work.fail(f"there are only {source['quantity']} sticks there")
+            work.fail("only_there", n=source["quantity"])
         work.take(source, k)
         work.put(source["purchase_id"], *spot, k)
         return
@@ -637,7 +642,7 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
     else:
         what = part.get("from")
         if what not in TAKE_BACK:
-            work.fail("say whether it was marked smoked, given away or written off")
+            work.fail("say_marked")
         available = purchase[f"{what}_count"]
         if what == "smoked":
             # A smoke with a review stays smoked.
@@ -653,7 +658,7 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
             # A stick a guest smoked at a gathering stays with the gathering.
             available -= sum(e["quantity"] for e in purchase[what] if e.get("gathering_id"))
         if available < k:
-            work.fail(f"only {max(available, 0)} of that purchase can be taken back from {what.replace('_', ' ')}")
+            work.fail("take_back", n=max(available, 0), what=Msg(f"count.from_{what}"))
         purchase[f"{what}_count"] -= k
         if what in ("given_away", "written_off"):
             _shorten(purchase[what], k)
@@ -746,7 +751,7 @@ def _check_sum(work: _Work, purchase_ids: set[str]) -> None:
             or sum(e["quantity"] for e in p["given_away"]) != p["given_away_count"]
             or sum(e["quantity"] for e in p["written_off"]) != p["written_off_count"]
         ):
-            work.fail(f"the sticks of {work.manager.cigar_label(p['cigar_id'])} wouldn't add up")
+            work.fail("wouldnt_add_up", cigar=work.manager.cigar_label(p["cigar_id"]))
 
 
 # ----- undo ---------------------------------------------------------------------------
@@ -756,35 +761,37 @@ def undo(manager: VitolaManager, count_id: str) -> dict[str, Any]:
     """Put back what the most recent count changed, unless any of it changed since."""
     count = manager.get("counts", count_id)
     if count["status"] != APPLIED:
-        raise VitolaError("invalid", "Only an applied count can be undone")
+        raise VitolaError("invalid", "count_undo_not_applied")
     latest = max(
         (c for c in manager.data["counts"].values() if c["status"] == APPLIED),
         key=lambda c: c["applied_at"],
     )
     if latest["id"] != count_id:
-        raise VitolaError("invalid", "Only the most recent count can be undone")
+        raise VitolaError("invalid", "count_undo_not_latest")
 
     data = manager.data
     changes = count["changes"] or {"holdings": [], "purchases": []}
-    problems = []
+    problems: list[Msg] = []
     for change in changes["purchases"]:
         purchase = data["purchases"].get(change["purchase_id"])
         if purchase is None:
-            problems.append("a purchase it changed was deleted")
+            problems.append(Msg("undo.purchase_deleted"))
             continue
         if {f: purchase.get(f) for f in _PURCHASE_FIELDS} != change["after"]:
-            problems.append(f"{manager.cigar_label(purchase['cigar_id'])} was smoked, given away or changed since")
+            problems.append(Msg("undo.purchase_changed", cigar=manager.cigar_label(purchase["cigar_id"])))
     now = _totals(data["holdings"].values())
     for change in changes["holdings"]:
         spot = (change["purchase_id"], change["humidor_id"], change["shelf"], change["compartment"])
         if now.get(spot, 0) != change["after"]:
             purchase = data["purchases"].get(change["purchase_id"])
-            name = manager.cigar_label(purchase["cigar_id"]) if purchase else "a purchase"
-            problems.append(f"sticks of {name} at {_spot_text(change['shelf'], change['compartment'])} changed since")
+            name = manager.cigar_label(purchase["cigar_id"]) if purchase else Msg("undo.a_purchase")
+            problems.append(
+                Msg("undo.spot_changed", cigar=name, spot=_spot_text(change["shelf"], change["compartment"]))
+            )
         elif change["before"] and change["humidor_id"] not in data["humidors"]:
-            problems.append("a humidor it moved sticks from was deleted")
+            problems.append(Msg("undo.humidor_deleted"))
     if problems:
-        raise VitolaError("in_use", "Can't undo: " + "; ".join(sorted(set(problems))) + ".")
+        raise cant_undo(problems)
 
     stamp = _now()
     for change in changes["purchases"]:

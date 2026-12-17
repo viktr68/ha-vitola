@@ -6,7 +6,7 @@ import "./band-scan-settings";
 import { api, type ExportKind, type Hass, type Index, type Settings } from "./api";
 import { goalField, goalValues } from "./aging";
 import { entitySelect } from "./entities";
-import { dateTimeText, errorText, label } from "./format";
+import { dateTimeText, enumLabel, errorText, t } from "./format";
 import { navigate } from "./nav";
 import "./restore-card";
 import { segmented } from "./segmented";
@@ -14,7 +14,7 @@ import "./guest-list";
 import { shared } from "./styles";
 
 const SCALES = ["100", "10", "5"] as const;
-const SCALE_LABELS: Record<string, string> = { "100": "100 points", "10": "10 points", "5": "5 stars" };
+const SCALE_KEYS = { "100": "settings.scale100", "10": "settings.scale10", "5": "settings.scale5" } as const;
 
 export class VitolaSettingsView extends LitElement {
   static properties = {
@@ -60,7 +60,7 @@ export class VitolaSettingsView extends LitElement {
   }
 
   private async undo(id: string) {
-    if (!confirm("Remove everything this import added?")) return;
+    if (!confirm(t("settings.importUndoConfirm"))) return;
     this._error = "";
     try {
       await api.importUndo(this.hass, id);
@@ -73,20 +73,20 @@ export class VitolaSettingsView extends LitElement {
     const imports = [...(this.index.data.imports ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
     return html`<div class="card">
       <div class="row">
-        <h3 class="grow">Import</h3>
-        <button class="link" @click=${() => navigate(this, { view: "import" })}>From My Humidor</button>
+        <h3 class="grow">${t("settings.importTitle")}</h3>
+        <button class="link" @click=${() => navigate(this, { view: "import" })}>${t("settings.importFrom")}</button>
       </div>
-      <p class="muted">Adds cigars, stock and reviews from a My Humidor backup. Nothing already in Vitola is overwritten.</p>
+      <p class="muted">${t("settings.importText")}</p>
       ${imports.map((i) => {
         const c = i.counts;
         return html`<div class="line static">
           <span class="grow">
             ${dateTimeText(this.hass, i.created_at)}
-            <span class="muted">· ${c.cigars} cigars, ${c.sticks} sticks, ${c.reviews} reviews</span>
+            <span class="muted">· ${t("settings.importCounts", { cigars: c.cigars, sticks: c.sticks, reviews: c.reviews })}</span>
           </span>
           ${i.undone_at
-            ? html`<span class="muted">Undone</span>`
-            : html`<button class="link danger" @click=${() => this.undo(i.id)}>Undo</button>`}
+            ? html`<span class="muted">${t("settings.undone")}</span>`
+            : html`<button class="link danger" @click=${() => this.undo(i.id)}>${t("settings.undo")}</button>`}
         </div>`;
       })}
     </div>`;
@@ -98,19 +98,19 @@ export class VitolaSettingsView extends LitElement {
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
 
       <div class="card">
-        <h3>Score</h3>
+        <h3>${t("settings.scoreTitle")}</h3>
         ${segmented(SCALES, s.score_scale, (x) => x && this.save({ score_scale: x }), {
           clearable: false,
-          label: (x) => SCALE_LABELS[x],
+          label: (x) => t(SCALE_KEYS[x]),
         })}
-        <p class="muted">Changing the scale converts every score; nothing is lost.</p>
+        <p class="muted">${t("settings.scoreText")}</p>
       </div>
 
       <div class="card">
-        <h3>Rest after shipping</h3>
+        <h3>${t("settings.restTitle")}</h3>
         <div class="fields">
           ${goalField(
-            "Default rest goal",
+            t("settings.restGoal"),
             { amount: s.default_aging_goal == null ? "" : String(s.default_aging_goal), unit: s.default_aging_goal_unit ?? "weeks" },
             (amount, unit) => {
               const goal = goalValues(amount, unit);
@@ -118,74 +118,63 @@ export class VitolaSettingsView extends LitElement {
             },
           )}
         </div>
-        <p class="muted">
-          New purchases get this rest goal unless their cigar has its own. Each purchase shows fresh, resting or
-          ready, and Home Assistant gets a "ready to smoke" event when the goal is reached.
-        </p>
+        <p class="muted">${t("settings.restText")}</p>
       </div>
 
       <div class="card">
-        <h3>Weather at home</h3>
+        <h3>${t("settings.weatherHomeTitle")}</h3>
         <div class="fields">
-          ${entitySelect(this.hass, "Weather entity", s.weather_entity, (id) => id.startsWith("weather."), (x) => this.save({ weather_entity: x }))}
+          ${entitySelect(this.hass, t("settings.weatherEntity"), s.weather_entity, (id) => id.startsWith("weather."), (x) => this.save({ weather_entity: x }))}
         </div>
-        <p class="muted">Used for outdoor smokes at home: temperature, humidity, wind, gusts and the weather at the time.</p>
+        <p class="muted">${t("settings.weatherHomeText")}</p>
       </div>
 
       <div class="card">
-        <h3>Weather away from home</h3>
+        <h3>${t("settings.weatherAwayTitle")}</h3>
         <label class="check">
           <input
             type="checkbox"
             .checked=${!!s.online_weather}
             @change=${(e: Event) => this.save({ online_weather: (e.target as HTMLInputElement).checked })}
           />
-          Look up the weather for outdoor smokes away from home
+          ${t("settings.weatherAwayCheck")}
         </label>
-        <p class="muted">
-          Sends the place's coordinates (rounded to about 1 km) and the time of the smoke to Open-Meteo
-          (open-meteo.com), a free weather service, which returns the temperature, humidity, wind and weather for that
-          hour. Only for away places with coordinates; nothing is sent while this is off. Weather data by
-          Open-Meteo.com, CC BY 4.0.
-        </p>
+        <p class="muted">${t("settings.weatherAwayText")}</p>
       </div>
 
       <vitola-band-scan-settings .hass=${this.hass} .settings=${s}></vitola-band-scan-settings>
 
       <div class="card">
-        <h3>Calendar</h3>
+        <h3>${t("settings.calendarTitle")}</h3>
         <label class="check">
           <input
             type="checkbox"
             .checked=${!!s.calendar_smokes}
             @change=${(e: Event) => this.save({ calendar_smokes: (e.target as HTMLInputElement).checked })}
           />
-          Show smokes on the Vitola calendar
+          ${t("settings.calendarCheck")}
         </label>
-        <p class="muted">
-          The Vitola calendar always shows when purchases are ready to smoke and when humidification is due. With this on,
-          it also shows each smoke from the journal, with its score. Anyone who can see the calendar sees them.
-        </p>
+        <p class="muted">${t("settings.calendarText")}</p>
       </div>
 
       <div class="card">
         <div class="row">
-          <h3 class="grow">Labels and tags</h3>
-          <button class="link" @click=${() => navigate(this, { view: "labels" })}>Open</button>
+          <h3 class="grow">${t("settings.labelsTitle")}</h3>
+          <button class="link" @click=${() => navigate(this, { view: "labels" })}>${t("settings.open")}</button>
         </div>
-        <p class="muted">Print QR labels for humidors, shelves and boxes, and link Home Assistant's NFC tags to them.</p>
+        <p class="muted">${t("settings.labelsText")}</p>
       </div>
 
       <div class="card">
         <div class="row">
-          <h3 class="grow">Places</h3>
-          <button class="link" @click=${() => navigate(this, { view: "place-form" })}>Add place</button>
+          <h3 class="grow">${t("settings.placesTitle")}</h3>
+          <button class="link" @click=${() => navigate(this, { view: "place-form" })}>${t("settings.addPlace")}</button>
         </div>
         ${this.index.data.places.map((p) => {
           const linked = [p.temperature_entity, p.humidity_entity, p.pm25_entity].filter(Boolean).length;
           return html`<div class="line" @click=${() => navigate(this, { view: "place-form", id: p.id })}>
             <span class="grow">${p.name}</span>
-            <span class="muted">${label(p.setting)}${p.is_home ? (linked ? ` · ${linked} sensor${linked > 1 ? "s" : ""}` : " · home") : " · away"}</span>
+            <span class="muted">${enumLabel("setting", p.setting)} · ${p.is_home ? (linked ? t("settings.placeSensors", { count: linked }) : t("settings.placeHome")) : t("settings.placeAway")}</span>
           </div>`;
         })}
       </div>
@@ -193,14 +182,14 @@ export class VitolaSettingsView extends LitElement {
       <vitola-guest-list .hass=${this.hass} .index=${this.index}></vitola-guest-list>
 
       <div class="card">
-        <h3>Export</h3>
-        <p class="muted">Everything as one zip (to keep or move to another Home Assistant), or as spreadsheets.</p>
+        <h3>${t("settings.exportTitle")}</h3>
+        <p class="muted">${t("settings.exportText")}</p>
         <div class="row wrap">
-          <button @click=${() => this.download("zip")}>Everything with photos</button>
-          <button @click=${() => this.download("zip-no-photos")}>Without photos</button>
-          <button @click=${() => this.download("stock.csv")}>Stock (CSV)</button>
-          <button @click=${() => this.download("journal.csv")}>Journal (CSV)</button>
-          <button @click=${() => navigate(this, { view: "print" })}>Print list</button>
+          <button @click=${() => this.download("zip")}>${t("settings.exportZip")}</button>
+          <button @click=${() => this.download("zip-no-photos")}>${t("settings.exportNoPhotos")}</button>
+          <button @click=${() => this.download("stock.csv")}>${t("settings.exportStock")}</button>
+          <button @click=${() => this.download("journal.csv")}>${t("settings.exportJournal")}</button>
+          <button @click=${() => navigate(this, { view: "print" })}>${t("settings.printList")}</button>
         </div>
       </div>
 
@@ -209,18 +198,18 @@ export class VitolaSettingsView extends LitElement {
       ${this.renderImports()}
 
       <div class="card">
-        <h3>Your flavors</h3>
-        <p class="muted">Added to the flavor wheel under "Yours".</p>
+        <h3>${t("settings.flavorsTitle")}</h3>
+        <p class="muted">${t("settings.flavorsText")}</p>
         <div class="row wrap chips">
           ${s.custom_flavors.map(
             (tag) => html`<span class="chip">${tag}
-              <button class="link x" aria-label=${`Remove ${tag}`} @click=${() => this.save({ custom_flavors: s.custom_flavors.filter((t) => t !== tag) })}>✕</button>
+              <button class="link x" aria-label=${t("settings.removeFlavor", { tag })} @click=${() => this.save({ custom_flavors: s.custom_flavors.filter((x) => x !== tag) })}>✕</button>
             </span>`,
           )}
         </div>
         <form class="row" @submit=${this.addFlavor}>
-          <input class="grow" .value=${this._flavor} placeholder="e.g. barnyard" @input=${(e: InputEvent) => (this._flavor = (e.target as HTMLInputElement).value)} />
-          <button type="submit">Add</button>
+          <input class="grow" .value=${this._flavor} placeholder=${t("settings.flavorPlaceholder")} @input=${(e: InputEvent) => (this._flavor = (e.target as HTMLInputElement).value)} />
+          <button type="submit">${t("common.add")}</button>
         </form>
       </div>
     `;

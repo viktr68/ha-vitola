@@ -9,6 +9,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.vitola import stats
+from custom_components.vitola.messages import plain
 
 TODAY = date(2026, 12, 16)
 
@@ -196,7 +197,7 @@ def test_money(filled) -> None:
 
 def test_aging(filled) -> None:
     m, *_ = filled
-    a = _compute(m)["aging"]
+    a = plain(_compute(m)["aging"])  # bucket labels are messages (SPEC §6c)
     stock = {row["label"]: row["sticks"] for row in a["stock"]}
     assert stock["< 1 month"] == 5  # Oliva, Nov 20
     assert stock["6–12 months"] == 8  # Padrón, Mar 1

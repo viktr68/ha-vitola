@@ -4,7 +4,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Holding, Index } from "./api";
-import { cigarName, dateText, label } from "./format";
+import { cigarName, dateText, enumLabel, t } from "./format";
 import { goneCard } from "./gone";
 import { navigate } from "./nav";
 import { spotText } from "./spot";
@@ -38,17 +38,17 @@ export class VitolaBoxView extends LitElement {
   render() {
     const purchase = this.index.purchases.get(this.purchaseId);
     if (!purchase) {
-      return goneCard(this, "This box is no longer in Vitola", "Its purchase was deleted, so the label points nowhere now.");
+      return goneCard(this, t("box.goneTitle"), t("box.goneText"));
     }
     const cigar = this.index.cigars.get(purchase.cigar_id);
     const holdings = this.index.data.holdings.filter((h) => h.purchase_id === purchase.id);
     const left = holdings.reduce((n, h) => n + h.quantity, 0);
     const first = firstHolding(this.index, purchase.id);
     const facts = [
-      label(purchase.packaging),
-      purchase.box_code ? `code ${purchase.box_code}` : "",
-      purchase.box_date ? `box date ${dateText(this.hass, purchase.box_date)}` : "",
-      purchase.received_on ? `received ${dateText(this.hass, purchase.received_on)}` : "",
+      enumLabel("packaging", purchase.packaging),
+      purchase.box_code ? t("box.code", { code: purchase.box_code }) : "",
+      purchase.box_date ? t("box.boxDate", { date: dateText(this.hass, purchase.box_date) }) : "",
+      purchase.received_on ? t("box.received", { date: dateText(this.hass, purchase.received_on) }) : "",
     ].filter(Boolean);
     return html`
       <div class="card">
@@ -64,12 +64,14 @@ export class VitolaBoxView extends LitElement {
               )}
             </div>`
           : html`<p class="muted">
-              No sticks left from this box (${purchase.smoked_count} smoked${purchase.given_away_count ? `, ${purchase.given_away_count} given away` : ""}).
-              ${this.smoke ? "Pick another stick of this cigar below, or one from your humidors." : ""}
+              ${purchase.given_away_count
+                ? t("box.noneLeftGiven", { smoked: purchase.smoked_count, given: purchase.given_away_count })
+                : t("box.noneLeft", { smoked: purchase.smoked_count })}
+              ${this.smoke ? t("box.pickAnother") : ""}
             </p>`}
         ${first
           ? html`<div class="row wrap">
-              <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: first.id })}>Log a smoke from this box</button>
+              <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: first.id })}>${t("box.logSmoke")}</button>
             </div>`
           : nothing}
       </div>

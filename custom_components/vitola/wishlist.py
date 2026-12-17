@@ -66,7 +66,7 @@ def active_for(manager: VitolaManager, cigar_id: str) -> dict[str, Any] | None:
 def get(manager: VitolaManager, entry_id: str | None) -> dict[str, Any]:
     entry = _entries(manager).get(entry_id or "")
     if entry is None:
-        raise VitolaError("not_found", f"No wishlist entry {entry_id}")
+        raise VitolaError("not_found", "no_wishlist_entry", id=str(entry_id))
     return entry
 
 
@@ -132,9 +132,7 @@ def restore(manager: VitolaManager, entry_id: str) -> dict[str, Any]:
     if not entry["bought_on"]:
         return entry
     if active_for(manager, entry["cigar_id"]) is not None:
-        raise VitolaError(
-            "exists", f"{manager.cigar_label(entry['cigar_id'])} is already on the wishlist"
-        )
+        raise VitolaError("exists", "already_on_wishlist", cigar=manager.cigar_label(entry["cigar_id"]))
     entry["bought_on"] = None
     entry["purchase_id"] = None
     entry["updated_at"] = dt_util.utcnow().isoformat()
@@ -161,7 +159,7 @@ def mark_bought(manager: VitolaManager, purchase: dict[str, Any]) -> dict[str, A
 def check_cigar_delete(manager: VitolaManager, cigar_id: str) -> None:
     """Refuse deleting a cigar that is on the list (SPEC §4, like purchases and reviews)."""
     if active_for(manager, cigar_id) is not None:
-        raise VitolaError("in_use", "Take this cigar off the wishlist first")
+        raise VitolaError("in_use", "off_wishlist_first")
 
 
 def drop_cigar(manager: VitolaManager, cigar_id: str) -> None:

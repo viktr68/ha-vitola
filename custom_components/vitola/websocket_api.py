@@ -20,6 +20,7 @@ from .flavors import FLAVOR_WHEEL
 from . import bandscan, importer, linkreader, services, sessions, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
+from .messages import NOT_LOADED, send_error, wire
 
 _PLACEMENT = vol.Schema(
     {
@@ -99,6 +100,20 @@ def _manager(hass: HomeAssistant) -> VitolaManager | None:
     return entries[0].runtime_data.manager if entries else None
 
 
+def send_vitola_error(connection: websocket_api.ActiveConnection, msg_id: int, err: VitolaError) -> None:
+    """A refusal as a websocket error: English message, plus key and placeholders (nested
+    messages as {key, params}) so the panel shows it in the user's language (SPEC §6c)."""
+    message = err.as_message()
+    connection.send_error(
+        msg_id,
+        err.code,
+        str(err),
+        translation_key=err.translation_key,
+        translation_domain=DOMAIN,
+        translation_placeholders=message.as_dict()["params"],
+    )
+
+
 def _with_manager(
     func: Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any], VitolaManager], None],
 ) -> Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any]], None]:
@@ -110,12 +125,12 @@ def _with_manager(
     ) -> None:
         manager = _manager(hass)
         if manager is None:
-            connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+            send_error(connection, msg["id"], "not_loaded", NOT_LOADED)
             return
         try:
             func(hass, connection, msg, manager)
         except VitolaError as err:
-            connection.send_error(msg["id"], err.code, str(err))
+            send_vitola_error(connection, msg["id"], err)
 
     return handler
 
@@ -129,12 +144,12 @@ def _with_manager_async(func):
     ) -> None:
         manager = _manager(hass)
         if manager is None:
-            connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+            send_error(connection, msg["id"], "not_loaded", NOT_LOADED)
             return
         try:
             await func(hass, connection, msg, manager)
         except VitolaError as err:
-            connection.send_error(msg["id"], err.code, str(err))
+            send_vitola_error(connection, msg["id"], err)
 
     return handler
 
@@ -145,7 +160,7 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     """Return the installed version and record counts."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_loaded", "Vitola is not loaded")
+        send_error(connection, msg["id"], "not_loaded", NOT_LOADED)
         return
     runtime = entries[0].runtime_data
     connection.send_result(
@@ -197,11 +212,13 @@ def ws_stats(hass, connection, msg, manager: VitolaManager) -> None:
     """Figures for the Stats screen (SPEC §9b)."""
     connection.send_result(
         msg["id"],
-        stats.compute(
-            manager.data,
-            period=msg["period"],
-            score_scale=int(manager.settings["score_scale"]),
-            default_currency=hass.config.currency,
+        wire(
+            stats.compute(
+                manager.data,
+                period=msg["period"],
+                score_scale=int(manager.settings["score_scale"]),
+                default_currency=hass.config.currency,
+            )
         ),
     )
 
@@ -550,7 +567,7 @@ async def ws_read_link(hass, connection, msg, manager: VitolaManager) -> None:
     try:
         result = await linkreader.async_read_link(manager, msg["url"])
     except linkreader.LinkError as err:
-        connection.send_error(msg["id"], "link", str(err))
+        send_error(connection, msg["id"], "link", err.message)
         return
     connection.send_result(msg["id"], result)
 
@@ -566,7 +583,7 @@ async def ws_link_image(hass, connection, msg, manager: VitolaManager) -> None:
         content = await linkreader.async_fetch_image(msg["url"])
         processed = await hass.async_add_executor_job(process_upload, content, manager.photo_dir)
     except (linkreader.LinkError, PhotoError) as err:
-        connection.send_error(msg["id"], "link", str(err))
+        send_error(connection, msg["id"], "link", err.message)
         return
     photo = manager.add_photo(
         {
@@ -624,7 +641,7 @@ async def ws_climate_purchases(hass, connection, msg, manager: VitolaManager) ->
 def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
     """Suggestions from what is in stock now, for the picker's answers. Reads only."""
     values = {k: v for k, v in msg.items() if k not in ("id", "type")}
-    connection.send_result(msg["id"], services.suggest(manager, values))
+    connection.send_result(msg["id"], wire(services.suggest(manager, values)))
 
 
 # ----- live smoke sessions (SPEC §9d) ---------------------------------------------

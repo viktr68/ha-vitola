@@ -5,7 +5,7 @@ import { define } from "./define";
 import { html, nothing } from "lit";
 import { cigarPhotoId, type Index, type Review } from "./api";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { cigarName, scoreText } from "./format";
+import { cigarName, scoreText, t } from "./format";
 import { navigate } from "./nav";
 
 interface ReviewCardConfig extends BaseConfig {
@@ -29,7 +29,7 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
   }
 
   protected defaultTitle() {
-    return this.count > 1 ? "Last reviews" : "Last review";
+    return this.count > 1 ? t("card.reviewTitleMany") : t("card.reviewTitle");
   }
 
   private get count(): number {
@@ -51,7 +51,7 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
   protected body(index: Index) {
     const reviews = this.reviews(index);
     if (!reviews.length) {
-      return html`<div class="muted">${this._config.only_mine ? "You have no reviews yet." : "No reviews yet."}</div>`;
+      return html`<div class="muted">${this._config.only_mine ? t("card.reviewNoneMine") : t("card.reviewNone")}</div>`;
     }
     return reviews.map((r) => this.row(index, r));
   }
@@ -85,10 +85,10 @@ define("vitola-last-review-card", VitolaLastReviewCard);
 class VitolaLastReviewCardEditor extends VitolaCardEditor<ReviewCardConfig> {
   protected fields() {
     return html`
-      ${this.text("title", "Title (optional)", "Last review")}
-      ${this.select<number>("count", "How many", [1, 2, 3, 5, MAX].map((n) => [n, n === 1 ? "The last one" : `The last ${n}`] as [number, string]), 1)}
-      ${this.check("only_mine", "Only my reviews (the signed-in user's)", false)}
-      ${this.check("show_photos", "Show cigar pictures")}
+      ${this.text("title", t("card.editorTitle"), t("card.reviewTitle"))}
+      ${this.select<number>("count", t("card.reviewCount"), [1, 2, 3, 5, MAX].map((n) => [n, t("card.reviewLastN", { count: n })] as [number, string]), 1)}
+      ${this.check("only_mine", t("card.reviewOnlyMine"), false)}
+      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
     `;
   }
 }

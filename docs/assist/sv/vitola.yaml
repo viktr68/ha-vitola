@@ -1,0 +1,61 @@
+# Vitolas meningar för Home Assistants inbyggda röstassistent (svenska).
+#
+# Kopiera filen till <config>/custom_sentences/sv/vitola.yaml och starta om
+# Home Assistant. AI-assistenter behöver den inte: de får Vitolas intents som verktyg.
+#
+# Vitola svarar från sin egen data; inget här skickas någonstans.
+# Lägg gärna till egna sätt att fråga; behåll platsnamnen (cigar, humidor).
+language: "sv"
+intents:
+  VitolaCountSticks:
+    data:
+      - sentences:
+          - "hur många cigarrer har jag [totalt|sammanlagt]"
+          - "hur många cigarrer (har jag|finns det) i [alla] [mina] humidorer[na]"
+          - "hur många cigarrer (har jag|finns det) i [min] {vitola_humidor:humidor}"
+          - "vad (finns|har jag) i [min] {vitola_humidor:humidor}"
+          - "hur många {vitola_cigar:cigar} har jag"
+          - "hur många {vitola_cigar:cigar} har jag i [min] {vitola_humidor:humidor}"
+          - "hur många {vitola_cigar:cigar} (finns det kvar|har jag kvar|är kvar)"
+  VitolaWhereIs:
+    data:
+      - sentences:
+          - "var (är|ligger|finns) [mina] {vitola_cigar:cigar}"
+          - "var har jag [mina] {vitola_cigar:cigar}"
+          - "var förvarar jag [mina] {vitola_cigar:cigar}"
+  VitolaHumidorStatus:
+    data:
+      - sentences:
+          - "hur mår [alla] [mina] humidorer[na]"
+          - "humidorstatus"
+          - "status för [alla] [mina] humidorer[na]"
+          - "hur mår [min] {vitola_humidor:humidor}"
+          - "hur är (fukten|luftfuktigheten) i [min] {vitola_humidor:humidor}"
+          - "status för [min] {vitola_humidor:humidor}"
+  VitolaLastSmoke:
+    data:
+      - sentences:
+          - "vad rökte jag senast"
+          - "vad var min senaste (cigarrstund|rökning|cigarr)"
+          - "vilken var den senaste cigarren jag rökte"
+          - "när rökte jag senast [en|ett|min] {vitola_cigar:cigar}"
+          - "när var min senaste {vitola_cigar:cigar}"
+  VitolaLowStock:
+    data:
+      - sentences:
+          - "vad håller på att ta slut"
+          - "vad börjar ta slut"
+          - "vilka cigarrer (håller på att ta|börjar ta) slut"
+          - "har jag ont om (något|cigarrer)"
+  VitolaSmoke:
+    data:
+      - sentences:
+          - "jag (röker|tar) [en|ett|min] {vitola_cigar:cigar} (från|ur) [min] {vitola_humidor:humidor}"
+          - "jag röker [en|ett|min] {vitola_cigar:cigar}"
+          - "ta [en|ett] {vitola_cigar:cigar} (ur|från) [min] {vitola_humidor:humidor}"
+          - "(logga|markera) [en|ett] {vitola_cigar:cigar} som rökt"
+lists:
+  vitola_cigar:
+    wildcard: true
+  vitola_humidor:
+    wildcard: true

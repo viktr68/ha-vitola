@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 
 from . import myhumidor
 from .manager import VitolaError, VitolaManager
+from .messages import Msg
 from .models import SHAPES
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,10 +68,11 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f​-‏ -‮⁦-⁩]")
 
 
 class BandScanError(VitolaError):
-    """The band could not be read. The message is shown to the user as it is."""
+    """The band could not be read: "Couldn't read the band: <reason>." The reason is a
+    `bandscan.*` text (strings/<lang>.json), so its closing period survives (SPEC §6c)."""
 
-    def __init__(self, message: str) -> None:
-        super().__init__("band_scan", message)
+    def __init__(self, reason: str, /, **params: Any) -> None:
+        super().__init__("band_scan", "band_scan_failed", reason=Msg(f"bandscan.{reason}", **params))
 
 
 # ----- is it available -----------------------------------------------------------
@@ -144,13 +146,13 @@ def _clean_text(value: Any) -> str:
 def clean_answer(data: Any) -> dict[str, str]:
     """Only the asked-for keys, as short plain strings. Raises when it does not fit."""
     if not isinstance(data, dict):
-        raise BandScanError("Couldn't read the band: the answer was not in the expected form.")
+        raise BandScanError("bad_answer")
     found = data.get("band_found")
     if found is False or (isinstance(found, str) and found.strip().lower() in ("false", "no")):
-        raise BandScanError("Couldn't read the band: no band was found in the photo.")
+        raise BandScanError("no_band")
     fields = {key: _clean_text(data.get(key)) for key in TEXT_FIELDS}
     if not any(fields.values()):
-        raise BandScanError("Couldn't read the band: nothing on it could be read.")
+        raise BandScanError("nothing_read")
     return fields
 
 
@@ -192,13 +194,13 @@ async def async_scan(
     """Ask AI Task to read a band. Saves nothing; returns suggestions and matches."""
     state = status(hass, manager)
     if AI_TASK not in hass.config.components or not hass.services.has_service(AI_TASK, SERVICE):
-        raise BandScanError("Couldn't read the band: AI Task is not set up in Home Assistant.")
+        raise BandScanError("no_ai_task")
     if entity_id is None:
         entity_id = state["entity_id"]
     elif entity_id not in {e["entity_id"] for e in state["entities"]}:
-        raise BandScanError(f"Couldn't read the band: {entity_id} is not an AI Task entity that reads images.")
+        raise BandScanError("not_ai_task_entity", entity_id=entity_id)
     if entity_id is None:
-        raise BandScanError("Couldn't read the band: no AI Task entity that reads images is set up.")
+        raise BandScanError("no_entity")
 
     if photo_id is not None:
         manager.get("photos", photo_id)  # must exist
@@ -207,7 +209,7 @@ async def async_scan(
     elif media_content_id:
         media_type = "image/jpeg" if media_content_id.startswith("media-source://camera/") else None
     else:
-        raise BandScanError("Couldn't read the band: no photo given.")
+        raise BandScanError("no_photo")
 
     attachment = {"media_content_id": media_content_id}
     if media_type:
@@ -225,10 +227,10 @@ async def async_scan(
                 AI_TASK, SERVICE, request, blocking=True, return_response=True
             )
     except TimeoutError as err:
-        raise BandScanError("Couldn't read the band: the AI service took too long.") from err
+        raise BandScanError("timeout") from err
     except Exception as err:  # noqa: BLE001 - any failure of someone else's AI service is quiet
         _LOGGER.debug("Band scan with %s failed: %r", entity_id, err)
-        raise BandScanError("Couldn't read the band: the AI service gave an error.") from err
+        raise BandScanError("ai_error") from err
 
     fields = clean_answer(response.get("data") if isinstance(response, dict) else None)
     suggestions: dict[str, Any] = {k: v for k, v in fields.items() if v}

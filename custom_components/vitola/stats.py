@@ -13,18 +13,20 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
+from .messages import Msg
 from .models import STRENGTHS, THIRDS
 
 PERIODS = ["12m", "year", "all"]
 
 # Rest buckets in days: [low, high); the last one is open.
-REST_BUCKETS: list[tuple[str, int, int | None]] = [
-    ("< 1 month", 0, 30),
-    ("1–3 months", 30, 91),
-    ("3–6 months", 91, 183),
-    ("6–12 months", 183, 365),
-    ("1–2 years", 365, 730),
-    ("2+ years", 730, None),
+# Labels are messages (strings/<lang>.json "stats"), so the panel shows them translated.
+REST_BUCKETS: list[tuple[Msg, int, int | None]] = [
+    (Msg("stats.rest_under_1m"), 0, 30),
+    (Msg("stats.rest_1_3m"), 30, 91),
+    (Msg("stats.rest_3_6m"), 91, 183),
+    (Msg("stats.rest_6_12m"), 183, 365),
+    (Msg("stats.rest_1_2y"), 365, 730),
+    (Msg("stats.rest_2y_plus"), 730, None),
 ]
 
 # Longer all-time spans are shown per year instead of per month.

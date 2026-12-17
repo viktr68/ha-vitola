@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { errorText, fromLocalInput, scoreToScale, toLocalInput } from "./format";
+import { enumLabel, errorText, fromLocalInput, scoreToScale, t, toLocalInput } from "./format";
 import {
   gatheringApi,
   gatheringOf,
@@ -68,47 +68,47 @@ export class VitolaGatheringForm extends LitElement {
 
   render() {
     const g = gatheringOf(this.index, this.gatheringId);
-    if (!g) return html`<div class="card">This gathering was deleted.</div>`;
+    if (!g) return html`<div class="card">${t("gathering.deleted")}</div>`;
     return html`
       <div class="card">
         <div class="fields">
           <label class="field wide">
-            Title
-            <input .value=${this._title} placeholder="Friday on the veranda" @input=${(e: InputEvent) => (this._title = (e.target as HTMLInputElement).value)} />
+            ${t("gathering.title")}
+            <input .value=${this._title} placeholder=${t("gathering.titlePlaceholder")} @input=${(e: InputEvent) => (this._title = (e.target as HTMLInputElement).value)} />
           </label>
           <label class="field started">
-            Started
+            ${t("gathering.started")}
             <input type="datetime-local" .value=${this._started} @change=${(e: Event) => (this._started = (e.target as HTMLInputElement).value)} />
           </label>
           <label class="field">
-            Place
+            ${t("gathering.place")}
             <select @change=${(e: Event) => {
               const id = (e.target as HTMLSelectElement).value || null;
               this._place = id;
               if (id) this._setting = this.index.places.get(id)!.setting;
             }}>
-              <option value="" ?selected=${!this._place}>Not set</option>
+              <option value="" ?selected=${!this._place}>${t("common.notSet")}</option>
               ${this.index.data.places.map((p) => html`<option value=${p.id} ?selected=${p.id === this._place}>${p.name}</option>`)}
             </select>
           </label>
         </div>
-        ${segmented(SETTINGS, this._setting as (typeof SETTINGS)[number] | null, (s) => (this._setting = s))}
+        ${segmented(SETTINGS, this._setting as (typeof SETTINGS)[number] | null, (s) => (this._setting = s), { label: (s) => enumLabel("setting", s) })}
         <label class="field spaced">
-          Notes
+          ${t("gathering.notes")}
           <textarea .value=${this._notes} @input=${(e: InputEvent) => (this._notes = (e.target as HTMLTextAreaElement).value)}></textarea>
         </label>
-        <p class="muted hint">Each smoke here that still has the old place or time follows a change; ones changed on their own keep theirs.</p>
+        <p class="muted hint">${t("gathering.followHint")}</p>
       </div>
 
       <div class="card">
-        <h3>Photos</h3>
+        <h3>${t("gathering.photos")}</h3>
         <vitola-photos .hass=${this.hass} .photoIds=${this._photos} kind="smoke" editable @photos-changed=${(e: CustomEvent<string[]>) => (this._photos = e.detail)}></vitola-photos>
       </div>
 
       <div class="card">
-        <h3>Who was there</h3>
+        <h3>${t("gathering.whoWasThere")}</h3>
         ${g.people.map((p) => this.renderPerson(p))}
-        <h3>Add people</h3>
+        <h3>${t("gathering.addPeople")}</h3>
         <vitola-gathering-people
           .hass=${this.hass}
           .index=${this.index}
@@ -120,10 +120,10 @@ export class VitolaGatheringForm extends LitElement {
 
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="actions">
-        <button class="danger" ?disabled=${this._busy} @click=${this.deleteGathering}>Delete</button>
+        <button class="danger" ?disabled=${this._busy} @click=${this.deleteGathering}>${t("common.delete")}</button>
         <span class="grow"></span>
-        <button @click=${() => back(this)}>Cancel</button>
-        <button class="primary" ?disabled=${this._busy} @click=${this.save}>Save</button>
+        <button @click=${() => back(this)}>${t("common.cancel")}</button>
+        <button class="primary" ?disabled=${this._busy} @click=${this.save}>${t("common.save")}</button>
       </div>
     `;
   }
@@ -133,16 +133,16 @@ export class VitolaGatheringForm extends LitElement {
     if (p.user_id) {
       const count = reviewsIn(this.index, g).filter((r) => r.smoked_by === p.user_id).length;
       return html`<div class="line">
-        <span class="grow">${userName(this._users, p.user_id, this.hass.user?.id)} <span class="muted">· ${count ? `${count} smoke${count > 1 ? "s" : ""}` : "no smoke yet"}</span></span>
-        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, count ? "Their review stays in the journal, no longer part of this gathering." : "")}>Remove</button>
+        <span class="grow">${userName(this._users, p.user_id, this.hass.user?.id)} <span class="muted">· ${count ? t("gathering.smokes", { count }) : t("gathering.noSmokeYet")}</span></span>
+        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, count ? t("gathering.reviewStays") : "")}>${t("common.remove")}</button>
       </div>`;
     }
     const scale = Number(this.index.settings.score_scale);
     const shown = scoreToScale(this.index.settings, p.score ?? null);
     return html`<div class="line guest">
       <div class="row">
-        <span class="grow">${guestName(this.index, p.guest_id)} <span class="muted">· ${guestCigarText(this.index, p) || "cigar not noted"}${p.purchase_id ? ", from my humidor" : ""}</span></span>
-        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, p.purchase_id ? "The stick stays given away to them." : "")}>Remove</button>
+        <span class="grow">${guestName(this.index, p.guest_id)} <span class="muted">· ${guestCigarText(this.index, p) || t("gathering.cigarNotNoted")}${p.purchase_id ? ", " + t("gathering.fromMyHumidor") : ""}</span></span>
+        <button class="link danger" ?disabled=${this._busy} @click=${() => this.removePerson(p, p.purchase_id ? t("gathering.stickStays") : "")}>${t("common.remove")}</button>
       </div>
       <div class="row">
         <input
@@ -151,8 +151,8 @@ export class VitolaGatheringForm extends LitElement {
           inputmode="decimal"
           min="0"
           max=${scale}
-          placeholder="Score"
-          aria-label="Their score"
+          placeholder=${t("gathering.score")}
+          aria-label=${t("gathering.theirScore")}
           .value=${shown == null ? "" : String(shown)}
           @change=${(e: Event) => {
             const raw = (e.target as HTMLInputElement).value;
@@ -160,10 +160,10 @@ export class VitolaGatheringForm extends LitElement {
           }}
         />
         ${!p.cigar_id
-          ? html`<input placeholder="What they smoked" .value=${p.cigar_text ?? ""} @change=${(e: Event) => this.updatePerson(p, { cigar_text: (e.target as HTMLInputElement).value })} />`
+          ? html`<input placeholder=${t("gathering.whatSmoked")} .value=${p.cigar_text ?? ""} @change=${(e: Event) => this.updatePerson(p, { cigar_text: (e.target as HTMLInputElement).value })} />`
           : nothing}
       </div>
-      <input class="note" placeholder="Their verdict, in a line" .value=${p.note ?? ""} @change=${(e: Event) => this.updatePerson(p, { note: (e.target as HTMLInputElement).value })} />
+      <input class="note" placeholder=${t("gathering.verdict")} .value=${p.note ?? ""} @change=${(e: Event) => this.updatePerson(p, { note: (e.target as HTMLInputElement).value })} />
     </div>`;
   }
 
@@ -185,15 +185,15 @@ export class VitolaGatheringForm extends LitElement {
 
   private removePerson(p: PersonLine, note: string) {
     const who = p.user_id ? userName(this._users, p.user_id) : guestName(this.index, p.guest_id);
-    if (!confirm(`Take ${who} off this gathering?${note ? " " + note : ""}`)) return;
+    if (!confirm(t("gathering.confirmRemove", { who }) + (note ? " " + note : ""))) return;
     return this.run(() => gatheringApi.removePerson(this.hass, this.gatheringId, p.id));
   }
 
   private save = () =>
     this.run(async () => {
-      if (!this._started) throw new Error("When was it?");
+      if (!this._started) throw new Error(t("gathering.errWhen"));
       const { people, error } = toPeople(this._people.filter((d) => d.who || d.name), Number(this.index.settings.score_scale));
-      if (error) throw new Error(error.charAt(0).toUpperCase() + error.slice(1));
+      if (error) throw new Error(error);
       await gatheringApi.update(this.hass, this.gatheringId, {
         title: this._title,
         notes: this._notes,
@@ -208,7 +208,7 @@ export class VitolaGatheringForm extends LitElement {
     });
 
   private deleteGathering = () => {
-    if (!confirm("Delete this gathering and its photos? Everyone's reviews stay in the journal, and given-away sticks stay given away.")) return;
+    if (!confirm(t("gathering.confirmDelete"))) return;
     return this.run(async () => {
       await gatheringApi.remove(this.hass, this.gatheringId);
       navigate(this, { view: "journal" }, true);

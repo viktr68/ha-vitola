@@ -2,7 +2,7 @@
 // Kept apart from api.ts so other features' edits there don't meet these.
 
 import type { Condition, Hass, Index, Review } from "./api";
-import { cigarName, dateTimeText } from "./format";
+import { cigarName, dateTimeText, t } from "./format";
 
 /** One person present: an HA user (their stick is their review) or a guest. */
 export interface PersonLine {
@@ -119,18 +119,18 @@ export function reviewsIn(index: Index, gathering: Gathering): Review[] {
 
 export function userName(list: User[], id: string | null | undefined, me?: string): string {
   if (!id) return "";
-  const name = list.find((u) => u.id === id)?.name || "Someone";
-  return id === me ? `${name} (you)` : name;
+  const name = list.find((u) => u.id === id)?.name || t("gathering.someone");
+  return id === me ? t("gathering.you", { name }) : name;
 }
 
 export function guestName(index: Index, id: string | null | undefined): string {
-  return (id && index.data.guests?.find((g) => g.id === id)?.name) || "Guest";
+  return (id && index.data.guests?.find((g) => g.id === id)?.name) || t("gathering.guest");
 }
 
 /** "Alex, Sam and Guest One" */
 export function namesText(names: string[]): string {
   if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("gathering.namesAnd", { first: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
 /** Everyone present, as names. */
@@ -164,7 +164,7 @@ export function guestCigarText(index: Index, line: PersonLine): string {
 export function gatheringTitle(hass: Hass, index: Index, g: Gathering): string {
   if (g.title) return g.title;
   const place = g.place_id ? index.places.get(g.place_id)?.name : undefined;
-  return place ? `At ${place}` : `Smoking with others, ${dateTimeText(hass, g.started_at)}`;
+  return place ? t("gathering.atPlace", { place }) : t("gathering.titleDefault", { when: dateTimeText(hass, g.started_at) });
 }
 
 /** Gatherings from the last day that `userId` hasn't added a smoke to (SPEC §4c). */

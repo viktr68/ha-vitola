@@ -3,7 +3,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { THIRDS, cigarPhotoId, type Hass, type Index, type Review } from "./api";
-import { CONDITION_LABELS, cigarName, conditionText, dateTimeText, label, scoreText } from "./format";
+import { CONDITION_ORDER, conditionLabel, cigarName, conditionText, dateTimeText, enumLabel, flavorLabel, scoreText, t } from "./format";
 import {
   gatheringApi,
   gatheringOf,
@@ -19,6 +19,7 @@ import {
 import { navigate } from "./nav";
 import "./photos";
 import { shared } from "./styles";
+import { thirdTitle } from "./third-fields";
 
 export class VitolaGatheringView extends LitElement {
   static properties = {
@@ -39,50 +40,50 @@ export class VitolaGatheringView extends LitElement {
 
   render() {
     const g = gatheringOf(this.index, this.gatheringId);
-    if (!g) return html`<div class="card">This gathering was deleted.</div>`;
+    if (!g) return html`<div class="card">${t("gathering.deleted")}</div>`;
     const me = this.hass.user?.id;
     const place = g.place_id ? this.index.places.get(g.place_id) : undefined;
     const reviews = reviewsIn(this.index, g);
     const joined = reviews.some((r) => r.smoked_by === me);
     const waiting = g.people.filter((p) => p.user_id && !reviews.some((r) => r.smoked_by === p.user_id));
     const guestLines = g.people.filter((p) => !p.user_id);
-    const conditions = Object.entries(g.conditions).filter(([k, c]) => CONDITION_LABELS[k] && conditionText(k, c));
+    const conditions = Object.entries(g.conditions).filter(([k, c]) => CONDITION_ORDER.includes(k) && conditionText(k, c));
     return html`
       <div class="card">
         <h2>${gatheringTitle(this.hass, this.index, g)}</h2>
-        <div class="muted">${[dateTimeText(this.hass, g.started_at), place?.name, g.setting && place?.setting !== g.setting ? label(g.setting).toLowerCase() : ""].filter(Boolean).join(" · ")}</div>
-        <div class="muted">With ${namesText(peopleNames(this.index, this._users, g, me))}</div>
+        <div class="muted">${[dateTimeText(this.hass, g.started_at), place?.name, g.setting && place?.setting !== g.setting ? enumLabel("setting", g.setting).toLowerCase() : ""].filter(Boolean).join(" · ")}</div>
+        <div class="muted">${t("gathering.with", { names: namesText(peopleNames(this.index, this._users, g, me)) })}</div>
         ${g.notes ? html`<p class="notes">${g.notes}</p>` : nothing}
         ${conditions.length
-          ? html`<div class="conditions">${conditions.map(([k, c]) => html`<span class="chip">${CONDITION_LABELS[k]} ${conditionText(k, c)}</span>`)}</div>`
+          ? html`<div class="conditions">${conditions.map(([k, c]) => html`<span class="chip">${conditionLabel(k)} ${conditionText(k, c)}</span>`)}</div>`
           : nothing}
       </div>
 
       ${!joined
-        ? html`<button class="primary wide" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>Add my smoke</button>`
+        ? html`<button class="primary wide" @click=${() => navigate(this, { view: "review-form", gatheringId: g.id })}>${t("gathering.addMySmoke")}</button>`
         : nothing}
 
       <div class="card">
-        <h3>Sticks</h3>
+        <h3>${t("gathering.sticks")}</h3>
         ${reviews.map((r) => this.renderReview(r))}
         ${waiting.map(
           (p) => html`<div class="stick waiting">
             <div class="who">${userName(this._users, p.user_id, me)}</div>
-            <div class="muted">Hasn't added a smoke yet.</div>
+            <div class="muted">${t("gathering.hasntAdded")}</div>
           </div>`,
         )}
-        ${!reviews.length && !waiting.length ? html`<p class="muted">No household smokes yet.</p>` : nothing}
+        ${!reviews.length && !waiting.length ? html`<p class="muted">${t("gathering.noHouseholdSmokes")}</p>` : nothing}
       </div>
 
       ${guestLines.length
         ? html`<div class="card">
-            <h3>Guests</h3>
-            <p class="muted hint">Their verdicts as jotted down; not reviews, and not in any average.</p>
+            <h3>${t("gathering.guests")}</h3>
+            <p class="muted hint">${t("gathering.guestsHint")}</p>
             ${guestLines.map(
               (p) => html`<div class="stick">
                 <div class="grow">
                   <div class="who">${guestName(this.index, p.guest_id)}</div>
-                  <div class="muted">${guestCigarText(this.index, p) || "Cigar not noted"}${p.purchase_id ? " · from my humidor" : p.cigar_id || p.cigar_text ? " · brought their own" : ""}</div>
+                  <div class="muted">${guestCigarText(this.index, p) || t("gathering.cigarNotNotedCap")}${p.purchase_id ? " · " + t("gathering.fromMyHumidor") : p.cigar_id || p.cigar_text ? " · " + t("gathering.broughtOwnLower") : ""}</div>
                   ${p.note ? html`<div class="muted clip">“${p.note}”</div>` : nothing}
                 </div>
                 ${p.score != null ? html`<span class="score guest">${scoreText(this.index.settings, p.score)}</span>` : nothing}
@@ -98,7 +99,7 @@ export class VitolaGatheringView extends LitElement {
         : nothing}
 
       <div class="actions">
-        <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>Edit</button>
+        <button class="primary" @click=${() => navigate(this, { view: "gathering-form", id: g.id })}>${t("common.edit")}</button>
       </div>
     `;
   }
@@ -123,35 +124,34 @@ export class VitolaGatheringView extends LitElement {
     for (const r of reviews) byCigar.set(r.cigar_id, [...(byCigar.get(r.cigar_id) ?? []), r]);
     const same = [...byCigar.entries()].filter(([, rs]) => rs.length > 1);
     if (!same.length) return nothing;
-    const me = this.hass.user?.id;
     return same.map(([cigarId, rs]) => {
-      const rows = THIRDS.map((t) => {
-        const tags = [...new Set(rs.flatMap((r) => r.thirds[t].flavors.map((f) => f.tag)))].sort();
-        return { t, tags };
+      const rows = THIRDS.map((third) => {
+        const tags = [...new Set(rs.flatMap((r) => r.thirds[third].flavors.map((f) => f.tag)))].sort();
+        return { third, tags };
       }).filter((row) => row.tags.length);
       return html`<div class="card">
-        <h3>${cigarName(this.index.cigars.get(cigarId))}, compared</h3>
+        <h3>${t("gathering.compared", { cigar: cigarName(this.index.cigars.get(cigarId)) })}</h3>
         ${rows.length
           ? html`<div class="table-wrap"><table>
               <thead>
-                <tr><th></th>${rs.map((r) => html`<th>${userName(this._users, r.smoked_by, me).replace(" (you)", "")}</th>`)}</tr>
+                <tr><th></th>${rs.map((r) => html`<th>${userName(this._users, r.smoked_by)}</th>`)}</tr>
               </thead>
               <tbody>
                 ${rows.map(
-                  ({ t, tags }) => html`<tr class="third"><td colspan=${rs.length + 1}>${label(t)} third</td></tr>
+                  ({ third, tags }) => html`<tr class="third"><td colspan=${rs.length + 1}>${thirdTitle(third)}</td></tr>
                     ${tags.map(
                       (tag) => html`<tr>
-                        <td>${tag}</td>
+                        <td>${flavorLabel(tag)}</td>
                         ${rs.map((r) => {
-                          const n = r.thirds[t].flavors.find((f) => f.tag === tag)?.intensity ?? 0;
-                          return html`<td class="dots" aria-label=${n ? `${n} of 3` : "not noted"}>${n ? "●".repeat(n) : "·"}</td>`;
+                          const n = r.thirds[third].flavors.find((f) => f.tag === tag)?.intensity ?? 0;
+                          return html`<td class="dots" aria-label=${n ? t("gathering.intensity", { n }) : t("gathering.notNoted")}>${n ? "●".repeat(n) : "·"}</td>`;
                         })}
                       </tr>`,
                     )}`,
                 )}
               </tbody>
             </table></div>`
-          : html`<p class="muted">No flavors noted yet.</p>`}
+          : html`<p class="muted">${t("gathering.noFlavors")}</p>`}
       </div>`;
     });
   }

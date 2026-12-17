@@ -10,6 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .messages import languages, render
 
 # The minor version that added stock counts (SPEC §4b). Other features may take
 # the same number on their branches; renumber here when merging.
@@ -24,10 +25,20 @@ def _now() -> str:
     return dt_util.utcnow().isoformat()
 
 
-def _default_places() -> dict[str, dict[str, Any]]:
-    """The two places every install starts with (SPEC §4, Place)."""
+DEFAULT_PLACES = (("places.home_indoor", "indoor"), ("places.home_outdoor", "outdoor"))
+
+
+def default_place_names(setting: str) -> set[str]:
+    """A default place's name in every language Vitola has (a restore checks against these)."""
+    key = next(k for k, s in DEFAULT_PLACES if s == setting)
+    return {render(key, lang) for lang in languages()}
+
+
+def _default_places(language: str | None = "en") -> dict[str, dict[str, Any]]:
+    """The two places every install starts with (SPEC §4, Place), named in the server's language."""
     places: dict[str, dict[str, Any]] = {}
-    for name, setting in (("Home (indoor)", "indoor"), ("Home (outdoor)", "outdoor")):
+    for key, setting in DEFAULT_PLACES:
+        name = render(key, language)
         place_id = uuid.uuid4().hex
         places[place_id] = {
             "id": place_id,
@@ -46,10 +57,10 @@ def _default_places() -> dict[str, dict[str, Any]]:
     return places
 
 
-def empty_data() -> dict[str, Any]:
+def empty_data(language: str | None = "en") -> dict[str, Any]:
     """Return the shape of a fresh store."""
     data: dict[str, Any] = {name: {} for name in COLLECTIONS}
-    data["places"] = _default_places()
+    data["places"] = _default_places(language)
     data["settings"] = {}
     return data
 
@@ -143,6 +154,7 @@ class VitolaData:
     """In-memory copy of the store, saved back with a short delay."""
 
     def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
         self._store = VitolaStore(
             hass,
             STORAGE_VERSION,
@@ -156,7 +168,7 @@ class VitolaData:
         """Load from disk, creating a fresh store on first run."""
         stored = await self._store.async_load()
         if stored is None:
-            self.data = empty_data()
+            self.data = empty_data(self._hass.config.language)
             await self._store.async_save(self.data)
         else:
             self.data = stored

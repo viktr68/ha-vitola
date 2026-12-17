@@ -6,8 +6,8 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import type { Hass, Index } from "./api";
 import {
   CLIMATE_PERIODS,
-  PERIOD_LABEL,
   climateApi,
+  periodLabel,
   sensorProblem,
   stabilityText,
   type ClimatePeriod,
@@ -15,7 +15,7 @@ import {
   type SensorClimate,
 } from "./climate-api";
 import "./climate-graph";
-import { dateText, errorText } from "./format";
+import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -68,35 +68,30 @@ export class VitolaClimateView extends LitElement {
 
   render() {
     const humidor = this.index.humidors.get(this.humidorId);
-    if (!humidor) return html`<div class="card">This humidor was deleted.</div>`;
+    if (!humidor) return html`<div class="card">${t("climate.deleted")}</div>`;
     const climate = this._climate?.period === this._period && this._climate.humidor_id === humidor.id ? this._climate : null;
     return html`
       <div class="card">
         <div class="row">
           <h2 class="grow">${humidor.name}</h2>
-          <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>Edit</button>
+          <button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>${t("common.edit")}</button>
         </div>
         ${segmented(CLIMATE_PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
-          label: (p) => PERIOD_LABEL[p],
+          label: (p) => periodLabel(p),
         })}
         ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-        ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? "Loading…" : ""}</p>`}
+        ${climate ? this.renderClimate(climate) : html`<p class="muted">${this._loading ? t("common.loading") : ""}</p>`}
       </div>
     `;
   }
 
   private renderClimate(climate: HumidorClimate) {
     if (climate.status === "no_sensor") {
-      return html`<p class="muted">
-        Link a humidity or temperature sensor to this humidor to see its history.
-      </p>`;
+      return html`<p class="muted">${t("climate.noSensor")}</p>`;
     }
     if (climate.status === "no_recorder") {
-      return html`<p class="muted">
-        Home Assistant's recorder is not running, so there is no history to show. The live readings on the
-        humidor's card still work.
-      </p>`;
+      return html`<p class="muted">${t("climate.noRecorder")}</p>`;
     }
     const changed = climate.humidification_changed_on;
     return html`
@@ -104,25 +99,24 @@ export class VitolaClimateView extends LitElement {
       ${climate.temperature ? this.renderSensor(climate, climate.temperature, "temperature") : nothing}
       ${changed
         ? html`<p class="muted small">
-            Humidification last changed ${dateText(this.hass, changed)}${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
-              ? " (the dashed line)"
-              : ""}.
+            ${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
+              ? t("climate.humidificationChangedMarked", { date: dateText(this.hass, changed) })
+              : t("climate.humidificationChanged", { date: dateText(this.hass, changed) })}
           </p>`
         : nothing}
       ${[climate.humidity, climate.temperature].some((s) => s?.source === "statistics" && s.figures)
         ? html`<p class="muted small">
-            ${climate.period === "1y" ? "Daily" : "Hourly"} averages from Home Assistant's long-term statistics; the
-            shaded area is the lowest to highest reading. Time in range counts hours whose average was in range.
+            ${climate.period === "1y" ? t("climate.statisticsDaily") : t("climate.statisticsHourly")}
           </p>`
         : nothing}
     `;
   }
 
   private renderSensor(climate: HumidorClimate, sensor: SensorClimate, kind: "humidity" | "temperature") {
-    const title = kind === "humidity" ? "Humidity" : "Temperature";
+    const title = kind === "humidity" ? t("climate.humidity") : t("climate.temperature");
     if (!sensor.figures || !sensor.points?.length) {
       return html`<h3>${title}</h3>
-        <p class="muted">${sensorProblem(sensor, climate.period) || `No history for ${sensor.entity_id} in this period yet.`}</p>`;
+        <p class="muted">${sensorProblem(sensor, climate.period) || t("climate.noHistoryYet", { entity: sensor.entity_id })}</p>`;
     }
     return html`
       <h3>${title}</h3>
@@ -137,8 +131,8 @@ export class VitolaClimateView extends LitElement {
         .locale=${this.hass.locale?.language || this.hass.language}
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
         .label=${kind === "humidity"
-          ? `Target ${climate.target.min}–${climate.target.max}% shaded. Tap for a reading.`
-          : "Tap for a reading."}
+          ? t("climate.graphLabelTarget", { min: climate.target.min, max: climate.target.max })
+          : t("climate.graphLabel")}
       ></vitola-climate-graph>
       <p class="figure">${stabilityText(this.hass, climate, sensor, kind)}</p>
     `;

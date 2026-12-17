@@ -32,7 +32,7 @@ def async_register(hass: HomeAssistant) -> None:
 def ws_add(hass, connection, msg, manager: VitolaManager) -> None:
     """Put a cigar (existing or new) on the list; one entry per cigar."""
     if ("cigar_id" in msg) == ("new_cigar" in msg):
-        raise VitolaError("invalid", "Give a cigar or a new cigar")
+        raise VitolaError("invalid", "give_cigar")
     entry, created = wishlist.add(
         manager,
         msg.get("cigar_id"),

@@ -32,7 +32,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from . import aging, myhumidor
-from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate
+from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
+from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
     CREATE_SCHEMAS,
     FIELDS_BY_COLLECTION,
@@ -60,7 +61,7 @@ def staging_root(manager: VitolaManager) -> Path:
 
 def staging_dir(manager: VitolaManager, session: str) -> Path:
     if not _SESSION.match(session or ""):
-        raise VitolaError("invalid", "Unknown import")
+        raise VitolaError("invalid", "import_unknown")
     return staging_root(manager) / session
 
 
@@ -88,10 +89,10 @@ def remove_old_sessions(root: Path) -> None:
 
 def _staged_files(folder: Path) -> list[Path]:
     if not folder.is_dir():
-        raise VitolaError("invalid", "This import has expired; start again")
+        raise VitolaError("invalid", "import_expired")
     files = sorted(p for p in folder.iterdir() if p.is_file())
     if not files:
-        raise VitolaError("invalid", "No files were uploaded")
+        raise VitolaError("invalid", "import_no_files")
     return files
 
 
@@ -100,7 +101,7 @@ def _read(folder: Path) -> tuple[list[Path], myhumidor.Backup]:
     try:
         return files, myhumidor.read_backup(files)
     except myhumidor.BackupError as err:
-        raise VitolaError("invalid", str(err)) from err
+        raise VitolaError.of("invalid", err.message) from err
 
 
 class ImportUploadView(HomeAssistantView):
@@ -114,16 +115,16 @@ class ImportUploadView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         entries = hass.config_entries.async_loaded_entries("vitola")
         if not entries:
-            return web.json_response({"message": "Vitola is not loaded"}, status=HTTPStatus.SERVICE_UNAVAILABLE)
+            return web.json_response(error_body(NOT_LOADED), status=HTTPStatus.SERVICE_UNAVAILABLE)
         manager: VitolaManager = entries[0].runtime_data.manager
         name = request.query.get("name", "")
         try:
             folder = staging_dir(manager, session)
             offset = int(request.query.get("offset", "0"))
         except (VitolaError, ValueError):
-            return web.json_response({"message": "Unknown import"}, status=HTTPStatus.NOT_FOUND)
+            return web.json_response(error_body(Msg("import_unknown")), status=HTTPStatus.NOT_FOUND)
         if not _FILE_NAME.match(name) or name.startswith("."):
-            return web.json_response({"message": "Unusable file name"}, status=HTTPStatus.BAD_REQUEST)
+            return web.json_response(error_body(Msg("upload_bad_name")), status=HTTPStatus.BAD_REQUEST)
         body = await request.read()
 
         def write() -> int:
@@ -143,12 +144,12 @@ class ImportUploadView(HomeAssistantView):
         try:
             size = await hass.async_add_executor_job(write)
         except FileNotFoundError:
-            return web.json_response({"message": "This import has expired; start again"}, status=HTTPStatus.NOT_FOUND)
+            return web.json_response(error_body(Msg("import_expired")), status=HTTPStatus.NOT_FOUND)
         except OverflowError:
-            return web.json_response({"message": "The files are too large (1 GB at most)"}, status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return web.json_response(error_body(Msg("upload_too_large")), status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         except ValueError as err:
             return web.json_response(
-                {"message": "Piece out of order", "size": err.args[0]}, status=HTTPStatus.CONFLICT
+                error_body(Msg("upload_out_of_order")) | {"size": err.args[0]}, status=HTTPStatus.CONFLICT
             )
         return web.json_response({"size": size})
 
@@ -343,33 +344,33 @@ def _check_choices(manager: VitolaManager, backup: myhumidor.Backup, choices: di
     rows = {r.key: r for r in backup.stock}
     smokes = {r.key: r for r in backup.smokes}
     if unknown := (stock_keys - set(rows)) | (smoke_keys - set(smokes)):
-        raise VitolaError("invalid", f"Unknown rows: {', '.join(sorted(unknown))}")
+        raise VitolaError("invalid", "import_unknown_rows", rows=Items(sorted(unknown), ", "))
     if not stock_keys and not smoke_keys:
-        raise VitolaError("invalid", "Nothing is ticked to import")
+        raise VitolaError("invalid", "import_nothing_ticked")
     cigar_choices = choices.get("cigars") or {}
     for key in {myhumidor.name_key(rows[k].name) for k in stock_keys} | {
         myhumidor.name_key(smokes[k].name) for k in smoke_keys
     }:
         choice = cigar_choices.get(key)
         if not choice:
-            raise VitolaError("invalid", f"Say which cigar {key} is")
+            raise VitolaError("invalid", "import_say_cigar", key=key)
         if choice.get("cigar_id"):
             manager.get("cigars", choice["cigar_id"])
         elif not str(choice.get("brand") or "").strip():
-            raise VitolaError("invalid", f"{key}: a new cigar needs a brand")
+            raise VitolaError("invalid", "import_needs_brand", key=key)
     box_choices = choices.get("boxes") or {}
     for key in stock_keys:
         row = rows[key]
         if row.quantity < 1:
-            raise VitolaError("invalid", f"{row.name}: none left to import")
+            raise VitolaError("invalid", "import_none_left", name=row.name)
         choice = box_choices.get(row.box_key or "")
         if choice is None:
-            raise VitolaError("invalid", f"Say where the sticks of box {row.box_key} go")
+            raise VitolaError("invalid", "import_say_box", box=str(row.box_key))
         if choice.get("humidor_id"):
             humidor = manager.get("humidors", choice["humidor_id"])
             manager._check_shelf(humidor, choice.get("shelf"))  # noqa: SLF001
         elif choice.get("shelf"):
-            raise VitolaError("invalid", "A new humidor has no shelves yet")
+            raise VitolaError("invalid", "import_new_humidor_shelves")
 
 
 def _build(
@@ -463,7 +464,7 @@ def _build(
             try:
                 clean = _validate(CREATE_SCHEMAS["cigars"], values)
             except VitolaError as err:
-                raise VitolaError("invalid", f"{key}: {err}") from err
+                raise VitolaError("invalid", "row_error", row=key, error=err.as_message()) from err
             record = _stamp(defaults(FIELDS_BY_COLLECTION["cigars"]) | clean, user_id, import_id)
             for ref in dict.fromkeys(stock_photos.get(key, [])):
                 photo = _photo_record(photos[ref], "cigar", user_id, "cigars", record["id"])
@@ -494,7 +495,7 @@ def _build(
         try:
             clean = _validate(CREATE_SCHEMAS["purchases"], values)
         except VitolaError as err:
-            raise VitolaError("invalid", f"{row.name}: {err}") from err
+            raise VitolaError("invalid", "row_error", row=row.name, error=err.as_message()) from err
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= {k: (list(v) if isinstance(v, list) else v) for k, v in PURCHASE_MANAGED.items()}
         # A goal already reached in the file is not news: no event for it later.
@@ -531,7 +532,7 @@ def _build(
         try:
             clean = _validate(CREATE_SCHEMAS["reviews"], values)
         except VitolaError as err:
-            raise VitolaError("invalid", f"{row.name}: {err}") from err
+            raise VitolaError("invalid", "row_error", row=row.name, error=err.as_message()) from err
         review = _stamp(defaults(FIELDS_BY_COLLECTION["reviews"]) | clean, user_id, import_id)
         review["smoked_by"] = user_id
         for ref in row.photos:
@@ -673,16 +674,16 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
     data = manager.data
     entry = manager.get("imports", import_id)
     if entry["undone_at"]:
-        raise VitolaError("invalid", "This import was already undone")
+        raise VitolaError("invalid", "import_already_undone")
     records = entry["records"]
     ours = {c: set(ids) for c, ids in records.items()}
-    problems: list[str] = []
+    problems: list[Msg] = []
 
-    def label(collection: str, record: dict[str, Any]) -> str:
+    def label(collection: str, record: dict[str, Any]) -> str | Msg:
         if collection == "purchases":
             return manager.cigar_label(record["cigar_id"])
         if collection == "reviews":
-            return f"the review of {manager.cigar_label(record['cigar_id'])}"
+            return Msg("undo.review_of", cigar=manager.cigar_label(record["cigar_id"]))
         if collection == "cigars":
             return manager.cigar_label(record["id"])
         return record.get("name", record["id"])
@@ -693,37 +694,39 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             if record is None:
                 continue  # deleted by hand since; nothing to undo for it
             if record["updated_at"] != record["created_at"]:
-                problems.append(f"{label(collection, record)} was edited")
+                problems.append(Msg("undo.edited", what=label(collection, record)))
     for purchase_id in records["purchases"]:
         purchase = data["purchases"].get(purchase_id)
         if purchase is None:
             continue
         if purchase["smoked_count"] or purchase["given_away_count"] or purchase.get("written_off_count"):
-            problems.append(f"sticks of {label('purchases', purchase)} were smoked or given away")
+            problems.append(Msg("undo.sticks_used", cigar=label("purchases", purchase)))
             continue
         now = {h["id"] for h in data["holdings"].values() if h["purchase_id"] == purchase_id}
         if not now <= ours["holdings"] or sum(data["holdings"][h]["quantity"] for h in now) != purchase["quantity"]:
-            problems.append(f"sticks of {label('purchases', purchase)} were moved")
+            problems.append(Msg("undo.sticks_moved", cigar=label("purchases", purchase)))
     for cigar_id in records["cigars"]:
         if any(p["cigar_id"] == cigar_id and p["id"] not in ours["purchases"] for p in data["purchases"].values()) or any(
             r["cigar_id"] == cigar_id and r["id"] not in ours["reviews"] for r in data["reviews"].values()
         ):
-            problems.append(f"{manager.cigar_label(cigar_id)} has purchases or reviews added since")
+            problems.append(Msg("undo.added_since", cigar=manager.cigar_label(cigar_id)))
         if any(e["cigar_id"] == cigar_id for e in data.get("wishlist", {}).values()):
-            problems.append(f"{manager.cigar_label(cigar_id)} is on the wishlist")
+            problems.append(Msg("undo.on_wishlist", cigar=manager.cigar_label(cigar_id)))
         if any(s["cigar_id"] == cigar_id for s in data.get("sessions", {}).values()):
-            problems.append(f"a smoke of {manager.cigar_label(cigar_id)} is still going")
+            problems.append(Msg("undo.smoke_going", cigar=manager.cigar_label(cigar_id)))
         if any(
             line.get("cigar_id") == cigar_id
             for g in data.get("gatherings", {}).values()
             for line in g["people"]
         ):
-            problems.append(f"a guest smoked {manager.cigar_label(cigar_id)} at a gathering")
+            problems.append(Msg("undo.guest_smoked", cigar=manager.cigar_label(cigar_id)))
     for humidor_id in records["humidors"]:
         if any(h["humidor_id"] == humidor_id and h["id"] not in ours["holdings"] for h in data["holdings"].values()):
-            problems.append(f"{data['humidors'].get(humidor_id, {}).get('name', humidor_id)} holds sticks added since")
+            problems.append(
+                Msg("undo.humidor_sticks_added", humidor=data["humidors"].get(humidor_id, {}).get("name", humidor_id))
+            )
     if problems:
-        raise VitolaError("in_use", "Can't undo: " + "; ".join(sorted(set(problems))) + ".")
+        raise cant_undo(problems)
 
     # Everything checks out: remove.
     for f in entry["fills"]:

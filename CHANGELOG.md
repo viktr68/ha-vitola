@@ -2,6 +2,15 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.10.0
+
+- **Swedish.** Vitola now speaks Swedish as well as English, and follows the language you picked in your Home Assistant profile: the panel, the dashboard cards and their editors, the print list, shared images, QR labels, error messages, entity names and states, the calendar, the tag-scan notification and Assist. Other languages fall back to English. Dates, numbers and money keep following your Home Assistant locale as before.
+- What you typed stays as you typed it. The built-in flavor tags show in your language, but reviews keep storing the same tags, so a household where one person uses Swedish and another English counts the same flavors together.
+- **Assist in Swedish.** Ask "Hur många cigarrer har jag?", "Var är mina Hemingways?" or "Jag röker en Padrón från skåpet". For the built-in agent, copy the Swedish sentences file from the README; agents that use an AI model need nothing new. Names match the same way as in English, with Swedish endings ("humidorn", "skåpet").
+- Errors from Vitola's actions now use Home Assistant's own error translations, so they show in your language in automations and developer tools too.
+- Not translated: CSV and export column names (a file format), and the four notification blueprints (Home Assistant can't translate blueprints; edit the messages in your automation).
+- No storage change: updating from 0.9.0 needs nothing.
+
 ## 0.9.0
 
 - **Sort the humidors.** The Humidors screen has a Sort choice: My order, Name or Size (capacity, largest first; humidors with no capacity last). In My order, "Reorder" lets you move humidors up and down. The choice is shared by the household, and the same order is used wherever you pick a humidor (adding a purchase, moving sticks, What should I smoke?, print and import).

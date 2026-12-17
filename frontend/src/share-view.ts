@@ -5,7 +5,8 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { THIRDS, type Hass, type Index, type Review } from "./api";
-import { cigarName, conditionText, dateText, errorText, label, round, sizeText } from "./format";
+import { cigarName, conditionText, dateText, enumLabel, errorText, flavorLabel, round, sizeText, t } from "./format";
+import type { Key } from "./i18n/index.ts";
 import { photoUrl } from "./photos";
 import { segmented } from "./segmented";
 import { cardBlob, cardFileName, drawCard, type CardContent, type CardShape, type CardStyle } from "./share-card";
@@ -13,10 +14,18 @@ import { shared } from "./styles";
 
 const SHAPES: CardShape[] = ["square", "story"];
 const STYLES: CardStyle[] = ["light", "dark"];
-const SHAPE_LABELS: Record<string, string> = { square: "Square", story: "Tall (story)" };
+const SHAPE_LABELS: Record<CardShape, Key> = { square: "share.shapeSquare", story: "share.shapeStory" };
+const STYLE_LABELS: Record<CardStyle, Key> = { light: "share.styleLight", dark: "share.styleDark" };
 const PREFS = "vitola.share";
 /** HA condition names that don't read well as words. */
-const WEATHER: Record<string, string> = { partlycloudy: "Partly cloudy", "clear-night": "Clear night", "lightning-rainy": "Thunderstorm", "snowy-rainy": "Sleet", windy: "Windy", "windy-variant": "Windy, cloudy" };
+const WEATHER: Record<string, Key> = {
+  partlycloudy: "share.weatherPartlycloudy",
+  "clear-night": "share.weatherClearNight",
+  "lightning-rainy": "share.weatherLightningRainy",
+  "snowy-rainy": "share.weatherSnowyRainy",
+  windy: "share.weatherWindy",
+  "windy-variant": "share.weatherWindyVariant",
+};
 
 const bitmaps = new Map<string, Promise<ImageBitmap | HTMLImageElement>>();
 
@@ -132,7 +141,8 @@ export class VitolaShareView extends LitElement {
 
   private conditionsText(r: Review): string {
     const c = r.conditions ?? {};
-    const weather = c.condition && (WEATHER[String(c.condition.value)] ?? conditionText("condition", c.condition));
+    const named = c.condition ? WEATHER[String(c.condition.value)] : undefined;
+    const weather = c.condition && (named ? t(named) : conditionText("condition", c.condition));
     return [weather, c.temperature && conditionText("temperature", c.temperature)]
       .filter(Boolean)
       .join(", ");
@@ -151,7 +161,7 @@ export class VitolaShareView extends LitElement {
     const cigar = this.cigar;
     const { scale, score } = this.scale();
     const specs = cigar
-      ? [sizeText(this.hass, cigar), [label(cigar.shape), cigar.box_pressed ? "box-pressed" : ""].filter(Boolean).join(", ")]
+      ? [sizeText(this.hass, cigar), [enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", ")]
           .filter(Boolean)
           .join(" · ")
       : "";
@@ -167,9 +177,9 @@ export class VitolaShareView extends LitElement {
         scoreNote: "",
         meta: [
           [dateText(this.hass, r.started_at.slice(0, 10)), where].filter(Boolean).join(" · "),
-          [this._conditions ? this.conditionsText(r) : "", who ? `Smoked by ${who}` : ""].filter(Boolean).join(" · "),
+          [this._conditions ? this.conditionsText(r) : "", who ? t("share.smokedBy", { name: who }) : ""].filter(Boolean).join(" · "),
         ].filter(Boolean),
-        flavors: topFlavors([r]),
+        flavors: topFlavors([r]).map(flavorLabel),
         summary: r.summary.trim(),
         pairing: r.pairing_drink.trim(),
         photo,
@@ -184,9 +194,9 @@ export class VitolaShareView extends LitElement {
       specs,
       score: score(average),
       scale,
-      scoreNote: scored ? `average of ${scored}` : "",
-      meta: [[cigar.wrapper, cigar.country_of_origin, cigar.strength ? `${label(cigar.strength)} strength` : ""].filter(Boolean).join(" · ")].filter(Boolean),
-      flavors: topFlavors(reviews),
+      scoreNote: scored ? t("share.averageOf", { count: scored }) : "",
+      meta: [[cigar.wrapper, cigar.country_of_origin, cigar.strength ? t("share.strength", { strength: enumLabel("strength", cigar.strength) }) : ""].filter(Boolean).join(" · ")].filter(Boolean),
+      flavors: topFlavors(reviews).map(flavorLabel),
       summary: "",
       pairing: "",
       photo,
@@ -224,7 +234,7 @@ export class VitolaShareView extends LitElement {
       try {
         photo = await loadPhoto(this.hass, this._photo);
       } catch {
-        this._note = "The photo couldn't be loaded, so the card is laid out without it.";
+        this._note = t("share.photoFailed");
       }
     }
     if (token !== this._token) return;
@@ -265,13 +275,13 @@ export class VitolaShareView extends LitElement {
     try {
       await navigator.share({ files: [this._file] });
     } catch (err) {
-      if ((err as DOMException)?.name !== "AbortError") this._error = `Sharing didn't work here (${errorText(err)}). Save the image instead.`;
+      if ((err as DOMException)?.name !== "AbortError") this._error = t("share.shareFailed", { error: errorText(err) });
     }
   }
 
   render() {
     const r = this.review;
-    if (!this.cigar) return html`<div class="card">This ${this.reviewId ? "review" : "cigar"} was deleted.</div>`;
+    if (!this.cigar) return html`<div class="card">${t(this.reviewId ? "share.reviewDeleted" : "share.cigarDeleted")}</div>`;
     const photos = this.photoChoices();
     const place = r?.place_id ? this.index.places.get(r.place_id) : undefined;
     const conditions = r ? this.conditionsText(r) : "";
@@ -282,53 +292,53 @@ export class VitolaShareView extends LitElement {
     return html`
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
       <div class="preview ${this._shape}">
-        ${this._url ? html`<img src=${this._url} alt="The image that will be shared" />` : html`<div class="blank muted">Making the image…</div>`}
+        ${this._url ? html`<img src=${this._url} alt=${t("share.previewAlt")} />` : html`<div class="blank muted">${t("share.making")}</div>`}
       </div>
       ${this._note ? html`<p class="muted center">${this._note}</p>` : nothing}
 
       <div class="card">
         <div class="actions first">
-          ${this.canShare ? html`<button class="primary" ?disabled=${this._busy} @click=${this.share}>Share…</button>` : nothing}
+          ${this.canShare ? html`<button class="primary" ?disabled=${this._busy} @click=${this.share}>${t("share.share")}</button>` : nothing}
           ${this._url && this._file
-            ? html`<a class="button ${this.canShare ? "" : "primary"}" href=${this._url} download=${this._file.name}>Save image</a>`
+            ? html`<a class="button ${this.canShare ? "" : "primary"}" href=${this._url} download=${this._file.name}>${t("share.saveImage")}</a>`
             : nothing}
         </div>
         <p class="muted">
-          Made on this device; Vitola sends it nowhere. ${/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+          ${t("share.madeHere")} ${/iPhone|iPad|iPod/.test(navigator.userAgent) ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-            ? "You can also press and hold the picture above to save it to Photos."
+            ? t("share.holdToSave")
             : ""}
         </p>
       </div>
 
       <div class="card">
-        <h3>Shape</h3>
-        ${segmented(SHAPES, this._shape, (x) => x && this.remember({ shape: x }), { clearable: false, label: (x) => SHAPE_LABELS[x] })}
-        <h3>Style</h3>
-        ${segmented(STYLES, this._style, (x) => x && this.remember({ style: x }), { clearable: false })}
+        <h3>${t("share.shape")}</h3>
+        ${segmented(SHAPES, this._shape, (x) => x && this.remember({ shape: x }), { clearable: false, label: (x) => t(SHAPE_LABELS[x]) })}
+        <h3>${t("share.style")}</h3>
+        ${segmented(STYLES, this._style, (x) => x && this.remember({ style: x }), { clearable: false, label: (x) => t(STYLE_LABELS[x]) })}
         ${photos.length
-          ? html`<h3>Photo</h3>
+          ? html`<h3>${t("share.photo")}</h3>
               <div class="photos">
                 ${photos.map(
-                  (id) => html`<button class="pick" aria-pressed=${this._photo === id ? "true" : "false"} aria-label="Use this photo" @click=${() => (this._photo = id)}>
+                  (id) => html`<button class="pick" aria-pressed=${this._photo === id ? "true" : "false"} aria-label=${t("share.usePhoto")} @click=${() => (this._photo = id)}>
                     <vitola-photo .hass=${this.hass} .photoId=${id}></vitola-photo>
                   </button>`,
                 )}
-                <button class="pick none" aria-pressed=${this._photo === "" ? "true" : "false"} @click=${() => (this._photo = "")}>No photo</button>
+                <button class="pick none" aria-pressed=${this._photo === "" ? "true" : "false"} @click=${() => (this._photo = "")}>${t("share.noPhoto")}</button>
               </div>`
           : nothing}
       </div>
 
       ${r
         ? html`<div class="card">
-            <h3>Also show</h3>
-            <p class="muted">Off unless you tick them: this picture leaves your home.</p>
-            ${place ? tick(this._place, (v) => (this._place = v), "Where", `(${place.name})`) : nothing}
-            ${conditions ? tick(this._conditions, (v) => (this._conditions = v), "Weather", `(${conditions})`) : nothing}
-            ${smoker ? tick(this._smoker, (v) => (this._smoker = v), "Who smoked it", `(${smoker})`) : nothing}
-            ${!place && !conditions && !smoker ? html`<p class="muted">Nothing else to add for this smoke.</p>` : nothing}
+            <h3>${t("share.alsoShow")}</h3>
+            <p class="muted">${t("share.alsoShowHelp")}</p>
+            ${place ? tick(this._place, (v) => (this._place = v), t("share.where"), `(${place.name})`) : nothing}
+            ${conditions ? tick(this._conditions, (v) => (this._conditions = v), t("share.weather"), `(${conditions})`) : nothing}
+            ${smoker ? tick(this._smoker, (v) => (this._smoker = v), t("share.smoker"), `(${smoker})`) : nothing}
+            ${!place && !conditions && !smoker ? html`<p class="muted">${t("share.nothingToAdd")}</p>` : nothing}
             <p class="muted">
-              Never on the card: coordinates, humidor names, prices, stores, and notes other than the summary.
+              ${t("share.never")}
             </p>
           </div>`
         : nothing}

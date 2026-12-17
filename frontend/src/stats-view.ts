@@ -6,33 +6,38 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Stats, type StatsGroup, type StatsPeriod } from "./api";
 import { barRows, barStyles, type BarRow, type ChartPoint } from "./charts";
 import "./charts";
-import { cigarName, errorText, label, money, round } from "./format";
+import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
 const PERIODS: StatsPeriod[] = ["12m", "year", "all"];
-const PERIOD_LABELS: Record<StatsPeriod, string> = { "12m": "Last 12 months", year: "This year", all: "All time" };
+const PERIOD_KEYS = { "12m": "stats.period12m", year: "stats.periodYear", all: "stats.periodAll" } as const;
 const GROUPS: StatsGroup[] = ["brand", "country", "wrapper", "strength", "shape"];
-const GROUP_LABELS: Record<StatsGroup, string> = {
-  brand: "Brand",
-  country: "Country",
-  wrapper: "Wrapper",
-  strength: "Strength",
-  shape: "Shape",
-};
+const GROUP_KEYS = {
+  brand: "stats.groupBrand",
+  country: "stats.groupCountry",
+  wrapper: "stats.groupWrapper",
+  strength: "stats.groupStrength",
+  shape: "stats.groupShape",
+} as const;
 const SCORE_GROUPS = ["brand", "wrapper", "strength"] as const;
 type ScoreGroup = (typeof SCORE_GROUPS)[number];
-const REST_SHORT = ["<1m", "1–3m", "3–6m", "6–12m", "1–2y", "2y+"];
+const REST_SHORT = ["stats.rest0Short", "stats.rest1Short", "stats.rest2Short", "stats.rest3Short", "stats.rest4Short", "stats.rest5Short"] as const;
+/** The rest buckets' names, in the server's order (stats.py REST_BUCKETS); the server's English label is the fallback. */
+const REST_LONG = ["stats.rest0", "stats.rest1", "stats.rest2", "stats.rest3", "stats.rest4", "stats.rest5"] as const;
+const restShort = (i: number): string => (REST_SHORT[i] ? t(REST_SHORT[i]) : "");
+const restLong = (i: number, fallback: string): string => (REST_LONG[i] ? t(REST_LONG[i]) : fallback);
 const TOP = 8;
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const sticks = (count: number) => t("common.sticks", { count });
+const smokes = (count: number) => t("stats.smokes", { count });
 
 export function daysText(days: number): string {
-  if (days >= 730) return `${round(days / 365.25, 1)} years`;
-  if (days >= 60) return `${Math.floor(days / 30.44)} months`;
-  if (days >= 14) return `${Math.floor(days / 7)} weeks`;
-  return plural(days, "day");
+  if (days >= 730) return t("stats.years", { count: round(days / 365.25, 1) });
+  if (days >= 60) return t("stats.months", { count: Math.floor(days / 30.44) });
+  if (days >= 14) return t("stats.weeks", { count: Math.floor(days / 7) });
+  return t("stats.days", { count: days });
 }
 
 export class VitolaStatsView extends LitElement {
@@ -110,8 +115,8 @@ export class VitolaStatsView extends LitElement {
   }
 
   private groupLabel(group: string, key: string): string {
-    if (!key) return "Not set";
-    return group === "strength" || group === "shape" ? label(key) : key;
+    if (!key) return t("common.notSet");
+    return group === "strength" || group === "shape" ? enumLabel(group, key) : key;
   }
 
   private toggle(name: string) {
@@ -123,12 +128,12 @@ export class VitolaStatsView extends LitElement {
 
   /** The first few rows, with a "Show all" when there are more. */
   private top(name: string, rows: BarRow[], max?: number) {
-    if (!rows.length) return html`<p class="muted">Nothing yet.</p>`;
+    if (!rows.length) return html`<p class="muted">${t("stats.nothingYet")}</p>`;
     const open = this._open.has(name);
     return html`${barRows(open ? rows : rows.slice(0, TOP), max)}
     ${rows.length > TOP
       ? html`<button class="link more" @click=${() => this.toggle(name)}>
-          ${open ? "Show fewer" : `Show all ${rows.length}`}
+          ${open ? t("stats.showFewer") : t("stats.showAll", { count: rows.length })}
         </button>`
       : nothing}`;
   }
@@ -138,13 +143,13 @@ export class VitolaStatsView extends LitElement {
   render() {
     const s = this._stats;
     if (!s) {
-      return this._error ? html`<div class="error-box">${this._error}</div>` : html`<p class="muted">Loading…</p>`;
+      return this._error ? html`<div class="error-box">${this._error}</div>` : html`<p class="muted">${t("common.loading")}</p>`;
     }
     if (s.empty) {
       return html`<div class="card">
-        <h2>Nothing to count yet</h2>
-        <p class="muted">Stats fill in as you add purchases and log smokes.</p>
-        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>Go to humidors</button>
+        <h2>${t("stats.emptyTitle")}</h2>
+        <p class="muted">${t("stats.emptyText")}</p>
+        <button class="primary" @click=${() => navigate(this, { view: "humidors" }, true)}>${t("stats.goToHumidors")}</button>
       </div>`;
     }
     const currencies = s.money.currencies;
@@ -153,11 +158,11 @@ export class VitolaStatsView extends LitElement {
       <div class="filters">
         ${segmented(PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
-          label: (p) => PERIOD_LABELS[p],
+          label: (p) => t(PERIOD_KEYS[p]),
         })}
         ${currencies.length > 1
           ? html`<div class="row currency">
-              <span class="muted">Currency</span>
+              <span class="muted">${t("stats.currency")}</span>
               ${segmented(currencies, this._currency, (c) => c && (this._currency = c), { clearable: false, label: (c) => c })}
             </div>`
           : nothing}
@@ -184,86 +189,99 @@ export class VitolaStatsView extends LitElement {
         return {
           label: this.groupLabel(this._group, row.key),
           value: byValue ? amount : row.sticks,
-          text: [plural(row.sticks, "stick"), amount ? this.money(amount, cur) : ""].filter(Boolean).join(" · "),
+          text: [sticks(row.sticks), amount ? this.money(amount, cur) : ""].filter(Boolean).join(" · "),
         };
       })
       .filter((r) => !byValue || r.value > 0);
     if (byValue) rows.sort((a, b) => b.value - a.value);
     return html`<section class="card">
-      <h2>Collection</h2>
-      <p class="muted sub">In your humidors now, at purchase price</p>
+      <h2>${t("stats.collection")}</h2>
+      <p class="muted sub">${t("stats.collectionSub")}</p>
       ${this.tiles([
-        ["Sticks", c.sticks],
-        ["Cigars", c.cigars],
+        [t("stats.tileSticks"), c.sticks],
+        [t("stats.tileCigars"), c.cigars],
         ...c.value.map((v): [string, unknown] => [
-          c.value.length > 1 ? `Value, ${plural(v.sticks, "stick")}` : "Value",
+          c.value.length > 1 ? t("stats.tileValueSticks", { sticks: sticks(v.sticks) }) : t("stats.tileValue"),
           this.money(v.amount, v.currency),
         ]),
       ])}
-      ${c.unpriced_sticks ? html`<p class="muted">${plural(c.unpriced_sticks, "stick")} without a price.</p>` : nothing}
+      ${c.unpriced_sticks ? html`<p class="muted">${t("stats.unpricedSticks", { count: c.unpriced_sticks })}</p>` : nothing}
       ${c.sticks
         ? html`<div class="pickers">
-              ${segmented(GROUPS, this._group, (g) => g && (this._group = g), { clearable: false, label: (g) => GROUP_LABELS[g] })}
+              ${segmented(GROUPS, this._group, (g) => g && (this._group = g), { clearable: false, label: (g) => t(GROUP_KEYS[g]) })}
               ${value
                 ? segmented(["sticks", "value"] as const, this._metric, (m) => m && (this._metric = m), {
                     clearable: false,
-                    label: (m) => (m === "sticks" ? "Sticks" : `Value (${cur})`),
+                    label: (m) => (m === "sticks" ? t("stats.tileSticks") : t("stats.valueIn", { currency: cur })),
                   })
                 : nothing}
             </div>
             ${this.top(`by-${this._group}-${this._metric}`, rows)}`
-        : html`<p class="muted">No sticks in your humidors.</p>`}
+        : html`<p class="muted">${t("stats.noSticks")}</p>`}
     </section>`;
   }
 
   private renderSmoking(s: Stats) {
     const sm = s.smoking;
     const names = s.buckets.map((k) => this.bucketNames(k, s.buckets.length > 12));
-    const smokes: ChartPoint[] = sm.series.map((row, i) => ({
+    const perBucket: ChartPoint[] = sm.series.map((row, i) => ({
       label: names[i].short,
       major: names[i].major,
       value: row.smokes,
-      text: `${names[i].long}: ${plural(row.smokes, "smoke")}`,
+      text: t("stats.readout", { when: names[i].long, value: smokes(row.smokes) }),
     }));
     const scores: ChartPoint[] = sm.series.map((row, i) => ({
       label: names[i].short,
       major: names[i].major,
       value: row.average_score,
-      text: row.average_score == null ? `${names[i].long}: no scores` : `${names[i].long}: average ${this.score(row.average_score)}`,
+      text: t("stats.readout", {
+        when: names[i].long,
+        value: row.average_score == null ? t("stats.noScores") : t("stats.average", { score: this.score(row.average_score) }),
+      }),
     }));
-    const per = s.bucket === "year" ? "year" : "month";
+    const yearly = s.bucket === "year";
     return html`<section class="card">
-      <h2>Smoking</h2>
+      <h2>${t("stats.smoking")}</h2>
       ${this.tiles([
-        ["Smokes", sm.smokes],
-        ["Average score", this.score(sm.average_score)],
-        ["From your humidors", sm.from_stock],
-        ["Elsewhere", sm.elsewhere],
+        [t("stats.tileSmokes"), sm.smokes],
+        [t("stats.tileAverageScore"), this.score(sm.average_score)],
+        [t("stats.tileFromHumidors"), sm.from_stock],
+        [t("stats.tileElsewhere"), sm.elsewhere],
       ])}
       ${sm.smokes
         ? html`
-            <h3>Smokes per ${per}</h3>
-            <vitola-chart kind="columns" .points=${smokes} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>
-            ${sm.scored ? html`<h3>Average score per ${per}</h3>${this.scoreLine(scores)}` : nothing}
-            <h3>Places</h3>
+            <h3>${yearly ? t("stats.smokesPerYear") : t("stats.smokesPerMonth")}</h3>
+            <vitola-chart kind="columns" .points=${perBucket} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>
+            ${sm.scored
+              ? html`<h3>${yearly ? t("stats.scorePerYear") : t("stats.scorePerMonth")}</h3>${this.scoreLine(scores)}`
+              : nothing}
+            <h3>${t("stats.places")}</h3>
             ${this.top(
               "places",
-              sm.places.map((p) => ({ label: p.key ? p.label || "Removed place" : "No place", value: p.smokes, text: plural(p.smokes, "smoke") })),
+              sm.places.map((p) => ({
+                label: p.key ? p.label || t("stats.removedPlace") : t("stats.noPlace"),
+                value: p.smokes,
+                text: smokes(p.smokes),
+              })),
             )}
             ${sm.settings.some((x) => x.key)
-              ? html`<h3>Indoor or outdoor</h3>
+              ? html`<h3>${t("stats.indoorOutdoor")}</h3>
                   ${this.top(
                     "settings",
-                    sm.settings.map((x) => ({ label: x.key ? label(x.key) : "Not set", value: x.smokes, text: plural(x.smokes, "smoke") })),
+                    sm.settings.map((x) => ({
+                      label: x.key ? enumLabel("setting", x.key) : t("common.notSet"),
+                      value: x.smokes,
+                      text: smokes(x.smokes),
+                    })),
                   )}`
               : nothing}
-            <h3>Pairings</h3>
+            <h3>${t("stats.pairings")}</h3>
             ${this.top(
               "pairings",
-              sm.pairings.map((p) => ({ label: p.label, value: p.smokes, text: plural(p.smokes, "smoke") })),
+              sm.pairings.map((p) => ({ label: p.label, value: p.smokes, text: smokes(p.smokes) })),
             )}
           `
-        : html`<p class="muted">No smokes in this period.</p>`}
+        : html`<p class="muted">${t("stats.noSmokes")}</p>`}
     </section>`;
   }
 
@@ -276,7 +294,7 @@ export class VitolaStatsView extends LitElement {
   }
 
   /** Averages are dots on a line, not columns: their axis does not start at 0. */
-  private scoreLine(points: ChartPoint[], hint = "Tap a point to see it") {
+  private scoreLine(points: ChartPoint[], hint = t("stats.tapPoint")) {
     const axis = this.scoreAxis(points.map((p) => p.value).filter((v): v is number => v != null));
     return html`<vitola-chart
       kind="line"
@@ -302,33 +320,37 @@ export class VitolaStatsView extends LitElement {
   }
 
   private renderTaste(s: Stats) {
-    const t = s.taste;
+    const taste = s.taste;
     const scale = s.score_scale;
-    const rows = t.score_by[this._scoreGroup]
+    const rows = taste.score_by[this._scoreGroup]
       .filter((r) => r.average_score != null)
       .map((r) => ({
         label: this.groupLabel(this._scoreGroup, r.key),
         value: r.average_score ?? 0,
-        text: `${this.score(r.average_score)} · ${plural(r.smokes, "smoke")}`,
+        text: `${this.score(r.average_score)} · ${smokes(r.smokes)}`,
       }));
     return html`<section class="card">
-      <h2>Taste</h2>
-      <h3>Flavors you noted most</h3>
-      ${t.flavors.length
-        ? html`<p class="muted sub">In ${plural(t.reviews_with_flavors, "smoke")} with flavors</p>
+      <h2>${t("stats.taste")}</h2>
+      <h3>${t("stats.flavorsTitle")}</h3>
+      ${taste.flavors.length
+        ? html`<p class="muted sub">${t("stats.flavorsSub", { smokes: smokes(taste.reviews_with_flavors) })}</p>
             ${this.top(
               "flavors",
-              t.flavors.map((f) => ({ label: f.label, value: f.reviews, text: plural(f.reviews, "smoke") })),
+              taste.flavors.map((f) => {
+                // The key is the stored tag, lower-cased: the built-in wheel's show translated, the user's own as typed.
+                const shown = flavorLabel(f.key);
+                return { label: shown === f.key ? f.label : shown, value: f.reviews, text: smokes(f.reviews) };
+              }),
             )}`
-        : html`<p class="muted">No flavors noted in this period.</p>`}
-      <h3>Average score by</h3>
+        : html`<p class="muted">${t("stats.noFlavors")}</p>`}
+      <h3>${t("stats.scoreBy")}</h3>
       <div class="pickers">
         ${segmented(SCORE_GROUPS, this._scoreGroup, (g) => g && (this._scoreGroup = g), {
           clearable: false,
-          label: (g) => GROUP_LABELS[g],
+          label: (g) => t(GROUP_KEYS[g]),
         })}
       </div>
-      ${rows.length ? this.top(`score-${this._scoreGroup}`, rows, scale) : html`<p class="muted">No scored smokes in this period.</p>`}
+      ${rows.length ? this.top(`score-${this._scoreGroup}`, rows, scale) : html`<p class="muted">${t("stats.noScored")}</p>`}
     </section>`;
   }
 
@@ -339,36 +361,40 @@ export class VitolaStatsView extends LitElement {
     const names = s.buckets.map((k) => this.bucketNames(k, s.buckets.length > 12));
     const series = m.series[cur];
     const best = m.best_value.filter((b) => b.currency === cur && b.average_score != null);
-    const unit = s.bucket === "year" ? "year" : "month";
+    const yearly = s.bucket === "year";
     return html`<section class="card">
-      <h2>Money</h2>
-      <p class="muted sub">At purchase price${m.currencies.length > 1 ? html`, in ${cur}` : nothing}</p>
+      <h2>${t("stats.money")}</h2>
+      <p class="muted sub">${m.currencies.length > 1 ? t("stats.atPurchasePriceIn", { currency: cur }) : t("stats.atPurchasePrice")}</p>
       ${per
         ? html`${this.tiles([
-              ["Spent", this.money(per.spent, cur)],
-              ["Sticks bought", per.sticks],
-              ["Per stick", per.per_stick != null ? this.money(per.per_stick, cur) : "–"],
+              [t("stats.tileSpent"), this.money(per.spent, cur)],
+              [t("stats.tileSticksBought"), per.sticks],
+              [t("stats.tilePerStick"), per.per_stick != null ? this.money(per.per_stick, cur) : "–"],
             ])}
-            <h3>Spend per ${unit}</h3>
+            <h3>${yearly ? t("stats.spendPerYear") : t("stats.spendPerMonth")}</h3>
             <vitola-chart
               kind="columns"
-              .points=${series.map((v, i) => ({ label: names[i].short, major: names[i].major, value: v, text: `${names[i].long}: ${this.money(v, cur)}` }))}
+              .points=${series.map((v, i) => ({ label: names[i].short, major: names[i].major, value: v, text: t("stats.readout", { when: names[i].long, value: this.money(v, cur) }) }))}
             ></vitola-chart>`
-        : html`<p class="muted">No priced purchases in this period.</p>`}
+        : html`<p class="muted">${t("stats.noPriced")}</p>`}
       ${m.unpriced_purchases
-        ? html`<p class="muted">${plural(m.unpriced_purchases, "purchase")} without a price left out.</p>`
+        ? html`<p class="muted">${t("stats.unpricedPurchases", { count: m.unpriced_purchases })}</p>`
         : nothing}
-      <h3>Best value</h3>
+      <h3>${t("stats.bestValue")}</h3>
       ${best.length
-        ? html`<p class="muted sub">Average score against price per stick; the list is ranked by score for the money.</p>
+        ? html`<p class="muted sub">${t("stats.bestValueSub")}</p>
             ${best.length > 1
               ? this.scoreDots(
                   best.map((b) => ({
                     x: b.price_per_stick,
                     y: b.average_score!,
-                    text: `${cigarName(this.index.cigars.get(b.cigar_id))}: ${this.score(b.average_score)} at ${this.money(b.price_per_stick, cur)}`,
+                    text: t("stats.bestDot", {
+                      cigar: cigarName(this.index.cigars.get(b.cigar_id)),
+                      score: this.score(b.average_score),
+                      price: this.money(b.price_per_stick, cur),
+                    }),
                   })),
-                  "Tap a dot to see it; further up and left is better value",
+                  t("stats.tapDotValue"),
                 )
               : nothing}
             ${this.top(
@@ -380,52 +406,61 @@ export class VitolaStatsView extends LitElement {
                 click: () => navigate(this, { view: "cigar", id: b.cigar_id }),
               })),
             )}`
-        : html`<p class="muted">Score a smoke of a cigar you paid for to see it here.</p>`}
+        : html`<p class="muted">${t("stats.bestValueEmpty")}</p>`}
     </section>`;
   }
 
   private renderAging(s: Stats) {
     const a = s.aging;
     const stock: ChartPoint[] = a.stock.map((b, i) => ({
-      label: REST_SHORT[i],
+      label: restShort(i),
       value: b.sticks,
-      text: `${b.label}: ${plural(b.sticks, "stick")}`,
+      text: t("stats.readout", { when: restLong(i, b.label), value: sticks(b.sticks) }),
     }));
     const scored = a.score_by_rest.some((b) => b.average_score != null);
     const byRest: ChartPoint[] = a.score_by_rest.map((b, i) => ({
-      label: REST_SHORT[i],
+      label: restShort(i),
       value: b.average_score,
-      text:
-        b.average_score == null
-          ? `${b.label}: no scored smokes`
-          : `${b.label}: average ${this.score(b.average_score)} from ${plural(b.smokes, "smoke")}`,
+      text: t("stats.readout", {
+        when: restLong(i, b.label),
+        value:
+          b.average_score == null
+            ? t("stats.noScoredSmokes")
+            : t("stats.averageFrom", { score: this.score(b.average_score), smokes: smokes(b.smokes) }),
+      }),
     }));
     return html`<section class="card">
-      <h2>Aging</h2>
-      <h3>How long your sticks have rested</h3>
+      <h2>${t("stats.aging")}</h2>
+      <h3>${t("stats.restedTitle")}</h3>
       ${s.collection.sticks
         ? html`${a.median_days != null
-              ? html`<p class="muted sub">Half have rested ${daysText(a.median_days)} or more; the oldest ${daysText(a.oldest_days ?? 0)}.</p>`
+              ? html`<p class="muted sub">
+                  ${t("stats.median", { median: daysText(a.median_days), oldest: daysText(a.oldest_days ?? 0) })}
+                </p>`
               : nothing}
             <vitola-chart kind="columns" .points=${stock} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>`
-        : html`<p class="muted">No sticks in your humidors.</p>`}
-      <h3>Score by rest when smoked</h3>
+        : html`<p class="muted">${t("stats.noSticks")}</p>`}
+      <h3>${t("stats.scoreByRest")}</h3>
       ${scored
-        ? html`<p class="muted sub">Smokes from your humidors, by how long the stick had rested</p>
+        ? html`<p class="muted sub">${t("stats.scoreByRestSub")}</p>
             ${this.scoreLine(byRest)}
             ${a.points.length >= 3
-              ? html`<h3>Each smoke: score against days rested</h3>
+              ? html`<h3>${t("stats.eachSmoke")}</h3>
                   ${this.scoreDots(
                     a.points.map((p) => ({
                       x: p.days,
                       y: p.score,
-                      text: `${cigarName(this.index.cigars.get(p.cigar_id))}: ${this.score(p.score)} after ${daysText(p.days)}`,
+                      text: t("stats.afterDays", {
+                        cigar: cigarName(this.index.cigars.get(p.cigar_id)),
+                        score: this.score(p.score),
+                        days: daysText(p.days),
+                      }),
                     })),
-                    "Tap a dot to see it",
-                    (n: number) => `${Math.round(n)} d`,
+                    t("stats.tapDot"),
+                    (n: number) => t("stats.daysShort", { count: Math.round(n) }),
                   )}`
               : nothing}`
-        : html`<p class="muted">No scored smokes from your humidors in this period.</p>`}
+        : html`<p class="muted">${t("stats.noScoredFromHumidors")}</p>`}
     </section>`;
   }
 
