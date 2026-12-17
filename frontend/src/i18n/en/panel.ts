@@ -10,6 +10,7 @@ export default {
   addToWishlist: "Add to wishlist",
   settings: "Settings",
   import: "Import from My Humidor",
+  importCsv: "Import from a CSV file",
   editPlace: "Edit place",
   addPlace: "Add place",
   review: "Review",

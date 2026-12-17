@@ -205,7 +205,7 @@ def _used_keys() -> set[str]:
 
             if name in ("VitolaError", "_error") and literal(1):
                 keys.add(literal(1))
-            elif name in ("Msg", "render", "BackupError") and literal(0):
+            elif name in ("Msg", "render", "BackupError", "SheetError") and literal(0):
                 keys.add(literal(0))
             elif name in prefixes and literal(0):
                 keys.add(prefixes[name] + literal(0))

@@ -404,6 +404,9 @@ export interface ImportEntry {
   undone_at: string | null;
   counts: {
     humidors: number;
+    /** Stores and places a CSV import made (0.11 on). */
+    stores?: number;
+    places?: number;
     cigars: number;
     purchases: number;
     sticks: number;
@@ -463,6 +466,79 @@ export interface ImportChoices {
   cigars: Record<string, { cigar_id?: string; brand?: string; line?: string; vitola_name?: string; shape?: string | null }>;
   stock: string[];
   smokes: string[];
+}
+
+/** A CSV import's preview (SPEC §8a). Every row is read again with the mapping sent. */
+export type CsvKind = "stock" | "journal";
+export interface CsvOptions {
+  kind: CsvKind;
+  decimal: "auto" | "." | ",";
+  date_order: "auto" | "ymd" | "dmy" | "mdy";
+  length_unit: "auto" | "in" | "mm";
+  score_scale: "auto" | "5" | "10" | "100";
+  goal_unit: "days" | "weeks" | "months";
+}
+export type CsvMapping = Record<string, number | null>;
+export interface CsvRow {
+  key: string;
+  line: number;
+  cigar: string | null;
+  /** Codes: no_brand, none_left, bad_quantity. A row with any can't be imported. */
+  errors: string[];
+  /** Values that couldn't be read and are left out. */
+  dropped: { field: string; value: string }[];
+  // stock
+  quantity?: number;
+  price_total?: number | null;
+  currency?: string | null;
+  bought_on?: string | null;
+  store?: string;
+  shelf?: string;
+  box?: string;
+  aging_goal?: number | null;
+  aging_goal_unit?: "days" | "weeks" | "months";
+  notes?: string;
+  // journal
+  smoked_at?: string | null;
+  smoked_on?: string | null;
+  score?: number | null;
+  place?: string;
+}
+export interface CsvPreview {
+  source: "csv";
+  headers: string[];
+  sample: string[][];
+  delimiter: string;
+  encoding: string;
+  fields: string[];
+  mapping: CsvMapping;
+  options: CsvOptions;
+  cigars: {
+    key: string;
+    name: string;
+    brand: string;
+    line: string;
+    vitola_name: string;
+    match: string | null;
+    shape: string | null;
+    length_mm: number | null;
+    ring_gauge: number | null;
+    strength: string | null;
+    wrapper: string;
+    country: string;
+  }[];
+  boxes: { key: string; name: string; match: string | null; shelves: string[] }[];
+  new_stores: string[];
+  new_places: string[];
+  rows: CsvRow[];
+}
+export interface CsvChoices {
+  mapping: CsvMapping;
+  options: CsvOptions;
+  currency: string | null;
+  boxes: Record<string, { humidor_id: string | null; shelf: string | null; name?: string }>;
+  cigars: Record<string, { cigar_id?: string; brand?: string; line?: string; vitola_name?: string; shape?: string | null }>;
+  rows: string[];
 }
 
 /** What "Fill from link" found on a product page; suggestions only (SPEC §8). */
@@ -683,13 +759,22 @@ export const api = {
     hass.callWS<ImportEntry>({ type: "vitola/import/commit", session, ...choices }),
   importCancel: (hass: Hass, session: string) =>
     hass.callWS<void>({ type: "vitola/import/cancel", session }),
+  csvPreview: (hass: Hass, session: string, mapping?: CsvMapping, options?: Partial<CsvOptions>) =>
+    hass.callWS<CsvPreview>({
+      type: "vitola/import/csv_preview",
+      session,
+      ...(mapping ? { mapping } : {}),
+      options: options ?? {},
+    }),
+  csvCommit: (hass: Hass, session: string, choices: CsvChoices) =>
+    hass.callWS<ImportEntry>({ type: "vitola/import/csv_commit", session, ...choices }),
   importUndo: (hass: Hass, import_id: string) =>
     hass.callWS<ImportEntry>({ type: "vitola/import/undo", import_id }),
   /** Send one file to an import's staging folder, in pieces. */
-  async importFile(hass: Hass, session: string, file: File, progress: (sent: number) => void): Promise<void> {
+  async importFile(hass: Hass, session: string, file: File, progress: (sent: number) => void, name = file.name): Promise<void> {
     for (let offset = 0; offset < file.size || offset === 0; offset += PIECE) {
       const piece = file.slice(offset, offset + PIECE);
-      const url = `/api/vitola/import/${session}?name=${encodeURIComponent(file.name)}&offset=${offset}`;
+      const url = `/api/vitola/import/${session}?name=${encodeURIComponent(name)}&offset=${offset}`;
       const resp = await hass.fetchWithAuth(url, { method: "POST", body: piece });
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));

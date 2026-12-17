@@ -108,7 +108,9 @@
     "purchase_changed": "{cigar} was smoked, given away or changed since",
     "a_purchase": "a purchase",
     "spot_changed": "sticks of {cigar} at {spot} changed since",
-    "humidor_deleted": "a humidor it moved sticks from was deleted"
+    "humidor_deleted": "a humidor it moved sticks from was deleted",
+    "store_used": "{store} has purchases added since",
+    "place_used": "{place} has smokes added since"
   },
   "import": {
     "backup_files": "The backup has {expected} {kind} {files} but {picked}. Pick every file of the backup.",

@@ -951,6 +951,33 @@
     },
     "take_at_least_one": {
       "message": "Take at least one"
+    },
+    "csv_one_file": {
+      "message": "Send one CSV file"
+    },
+    "csv_too_big": {
+      "message": "The file is too large ({mb} MB at most). Split it into smaller files"
+    },
+    "csv_not_text": {
+      "message": "This doesn't look like a CSV file. Save the sheet as CSV and try again"
+    },
+    "csv_empty": {
+      "message": "The file is empty"
+    },
+    "csv_no_rows": {
+      "message": "The file has a header row but no rows"
+    },
+    "csv_too_wide": {
+      "message": "The file has more than {max} columns"
+    },
+    "csv_too_many_rows": {
+      "message": "The file has more than {max} rows. Split it into smaller files"
+    },
+    "csv_unreadable": {
+      "message": "The file can't be read as CSV: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "Row {line} can't be imported; untick it"
     }
   }
 }

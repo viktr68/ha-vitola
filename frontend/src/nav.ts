@@ -9,6 +9,7 @@ export type Route =
   | { view: "wishlist-add" }
   | { view: "settings" }
   | { view: "import" }
+  | { view: "import-csv" }
   | { view: "cigar"; id: string }
   | { view: "compare"; cigarId: string }
   | { view: "purchase"; cigarId?: string; humidorId?: string; wishlistId?: string }
@@ -84,6 +85,8 @@ export function toPath(route: Route): string {
       return "/settings";
     case "import":
       return "/settings/import";
+    case "import-csv":
+      return "/settings/import-csv";
     case "place-form":
       return route.id ? `/place/${route.id}` : "/place/new";
     case "review":
@@ -155,7 +158,11 @@ export function fromPath(path: string): Route {
   }
   if (parts[0] === "count" && parts[1]) return { view: "count", id: parts[1] };
   if (parts[0] === "counts" && parts[1]) return { view: "count-history", humidorId: parts[1] };
-  if (parts[0] === "settings") return parts[1] === "import" ? { view: "import" } : { view: "settings" };
+  if (parts[0] === "settings") {
+    if (parts[1] === "import") return { view: "import" };
+    if (parts[1] === "import-csv") return { view: "import-csv" };
+    return { view: "settings" };
+  }
   if (parts[0] === "place" && parts[1]) {
     return parts[1] === "new" ? { view: "place-form" } : { view: "place-form", id: parts[1] };
   }

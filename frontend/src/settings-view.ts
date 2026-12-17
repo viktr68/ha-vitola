@@ -74,6 +74,7 @@ export class VitolaSettingsView extends LitElement {
     return html`<div class="card">
       <div class="row">
         <h3 class="grow">${t("settings.importTitle")}</h3>
+        <button class="link" @click=${() => navigate(this, { view: "import-csv" })}>${t("settings.importFromCsv")}</button>
         <button class="link" @click=${() => navigate(this, { view: "import" })}>${t("settings.importFrom")}</button>
       </div>
       <p class="muted">${t("settings.importText")}</p>
@@ -82,6 +83,7 @@ export class VitolaSettingsView extends LitElement {
         return html`<div class="line static">
           <span class="grow">
             ${dateTimeText(this.hass, i.created_at)}
+            <span class="muted">· ${i.source === "csv" ? t("settings.importSourceCsv") : t("settings.importSourceMyHumidor")}</span>
             <span class="muted">· ${t("settings.importCounts", { cigars: c.cigars, sticks: c.sticks, reviews: c.reviews })}</span>
           </span>
           ${i.undone_at

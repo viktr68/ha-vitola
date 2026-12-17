@@ -18,6 +18,7 @@ import "./gathering-view";
 import "./humidor-form";
 import "./humidors-view";
 import "./import-view";
+import "./csv-import-view";
 import "./journal-view";
 import "./pick-view";
 import "./labels-view";
@@ -139,6 +140,8 @@ class VitolaPanel extends LitElement {
         return t("panel.settings");
       case "import":
         return t("panel.import");
+      case "import-csv":
+        return t("panel.importCsv");
       case "place-form":
         return route.id ? t("panel.editPlace") : t("panel.addPlace");
       case "review": {
@@ -307,6 +310,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-wishlist-add .hass=${this.hass} .index=${index}></vitola-wishlist-add>`;
       case "import":
         return html`<vitola-import-view .hass=${this.hass} .index=${index}></vitola-import-view>`;
+      case "import-csv":
+        return html`<vitola-csv-import-view .hass=${this.hass} .index=${index}></vitola-csv-import-view>`;
       case "settings":
         return html`<vitola-settings-view .hass=${this.hass} .index=${index}></vitola-settings-view>`;
       case "place-form":

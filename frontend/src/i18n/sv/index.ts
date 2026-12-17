@@ -27,6 +27,7 @@ import pick, { same as pickSame } from "./pick.ts";
 import count, { same as countSame } from "./count.ts";
 import settings, { same as settingsSame } from "./settings.ts";
 import importer, { same as importerSame } from "./importer.ts";
+import csvImport, { same as csvImportSame } from "./csvImport.ts";
 import labels, { same as labelsSame } from "./labels.ts";
 import place, { same as placeSame } from "./place.ts";
 import stats, { same as statsSame } from "./stats.ts";
@@ -73,6 +74,7 @@ export const sv = {
   count,
   settings,
   importer,
+  csvImport,
   labels,
   place,
   stats,
@@ -120,6 +122,7 @@ export const same: Record<string, string[]> = {
   count: countSame,
   settings: settingsSame,
   importer: importerSame,
+  csvImport: csvImportSame,
   labels: labelsSame,
   place: placeSame,
   stats: statsSame,

@@ -108,7 +108,9 @@
     "purchase_changed": "{cigar} har rökts, getts bort eller ändrats sedan dess",
     "a_purchase": "ett köp",
     "spot_changed": "cigarrer av {cigar} på {spot} har ändrats sedan dess",
-    "humidor_deleted": "en humidor som den flyttade cigarrer från har tagits bort"
+    "humidor_deleted": "en humidor som den flyttade cigarrer från har tagits bort",
+    "store_used": "{store} har köp som lagts till sedan dess",
+    "place_used": "{place} har cigarrstunder som lagts till sedan dess"
   },
   "import": {
     "backup_files": "Säkerhetskopian har {expected} {files} av typen {kind} men {picked}. Välj alla filer i säkerhetskopian.",

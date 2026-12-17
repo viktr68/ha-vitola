@@ -18,6 +18,10 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **Low supplies tell you.** `low_stock` on `event.vitola_activity` now also fires for a supply, with `supply` (its name), `remaining`, `threshold` and `unit`; a cigar's keeps its fields. New `sensor.vitola_supplies_low` counts the supplies that are low and lists them. The *low stock* blueprint covers supplies too ("Boveda 69 %: only 2 packs left."), with a "Supplies too" switch to leave them out; re-import it to get this. Assist's "what's running low?" names low supplies after the cigars.
 - Supplies are in the export and come back with a restore.
 - No storage change: updating from 0.10.0 needs nothing.
+- **Import from a CSV file.** Settings → Import → "From a CSV file" takes a stock list or a smoking journal from a spreadsheet, another app or Vitola's own CSV export. Vitola guesses which column is which from the headings (English or Swedish), and you correct any of them. Comma, semicolon or tab, decimal commas, day-first or month-first dates, lengths in inches or millimetres, and scores out of 5, 10 or 100 are all read; each is detected and can be changed. The preview shows the cigars it will make or reuse, where the sticks go (one humidor you pick, or the humidors and shelves the file names), new stores and places, and every row with what it read. Rows that look already in Vitola start unticked, as with My Humidor. Nothing already in Vitola is overwritten: only empty fields are filled. Up to 5,000 rows or 5 MB per file. The import can be undone from Settings until any of it is used, and Settings now says where each import came from.
+- Vitola's own stock and journal CSVs import back with every column mapped. The zip is still the way to move everything, photos and all.
+- No Cigarino preset: Cigarino describes no export file anywhere public, and presets are only built from real files. Map its columns by hand.
+- No storage change.
 
 ## 0.12.0
 

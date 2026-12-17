@@ -227,7 +227,7 @@ async def test_import_my_humidor(hass: HomeAssistant, hass_client, hass_ws_clien
     assert reply["success"], reply
     entry = reply["result"]
     assert entry["counts"] | {} == {
-        "humidors": 2, "cigars": 2, "purchases": 2, "sticks": 8, "reviews": 1,
+        "humidors": 2, "stores": 0, "places": 0, "cigars": 2, "purchases": 2, "sticks": 8, "reviews": 1,
         "photos": 2, "photos_skipped": 0, "fields_filled": 0,
     }
 

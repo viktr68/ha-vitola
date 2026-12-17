@@ -27,6 +27,7 @@ import pick from "./pick.ts";
 import count from "./count.ts";
 import settings from "./settings.ts";
 import importer from "./importer.ts";
+import csvImport from "./csvImport.ts";
 import labels from "./labels.ts";
 import place from "./place.ts";
 import stats from "./stats.ts";
@@ -73,6 +74,7 @@ export const en = {
   count,
   settings,
   importer,
+  csvImport,
   labels,
   place,
   stats,

@@ -17,7 +17,7 @@ from . import climate
 from .conditions import async_conditions
 from .const import DOMAIN
 from .flavors import FLAVOR_WHEEL
-from . import bandscan, importer, linkreader, location, pace, services, sessions, smoking_calendar, stats
+from . import bandscan, csvimport, importer, linkreader, location, pace, services, sessions, smoking_calendar, stats
 from .photos import PhotoError, process_upload
 from .manager import Change, VitolaError, VitolaManager
 from .messages import NOT_LOADED, send_error, wire
@@ -76,6 +76,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_commit,
         ws_import_cancel,
         ws_import_undo,
+        ws_import_csv_preview,
+        ws_import_csv_commit,
         ws_read_link,
         ws_link_image,
         ws_stats,
@@ -601,6 +603,68 @@ async def ws_import_cancel(hass, connection, msg, manager: VitolaManager) -> Non
 def ws_import_undo(hass, connection, msg, manager: VitolaManager) -> None:
     """Remove what an import made, unless it has been used since."""
     connection.send_result(msg["id"], importer.undo(manager, msg["import_id"]))
+
+
+_CSV_MAPPING = vol.Any(None, {str: vol.Any(None, int)})
+_CSV_OPTIONS = {
+    vol.Optional("kind"): vol.In(["stock", "journal"]),
+    vol.Optional("decimal"): vol.In(["auto", ".", ","]),
+    vol.Optional("date_order"): vol.In(["auto", "ymd", "dmy", "mdy"]),
+    vol.Optional("length_unit"): vol.In(["auto", "in", "mm"]),
+    vol.Optional("score_scale"): vol.In(["auto", "5", "10", "100"]),
+    vol.Optional("goal_unit"): vol.In(["days", "weeks", "months"]),
+}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import/csv_preview",
+        vol.Required("session"): str,
+        vol.Optional("mapping"): _CSV_MAPPING,
+        vol.Optional("options", default={}): _CSV_OPTIONS,
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_csv_preview(hass, connection, msg, manager: VitolaManager) -> None:
+    """Read the uploaded CSV with a mapping (or the guess) and say what it would make."""
+    preview = await csvimport.async_preview(hass, manager, msg["session"], msg.get("mapping"), msg["options"])
+    connection.send_result(msg["id"], preview)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import/csv_commit",
+        vol.Required("session"): str,
+        vol.Required("mapping"): {str: vol.Any(None, int)},
+        vol.Required("options"): _CSV_OPTIONS,
+        vol.Optional("currency"): vol.Any(None, str),
+        vol.Optional("boxes", default={}): {
+            str: {
+                vol.Optional("humidor_id"): vol.Any(None, str),
+                vol.Optional("shelf"): vol.Any(None, str),
+                vol.Optional("name"): vol.Any(None, str),
+            }
+        },
+        vol.Required("cigars"): {
+            str: {
+                vol.Optional("cigar_id"): vol.Any(None, str),
+                vol.Optional("brand"): vol.Any(None, str),
+                vol.Optional("line"): vol.Any(None, str),
+                vol.Optional("vitola_name"): vol.Any(None, str),
+                vol.Optional("shape"): vol.Any(None, str),
+            }
+        },
+        vol.Required("rows"): [str],
+    }
+)
+@websocket_api.async_response
+@_with_manager_async
+async def ws_import_csv_commit(hass, connection, msg, manager: VitolaManager) -> None:
+    """Write the CSV import, all or nothing."""
+    choices = {k: msg[k] for k in ("mapping", "options", "currency", "boxes", "cigars", "rows") if k in msg}
+    entry = await csvimport.async_commit(hass, manager, msg["session"], choices, connection.user.id)
+    connection.send_result(msg["id"], entry)
 
 
 # ----- fill from link (SPEC §8) ------------------------------------------------------

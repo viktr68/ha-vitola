@@ -7,7 +7,11 @@ export default {
   importUndoConfirm: "Remove everything this import added?",
   importTitle: "Import",
   importFrom: "From My Humidor",
-  importText: "Adds cigars, stock and reviews from a My Humidor backup. Nothing already in Vitola is overwritten.",
+  importFromCsv: "From a CSV file",
+  importText:
+    "Adds cigars, stock and reviews from a CSV file (a spreadsheet, another app, or Vitola's own export) or a My Humidor backup. Nothing already in Vitola is overwritten.",
+  importSourceCsv: "CSV file",
+  importSourceMyHumidor: "My Humidor",
   importCounts: "{cigars} cigars, {sticks} sticks, {reviews} reviews",
   undone: "Undone",
   undo: "Undo",

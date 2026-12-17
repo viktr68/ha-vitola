@@ -11,6 +11,7 @@ export default {
   addToWishlist: "Lägg till i önskelistan",
   settings: "Inställningar",
   import: "Importera från My Humidor",
+  importCsv: "Importera från en CSV-fil",
   editPlace: "Ändra plats",
   addPlace: "Lägg till plats",
   review: "Omdöme",

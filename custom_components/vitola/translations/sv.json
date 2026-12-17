@@ -951,6 +951,33 @@
     },
     "take_at_least_one": {
       "message": "Ta minst en"
+    },
+    "csv_one_file": {
+      "message": "Skicka en CSV-fil"
+    },
+    "csv_too_big": {
+      "message": "Filen är för stor (högst {mb} MB). Dela upp den i mindre filer"
+    },
+    "csv_not_text": {
+      "message": "Det här ser inte ut som en CSV-fil. Spara arket som CSV och försök igen"
+    },
+    "csv_empty": {
+      "message": "Filen är tom"
+    },
+    "csv_no_rows": {
+      "message": "Filen har en rubrikrad men inga rader"
+    },
+    "csv_too_wide": {
+      "message": "Filen har fler än {max} kolumner"
+    },
+    "csv_too_many_rows": {
+      "message": "Filen har fler än {max} rader. Dela upp den i mindre filer"
+    },
+    "csv_unreadable": {
+      "message": "Filen går inte att läsa som CSV: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "Rad {line} går inte att importera; bocka ur den"
     }
   }
 }

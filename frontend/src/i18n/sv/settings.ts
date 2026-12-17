@@ -8,7 +8,11 @@ export default {
   importUndoConfirm: "Ta bort allt som den här importen lade till?",
   importTitle: "Import",
   importFrom: "Från My Humidor",
-  importText: "Lägger till cigarrer, lager och omdömen från en säkerhetskopia från My Humidor. Inget som redan finns i Vitola skrivs över.",
+  importFromCsv: "Från en CSV-fil",
+  importText:
+    "Lägger till cigarrer, lager och omdömen från en CSV-fil (ett kalkylark, en annan app eller Vitolas egen export) eller en säkerhetskopia från My Humidor. Inget som redan finns i Vitola skrivs över.",
+  importSourceCsv: "CSV-fil",
+  importSourceMyHumidor: "My Humidor",
   importCounts: "{cigars} sorter, {sticks} cigarrer, {reviews} omdömen",
   undone: "Ångrad",
   undo: "Ångra",
@@ -57,4 +61,4 @@ export default {
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */
-export const same: string[] = ["importTitle", "exportTitle"];
+export const same: string[] = ["importTitle", "exportTitle", "importSourceMyHumidor"];
