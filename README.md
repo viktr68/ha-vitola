@@ -34,6 +34,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Wishlist** of cigars to try or buy again, shared by the household: a note, priority and link per cigar, your average score and current stock beside it. "Buy" opens Add purchase already filled in, and saving the purchase ticks it off.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
 - **Notifications and a calendar**: four ready-made automation blueprints (humidity alert, humidification due, low stock, ready to smoke) and `calendar.vitola` with ready dates and humidification due dates; see [Notifications](#notifications).
+- **When I smoke**: a blueprint that runs your own actions when a smoke starts and ends, for chosen places, settings, people, at home or away: a patio heater outdoors, the purifier indoors until the air is clear again. See [When I smoke](#when-i-smoke).
 - **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, and a short "smoke one" list. See [Dashboard cards](#dashboard-cards).
 - **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
 - **Labels and tags**: print QR labels for humidors, shelves and boxes, or link Home Assistant's NFC tags to them; scanning one opens that place in Vitola (see below).
@@ -111,6 +112,21 @@ Four automation blueprints send a notification to your phone (through the Home A
 Or import by hand: **Settings → Automations & scenes → Blueprints → Import blueprint**, and paste the file's link from [`blueprints/automation/vitola`](blueprints/automation/vitola). Re-import a blueprint from its menu to get fixes. The blueprints are in English: Home Assistant has no way to translate a blueprint, so edit the messages in your automation if you want them in another language.
 
 **Calendar:** `calendar.vitola` shows the day each purchase is ready to smoke and the day each humidor's humidification is due (set "Change every" on the humidor; 60 days by default). Turn on "Show smokes on the Vitola calendar" in Vitola's settings to add your smokes and their scores too.
+
+## When I smoke
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fviktr68%2Fha-vitola%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvitola%2Fwhen_smoking.yaml)
+
+The **Vitola - when I smoke** blueprint runs your own actions when a live smoke starts, and again when it ends (finished, cancelled, or closed by Vitola after 4 hours). Create one automation from it per rule: the action fields take any action Home Assistant has, so you can turn on a heater, play music, dim lights or start a fan.
+
+- **When it applies** (leave a choice empty to cover every smoke): the **places** (type the names as they are in Vitola), the **setting** (indoor, outdoor, covered outdoor), **at home or away** (from the place's home mark), **who** (people in Home Assistant; empty also covers smokes started by automations), and **extra conditions** such as "after sunset". The extra conditions are checked when the smoke starts; what runs when it ends runs even if they no longer hold, unless you turn on "Check the extra conditions when it ends too".
+- **When it ends**, it waits, in this order: until nobody else is still smoking somewhere this rule covers (on by default), the delay you set (0–120 minutes), and, if you pick an air sensor, until it is at or under your value (at most the longest wait, 60 minutes by default). Then the "when it ends" actions run.
+- In the actions, `event` holds the smoke: `{{ event.cigar }}`, `{{ event.place }}`, `{{ event.setting }}`, `{{ event.is_home }}`, `{{ event.smoked_by }}` (a user id), and when it ends `{{ event.outcome }}` (`finished`, `cancelled` or `auto_closed`) and `{{ event.duration_min }}`.
+- **Two people at once.** The start actions run for each smoke the rule covers, so make them safe to repeat ("turn on", not "toggle"). The end actions run once, after the last covered smoke has ended. If someone lights up while the rule is waiting to run its end actions, that wait is dropped and the end actions run after their smoke instead. A smoke the rule doesn't cover (another place, or away) never holds it up.
+
+**Example: patio heater outdoors.** Setting: Outdoor and Covered outdoor; At home only. When the smoke starts: turn on `switch.patio_heater`. When it ends: turn it off. Extra condition: `sensor.outdoor_temperature` below 15 (it is still turned off at the end if it got warmer meanwhile).
+
+**Example: purifier indoors.** Setting: Indoor; At home only. When the smoke starts: set `fan.living_room_purifier` to 100%. When it ends: set it back to auto (`fan.set_preset_mode`). Clear the air first: `sensor.living_room_pm25`, at or under 12, longest wait 60 minutes, so it keeps running at full speed until the smoke has cleared.
 
 ## Ask Assist
 

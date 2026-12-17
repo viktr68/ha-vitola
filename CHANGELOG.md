@@ -4,6 +4,11 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 
 ## Unreleased
 
+## Unreleased
+
+- **When I smoke.** A new automation blueprint runs your own actions when a smoke starts and when it ends: a patio heater outdoors, music on the veranda, the purifier indoors. Set it up once per rule and pick where it applies (places, indoor or outdoor, at home or away, who, and any extra conditions). The end actions can wait a few minutes, wait until an air sensor (PM2.5, VOC, CO₂) is back under a value you choose, and wait until nobody else is still smoking. Import it from the README.
+- `smoke_started`, `smoke_finished` and `binary_sensor.vitola_smoking` now say whether the smoke is at home (`is_home`).
+
 - **Hygrometer calibration per humidor.** "Calibrate" on a humidor's Climate screen: pick the test (salt 75 %, a Boveda pack 62/65/69/72 %, a reference hygrometer you type, or a typed offset with no test), leave the sensor in it for the time shown (24 hours for salt and Boveda), press "Read now". Vitola averages the sensor's last 30 minutes and suggests the offset (reference − reading), which you can change before saving. Temperature can be corrected too, against a reference thermometer or by a typed offset. If the sensor's own app already corrects it (SwitchBot, for example), leave it at 0. When a reading is more than 8 % off, it asks whether the sensor is broken or still in the bag before saving. The latest calibration can be removed if it was a mistake.
 - The correction applies everywhere Vitola reads the sensors: the humidity alert (and the humidity alert blueprint's message), humidity in range, the climate graph and figures, the humidor card and the Humidors screen, Assist, the climate a purchase rested in, and the "how was it kept" value on new reviews. History keeps the offset that was in effect at each moment, so calibrating today doesn't rewrite last year; reviews already saved are not changed.
 - **New entities:** `sensor.<humidor>_humidity` and `sensor.<humidor>_temperature`, the corrected readings with long-term statistics, while a sensor is linked to the humidor. If your sensor already has that entity id, the new one gets `_2`.

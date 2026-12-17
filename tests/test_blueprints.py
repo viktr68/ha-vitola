@@ -32,15 +32,18 @@ from custom_components.vitola.const import DOMAIN
 
 SOURCE = Path(__file__).parent.parent / "blueprints" / "automation" / "vitola"
 FILES = sorted(p.name for p in SOURCE.glob("*.yaml"))
+# Not a notification: runs the user's own actions (tests/test_blueprint_when_smoking.py).
+ACTIONS = {"when_smoking.yaml"}
 PHONE = "notify.phone"
 
 
-def test_there_are_four() -> None:
+def test_there_are_five() -> None:
     assert FILES == [
         "humidification_due.yaml",
         "humidity_alert.yaml",
         "low_stock.yaml",
         "ready_to_smoke.yaml",
+        "when_smoking.yaml",
     ]
 
 
@@ -53,6 +56,8 @@ def test_blueprint_schema(name: str) -> None:
     assert meta["source_url"] == (
         f"https://github.com/viktr68/ha-vitola/blob/main/blueprints/automation/vitola/{name}"
     )
+    if name in ACTIONS:
+        return
     assert "notify_entities" in blueprint.inputs
     assert {"quiet_enabled", "quiet_start", "quiet_end"} <= set(blueprint.inputs)
 

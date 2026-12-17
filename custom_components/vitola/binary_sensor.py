@@ -64,6 +64,7 @@ class SmokingSensor(VitolaEntity, BinarySensorEntity):
             "cigar": latest.get("cigar"),
             "cigar_id": latest.get("cigar_id"),
             "place": latest.get("place"),
+            "is_home": latest.get("is_home"),
             "setting": latest.get("setting"),
             "started_at": latest.get("started_at"),
             "smoked_by": latest.get("smoked_by"),
