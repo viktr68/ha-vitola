@@ -36,6 +36,7 @@ import share from "./share.ts";
 import panel from "./panel.ts";
 import nav from "./nav.ts";
 import where from "./where.ts";
+import palate from "./palate.ts";
 
 export const en = {
   common,
@@ -74,4 +75,5 @@ export const en = {
   panel,
   nav,
   where,
+  palate,
 };

@@ -2,6 +2,12 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Your palate.** Stats has a new section that shows what your smokes taste like: a radar of the nine flavor groups (earth, spice, sweet and the rest) and your top flavors, for the period you picked. Each flavor counts by its intensity in each third, and counts more in smokes you scored above your own average (1.5×) and less in those below (half). Tags you added yourself count in the top flavors but stay off the radar.
+- **A cigar's flavor profile.** Once a review of a cigar has flavors, its page shows the same radar from all its reviews, or only yours, with its top flavors. "Compare with…" puts another cigar you have reviewed on the same radar.
+- Worked out from your own reviews when you open the screen; nothing is stored or fetched. No storage change.
+
 ## 0.11.0
 
 - **Hygrometer calibration per humidor.** "Calibrate" on a humidor's Climate screen: pick the test (salt 75 %, a Boveda pack 62/65/69/72 %, a reference hygrometer you type, or a typed offset with no test), leave the sensor in it for the time shown (24 hours for salt and Boveda), press "Read now". Vitola averages the sensor's last 30 minutes and suggests the offset (reference − reading), which you can change before saving. Temperature can be corrected too, against a reference thermometer or by a typed offset. If the sensor's own app already corrects it (SwitchBot, for example), leave it at 0. When a reading is more than 8 % off, it asks whether the sensor is broken or still in the bag before saving. The latest calibration can be removed if it was a mistake.

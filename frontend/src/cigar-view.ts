@@ -10,6 +10,7 @@ import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./cigar-people";
+import "./cigar-palate";
 import "./photos";
 import "./wishlist-toggle";
 import { shared } from "./styles";
@@ -176,6 +177,7 @@ export class VitolaCigarView extends LitElement {
 
       ${this.renderReviews(cigar.id)}
       <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
+      <vitola-cigar-palate .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-palate>
 
       <div class="card">
         <h3>${t("cigar.purchases")}</h3>

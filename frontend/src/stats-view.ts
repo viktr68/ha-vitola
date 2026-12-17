@@ -6,6 +6,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type Stats, type StatsGroup, type StatsPeriod } from "./api";
 import { barRows, barStyles, type BarRow, type ChartPoint } from "./charts";
 import "./charts";
+import "./palate-stats";
 import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
@@ -167,7 +168,9 @@ export class VitolaStatsView extends LitElement {
             </div>`
           : nothing}
       </div>
-      ${this.renderCollection(s)} ${this.renderSmoking(s)} ${this.renderTaste(s)} ${this.renderMoney(s)}
+      ${this.renderCollection(s)} ${this.renderSmoking(s)} ${this.renderTaste(s)}
+      <vitola-palate-stats .hass=${this.hass} .index=${this.index} .period=${this._period}></vitola-palate-stats>
+      ${this.renderMoney(s)}
       ${this.renderAging(s)}
     `;
   }

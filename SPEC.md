@@ -652,6 +652,30 @@ Phone first and one-handed (§4b).
 - **Review:** every difference (cigar, spot, expected → counted) with its reasons and defaults; "Apply count" writes it all or nothing. A clean count says "Everything matches" and applies in one tap.
 - **History:** per humidor, newest first: date, who, scope, rows checked, each difference and what was done. "Undo this count" on the most recent one.
 
+### 9h. Palate profile (decided and built 2026-12-16)
+
+What your smokes taste like, from the household's own reviews only (after Distiller's flavor graph). Read-only and worked out when asked; nothing new is stored, nothing is fetched.
+
+- **The numbers.** Every flavor tag on a review counts by its intensity (1–3) in each third it is in, added up over the thirds (a tag at 3 in all three thirds counts 9 for that review). The tags are added up per group of the wheel (§7). User-added tags have no group: they count in the top tags but are **left off the radar** (an "other" spoke would mean something different in every household, and would make profiles from two households, or two cigars with different own tags, hard to compare). The screen says so in one line.
+- **Your palate** (Stats, its own section after Taste): your reviews (`smoked_by`, else `created_by`, is you) in Stats' period (12 months / this year / all time, as §9b), each tag also weighted by **how much you liked that smoke**: in a smoke you scored above your own average over the same reviews it counts 1.5×, below it 0.5×, at the average or unscored 1×. One line on screen: "Flavors count by their intensity in each third; 1.5× in smokes you scored above your average, half in those below." Shown as a radar of the nine groups and the top 8 tags (with Show all), each with its share and how many smokes it is from.
+- **A cigar's profile** (cigar page, its own card after the reviews, once a review of it has flavors): all reviews of that cigar, intensity only, **not** weighted by score: it describes the cigar, not how much anyone liked it. "Mine / Everyone" picks your reviews or the whole household's (shown only when both exist and differ; default Everyone). Radar plus its top 5 tags.
+- **Compare:** "Compare with…" on the cigar card picks any other cigar with reviewed flavors (same Mine / Everyone choice); both go on one radar, the first filled in the theme's primary color with a solid line, the second in the accent color with a dashed line, with a legend naming both, so neither is told by color alone. Tapping a spoke shows the group's share for each.
+- **Radar:** SVG drawn by the panel like the other charts (§9b): nine spokes in the wheel's order, three rings, scaled so the largest share shown reaches the edge, theme colors in light and dark, group names through `flavor.group_*`, tags through `flavor.*` (user tags as typed). Fits phone width (labels outside the rings, the chart shrinks to fit).
+
+**Backend** (`palate.py`, covered by pytest) — the base for "More like this" (12.5):
+- `profile(reviews, *, weigh_by_score)` → a **profile**:
+  ```
+  {"reviews": 3,                       # reviews that had any flavor
+   "vector": [0.31, 0.12, …],          # 9 floats, in GROUPS order, sum 1.0 (all 0.0 when no wheel tag)
+   "groups": {"earth": 0.31, …},       # the same numbers by name
+   "other": 0.08,                      # share of all weight that is in user-added tags (not in vector)
+   "tags": [{"key": "cedar", "label": "Cedar", "group": "earth" | None,
+             "weight": 14.5, "share": 0.22, "reviews": 3}, …]}   # biggest first; share of all weight
+  ```
+  `GROUPS` is `list(FLAVOR_WHEEL)` (earth, spice, sweet, nut, fruit, roast, cream, floral_herbal, mineral); tags are matched lower-cased and trimmed, so "Cedar" and "cedar" are one tag. The vector is normalized to sum 1, so cigars with many and few reviews compare by shape, not volume; cosine similarity of two vectors is the intended measure for "More like this".
+- `user_profile(data, user_id, period=…, today=…)` (liking-weighted), `cigar_profile(data, cigar_id, user_id=None)` and `cigar_profiles(data, user_id=None)` → `{cigar_id: profile}` for every cigar with flavors (intensity only; `user_id` limits to that person's reviews).
+- Websocket: `vitola/palate` (`period`) → `{"groups": GROUPS, "profile": …}` for the caller; `vitola/palate/cigars` (`cigar_ids`: 1–2, `mine`: bool) → `{"groups": GROUPS, "cigars": {id: profile}}`; an unknown cigar is refused with `no_cigar`.
+
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 
 ---
