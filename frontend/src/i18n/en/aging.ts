@@ -15,4 +15,8 @@ export default {
   unitDays: "days",
   unitWeeks: "weeks",
   unitMonths: "months",
+  unitYears: "years",
+  onADate: "on a date",
+  smokeBy: "smoke by {date}",
+  windowEnded: "window ended {date}",
 };

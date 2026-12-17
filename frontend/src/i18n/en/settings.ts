@@ -17,6 +17,10 @@ export default {
   restGoal: "Default rest goal",
   restText:
     'New purchases get this rest goal unless their cigar has its own. Each purchase shows fresh, resting or ready, and Home Assistant gets a "ready to smoke" event when the goal is reached.',
+  smokeByTitle: "Smoke by",
+  smokeWithin: "Default time to smoke within, after ready",
+  smokeByText:
+    'New purchases get this window unless their cigar has its own. Near its end a purchase shows "window closing", then "past its window", and Home Assistant gets a "window closing" event. Pace and Stats help you smoke them in time.',
   weatherHomeTitle: "Weather at home",
   weatherEntity: "Weather entity",
   weatherHomeText: "Used for outdoor smokes at home: temperature, humidity, wind, gusts and the weather at the time.",

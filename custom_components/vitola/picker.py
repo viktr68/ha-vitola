@@ -13,7 +13,7 @@ import random
 from statistics import median
 from typing import Any
 
-from . import aging
+from . import aging, like
 from .messages import Items, Msg, plural
 
 PREF_LIKED = "liked"
@@ -50,11 +50,19 @@ SHAPE_SIZES: dict[str, tuple[float, int]] = {
     "cheroot": (102, 36),
 }
 
-# Aging state order: ready first, then no goal, then resting, then fresh.
-_STATE_RANK = {aging.STATE_READY: 0, None: 1, aging.STATE_RESTING: 2, aging.STATE_FRESH: 3}
+# Aging state order: past its window, window closing (smoke those before they fade,
+# SPEC §4a), ready, then no goal, then resting, then fresh.
+_STATE_RANK = {
+    aging.STATE_PAST: 0,
+    aging.STATE_CLOSING: 1,
+    aging.STATE_READY: 2,
+    None: 3,
+    aging.STATE_RESTING: 4,
+    aging.STATE_FRESH: 5,
+}
 
 # The order answers are named in when nothing fits.
-FILTER_KEYS = ["minutes", "strength", "humidors", "ready_only", "preference", "include_last"]
+FILTER_KEYS = ["like", "minutes", "strength", "humidors", "ready_only", "preference", "include_last"]
 
 
 @dataclass(frozen=True)
@@ -67,10 +75,14 @@ class Answers:
     ready_only: bool = False
     preference: str | None = None
     include_last: bool = False
+    # Something like… (§9k): a cigar id; narrows to cigars alike enough, ranks by how alike.
+    like_cigar_id: str | None = None
 
     def active(self) -> list[str]:
         """Answers that narrow anything (include_last is "on" when off)."""
         out = []
+        if self.like_cigar_id:
+            out.append("like")
         if self.minutes is not None:
             out.append("minutes")
         if self.strength:
@@ -93,8 +105,10 @@ class Answers:
             "ready_only": False,
             "preference": None,
             "include_last": True,
+            "like": None,
         }
-        return replace(self, **{key: empty[key]})
+        field_name = "like_cigar_id" if key == "like" else key
+        return replace(self, **{field_name: empty[key]})
 
 
 # ----- time estimate ---------------------------------------------------------------------
@@ -162,7 +176,16 @@ def _reason(s: dict[str, Any], scale: str) -> Msg:
     days = s["rested_days"]
     span = span_text(days) if days else None
     rested = Msg("picker.rested", span=span) if days else Msg("picker.since_today")
-    if state == aging.STATE_READY:
+    if state == aging.STATE_PAST:
+        rest = Msg("picker.past", rested=rested)
+    elif state == aging.STATE_CLOSING:
+        left = s["days_to_smoke_by"]
+        rest = (
+            Msg("picker.closing", rested=rested, left=span_text(left))
+            if left
+            else Msg("picker.closing_today", rested=rested)
+        )
+    elif state == aging.STATE_READY:
         rest = Msg("picker.ready", rested=rested)
     elif state == aging.STATE_RESTING:
         rest = Msg("picker.resting", rested=rested, left=span_text(s["days_left"]))
@@ -265,8 +288,10 @@ def _candidates(data: dict[str, Any], cigars: dict[str, _Cigar], today: date) ->
     return out
 
 
-def _fits(c: dict[str, Any], a: Answers) -> bool:
+def _fits(c: dict[str, Any], a: Answers, alike: dict[str, like.Likeness]) -> bool:
     info: _Cigar = c["info"]
+    if a.like_cigar_id and info.cigar["id"] not in alike:
+        return False
     if a.minutes is not None:
         minutes = info.time["minutes"]
         if minutes is None or minutes > a.minutes:
@@ -275,6 +300,7 @@ def _fits(c: dict[str, Any], a: Answers) -> bool:
         return False
     if a.humidors and c["humidor"]["id"] not in a.humidors:
         return False
+    # Past and closing count as smokable (SPEC §4a).
     if a.ready_only and c["aging"]["state"] in (aging.STATE_FRESH, aging.STATE_RESTING):
         return False
     if a.preference == PREF_LIKED and not info.liked:
@@ -316,7 +342,7 @@ def _label(cigar: dict[str, Any]) -> str:
     return " ".join(p for p in (cigar["brand"], cigar["line"], cigar["vitola_name"]) if p)
 
 
-def _suggestion(c: dict[str, Any], scale: str) -> dict[str, Any]:
+def _suggestion(c: dict[str, Any], scale: str, alike: dict[str, like.Likeness]) -> dict[str, Any]:
     info: _Cigar = c["info"]
     cigar, h, ag = info.cigar, c["holding"], c["aging"]
     s = {
@@ -338,6 +364,8 @@ def _suggestion(c: dict[str, Any], scale: str) -> dict[str, Any]:
         "rested_days": ag["rested_days"],
         "ready_on": ag["ready_on"],
         "days_left": ag["days_left"],
+        "smoke_by": ag["smoke_by"],
+        "days_to_smoke_by": ag["days_to_smoke_by"],
         "average_score": info.average,
         "scores": info.scores,
         "smokes": len(info.reviews),
@@ -350,19 +378,27 @@ def _suggestion(c: dict[str, Any], scale: str) -> dict[str, Any]:
         "minutes_source": info.time["source"],
     }
     s["reason"] = _reason(s, scale)
+    found = alike.get(cigar["id"])
+    s["similarity"] = found.similarity if found else None
+    s["like_reason"] = found.reason if found else None
     return s
 
 
-def _fitting(candidates: list[dict[str, Any]], a: Answers, scale: str) -> list[dict[str, Any]]:
+def _fitting(
+    candidates: list[dict[str, Any]], a: Answers, scale: str, alike: dict[str, like.Likeness]
+) -> list[dict[str, Any]]:
     """One suggestion per cigar that has a stick fitting every answer, ranked."""
     best: dict[str, dict[str, Any]] = {}
     for c in candidates:
-        if not _fits(c, a):
+        if not _fits(c, a, alike):
             continue
         cigar_id = c["info"].cigar["id"]
         if cigar_id not in best or _stick_key(c) < _stick_key(best[cigar_id]):
             best[cigar_id] = c
-    return sorted((_suggestion(c, scale) for c in best.values()), key=_rank_key)
+    out = sorted((_suggestion(c, scale, alike) for c in best.values()), key=_rank_key)
+    if a.like_cigar_id:
+        out.sort(key=lambda s: -s["similarity"])  # stable: equally alike keeps the ranking
+    return out
 
 
 def _either(items: list[Msg]) -> Msg:
@@ -372,7 +408,9 @@ def _either(items: list[Msg]) -> Msg:
     return Msg("picker.or", a=items[0], b=_either(items[1:]))
 
 
-def _answer_text(key: str, a: Answers, humidor_names: dict[str, str]) -> Msg:
+def _answer_text(key: str, a: Answers, humidor_names: dict[str, str], like_name: str) -> Msg:
+    if key == "like":
+        return Msg("picker.answer_like", cigar=like_name)
     if key == "minutes":
         return Msg("picker.answer_minutes", minutes=a.minutes)
     if key == "strength":
@@ -407,7 +445,10 @@ def suggest(
     """The suggestions for these answers, and why nothing fits when nothing does."""
     cigars = _cigars(data)
     candidates = _candidates(data, cigars, today)
-    fitting = _fitting(candidates, answers, score_scale)
+    alike: dict[str, like.Likeness] = {}
+    if answers.like_cigar_id:
+        alike = like.similar_to(data, answers.like_cigar_id, set(cigars))
+    fitting = _fitting(candidates, answers, score_scale, alike)
     if surprise:
         (rng or random.Random()).shuffle(fitting)
     limit = max(1, min(MAX_LIMIT, limit))
@@ -420,19 +461,27 @@ def suggest(
         "blocked_by": [],
         "message": None,
     }
+    if answers.like_cigar_id:
+        result["like"] = {
+            "cigar_id": answers.like_cigar_id,
+            "comparable": like.is_comparable(data, answers.like_cigar_id),
+        }
     if fitting:
         return result
     if not candidates:
         result["message"] = Msg("picker.nothing_in_stock")
         return result
     names = {h["id"]: h["name"] for h in data["humidors"].values()}
+    like_cigar = data["cigars"].get(answers.like_cigar_id or "")
+    like_name = _label(like_cigar) if like_cigar else ""
     blocked = []
     for key in FILTER_KEYS:
         if key not in answers.active():
             continue
-        count = len(_fitting(candidates, answers.without(key), score_scale))
+        count = len(_fitting(candidates, answers.without(key), score_scale, alike))
         if count:
-            blocked.append({"answer": key, "text": _answer_text(key, answers, names), "would_fit": count})
+            text = _answer_text(key, answers, names, like_name)
+            blocked.append({"answer": key, "text": text, "would_fit": count})
     result["blocked_by"] = blocked
     if blocked:
         result["message"] = Msg("picker.nothing_fits", blocked=Items([_blocked_text(b) for b in blocked], " "))

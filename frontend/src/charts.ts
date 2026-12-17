@@ -52,6 +52,7 @@ export class VitolaChart extends LitElement {
     yFormat: { attribute: false },
     xFormat: { attribute: false },
     hint: {},
+    joined: { type: Boolean },
     height: { type: Number },
     _width: { state: true },
     _sel: { state: true },
@@ -65,6 +66,8 @@ export class VitolaChart extends LitElement {
   xFormat: (n: number) => string = compact;
   /** What the readout says before anything is tapped; a default in the current language when unset. */
   hint?: string;
+  /** Dots only: join them left to right with a line (one series over a continuous x, SPEC §9j). */
+  joined = false;
   height = 160;
   _width = 0;
   _sel: number | null = null;
@@ -190,7 +193,14 @@ export class VitolaChart extends LitElement {
     const x = (v: number) => PAD.left + (v / xHi) * plotW;
     const xticks = [0, xHi / 2, xHi];
     const sel = this._sel;
+    const path = this.joined
+      ? [...this.dots]
+          .sort((a, b) => a.x - b.x)
+          .map((d, i) => `${i ? "L" : "M"}${x(d.x)},${y(d.y)}`)
+          .join("")
+      : "";
     return svg`
+      ${path ? svg`<path class="line" d=${path}></path>` : nothing}
       ${xticks.map(
         (t, i) => svg`<text class="tick" x=${x(t)} y=${this.height - 6} text-anchor=${i === 0 ? "start" : i === 2 ? "end" : "middle"}>${this.xFormat(t)}</text>`,
       )}

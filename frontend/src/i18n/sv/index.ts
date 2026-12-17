@@ -30,12 +30,17 @@ import importer, { same as importerSame } from "./importer.ts";
 import labels, { same as labelsSame } from "./labels.ts";
 import place, { same as placeSame } from "./place.ts";
 import stats, { same as statsSame } from "./stats.ts";
+import pace, { same as paceSame } from "./pace.ts";
 import restore, { same as restoreSame } from "./restore.ts";
 import print, { same as printSame } from "./print.ts";
 import share, { same as shareSame } from "./share.ts";
+import year, { same as yearSame } from "./year.ts";
 import panel, { same as panelSame } from "./panel.ts";
 import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
+import palate, { same as palateSame } from "./palate.ts";
+import like, { same as likeSame } from "./like.ts";
+import compare, { same as compareSame } from "./compare.ts";
 
 export const sv = {
   common,
@@ -68,12 +73,17 @@ export const sv = {
   labels,
   place,
   stats,
+  pace,
   restore,
   print,
   share,
+  year,
   panel,
   nav,
   where,
+  palate,
+  like,
+  compare,
 };
 
 export const same: Record<string, string[]> = {
@@ -107,10 +117,15 @@ export const same: Record<string, string[]> = {
   labels: labelsSame,
   place: placeSame,
   stats: statsSame,
+  pace: paceSame,
   restore: restoreSame,
   print: printSame,
   share: shareSame,
+  year: yearSame,
   panel: panelSame,
   nav: navSame,
   where: whereSame,
+  palate: palateSame,
+  like: likeSame,
+  compare: compareSame,
 };

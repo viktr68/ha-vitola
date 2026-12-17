@@ -30,12 +30,17 @@ import importer from "./importer.ts";
 import labels from "./labels.ts";
 import place from "./place.ts";
 import stats from "./stats.ts";
+import pace from "./pace.ts";
 import restore from "./restore.ts";
 import print from "./print.ts";
 import share from "./share.ts";
+import year from "./year.ts";
 import panel from "./panel.ts";
 import nav from "./nav.ts";
 import where from "./where.ts";
+import palate from "./palate.ts";
+import like from "./like.ts";
+import compare from "./compare.ts";
 
 export const en = {
   common,
@@ -68,10 +73,15 @@ export const en = {
   labels,
   place,
   stats,
+  pace,
   restore,
   print,
   share,
+  year,
   panel,
   nav,
   where,
+  palate,
+  like,
+  compare,
 };

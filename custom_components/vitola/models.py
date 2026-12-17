@@ -18,7 +18,7 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from .aging import GOAL_UNITS
+from .aging import GOAL_UNITS, WINDOW_UNITS
 
 REQUIRED = object()  # marker: no default, must be given on create
 
@@ -81,6 +81,8 @@ _id = _optional(cv.string)
 # A rest goal (SPEC §4a): a whole number of days, weeks or months.
 _goal = _optional(vol.All(vol.Coerce(int), vol.Range(min=1, max=1200)))
 _goal_unit = vol.In(GOAL_UNITS)
+# A smoke-by window (SPEC §4a): the same number, in days, weeks, months or years.
+_window_unit = vol.In(WINDOW_UNITS)
 
 HUMIDOR_TYPES = ["cabinet", "desktop", "tupperdor", "coolerdor", "walk_in", "other"]
 HUMIDIFICATION = [
@@ -186,6 +188,9 @@ CIGAR_FIELDS: Fields = {
     # Default rest goal for new purchases of this cigar (SPEC §4a).
     "aging_goal": (_goal, None),
     "aging_goal_unit": (_goal_unit, "months"),
+    # Default smoke-by window after ready for new purchases of it (SPEC §4a).
+    "smoke_window": (_goal, None),
+    "smoke_window_unit": (_window_unit, "years"),
 }
 
 PURCHASE_FIELDS: Fields = {
@@ -209,6 +214,10 @@ PURCHASE_FIELDS: Fields = {
     "notes": (_text, ""),
     "aging_goal": (_goal, None),
     "aging_goal_unit": (_goal_unit, "months"),
+    # The end of the window (SPEC §4a): a date, or a time after ready; never both.
+    "smoke_by": (_date_str, None),
+    "smoke_window": (_goal, None),
+    "smoke_window_unit": (_window_unit, "years"),
 }
 
 # Managed by the integration; filled on load for older records.
@@ -224,6 +233,8 @@ PURCHASE_MANAGED = {
     # Set once the "ready_to_smoke" event has fired (or the goal was already
     # reached when set), so it never fires twice (SPEC §4a).
     "ready_notified": False,
+    # The same for `window_closing` (SPEC §4a).
+    "closing_notified": False,
 }
 
 # ----- journal (phase 2) ------------------------------------------------------
@@ -468,6 +479,9 @@ SETTINGS_FIELDS: Fields = {
     # Rest goal for new purchases whose cigar has none, e.g. after shipping (SPEC §4a).
     "default_aging_goal": (_goal, None),
     "default_aging_goal_unit": (_goal_unit, "weeks"),
+    # Smoke-by window after ready for new purchases whose cigar has none (SPEC §4a).
+    "default_smoke_window": (_goal, None),
+    "default_smoke_window_unit": (_window_unit, "years"),
     # Smokes on calendar.vitola; off, since a calendar may be shared more widely (SPEC §6a).
     "calendar_smokes": (cv.boolean, False),
     # Band scan (SPEC §8): on the user's click only; None = Home Assistant's default AI Task entity.

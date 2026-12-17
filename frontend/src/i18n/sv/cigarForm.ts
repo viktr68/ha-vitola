@@ -25,6 +25,7 @@ export default {
   lowStockOff: "Av",
   restGoal: "Lagringsmål för nya köp",
   restGoalDefault: "Standard från inställningarna",
+  smokeWithin: "Rök inom, räknat från mogen",
   band: "Cigarrband",
   addBand: "Lägg till cigarrband",
   photos: "Foton",

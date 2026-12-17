@@ -502,6 +502,7 @@ def _build(
         purchase |= {k: (list(v) if isinstance(v, list) else v) for k, v in PURCHASE_MANAGED.items()}
         # A goal already reached in the file is not news: no event for it later.
         purchase["ready_notified"] = aging.is_ready(purchase, manager.today())
+        purchase["closing_notified"] = aging.is_closing(purchase, manager.today())
         _stamp(purchase, user_id, import_id)
         plan.purchases.append(purchase)
         box = row.box_key or ""
