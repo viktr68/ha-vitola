@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.6, 2026-12-17. Owner: viktr68. Everything decided so far is built and released: Phases 0–7 through batch C, latest release **0.13.0** (2026-12-17), English and Swedish, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. Open questions: Q1, Q3, Q4 (the default) and Q9 (§11). This file is still the thing to mark up.
+Status: v0.6, 2026-12-17. Owner: viktr68. Everything decided so far is built and released: Phases 0–7 through batch C, latest release **0.13.0** (2026-12-17), English and Swedish, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -33,7 +33,7 @@ What makes it different from the phone apps already out there (Humidor Companion
   - GitHub **releases**, tag == manifest `version`.
   - CI: `.github/workflows/validate.yaml` running `hacs/action@main` (category `integration`) and `home-assistant/actions/hassfest@master`, both passing with no `ignore`. Plus `pytest` with `pytest-homeassistant-custom-component`.
   - Then a PR adding `<owner>/ha-vitola` to the `integration` list in `hacs/default`. Review can take months; until then it installs as a custom repository via a My link.
-- Minimum HA version: **2026.11** (Marketplace). Decide whether to go lower (open question Q1).
+- Minimum HA version: **2026.11** (Marketplace; decided, Q1).
 
 ---
 
@@ -879,15 +879,15 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 
 ## 11. Open questions
 
-- **Q1** Minimum HA version: 2026.11 only, or support older (HACS) installs too?
+- **Q1** Minimum HA version: 2026.11 only, or support older (HACS) installs too? *Decided 2026-12-17 (the maintainer: "whatever makes sense"): stay at 2026.11 (`hacs.json`, and the blueprints' `min_version`). The tests run on 2026.10 and the maintainer's box on 2026.12, so nothing older is checked; going lower would promise what nobody tests. Raise it only when a feature needs a newer Home Assistant, and say so in the changelog.*
 - **Q2** Who can edit: every HA user, or admins only with others read-only? Reviews are per user either way. *Decided 2026-12-16: every HA user by default; an admin can make chosen users read-only for what the household shares, while they keep logging and changing their own smokes (the stick they smoke still leaves stock). Admins can't be made read-only. Enforced on the server for every command and action (§3a).*
-- **Q3** Units default: US (inches, °F) with metric switch — or follow HA's unit system?
-- **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them (default 100), so averages stay simple and switching loses nothing. The maintainer to confirm the default.
+- **Q3** Units default: US (inches, °F) with metric switch — or follow HA's unit system? *Decided 2026-12-17: follow Home Assistant's unit system, no Vitola setting; this is how it is built. A cigar's length shows in inches (`5.5″`) under US customary and in millimetres (`140 mm`) under metric, which is how Habanos and European shops print it; it is stored in mm either way. **Ring gauge is always in 64ths of an inch**, in every unit system and language: it is the one measure the whole trade uses, and no one gives a cigar's girth in millimetres. Temperature and wind follow HA; sensor readings keep their own units; the drawing's ruler is inches or centimetres to match the length.*
+- **Q4** Score scale: 100-point (magazine style), 10-point, or 5 stars? *Built as:* scores stored 0–100; a setting picks the scale for entering and showing them, so averages stay simple and switching loses nothing. *Decided 2026-12-17: the default stays 100.*
 - **Q5** Ship "fill from link" at all, given store terms vary? *Decided 2026-12-16: yes, try it, on the user's click only, public metadata only (§8).*
 - **Q6** Export/import (CSV + photos zip) in v1, or later? Needed for migrating from Cigarino/My Humidor users. *Decided 2026-12-16: next, first of Phase 5 (§8a). My Humidor's backup format is mapped from a real backup; CSV import built in 0.13.0. Cigarino shows no export anywhere public, so there is no preset until someone sends a real file (§8a).*
 - **Q7** Trademark check on "Vitola" (USPTO) before the first public release. *Checked 2026-12-15 (web search, not legal advice): one pending US application, serial 99928254, "VITOLA SMOKE, SHARE, CONNECT" (VDV Entertainment, LLC, filed 2026-07-08), covering API software and online social networking in the field of cigars. Not registered; not yet examined. "Vitola" itself is a common cigar term. Decided: keep the name Vitola.*
 - **Q8** GitHub owner for the public repo: personal account or an org? *Decided: the maintainer's personal account (the catalog PR must come from it).*
-- **Q9** Automatic export on a schedule (to a folder the user picks)? Home Assistant backups already include Vitola's data. *Open (§12).*
+- **Q9** Automatic export on a schedule (to a folder the user picks)? Home Assistant backups already include Vitola's data. *Decided 2026-12-17: not now (the maintainer sees no need). HA backups cover it; ask again only if someone needs it.*
 
 ---
 
@@ -904,7 +904,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 | C: the rest | 12.6 CSV and Cigarino import, 12.14 supplies, 12.15 blind tasting, 12.16 drawn to scale, 12.17 smoking calendar, 12.13 who can edit (Q2) | Independent pieces. 12.6 can move earlier if someone asks to move a collection in |
 | Maybe | 12.18 budget, 12.19 milestones | The maintainer: "OK, maybe". Decide after Batch C |
 | Dropped | Smokes-per-week sensor and personal limit | The maintainer: not needed |
-| Open | Automatic export on a schedule | Not answered; Q9 |
+| Not now | Automatic export on a schedule | Q9, decided 2026-12-17: HA backups cover it |
 
 ### 12.1 Hygrometer calibration [like it]
 Some sensors calibrate in their own app (SwitchBot), so what Home Assistant gets is already corrected. Others can't (IKEA), and theirs is off by however much it is.

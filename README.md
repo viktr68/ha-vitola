@@ -4,13 +4,14 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: early (0.3).** Humidors with shelves and compartments, cigars, purchases, where every stick is, and a tasting journal with conditions from Home Assistant and photos. Weather for smokes away from home and band scanning come later. In English and Swedish. See [SPEC.md](SPEC.md) for the plan.
+> **Status: 0.13, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English and Swedish. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
-  <img src="docs/screenshots/cigar.jpg" alt="A cigar: where its sticks are, how long they have rested, reviews and purchases" width="200">
-  <img src="docs/screenshots/review.jpg" alt="A review: flavors by third, construction and the weather during the smoke" width="200">
+  <img src="docs/screenshots/cigar.jpg" alt="A cigar: drawn to scale, its pace, and where its sticks are and how long they have rested" width="200">
+  <img src="docs/screenshots/review.jpg" alt="A review: score, summary and flavors by third" width="200">
   <img src="docs/screenshots/journal.jpg" alt="The journal: every smoke, searchable, with scores and favorites" width="200">
+  <img src="docs/screenshots/stats.jpg" alt="Stats: smokes per month and a smoking calendar" width="200">
 </p>
 
 ## What it does
