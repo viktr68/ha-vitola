@@ -383,7 +383,36 @@ export class VitolaStatsView extends LitElement {
               </tbody>
             </table>`
         : nothing}
+      ${this.renderPublished(s)}
     </section>`;
+  }
+
+  /** You and the published ratings (SPEC §9b, §9m): the magazine's score against the household's average. */
+  private renderPublished(s: Stats) {
+    const p = s.taste.published;
+    if (!p?.rows.length) return nothing;
+    const gap = p.average_gap;
+    const points = gap == null ? "" : String(Math.round(Math.abs(gap)));
+    const line =
+      gap == null
+        ? ""
+        : Math.round(gap) === 0
+          ? t("stats.publishedSame")
+          : t(gap < 0 ? "stats.publishedUnder" : "stats.publishedOver", { points });
+    return html`<h3>${t("stats.publishedTitle")}</h3>
+      <p class="muted sub">${t("stats.publishedSub")}${line ? html` ${line}` : nothing}</p>
+      <table class="blind">
+        <thead><tr><th></th><th>${t("stats.publishedRating")}</th><th>${t("stats.publishedYours")}</th></tr></thead>
+        <tbody>
+          ${p.rows.map(
+            (r) => html`<tr>
+              <td>${cigarName(this.index.cigars.get(r.cigar_id))}</td>
+              <td>${r.published} <span class="muted">${[r.source, r.year].filter(Boolean).join(" · ")}</span></td>
+              <td>${this.score(r.average_score)} <span class="muted">· ${smokes(r.smokes)}</span></td>
+            </tr>`,
+          )}
+        </tbody>
+      </table>`;
   }
 
   private renderMoney(s: Stats) {

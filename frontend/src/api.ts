@@ -131,6 +131,10 @@ export interface Cigar extends Base {
   limited_edition: boolean;
   limited_edition_text: string;
   msrp: number | null;
+  /** A magazine's score, 0-100, typed in; never counted as the household's (SPEC §9m). */
+  published_rating: number | null;
+  published_rating_source: string;
+  published_rating_year: number | null;
   notes: string;
   tags: string[];
   low_stock_threshold: number | null;
@@ -534,6 +538,7 @@ export interface CsvPreview {
     strength: string | null;
     wrapper: string;
     country: string;
+    published_rating?: number | null;
   }[];
   boxes: { key: string; name: string; match: string | null; shelves: string[] }[];
   new_stores: string[];
@@ -613,6 +618,12 @@ export interface Stats {
     score_by: Record<"brand" | "wrapper" | "strength", { key: string; average_score: number | null; smokes: number }[]>;
     /** Blind tastings (SPEC §4c): per cigar, blind against known scores; empty when none. */
     blind?: { cigar_id: string; blind_score: number | null; blind_smokes: number; known_score: number | null; known_smokes: number }[];
+    /** You and the published ratings (SPEC §9m); `gap` and `average_gap` are on 0-100. Older servers send none. */
+    published?: {
+      rows: { cigar_id: string; published: number; source: string; year: number | null; average_score: number | null; smokes: number; gap: number }[];
+      cigars: number;
+      average_gap: number | null;
+    };
   };
   money: {
     currencies: string[];

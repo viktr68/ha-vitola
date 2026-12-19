@@ -2,10 +2,10 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { api, cigarPhotoId, type Hass, type Humidor, type Index, type Settings } from "./api";
+import { api, cigarPhotoId, type Cigar, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, isSmokable, readyOn, smokeByOn } from "./aging";
 import { cardLine, climateApi, runningLowText } from "./climate-api";
-import { cigarName, dateText, enumLabel, errorText, t } from "./format";
+import { byPublished, cigarName, dateText, enumLabel, errorText, publishedText, t } from "./format";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
 import { doorOpen } from "./door";
@@ -26,7 +26,7 @@ export class VitolaHumidorsView extends LitElement {
     humidorId: { attribute: false },
     shelf: { attribute: false },
     _climate: { state: true },
-    _ready: { state: true },
+    _mode: { state: true },
     _reordering: { state: true },
     _pending: { state: true },
     _error: { state: true },
@@ -58,8 +58,8 @@ export class VitolaHumidorsView extends LitElement {
         .catch(() => undefined); // the line is a nice-to-have
     }
   }
-  /** Show only what is ready to smoke (SPEC §4a). */
-  _ready = false;
+  /** All humidors, only what is ready to smoke (SPEC §4a), or the rated cigars by published rating (SPEC §9m). */
+  _mode: "all" | "ready" | "rating" = "all";
   /** Set by a deep link (a label or tag, SPEC §9f): show this humidor alone, this shelf marked. */
   humidorId?: string;
   shelf?: string;
@@ -95,6 +95,9 @@ export class VitolaHumidorsView extends LitElement {
       return p?.aging_goal || (p && smokeByOn(p));
     });
     const readyCount = ready.reduce((n, h) => n + h.quantity, 0);
+    const rated = this.index.data.holdings.some((h) => h.quantity > 0 && this.index.cigarOf(h)?.published_rating != null);
+    // A mode whose list has gone (the last rated cigar smoked) falls back to All.
+    const mode = this._mode === "rating" && !rated ? "all" : this._mode;
     return html`
       <div class="row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
@@ -105,19 +108,26 @@ export class VitolaHumidorsView extends LitElement {
           : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>`}
       </div>
       ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>${t("humidors.pick")}</button>` : nothing}
-      ${goals || this._ready
+      ${goals || rated || mode === "ready"
         ? html`<div class="segmented filter" role="group" aria-label=${t("humidors.filterLabel")}>
-            <button aria-pressed=${String(!this._ready)} @click=${() => (this._ready = false)}>${t("humidors.all")}</button>
-            <button aria-pressed=${String(this._ready)} @click=${() => (this._ready = true)}>
-              ${readyCount ? t("humidors.readyCount", { count: readyCount }) : t("humidors.ready")}
-            </button>
+            <button aria-pressed=${String(mode === "all")} @click=${() => (this._mode = "all")}>${t("humidors.all")}</button>
+            ${goals || mode === "ready"
+              ? html`<button aria-pressed=${String(mode === "ready")} @click=${() => (this._mode = "ready")}>
+                  ${readyCount ? t("humidors.readyCount", { count: readyCount }) : t("humidors.ready")}
+                </button>`
+              : nothing}
+            ${rated
+              ? html`<button aria-pressed=${String(mode === "rating")} @click=${() => (this._mode = "rating")}>${t("humidors.byRating")}</button>`
+              : nothing}
           </div>`
         : nothing}
-      ${this._ready || this.index.readOnly ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
+      ${mode !== "all" || this.index.readOnly ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-      ${this._ready
+      ${mode === "ready"
         ? this.renderReady(ready)
-        : this._reordering
+        : mode === "rating"
+          ? this.renderRated()
+          : this._reordering
           ? this.renderReorder(humidors)
           : humidors.map((h) => this.renderHumidor(h))}
     `;
@@ -246,6 +256,52 @@ export class VitolaHumidorsView extends LitElement {
           <span class="count">${h.quantity}</span>
         </div>`;
       })}
+    </div>`;
+  }
+
+  /** Each cigar in stock with a published rating, highest first, with its sticks and where they are (SPEC §9m). */
+  private renderRated() {
+    const byCigar = new Map<string, { cigar: Cigar; sticks: number; where: string[] }>();
+    for (const h of this.index.data.holdings) {
+      const cigar = this.index.cigarOf(h);
+      if (!cigar || h.quantity <= 0) continue;
+      const row = byCigar.get(cigar.id) ?? { cigar, sticks: 0, where: [] };
+      row.sticks += h.quantity;
+      const where = [this.index.humidors.get(h.humidor_id)?.name, h.shelf].filter(Boolean).join(" · ");
+      if (where && !row.where.includes(where)) row.where.push(where);
+      byCigar.set(cigar.id, row);
+    }
+    const all = [...byCigar.values()];
+    const rows = all
+      .filter((r) => r.cigar.published_rating != null)
+      .sort((a, b) => byPublished(a.cigar, b.cigar) || cigarName(a.cigar).localeCompare(cigarName(b.cigar)));
+    const unrated = all.length - rows.length;
+    const anyPhoto = rows.some(({ cigar }) => cigarPhotoId(cigar));
+    const open = (id: string) => navigate(this, { view: "cigar", id });
+    return html`<div class="card">
+      ${rows.map(({ cigar, sticks, where }) => {
+        const photo = cigarPhotoId(cigar);
+        const places = where.length > 2 ? [...where.slice(0, 2), "…"] : where;
+        return html`<div
+          class="line"
+          role="button"
+          tabindex="0"
+          @click=${() => open(cigar.id)}
+          @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open(cigar.id)}
+        >
+          ${anyPhoto
+            ? photo
+              ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo}></vitola-photo>`
+              : html`<span class="thumb"></span>`
+            : nothing}
+          <span class="grow">
+            ${cigarName(cigar)}
+            <span class="muted sub">${[publishedText(cigar), places.join(", ")].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span class="count">${sticks}</span>
+        </div>`;
+      })}
+      ${unrated ? html`<p class="muted unrated">${t("humidors.unrated", { count: unrated })}</p>` : nothing}
     </div>`;
   }
 
@@ -419,6 +475,10 @@ export class VitolaHumidorsView extends LitElement {
         width: calc(100% - 8px);
         margin: 0 4px 12px;
         min-height: 44px;
+      }
+      .unrated {
+        margin: 8px 2px 0;
+        font-size: 13px;
       }
       .sub {
         display: block;

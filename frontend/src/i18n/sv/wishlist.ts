@@ -7,6 +7,7 @@ export default {
   sortPriority: "Prioritet",
   sortNewest: "Datum tillagd",
   sortBrand: "Märke",
+  sortRating: "Publicerat betyg",
   emptyTitle: "Inget på önskelistan",
   emptyText:
     "Spara cigarrer du vill prova eller köpa igen här. Lägg till en från dess sida, från ett omdöme där du skulle köpa igen, eller här. När du köper den bockas den av.",

@@ -30,7 +30,7 @@ from .models import CREATE_SCHEMAS, FIELDS_BY_COLLECTION, PURCHASE_MANAGED, defa
 
 SOURCE_CSV = "csv"
 # Fields a CSV import may fill on an existing cigar, and only when empty.
-CIGAR_FILLS = ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin")
+CIGAR_FILLS = ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin", "published_rating")
 
 
 def _read(folder: Path) -> csvsheet.Sheet:
@@ -125,9 +125,9 @@ def build_preview(
                     "vitola_name": v["vitola_name"],
                     "match": _match_cigar(key, exact, loose),
                     "shape": None, "length_mm": None, "ring_gauge": None,
-                    "strength": None, "wrapper": "", "country": "",
+                    "strength": None, "wrapper": "", "country": "", "published_rating": None,
                 }
-            for name in ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country"):
+            for name in ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country", "published_rating"):
                 if not entry[name] and v.get(name):
                     entry[name] = v[name]
         out = {"key": row.key, "line": row.line, "cigar": key if v["brand"] else None,
@@ -231,6 +231,7 @@ def _build(
             "shape": v["shape"] if v["shape"] != "other" else None,
             "length_mm": v["length_mm"], "ring_gauge": v["ring_gauge"], "strength": v["strength"],
             "wrapper": v["wrapper"], "country_of_origin": v["country"],
+            "published_rating": v.get("published_rating"),
         }
         if key in cigar_for_key:
             cigar_id = cigar_for_key[key]
@@ -260,7 +261,8 @@ def _build(
             "line": choice.get("line") if choice.get("line") is not None else v["line"],
             "vitola_name": choice.get("vitola_name") if choice.get("vitola_name") is not None else v["vitola_name"],
             "shape": choice.get("shape", v["shape"]),
-            **{k: found[k] for k in ("length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin")},
+            **{k: found[k] for k in ("length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin",
+                                     "published_rating")},
         }
         try:
             clean = _validate(CREATE_SCHEMAS["cigars"], values)

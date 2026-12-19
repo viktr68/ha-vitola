@@ -225,3 +225,33 @@ async def test_stats_over_websocket(hass: HomeAssistant, hass_ws_client, filled)
     assert reply["result"]["score_scale"] == 100
     reply = await _call(client, type="vitola/stats", period="week")
     assert not reply["success"]
+
+
+def test_vs_published(filled) -> None:
+    """You and the published ratings (SPEC §9b, §9m): the rating against the household's average."""
+    m, padron, oliva = filled
+    assert _compute(m)["taste"]["published"] == {"rows": [], "cigars": 0, "average_gap": None}
+    m.update("cigars", padron, {"published_rating": 92, "published_rating_source": "Cigar Aficionado",
+                                "published_rating_year": 2025})
+    m.update("cigars", oliva, {"published_rating": 85})
+    published = _compute(m)["taste"]["published"]
+    # Padrón: 90 and 70 in the period, 80 on average, 12 under; Oliva: one 80, 5 under.
+    assert [r["cigar_id"] for r in published["rows"]] == [padron, oliva]
+    assert published["rows"][0] == {
+        "cigar_id": padron, "published": 92, "source": "Cigar Aficionado", "year": 2025,
+        "average_score": 80.0, "smokes": 2, "gap": -12.0,
+    }
+    assert published["rows"][1]["source"] == "" and published["rows"][1]["gap"] == -5.0
+    # Fewer than three cigars: no line over all of them.
+    assert published["cigars"] == 2 and published["average_gap"] is None
+    # Scores leave on the user's scale; the published rating stays 0-100.
+    row = _compute(m, scale=10)["taste"]["published"]["rows"][0]
+    assert (row["average_score"], row["published"], row["gap"]) == (8.0, 92, -12.0)
+    # A third rated, smoked cigar brings the average gap.
+    third = m.create("cigars", {"brand": "Third", "published_rating": 70})["id"]
+    m.log_review({"cigar_id": third, "started_at": "2026-12-03T19:00:00+00:00", "score": 85})
+    published = _compute(m)["taste"]["published"]
+    assert published["cigars"] == 3 and published["average_gap"] == round((-12 - 5 + 15) / 3, 1)
+    assert published["rows"][0]["cigar_id"] == third  # largest gap first, either way
+    # Never in the household's own averages.
+    assert _compute(m)["smoking"]["average_score"] == round((90 + 70 + 80 + 85) / 4, 1)

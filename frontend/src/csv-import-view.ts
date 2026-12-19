@@ -192,6 +192,7 @@ export class VitolaCsvImportView extends LitElement {
     if (!cigar.strength && c.strength) out.push(t("importer.fillStrength", { value: enumLabel("strength", c.strength) }));
     if (!cigar.wrapper && c.wrapper) out.push(t("csvImport.fillWrapper", { value: c.wrapper }));
     if (!cigar.country_of_origin && c.country) out.push(t("csvImport.fillCountry", { value: c.country }));
+    if (cigar.published_rating == null && c.published_rating != null) out.push(t("csvImport.fillPublished", { value: c.published_rating }));
     return out;
   }
 

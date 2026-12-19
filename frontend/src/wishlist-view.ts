@@ -5,14 +5,14 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index } from "./api";
-import { cigarName, dateText, enumLabel, errorText, scoreText, sizeText, t } from "./format";
+import { byPublished, cigarName, dateText, enumLabel, errorText, publishedText, scoreText, sizeText, t } from "./format";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 import { PRIORITIES, wishlistApi, wishlistOf, type Priority, type WishlistEntry } from "./wishlist-api";
 
-type Sort = "priority" | "newest" | "brand";
+type Sort = "priority" | "newest" | "brand" | "rating";
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 };
 
 interface Draft {
@@ -69,6 +69,10 @@ export class VitolaWishlistView extends LitElement {
     const out = [...entries];
     if (this._sort === "priority") out.sort((a, b) => RANK[a.priority] - RANK[b.priority] || newest(a, b));
     else if (this._sort === "brand") out.sort((a, b) => name(a).localeCompare(name(b)));
+    else if (this._sort === "rating") {
+      const cigar = (e: WishlistEntry) => this.index.cigars.get(e.cigar_id);
+      out.sort((a, b) => byPublished(cigar(a), cigar(b)) || RANK[a.priority] - RANK[b.priority] || newest(a, b));
+    }
     else out.sort(newest);
     return out;
   }
@@ -88,6 +92,7 @@ export class VitolaWishlistView extends LitElement {
                   <option value="priority" ?selected=${this._sort === "priority"}>${t("wishlist.sortPriority")}</option>
                   <option value="newest" ?selected=${this._sort === "newest"}>${t("wishlist.sortNewest")}</option>
                   <option value="brand" ?selected=${this._sort === "brand"}>${t("wishlist.sortBrand")}</option>
+                  <option value="rating" ?selected=${this._sort === "rating"}>${t("wishlist.sortRating")}</option>
                 </select>
               </label>
             </div>
@@ -129,6 +134,7 @@ export class VitolaWishlistView extends LitElement {
           ${size || cigar.shape ? html`<div class="muted">${[enumLabel("shape", cigar.shape), size].filter(Boolean).join(" · ")}</div>` : nothing}
           <div class="row wrap chips">
             ${e.priority !== "normal" ? html`<span class="chip prio-${e.priority}">${e.priority === "high" ? t("wishlist.priorityHigh") : t("wishlist.priorityLow")}</span>` : nothing}
+            ${cigar.published_rating != null ? html`<span class="chip">${publishedText(cigar)}</span>` : nothing}
             <span class="chip">${stock ? t("wishlist.inStock", { count: stock }) : t("wishlist.noneInStock")}</span>
             ${average != null ? html`<span class="chip">${t("wishlist.yourAverage", { score: scoreText(this.index.settings, average) })}</span>` : nothing}
             ${e.quantity ? html`<span class="chip">${t("wishlist.want", { count: e.quantity })}</span>` : nothing}

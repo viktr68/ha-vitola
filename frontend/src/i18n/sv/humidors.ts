@@ -22,6 +22,8 @@ export default {
   moveDown: "Flytta ner {name}",
   up: "Upp",
   down: "Ner",
+  byRating: "Efter betyg",
+  unrated: { one: "{count} cigarr i lager saknar publicerat betyg.", other: "{count} cigarrer i lager saknar publicerat betyg." },
   readyEmpty:
     "Inget har nått sitt lagringsmål ännu. Sätt ett mål på ett köp (eller ett standardmål på cigarren eller i Inställningar) så syns det här när det är moget.",
   readySince: "mogen sedan {date}",

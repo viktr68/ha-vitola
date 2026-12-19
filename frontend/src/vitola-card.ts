@@ -9,10 +9,13 @@ import { define } from "./define";
 import { setLanguage, t } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { api, cigarPhotoId, type Index, type Hass, type Humidor } from "./api";
-import { attach, listCard, VitolaCardEditor } from "./card-base";
+import { attach, cardHead, headStyles, listCard, VitolaCardEditor } from "./card-base";
 import "./card-review";
 import "./card-pick";
 import "./card-smoke";
+import "./card-wishlist";
+import "./card-stats";
+import "./card-now";
 import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
@@ -123,10 +126,7 @@ class VitolaHumidorCard extends LitElement {
     const temperature = this._config.show_climate !== false ? temperatureOf(this.hass.states, h) : null;
     const open = this._config.show_climate !== false && doorOpen(this.hass.states, h);
     return html`<ha-card>
-      <div class="head">
-        <div class="title">${this._config.title || h.name}</div>
-        <button class="open" @click=${() => navigate(this, { view: "humidors" })} title=${t("card.openVitola")}>Vitola</button>
-      </div>
+      ${cardHead(this, this._config.title || h.name, { view: "humidor", id: h.id })}
       <div class="stats">
         ${humidity
           ? html`<div class="stat">
@@ -194,7 +194,9 @@ class VitolaHumidorCard extends LitElement {
     );
   }
 
-  static styles = css`
+  static styles = [
+    headStyles,
+    css`
     :host {
       display: block;
     }
@@ -209,29 +211,6 @@ class VitolaHumidorCard extends LitElement {
     .muted {
       color: var(--secondary-text-color);
       font-size: 14px;
-    }
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .title {
-      flex: 1;
-      font-size: 20px;
-      line-height: 28px;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .open {
-      font: inherit;
-      font-size: 13px;
-      border: none;
-      background: none;
-      color: var(--primary-color);
-      cursor: pointer;
-      padding: 4px;
     }
     .stats {
       display: flex;
@@ -315,7 +294,8 @@ class VitolaHumidorCard extends LitElement {
       padding: 2px;
       font-size: 13px;
     }
-  `;
+  `,
+  ];
 }
 define("vitola-humidor-card", VitolaHumidorCard);
 
@@ -343,3 +323,6 @@ listCard("vitola-humidor-card", "card.listHumidorName", "card.listHumidorText", 
 listCard("vitola-last-review-card", "card.listReviewName", "card.listReviewText");
 listCard("vitola-pick-card", "card.listPickName", "card.listPickText");
 listCard("vitola-smoke-card", "card.listSmokeName", "card.listSmokeText");
+listCard("vitola-wishlist-card", "card.listWishlistName", "card.listWishlistText");
+listCard("vitola-stats-card", "card.listStatsName", "card.listStatsText");
+listCard("vitola-now-smoking-card", "card.listNowName", "card.listNowText");

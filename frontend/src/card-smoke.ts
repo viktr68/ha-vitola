@@ -8,13 +8,13 @@ import { html, css } from "lit";
 import { cigarPhotoId, type Holding, type Index } from "./api";
 import { agingState, restStart, type AgingState } from "./aging";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { cigarName, t } from "./format";
-import { navigate } from "./nav";
+import { byPublished, cigarName, t } from "./format";
+import { navigate, type Route } from "./nav";
 
 interface SmokeCardConfig extends BaseConfig {
   humidor?: string;
   rows?: number;
-  sort?: "recent" | "name";
+  sort?: "recent" | "name" | "rating";
 }
 
 interface Row {
@@ -43,6 +43,10 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
 
   protected defaults() {
     return { rows: 5, sort: "recent" as const };
+  }
+
+  protected titleRoute(): Route {
+    return { view: "humidors" };
   }
 
   protected defaultTitle() {
@@ -93,7 +97,9 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
     const order =
       this._config.sort === "name"
         ? byName
-        : (a: Row, b: Row) => b.recent - a.recent || b.last.localeCompare(a.last) || byName(a, b);
+        : this._config.sort === "rating"
+          ? (a: Row, b: Row) => byPublished(index.cigars.get(a.cigarId), index.cigars.get(b.cigarId)) || byName(a, b)
+          : (a: Row, b: Row) => b.recent - a.recent || b.last.localeCompare(a.last) || byName(a, b);
     return [...rows.values()].sort(order).slice(0, this.rowCount);
   }
 
@@ -149,7 +155,7 @@ class VitolaSmokeCardEditor extends VitolaCardEditor<SmokeCardConfig> {
         ...humidors.map((h) => [h.id, h.name] as [string, string]),
       ])}
       ${this.select<number>("rows", t("card.smokeRows"), [3, 5, 8, 10].map((n) => [n, String(n)] as [number, string]), 5)}
-      ${this.select<string>("sort", t("card.smokeOrder"), [["recent", t("card.smokeOrderRecent")], ["name", t("card.smokeOrderName")]], "recent")}
+      ${this.select<string>("sort", t("card.smokeOrder"), [["recent", t("card.smokeOrderRecent")], ["name", t("card.smokeOrderName")], ["rating", t("card.orderRating")]], "recent")}
       ${this.check("show_photos", t("card.editorShowPhotosMany"))}
     `;
   }

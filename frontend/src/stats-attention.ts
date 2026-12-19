@@ -4,16 +4,10 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index, RunningOut, SmokeFirst, Stats } from "./api";
-import { spanText } from "./aging";
-import { cigarName, dateText, t } from "./format";
+import { firstWhy, outWhy } from "./attention-text";
+import { cigarName, t } from "./format";
 import { navigate } from "./nav";
 import { shared } from "./styles";
-
-/** An average already on the user's scale: "92", "9.2", "4.6 ★". */
-function scoreOnScale(score: number, scale: number): string {
-  const value = scale === 100 ? String(Math.round(score)) : String(Math.round(score * 10) / 10);
-  return scale === 5 ? `${value} ★` : value;
-}
 
 export class VitolaStatsAttention extends LitElement {
   static properties = {
@@ -43,16 +37,11 @@ export class VitolaStatsAttention extends LitElement {
   }
 
   private firstWhy(i: SmokeFirst): string {
-    const left = t("pace.sticksLeft", { count: i.sticks });
-    if (i.kind === "past") return `${t("pace.windowEnded", { date: dateText(this.hass, i.smoke_by) })} · ${left}`;
-    if (i.kind === "closing") return `${t("pace.smokeBy", { date: dateText(this.hass, i.smoke_by) })} · ${left}`;
-    return `${t("pace.restedBeyond", { rested: spanText(i.rested_days), usual: spanText(i.usual_days ?? 0) })} · ${left}`;
+    return firstWhy(this.hass, i);
   }
 
   private outWhy(i: RunningOut): string {
-    const left = t("pace.sticksLeft", { count: i.sticks });
-    const how = i.days_left != null ? t("pace.atPace", { span: spanText(Math.max(1, i.days_left)) }) : t("pace.lowMark");
-    return `${left}, ${how} · ${t("pace.youScore", { score: scoreOnScale(i.average_score, this.stats.score_scale) })}`;
+    return outWhy(i, this.stats.score_scale);
   }
 
   private more(shown: number, total: number) {

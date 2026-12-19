@@ -27,6 +27,8 @@ export default {
   restingDays: { one: "resting 1 day", other: "resting {count} days" },
   restingToday: "resting since today",
   boxPressed: "box-pressed",
+  publishedBy: "{source} {score}",
+  published: "Published rating {score}",
   thirdFirst: "First third",
   thirdSecond: "Second third",
   thirdFinal: "Final third",

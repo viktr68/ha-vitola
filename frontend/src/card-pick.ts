@@ -9,7 +9,7 @@ import type { Index } from "./api";
 import { agingBadge } from "./aging";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
 import { cigarName, enumLabel, t, textOf, today } from "./format";
-import { navigate } from "./nav";
+import { navigate, type Route } from "./nav";
 import type { Suggestion } from "./pick-view";
 
 interface PickCardConfig extends BaseConfig {
@@ -65,6 +65,10 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
 
   protected defaults() {
     return {};
+  }
+
+  protected titleRoute(): Route {
+    return { view: "pick" };
   }
 
   protected defaultTitle() {

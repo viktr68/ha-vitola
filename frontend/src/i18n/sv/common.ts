@@ -28,6 +28,8 @@ export default {
   restingDays: { one: "lagrad 1 dag", other: "lagrad {count} dagar" },
   restingToday: "lagras sedan i dag",
   boxPressed: "boxpressad",
+  publishedBy: "{source} {score}",
+  published: "Publicerat betyg {score}",
   thirdFirst: "Första tredjedelen",
   thirdSecond: "Andra tredjedelen",
   thirdFinal: "Sista tredjedelen",
@@ -45,4 +47,4 @@ export default {
   conditionHumidorHumidity7d: "Humidorn, 7 dagar innan",
 } satisfies Translated<typeof en>;
 
-export const same = ["conditionPm25", "conditionVoc", "conditionCo2"];
+export const same = ["conditionPm25", "conditionVoc", "conditionCo2", "publishedBy"];

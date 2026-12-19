@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.6, 2026-12-17. Owner: viktr68. Everything decided so far is built and released: Phases 0–7 through batch C, latest release **0.13.0** (2026-12-17), English and Swedish, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-19. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.13.1**; **0.14.0** (published rating §9m, three more cards and links on every card §9a, decided 2026-12-19) is built and not yet released. English and Swedish, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -93,7 +93,7 @@ A default home-indoor and home-outdoor place are created at setup.
 `name`, `kind` (online / brick-and-mortar / duty-free / private), `website` (domain), `location` (text), `notes`. Auto-created from a purchase link's domain.
 
 ### Cigar (the kind, not a stick)
-`brand`, `line`, `vitola_name` (the maker's name for it, e.g. "Exclusivo"), `shape` (parejos: cigarillo, petit corona, rothschild, robusto, corona, corona gorda, toro, lonsdale, panatela, lancero, churchill, double corona, gordo / figurados: belicoso, torpedo, pyramid, perfecto, salomon, figurado, culebra / cheroot / other; a factory name such as Laguito No. 1 or Julieta No. 2 is a `vitola_name`, and imports read it as its shape), `box_pressed` (bool; any shape can be pressed), `cap` (optional: triple cap / pigtail / flag / sweet tip; unset is a plain cap), `length` (stored in mm, shown in inches or mm), `ring_gauge` (64ths), `wrapper` (leaf + country, e.g. "Habano, Ecuador"), `binder`, `filler` (list), `country_of_origin`, `factory` (optional), `strength` (mild / mild-medium / medium / medium-full / full), `limited_edition` (bool + text), `msrp` (optional), `band_photo_id` (doubles as the logo), `photo_ids`, `notes`, `tags`.
+`brand`, `line`, `vitola_name` (the maker's name for it, e.g. "Exclusivo"), `shape` (parejos: cigarillo, petit corona, rothschild, robusto, corona, corona gorda, toro, lonsdale, panatela, lancero, churchill, double corona, gordo / figurados: belicoso, torpedo, pyramid, perfecto, salomon, figurado, culebra / cheroot / other; a factory name such as Laguito No. 1 or Julieta No. 2 is a `vitola_name`, and imports read it as its shape), `box_pressed` (bool; any shape can be pressed), `cap` (optional: triple cap / pigtail / flag / sweet tip; unset is a plain cap), `length` (stored in mm, shown in inches or mm), `ring_gauge` (64ths), `wrapper` (leaf + country, e.g. "Habano, Ecuador"), `binder`, `filler` (list), `country_of_origin`, `factory` (optional), `strength` (mild / mild-medium / medium / medium-full / full), `limited_edition` (bool + text), `msrp` (optional), `published_rating`, `published_rating_source` and `published_rating_year` (a magazine's score, optional, §9m), `band_photo_id` (doubles as the logo), `photo_ids`, `notes`, `tags`.
 
 ### Purchase
 One order line. A purchase of a box of 20 is one record with `quantity: 20`.
@@ -607,7 +607,7 @@ In the phone apps the print screen says so and offers Save (and Share on iPhone)
 
 `custom:vitola-humidor-card`, a small separate JS file the integration registers for every dashboard (`frontend.add_extra_js_url`) and lists in the card picker. Options: humidor, show shelves (default on), show humidity and temperature (default on). It shows the humidor's name, live humidity and temperature (red when out of range), stick count, and per shelf (and compartment) the cigars with their counts and thumbnails. Tapping a cigar opens the Vitola panel on its page. Read-only; it uses the panel's websocket commands, so any HA user can see it. The card editor has a humidor picker.
 
-*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file (all four cards) is about 55 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
+*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file (all seven cards since 0.14.0) is about 125 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
 
 ```yaml
 type: custom:vitola-humidor-card
@@ -646,7 +646,31 @@ sort: recent
 
 *Door (Phase 7 batch A):* when the humidor has a door sensor linked and show climate is on, the humidor card shows a small "Door open" mark next to the readings while the door sensor is `on`, live from Home Assistant's state (no history read). The panel's humidor card shows the same mark.
 
-Not yet: a stats card (it needs the Stats screen's data command).
+**Three more cards and links on every card (decided 2026-12-19).** Same rules as above: read-only, the shared data load, a visual editor, the HA theme, phone width.
+
+- **Links:** every card's title opens its own screen in the panel, and every card has the "Vitola" link on the right of its header, which opens the panel's main page (Humidors). Title links: humidor card → that humidor's page; Last review → the review (with one) or the Journal (with several); Tonight's pick → What should I smoke?; Smoke one → Humidors; Wishlist → Wishlist; Stats → Stats; Now smoking → the smoke (with one going) or the Journal.
+- **Wishlist** (`custom:vitola-wishlist-card`): the entries still wanted, one row each: thumbnail, name, priority (high and low only, as on the Wishlist screen), the published rating (§9m) and how many are in stock. Tapping a row opens the cigar; a **Buy** button opens Add purchase from that entry, as the Wishlist screen's Buy does (left out for read-only users, §3a). Options: `title` (default "Wishlist"), `rows` (default 5), `sort` (`priority`: high first, then newest, the default; `rating`: highest published rating first, unrated last; `newest`), `show_photos`. With nothing wanted: "Nothing on the wishlist."
+- **Stats** (`custom:vitola-stats-card`): one `vitola/stats` call for its period, asked again when data changes. A row of tiles (sticks in stock, cigars, smokes in the period, average score in the period on the user's scale, value at purchase price in the main currency), then optionally "Smoke these first" and "Running out" (§9b), at most `lines` each with "and N more". Tiles open Stats; lines open the cigar. Options: `title` (default "Stats"), `period` (`12m` default, `year`, `all`), `show_tiles`, `show_smoke_first`, `show_running_out` (all default on), `lines` (default 3).
+- **Now smoking** (`custom:vitola-now-smoking-card`): the smokes going now (§9d), one row each: thumbnail, cigar, time since it was lit (updated every 30 seconds), the third being smoked and, when more than one person has one going, whose it is. Tapping a row opens the smoke. Nothing going: "Nothing lit." (for a card that is only there while smoking, put it in a conditional card on `binary_sensor.vitola_smoking`, §6). Options: `title` (default "Now smoking"), `only_mine` (only the viewing user's smoke; default off, so a shared wall tablet shows everyone's), `show_photos`.
+
+```yaml
+type: custom:vitola-wishlist-card
+rows: 5
+sort: rating
+```
+
+```yaml
+type: custom:vitola-stats-card
+period: year
+show_running_out: false
+```
+
+```yaml
+type: custom:vitola-now-smoking-card
+only_mine: true
+```
+
+Left out on purpose: no Supplies card (a low supply shows in the panel and the supplies sensors already), no calendar card (Home Assistant's own calendar card shows the Vitola calendar, §6a), and no cards for gatherings, stock counts or Your year, which you start from the panel or use about once a year.
 
 ### 9b. Stats
 
@@ -658,6 +682,7 @@ A **Stats** tab (`/vitola/stats`) next to Humidors and Journal. Read-only; every
   - *Collection:* sticks in stock, distinct cigars, value at purchase price; sticks and value by brand, country of origin, wrapper, strength and shape.
   - *Smoking:* smokes per month, average score per month, most-used places, indoor/outdoor, pairings (drinks, matched ignoring case), smokes from stock vs. from elsewhere.
   - *Taste:* most-used flavor tags (a review counts once per tag, whatever thirds it is in), average score by brand, wrapper and strength (with how many smokes each is from); blind vs. known scores per cigar, when anything was tasted blind (§4c).
+  - *You and the published ratings* (decided 2026-12-19, §9m): per cigar with a published rating and a scored smoke in the period, the published score against the household's average, at most 10, the largest gap first; and one line over all of them: "On average you score them 3 points under the ratings" (on the 0–100 scale; shown only with at least 3 such cigars). Not shown when no cigar has both.
   - *Money:* spend per month, average price per stick, best value (average score against price per stick, per cigar).
   - *Aging:* how long the sticks in stock have rested (buckets: under 1 month, 1–3, 3–6, 6–12 months, 1–2 years, 2+ years), and average score by how long the stick had rested when it was smoked.
   - *Smoke these first* and *Running out* (decided 2026-12-16), two short lists at the top, always "now" (the period does not apply), each at most 5 lines with one line of why, and how many more there are. Computed in `pace.py`, sent with `vitola/stats` as `attention`, drawn by their own component.
@@ -713,7 +738,7 @@ Log a smoke while it happens instead of afterwards.
 ### 9e. Wishlist
 
 A tab beside Humidors and Journal (the least change to the panel's layout; the list is a place you go to, like the journal).
-- **List:** per entry the cigar's thumbnail, name, size, the note, priority, *your* average score if you have smoked it, and how many are in stock now. Sort by priority (then newest), date added, or brand. Phone width, one-handed, HA theme.
+- **List:** per entry the cigar's thumbnail, name, size, the note, priority, *your* average score if you have smoked it, and how many are in stock now. Sort by priority (then newest), date added, brand, or published rating (§9m; highest first, unrated last). The published rating shows as a chip. Phone width, one-handed, HA theme.
 - **Buy:** one tap opens Add purchase with the cigar on the first line and the entry's link filled in. Saving the purchase ticks the entry off (§4).
 - **Bought:** a "Bought" section under the list (collapsed) with each entry's date; put back on the list, or delete.
 - **Adding:** "Add a cigar" on the wishlist (pick an existing cigar or make a new one with the same cigar fields as Add purchase; a pasted product link can use Fill from link, §8, on the user's click only); "Add to wishlist" / "On wishlist · Remove" on the cigar page; on a review whose answer to *would buy again* is yes, an "Add to wishlist" offer (never added without the tap).
@@ -848,6 +873,21 @@ Every cigar with a length and a ring gauge is drawn from the side, to scale, so 
 - **The why line** names at most two reasons, the first that apply in this order: same wrapper; similar flavors (the two tags both profiles share most, by the smaller of their two shares, each at least 5 %; with no shared tag, the two wheel groups both lean on most, each at least 15 %); same strength ("also medium-full"); same country ("also from Nicaragua"); same shape; similar size (size closeness 0.8 or more). Flavor tags and groups show in the user's language (`flavor.*` in `strings/<lang>.json`, kept equal to the panel's flavor wheel texts by a test); the user's own tags as typed; countries as typed. With no reason it shows only the percent.
 - **Backend:** `like.py` (covered by pytest) computes the similarity and the reasons from `palate.cigar_profiles` and the cigar records; `picker.suggest` takes it as one more answer. Each suggestion gains `similarity` (0–1, two decimals) and `like_reason` (a message); the result gains `like` (`{"cigar_id", "comparable"}`) when the answer is given.
 
+
+### 9m. Published rating (decided 2026-12-19)
+
+A magazine's score for a cigar, most often Cigar Aficionado's, kept next to the household's own scores and never mixed into them.
+
+- **Fields on the cigar** (§4): `published_rating`, a whole number 0–100 (unset: none); `published_rating_source`, free text such as "Cigar Aficionado" or "Cigar Journal"; `published_rating_year`, the year it was rated (optional, 1900–2100). One rating per cigar, the one you go by; when a cigar is rated again, change it. Older records get the fields empty on load (no storage version change).
+- **Typed in, never fetched** (no scraping, CLAUDE.md). The cigar form (new cigar in Add purchase, Edit cigar, Add to wishlist) has the three fields in one row; typing a score while the source is empty fills in "Cigar Aficionado", which the user can change. The source field suggests Cigar Aficionado, Cigar Journal, Cigar Snob and halfwheel.
+- **Shown** as "Cigar Aficionado 92 · 2025" (without a source, "Published rating 92") on the cigar page's specs, as a chip on the Wishlist screen and the Wishlist card, and in the humidors' By rating list.
+- **Never counted as the household's:** not in any average, the picker, the palate profile, best value, More like this or Your year.
+- **Sort by it:**
+  - Wishlist screen and Wishlist card (§9e, §9a): "Published rating", highest first; unrated entries last, by priority.
+  - Humidors screen: a third choice **By rating** next to All and Ready to smoke, shown when a cigar in stock has a rating: each rated cigar in stock once, highest first (ties by name), with its rating, sticks and where they are (humidor · shelf, as the Ready list); tapping opens the cigar. A line under it says how many cigars in stock have no rating.
+  - Smoke one card (§9a): `sort: rating` beside `recent` and `name`; unrated cigars last, by name.
+- **Stats:** "You and the published ratings" under Taste (§9b).
+- **CSV import** (§8a): a `published_rating` column (also read from "published rating", "ca rating", "cigar aficionado", "cigar aficionado rating", "magazine rating"): a whole number 0–100, else the cell is dropped and listed, as other unreadable cells. It fills a new cigar, or an existing cigar's empty rating as the other cigar fills do; the source stays empty. **Stock CSV export** gains `published_rating`, `published_rating_source` and `published_rating_year`. Backups carry the fields as part of the cigar.
 
 Phone first (the companion app on iPhone and Android): every flow works one-handed at phone width; uploads use the phone camera directly.
 

@@ -6,7 +6,7 @@ import { html, nothing } from "lit";
 import { cigarPhotoId, type Index, type Review } from "./api";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
 import { cigarName, scoreText, t } from "./format";
-import { navigate } from "./nav";
+import { navigate, type Route } from "./nav";
 
 interface ReviewCardConfig extends BaseConfig {
   count?: number;
@@ -26,6 +26,12 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
 
   protected defaults() {
     return { count: 1 };
+  }
+
+  /** One review: that review; several: the Journal. */
+  protected titleRoute(index: Index): Route {
+    const shown = this.reviews(index);
+    return this.count === 1 && shown.length ? { view: "review", id: shown[0].id } : { view: "journal" };
   }
 
   protected defaultTitle() {

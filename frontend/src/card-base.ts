@@ -5,6 +5,7 @@ import { LitElement, html, css, nothing, type CSSResultGroup, type PropertyDecla
 import { setLanguage, t, type Key } from "./i18n/index.ts";
 import { errorText } from "./i18n/messages.ts";
 import { api, Index, type Hass } from "./api";
+import { navigate, PREFIX, toPath, type Route } from "./nav";
 import "./photos";
 
 // ----- one data load and subscription for every card on the page -------------------------
@@ -55,6 +56,54 @@ export function attach(hass: Hass, listener: Listener): () => void {
   };
 }
 
+// ----- the header every card shares ------------------------------------------------------
+
+/**
+ * A card's header (SPEC §9a): the title, which opens the card's own screen when it has one,
+ * and the "Vitola" link to the panel's main page.
+ */
+export function cardHead(el: HTMLElement, title: string, route: Route | undefined) {
+  const go = (e: Event, to: Route) => {
+    e.preventDefault();
+    navigate(el, to);
+  };
+  return html`<div class="head">
+    ${route
+      ? html`<a class="title" href=${PREFIX + toPath(route)} @click=${(e: Event) => go(e, route)}>${title}</a>`
+      : html`<div class="title">${title}</div>`}
+    <a class="open" href=${PREFIX} title=${t("card.openVitola")} @click=${(e: Event) => go(e, { view: "humidors" })}>Vitola</a>
+  </div>`;
+}
+
+export const headStyles = css`
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-size: 20px;
+    line-height: 28px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.title:hover {
+    text-decoration: underline;
+  }
+  .open {
+    flex: none;
+    font-size: 13px;
+    color: var(--primary-color);
+    text-decoration: none;
+    padding: 4px;
+  }
+`;
+
 // ----- the cards ------------------------------------------------------------------------
 
 export interface BaseConfig {
@@ -80,6 +129,10 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
   protected abstract defaults(): Partial<C>;
   protected abstract defaultTitle(): string;
   protected abstract body(index: Index): TemplateResult | TemplateResult[];
+  /** The panel screen the card's title opens (SPEC §9a); none: a plain title. */
+  protected titleRoute(_index: Index): Route | undefined {
+    return undefined;
+  }
 
   setConfig(config: C) {
     if (!config) throw new Error(t("card.invalidConfig"));
@@ -136,12 +189,14 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
         ? this.body(this._index)
         : html`<div class="muted">${t("common.loading")}</div>`;
     return html`<ha-card>
-      <div class="title">${this._config.title || this.defaultTitle()}</div>
+      ${cardHead(this, this._config.title || this.defaultTitle(), this._index && this.titleRoute(this._index))}
       ${content}
     </ha-card>`;
   }
 
-  static styles: CSSResultGroup = css`
+  static styles: CSSResultGroup = [
+    headStyles,
+    css`
     :host {
       display: block;
     }
@@ -150,13 +205,8 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
       height: 100%;
       box-sizing: border-box;
     }
-    .title {
-      font-size: 20px;
-      line-height: 28px;
+    .head {
       margin-bottom: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .muted {
       color: var(--secondary-text-color);
@@ -256,7 +306,8 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
       background: var(--error-color, #db4437);
       border-color: var(--error-color, #db4437);
     }
-  `;
+  `,
+  ];
 }
 
 // ----- the editors ----------------------------------------------------------------------

@@ -179,6 +179,10 @@ CIGAR_FIELDS: Fields = {
     "limited_edition": (cv.boolean, False),
     "limited_edition_text": (_text, ""),
     "msrp": (_non_neg_float, None),
+    # A magazine's score, typed in by the user, never counted as the household's (SPEC §9m).
+    "published_rating": (_optional(vol.All(vol.Coerce(int), vol.Range(min=0, max=100))), None),
+    "published_rating_source": (_text, ""),
+    "published_rating_year": (_optional(vol.All(vol.Coerce(int), vol.Range(min=1900, max=2100))), None),
     "band_photo_id": (_id, None),
     "photo_ids": (_str_list, []),
     "notes": (_text, ""),

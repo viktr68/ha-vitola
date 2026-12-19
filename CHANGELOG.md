@@ -2,6 +2,16 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.14.0
+
+- **Published ratings.** A cigar can hold a magazine's score: the score (0–100), who rated it and the year. Typing a score fills in "Cigar Aficionado" as the source, which you can change (Cigar Journal, Cigar Snob, halfwheel or anything else). You type it in; Vitola never looks it up. It shows on the cigar page ("Cigar Aficionado 92 · 2025") and never counts in your averages, the picker, your palate, best value or Your year.
+- **Sort by it.** The Wishlist sorts by published rating; the Humidors screen has a **By rating** list beside All and Ready to smoke (each rated cigar in stock, highest first, with where it is); the Smoke one card has a rating order.
+- **Stats** gains "You and the published ratings" under Taste: the cigars you smoked in the period that have a rating, your average next to theirs, biggest difference first, and how far off you are on average once there are three.
+- A CSV import reads a published-rating column ("published rating", "CA rating", "Cigar Aficionado"…) and fills it on a new cigar or an empty one. The stock CSV export gains the rating, its source and year.
+- **Three more dashboard cards.** *Wishlist*: what you still want, with priority, published rating and stock, and a Buy button. *Stats*: sticks, cigars, smokes, average score and value for a period you pick, with Smoke these first and Running out. *Now smoking*: the smokes going now, how long since lit and which third.
+- **Links on every card.** Each card's title now opens its own screen in the panel (the humidor's page, the review or the Journal, What should I smoke?, the Wishlist, Stats, the smoke), and every card has the "Vitola" link in its corner, as the humidor card did.
+- No storage change: the rating fields are added, empty, when Vitola loads; updating needs nothing.
+
 ## 0.13.1
 
 - Weather on a review now reads as words in English: "Partly cloudy" instead of "Partlycloudy", and "Thunderstorm", "Sleet" and "Windy, cloudy" instead of "Lightning rainy", "Snowy rainy" and "Windy variant", the same words the share card uses. Swedish was already right.

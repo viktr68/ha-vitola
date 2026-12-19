@@ -339,6 +339,7 @@ def compute(
         ],
         "score_by": {name: finish_scores(name) for name in score_by},
         "blind": _blind_vs_known(data["reviews"].values(), [r for r, _ in reviews], score),
+        "published": _vs_published(cigars, reviews, score),
     }
 
     # ----- money ----------------------------------------------------------------
@@ -479,3 +480,43 @@ def _blind_vs_known(all_reviews, period_reviews, score) -> list[dict[str, Any]]:
     ]
     rows.sort(key=lambda r: (-r["blind_smokes"], -(r["blind_score"] or 0)))
     return rows
+
+
+# At most this many cigars in "You and the published ratings" (SPEC §9b, §9m).
+PUBLISHED_ROWS = 10
+# The line over all of them needs at least this many cigars.
+PUBLISHED_MIN_FOR_AVERAGE = 3
+
+
+def _vs_published(cigars, reviews, score) -> dict[str, Any]:
+    """Per cigar with a published rating and a scored smoke in the period: the rating
+    against the household's average. Gaps are on 0-100, as published ratings are."""
+    ours: dict[str, _Avg] = defaultdict(_Avg)
+    for r, _ in reviews:
+        if r.get("score") is not None and r.get("cigar_id") in cigars:
+            ours[r["cigar_id"]].add(r["score"])
+    rows = []
+    for cigar_id, avg in ours.items():
+        c = cigars[cigar_id]
+        rating = c.get("published_rating")
+        if rating is None:
+            continue
+        rows.append(
+            {
+                "cigar_id": cigar_id,
+                "published": rating,
+                "source": c.get("published_rating_source") or "",
+                "year": c.get("published_rating_year"),
+                "average_score": score(avg.value),
+                "smokes": avg.n,
+                "gap": round(avg.value - rating, 1),
+            }
+        )
+    rows.sort(key=lambda r: (-abs(r["gap"]), -r["smokes"], r["cigar_id"]))
+    gap = (
+        round(sum(r["gap"] for r in rows) / len(rows), 1)
+        if len(rows) >= PUBLISHED_MIN_FOR_AVERAGE
+        else None
+    )
+    return {"rows": rows[:PUBLISHED_ROWS], "cigars": len(rows), "average_gap": gap}
+

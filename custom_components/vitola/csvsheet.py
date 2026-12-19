@@ -44,7 +44,7 @@ class SheetError(ValueError):
 # What a cigar is; read from stock and journal files alike.
 CIGAR_FIELDS = (
     "name", "brand", "line", "vitola_name", "shape", "size", "length", "ring",
-    "wrapper", "country", "strength",
+    "wrapper", "country", "strength", "published_rating",
 )
 STOCK_FIELDS = (
     "quantity", "price_each", "price_total", "currency", "bought_on", "into_humidor_on",
@@ -78,6 +78,10 @@ _COMMON = {
     "wrapper": ["wrapper", "wrapper leaf", "tackblad"],
     "country": ["country", "country of origin", "origin", "land", "ursprung", "ursprungsland"],
     "strength": ["strength", "styrka"],
+    "published_rating": [
+        "published rating", "ca rating", "cigar aficionado", "cigar aficionado rating", "magazine rating",
+        "publicerat betyg", "tidningens betyg",
+    ],
 }
 _STOCK = {
     "quantity": [
@@ -540,6 +544,13 @@ def parse_row(line: int, cells: list[str], mapping: dict[str, int | None], optio
         v["strength"] = strength(get("strength"))
         if v["strength"] is None:
             drop("strength")
+    v["published_rating"] = None
+    if get("published_rating"):
+        rating = number(get("published_rating"), options.decimal)
+        if rating is None or rating != int(rating) or not 0 <= rating <= 100:
+            drop("published_rating")
+        else:
+            v["published_rating"] = int(rating)
     if not v["brand"]:
         row.errors.append("no_brand")
 

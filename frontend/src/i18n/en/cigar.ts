@@ -11,6 +11,7 @@ export default {
   specFiller: "Filler",
   specOrigin: "Origin",
   specStrength: "Strength",
+  specPublished: "Rated",
   inStock: "{count} in stock",
   low: "low",
   oneTakenOut: "One taken out of stock.",

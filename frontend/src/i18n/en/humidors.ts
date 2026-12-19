@@ -21,6 +21,8 @@ export default {
   moveDown: "Move {name} down",
   up: "Up",
   down: "Down",
+  byRating: "By rating",
+  unrated: { one: "{count} cigar in stock has no published rating.", other: "{count} cigars in stock have no published rating." },
   readyEmpty:
     "Nothing has reached its rest goal yet. Set a goal on a purchase (or a default on the cigar or in Settings) to see it here once it is ready.",
   readySince: "ready since {date}",

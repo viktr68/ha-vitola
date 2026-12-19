@@ -6,7 +6,7 @@ import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
 import { pace, paceText } from "./pace";
-import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
+import { cigarName, dateText, enumLabel, errorText, money, publishedText, scoreText, sizeText, t } from "./format";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
@@ -132,6 +132,7 @@ export class VitolaCigarView extends LitElement {
         [t("cigar.specFiller"), cigar.filler.join(", ")],
         [t("cigar.specOrigin"), cigar.country_of_origin],
         [t("cigar.specStrength"), enumLabel("strength", cigar.strength)],
+        [t("cigar.specPublished"), publishedText(cigar)],
       ] as [string, string][]
     ).filter(([, v]) => v);
 

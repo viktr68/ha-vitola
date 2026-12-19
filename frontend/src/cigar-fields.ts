@@ -19,6 +19,10 @@ export const SHAPES = [
 export const CAPS = ["triple_cap", "pigtail", "flag", "sweet_tip"];
 export const STRENGTHS = ["mild", "mild_medium", "medium", "medium_full", "full"];
 
+/** Sources the published-rating field suggests; any text goes (SPEC §9m). */
+export const RATING_SOURCES = ["Cigar Aficionado", "Cigar Journal", "Cigar Snob", "halfwheel"];
+const DEFAULT_SOURCE = RATING_SOURCES[0];
+
 export type CigarValues = Partial<Omit<Cigar, "id" | "created_at" | "updated_at">>;
 
 /** Emits `change` with `.values` whenever a field changes. */
@@ -164,6 +168,7 @@ export class VitolaCigarFields extends LitElement {
           }}
         />
       </label>
+      ${this.renderRating()}
       ${goalField(
         t("cigarForm.restGoal"),
         { amount: this.values.aging_goal == null ? "" : String(this.values.aging_goal), unit: this.values.aging_goal_unit ?? "months" },
@@ -218,6 +223,55 @@ export class VitolaCigarFields extends LitElement {
     </div>`;
   }
 
+  /** A magazine's score, its source and year (SPEC §9m). A score typed with no source names Cigar Aficionado. */
+  private renderRating() {
+    const v = this.values;
+    const whole = (raw: string, min: number, max: number) => {
+      const n = Number(raw);
+      return raw.trim() === "" || !Number.isInteger(n) || n < min || n > max ? null : n;
+    };
+    return html`<label class="field">
+        ${t("cigarForm.publishedRating")}
+        <input
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="100"
+          step="1"
+          placeholder="0–100"
+          .value=${v.published_rating == null ? "" : String(v.published_rating)}
+          @input=${(e: InputEvent) => {
+            const score = whole((e.target as HTMLInputElement).value, 0, 100);
+            const source = score != null && !this.values.published_rating_source ? DEFAULT_SOURCE : this.values.published_rating_source;
+            this.values = { ...this.values, published_rating: score, published_rating_source: source ?? "" };
+            this.dispatchEvent(new Event("change"));
+          }}
+        />
+      </label>
+      <label class="field">
+        ${t("cigarForm.publishedSource")}
+        <input
+          list="vitola-rating-sources"
+          .value=${v.published_rating_source ?? ""}
+          placeholder=${DEFAULT_SOURCE}
+          @input=${(e: InputEvent) => this.set("published_rating_source", (e.target as HTMLInputElement).value)}
+        />
+        <datalist id="vitola-rating-sources">${RATING_SOURCES.map((s) => html`<option value=${s}></option>`)}</datalist>
+      </label>
+      <label class="field">
+        ${t("cigarForm.publishedYear")}
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1900"
+          max="2100"
+          .value=${v.published_rating_year == null ? "" : String(v.published_rating_year)}
+          @input=${(e: InputEvent) => this.set("published_rating_year", whole((e.target as HTMLInputElement).value, 1900, 2100))}
+        />
+      </label>
+      <p class="muted wide hint">${t("cigarForm.publishedHint")}</p>`;
+  }
+
   static styles = [
     shared,
     css`
@@ -235,6 +289,10 @@ export class VitolaCigarFields extends LitElement {
       }
       .preview {
         margin-bottom: 12px;
+      }
+      .hint {
+        margin: -6px 0 12px;
+        font-size: 13px;
       }
       vitola-photos.band {
         max-width: 120px;

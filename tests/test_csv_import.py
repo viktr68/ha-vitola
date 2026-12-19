@@ -312,6 +312,7 @@ async def test_round_trip(hass: HomeAssistant, hass_client, hass_ws_client, mana
     assert mapping == {
         "brand": "brand", "line": "line", "vitola_name": "vitola_name", "shape": "shape",
         "length": "length_mm", "ring": "ring_gauge", "wrapper": "wrapper", "strength": "strength",
+        "published_rating": "published_rating",
         "quantity": "sticks", "price_each": "price_per_stick", "price_total": "price_total",
         "currency": "currency", "bought_on": "received_on", "into_humidor_on": "into_humidor_on",
         "store": "store", "humidor": "humidor", "shelf": "shelf", "box_code": "box_code",
@@ -392,3 +393,44 @@ def test_swedish_glossary_headings() -> None:
     journal = csvsheet.guess_mapping(["Märke", "Rökt den", "Betyg", "Omdöme", "Dryck till", "Plats"], "journal")
     assert [journal[f] for f in ("brand", "smoked_at", "score", "notes", "drink", "place")] == [0, 1, 2, 3, 4, 5]
     assert csvsheet.guess_mapping(["Märke", "Recension"], "journal")["notes"] == 1
+
+
+def test_published_rating_column() -> None:
+    """A published rating column (SPEC §9m): whole numbers 0-100, anything else dropped."""
+    raw = (
+        "Brand,Line,Qty,CA rating\n"
+        "Testbrand,One,2,92\n"
+        "Testbrand,Two,1,91.5\n"
+        "Testbrand,Three,1,120\n"
+        "Testbrand,Four,1,\n"
+    )
+    sheet = csvsheet.read_sheet(raw.encode())
+    mapping = csvsheet.guess_mapping(sheet.headers, "stock")
+    assert mapping["published_rating"] == 3
+    options = csvsheet.resolve_options(sheet, mapping, {})
+    rows = [csvsheet.parse_row(n, c, mapping, options) for n, c in sheet.rows]
+    assert [r.values["published_rating"] for r in rows] == [92, None, None, None]
+    assert [d["field"] for d in rows[1].dropped] == ["published_rating"]
+    assert [d["field"] for d in rows[2].dropped] == ["published_rating"]
+    assert rows[3].dropped == []
+
+
+async def test_published_rating_fills_and_exports(hass: HomeAssistant, hass_client, hass_ws_client, manager) -> None:
+    mine = manager.create("cigars", {"brand": "Testbrand", "line": "One"})
+    raw = "Brand,Line,Qty,Published rating\nTestbrand,One,2,92\nTestbrand,New,1,88\n"
+    ws, session = await _upload(hass, hass_client, hass_ws_client, raw.encode())
+    preview = (await _call(ws, type="vitola/import/csv_preview", session=session))["result"]
+    reply = await _call(ws, type="vitola/import/csv_commit", session=session, **_choices(preview))
+    assert reply["success"], reply
+    assert manager.data["cigars"][mine["id"]]["published_rating"] == 92  # an empty one filled
+    new = next(c for c in manager.data["cigars"].values() if c["line"] == "New")
+    assert (new["published_rating"], new["published_rating_source"]) == (88, "")
+    manager.update("cigars", mine["id"], {"published_rating_source": "Cigar Aficionado", "published_rating_year": 2025})
+    text = export.stock_csv(manager).decode("utf-8-sig")
+    header, *lines = text.splitlines()
+    cols = header.split(",")
+    row = dict(zip(cols, next(line for line in lines if ",One," in line).split(",")))
+    assert (row["published_rating"], row["published_rating_source"], row["published_rating_year"]) == (
+        "92", "Cigar Aficionado", "2025",
+    )
+    await hass.async_block_till_done()

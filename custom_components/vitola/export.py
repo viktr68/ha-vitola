@@ -73,7 +73,8 @@ def _csv(rows: list[dict[str, Any]], columns: list[str]) -> bytes:
 
 STOCK_COLUMNS = [
     "humidor", "shelf", "compartment", "sticks", "brand", "line", "vitola_name", "shape",
-    "box_pressed", "cap", "length_mm", "ring_gauge", "wrapper", "strength", "store", "packaging", "bought",
+    "box_pressed", "cap", "length_mm", "ring_gauge", "wrapper", "strength",
+    "published_rating", "published_rating_source", "published_rating_year", "store", "packaging", "bought",
     "price_total", "price_per_stick", "currency", "received_on", "into_humidor_on",
     "box_code", "box_date", "notes", "aging_goal", "aging_goal_unit", "ready_on", "aging_state",
     "smoke_by", "smoke_window", "smoke_window_unit",
@@ -103,7 +104,8 @@ def stock_csv(manager: VitolaManager) -> bytes:
                 "sticks": holding["quantity"],
                 **{k: cigar.get(k) if cigar.get(k) is not None else "" for k in (
                     "brand", "line", "vitola_name", "shape", "box_pressed", "cap", "length_mm", "ring_gauge",
-                    "wrapper", "strength")},
+                    "wrapper", "strength", "published_rating", "published_rating_source",
+                    "published_rating_year")},
                 "store": store.get("name", ""),
                 "packaging": purchase["packaging"],
                 "bought": purchase["quantity"],

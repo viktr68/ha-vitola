@@ -336,6 +336,22 @@ def test_cigar_box_pressed_and_cap(manager: VitolaManager) -> None:
         manager.create("cigars", {"brand": "Odd", "cap": "dipped"})
 
 
+
+def test_cigar_published_rating(manager: VitolaManager) -> None:
+    """A magazine's score on the cigar (SPEC §9m): 0-100, a source and a year, all optional."""
+    plain = manager.create("cigars", {"brand": "Plain"})
+    assert (plain["published_rating"], plain["published_rating_source"], plain["published_rating_year"]) == (None, "", None)
+    rated = manager.update("cigars", plain["id"], {
+        "published_rating": "92", "published_rating_source": " Cigar Aficionado ", "published_rating_year": 2025,
+    })
+    assert (rated["published_rating"], rated["published_rating_source"], rated["published_rating_year"]) == (
+        92, "Cigar Aficionado", 2025,
+    )
+    assert manager.update("cigars", plain["id"], {"published_rating": ""})["published_rating"] is None
+    for bad in ({"published_rating": 101}, {"published_rating": -1}, {"published_rating_year": 1800}):
+        with pytest.raises(VitolaError):
+            manager.update("cigars", plain["id"], bad)
+
 def test_humidor_order_settings(manager: VitolaManager, setup) -> None:
     """The Humidors screen order is a household setting (SPEC §9, screen 1)."""
     assert manager.settings["humidor_sort"] == "custom"

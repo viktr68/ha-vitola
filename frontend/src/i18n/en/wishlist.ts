@@ -6,6 +6,7 @@ export default {
   sortPriority: "Priority",
   sortNewest: "Date added",
   sortBrand: "Brand",
+  sortRating: "Published rating",
   emptyTitle: "Nothing on the wishlist",
   emptyText:
     "Keep cigars you want to try or buy again here. Add one from its page, from a review you'd buy again, or here. Buying it ticks it off.",
