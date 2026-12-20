@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.15.0
 
 - **Score badges.** A cigar's scores now show as badges in your theme's colours. *Yours*, the household's average, is filled. *Published* is outlined, so the two never look like the same number. On the cigar page they're large and sit under the name. In lists they're small, marked P and Y: the humidors' All, Ready to smoke and By rating lists, the Wishlist screen and card, the Smoke one card and What should I smoke?. Your score follows your score scale ("points", "of 10", "of 5").
 - **A history of published ratings.** A magazine can review a cigar again, and more than one magazine can rate it. Add a row for each with "Add another rating". The badge, sorting, Stats and the CSV export use the latest (the highest year, then the one entered last). The cigar page lists the earlier ones under the badge.
