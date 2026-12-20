@@ -5,7 +5,8 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index } from "./api";
-import { byPublished, cigarName, dateText, enumLabel, errorText, publishedText, scoreText, sizeText, t } from "./format";
+import { byPublished, cigarName, dateText, enumLabel, errorText, sizeText, t } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate } from "./nav";
 import "./photos";
 import { segmented } from "./segmented";
@@ -117,8 +118,8 @@ export class VitolaWishlistView extends LitElement {
     const cigar = this.index.cigars.get(e.cigar_id)!;
     const photo = cigarPhotoId(cigar);
     const stock = this.index.stock(cigar.id);
-    const mine = this.index.reviewsOf(cigar.id).filter((r) => r.smoked_by === this.hass.user?.id);
-    const average = this.index.averageScore(mine);
+    // The household's score, as on the cigar page (SPEC §9m).
+    const average = this.index.averageScore(this.index.reviewsOf(cigar.id));
     const who = userName(this.hass, e.created_by);
     const size = sizeText(this.hass, cigar);
     const editing = this._editing === e.id;
@@ -134,12 +135,11 @@ export class VitolaWishlistView extends LitElement {
           ${size || cigar.shape ? html`<div class="muted">${[enumLabel("shape", cigar.shape), size].filter(Boolean).join(" · ")}</div>` : nothing}
           <div class="row wrap chips">
             ${e.priority !== "normal" ? html`<span class="chip prio-${e.priority}">${e.priority === "high" ? t("wishlist.priorityHigh") : t("wishlist.priorityLow")}</span>` : nothing}
-            ${cigar.published_rating != null ? html`<span class="chip">${publishedText(cigar)}</span>` : nothing}
             <span class="chip">${stock ? t("wishlist.inStock", { count: stock }) : t("wishlist.noneInStock")}</span>
-            ${average != null ? html`<span class="chip">${t("wishlist.yourAverage", { score: scoreText(this.index.settings, average) })}</span>` : nothing}
             ${e.quantity ? html`<span class="chip">${t("wishlist.want", { count: e.quantity })}</span>` : nothing}
           </div>
         </div>
+        ${smallBadges(this.index.settings, { cigar, yours: average })}
       </div>
       ${e.note ? html`<p class="note">${e.note}</p>` : nothing}
       <div class="muted small">
@@ -245,6 +245,7 @@ export class VitolaWishlistView extends LitElement {
 
   static styles = [
     shared,
+    badgeStyles,
     css`
       .bar {
         margin: 0 2px 10px;

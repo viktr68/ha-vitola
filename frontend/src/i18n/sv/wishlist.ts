@@ -17,7 +17,6 @@ export default {
   priorityLow: "Låg prioritet",
   inStock: "{count} i lager",
   noneInStock: "inga i lager",
-  yourAverage: "ditt snitt {score}",
   want: "vill ha {count}",
   added: "Tillagd {date}",
   addedBy: "Tillagd {date} av {who}",

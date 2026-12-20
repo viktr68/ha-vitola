@@ -7,15 +7,6 @@ export { enumLabel, flavorLabel, flavorGroupLabel, setLanguage, t } from "./i18n
 export const cigarName = (c: Cigar | undefined): string =>
   c ? [c.brand, c.line, c.vitola_name].filter(Boolean).join(" ") : t("common.unknownCigar");
 
-/** "Cigar Aficionado 92 · 2025", "Published rating 92"; "" without a rating (SPEC §9m). */
-export function publishedText(c: Cigar | undefined): string {
-  if (c?.published_rating == null) return "";
-  const score = String(c.published_rating);
-  const source = c.published_rating_source?.trim();
-  const text = source ? t("common.publishedBy", { source, score }) : t("common.published", { score });
-  return c.published_rating_year ? `${text} · ${c.published_rating_year}` : text;
-}
-
 /** Highest published rating first, unrated last; 0 when both are the same (SPEC §9m). */
 export const byPublished = (a: Cigar | undefined, b: Cigar | undefined): number =>
   (b?.published_rating ?? -1) - (a?.published_rating ?? -1);

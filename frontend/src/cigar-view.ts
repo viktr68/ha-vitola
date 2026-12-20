@@ -2,11 +2,12 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { api, type Hass, type Holding, type Index, type Purchase } from "./api";
+import { api, type Cigar, type Hass, type Holding, type Index, type Purchase } from "./api";
 import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } from "./climate-api";
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
 import { pace, paceText } from "./pace";
-import { cigarName, dateText, enumLabel, errorText, money, publishedText, scoreText, sizeText, t } from "./format";
+import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
+import { badgeStyles, earlierText, largeBadges } from "./score-badge";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
@@ -34,6 +35,7 @@ export class VitolaCigarView extends LitElement {
     _smoked: { state: true },
     _rested: { state: true },
     _startPlace: { state: true },
+    _ratings: { state: true },
     _startFromLocation: { state: true },
   };
   hass!: Hass;
@@ -50,6 +52,7 @@ export class VitolaCigarView extends LitElement {
   _smoked: { purchaseId: string; humidorId: string } | null = null;
   /** Where a live smoke started here will be. */
   _startPlace = "";
+  _ratings = false;
   /** The start place was suggested from the user's location (SPEC §5). */
   _startFromLocation = false;
   private _confirmTimer?: number;
@@ -132,7 +135,6 @@ export class VitolaCigarView extends LitElement {
         [t("cigar.specFiller"), cigar.filler.join(", ")],
         [t("cigar.specOrigin"), cigar.country_of_origin],
         [t("cigar.specStrength"), enumLabel("strength", cigar.strength)],
-        [t("cigar.specPublished"), publishedText(cigar)],
       ] as [string, string][]
     ).filter(([, v]) => v);
 
@@ -154,6 +156,7 @@ export class VitolaCigarView extends LitElement {
             ? nothing
             : html`<button class="link" @click=${() => navigate(this, { view: "cigar-form", id: cigar.id })}>${t("common.edit")}</button>`}
         </div>
+        ${this.renderScores(cigar)}
         ${specs.length
           ? html`<dl>${specs.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`
           : nothing}
@@ -279,6 +282,33 @@ export class VitolaCigarView extends LitElement {
       await api.takeOut(this.hass, h.id, 1, "smoked");
       this._smoked = { purchaseId: h.purchase_id, humidorId: h.humidor_id };
     });
+  }
+
+  /** Published and household scores as badges; earlier published ratings under them (SPEC §9m). */
+  private renderScores(cigar: Cigar) {
+    const reviews = this.index.reviewsOf(cigar.id);
+    const average = this.index.averageScore(reviews);
+    const smokes = reviews.filter((r) => r.score != null && r.cigar_id).length;
+    const earlier = earlierText(cigar);
+    const history = [...(cigar.published_ratings ?? [])]
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => (b.r.year ?? 0) - (a.r.year ?? 0) || b.i - a.i);
+    return html`${largeBadges(this.index.settings, cigar, average, smokes)}
+      ${earlier
+        ? html`<button class="link earlier" aria-expanded=${this._ratings ? "true" : "false"} @click=${() => (this._ratings = !this._ratings)}>
+            ${earlier}
+          </button>`
+        : nothing}
+      ${earlier && this._ratings
+        ? html`<table class="ratings">
+            <caption class="muted">${t("common.publishedHistory")}</caption>
+            <tbody>
+              ${history.map(
+                ({ r }) => html`<tr><td>${r.score}</td><td>${r.source}</td><td>${r.year ?? ""}</td></tr>`,
+              )}
+            </tbody>
+          </table>`
+        : nothing}`;
   }
 
   private renderReviews(cigarId: string) {
@@ -507,7 +537,27 @@ export class VitolaCigarView extends LitElement {
 
   static styles = [
     shared,
+    badgeStyles,
     css`
+      .earlier {
+        display: block;
+        margin: -8px 0 12px;
+        text-align: left;
+        font-size: 13px;
+      }
+      .ratings {
+        margin: 0 0 16px;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      .ratings caption {
+        text-align: left;
+        font-size: 12px;
+        padding-bottom: 4px;
+      }
+      .ratings td {
+        padding: 2px 16px 2px 0;
+      }
       dl {
         display: grid;
         grid-template-columns: max-content 1fr;

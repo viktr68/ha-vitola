@@ -416,16 +416,28 @@ def test_published_rating_column() -> None:
 
 
 async def test_published_rating_fills_and_exports(hass: HomeAssistant, hass_client, hass_ws_client, manager) -> None:
+    """A CSV score is added to the cigar's history unless it has that score (SPEC §9m); undo takes it out."""
     mine = manager.create("cigars", {"brand": "Testbrand", "line": "One"})
-    raw = "Brand,Line,Qty,Published rating\nTestbrand,One,2,92\nTestbrand,New,1,88\n"
+    had = manager.create("cigars", {"brand": "Testbrand", "line": "Had", "published_ratings": [
+        {"score": 90, "source": "Cigar Aficionado", "year": 2024},
+    ]})
+    raw = (
+        "Brand,Line,Qty,Published rating\nTestbrand,One,2,92\nTestbrand,New,1,88\n"
+        "Testbrand,Had,1,90\nTestbrand,Had,1,86\nTestbrand,Had,1,86\n"
+    )
     ws, session = await _upload(hass, hass_client, hass_ws_client, raw.encode())
     preview = (await _call(ws, type="vitola/import/csv_preview", session=session))["result"]
     reply = await _call(ws, type="vitola/import/csv_commit", session=session, **_choices(preview))
     assert reply["success"], reply
-    assert manager.data["cigars"][mine["id"]]["published_rating"] == 92  # an empty one filled
+    assert manager.data["cigars"][mine["id"]]["published_ratings"] == [{"score": 92, "source": "", "year": None}]
+    assert manager.data["cigars"][mine["id"]]["published_rating"] == 92
     new = next(c for c in manager.data["cigars"].values() if c["line"] == "New")
     assert (new["published_rating"], new["published_rating_source"]) == (88, "")
-    manager.update("cigars", mine["id"], {"published_rating_source": "Cigar Aficionado", "published_rating_year": 2025})
+    assert new["published_ratings"] == [{"score": 88, "source": "", "year": None}]
+    # 90 is there already; 86 is added once; an entry without a year is older, so 90 · 2024 stays the latest.
+    assert [r["score"] for r in manager.data["cigars"][had["id"]]["published_ratings"]] == [90, 86]
+    assert manager.data["cigars"][had["id"]]["published_rating"] == 90
+    manager.update("cigars", mine["id"], {"published_ratings": [{"score": 92, "source": "Cigar Aficionado", "year": 2025}]})
     text = export.stock_csv(manager).decode("utf-8-sig")
     header, *lines = text.splitlines()
     cols = header.split(",")
@@ -433,4 +445,11 @@ async def test_published_rating_fills_and_exports(hass: HomeAssistant, hass_clie
     assert (row["published_rating"], row["published_rating_source"], row["published_rating_year"]) == (
         "92", "Cigar Aficionado", "2025",
     )
+    # Undo takes out the scores it added; one the user has changed since stays.
+    assert (await _call(ws, type="vitola/import/undo", import_id=reply["result"]["id"]))["success"]
+    assert manager.data["cigars"][had["id"]]["published_ratings"] == [{"score": 90, "source": "Cigar Aficionado", "year": 2024}]
+    assert manager.data["cigars"][had["id"]]["published_rating"] == 90
+    assert manager.data["cigars"][mine["id"]]["published_ratings"] == [
+        {"score": 92, "source": "Cigar Aficionado", "year": 2025},
+    ]
     await hass.async_block_till_done()

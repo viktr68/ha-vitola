@@ -6,7 +6,8 @@ import { define } from "./define";
 import { html, css, nothing } from "lit";
 import { cigarPhotoId, type Index } from "./api";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { byPublished, cigarName, publishedText, t } from "./format";
+import { byPublished, cigarName, t } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate, type Route } from "./nav";
 import { wishlistOf, type Priority, type WishlistEntry } from "./wishlist-api";
 
@@ -71,7 +72,6 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
       const open = () => navigate(this, { view: "cigar", id: cigar.id });
       const facts = [
         e.priority === "high" ? t("card.wishlistHigh") : e.priority === "low" ? t("card.wishlistLow") : "",
-        publishedText(cigar),
         stock ? t("card.wishlistInStock", { count: stock }) : t("card.wishlistNoneInStock"),
       ].filter(Boolean);
       return html`<div class="line">
@@ -86,6 +86,7 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
           <div class="name">${cigarName(cigar)}</div>
           <div class="muted one">${facts.join(" · ")}</div>
         </div>
+        ${smallBadges(index.settings, { cigar, yours: index.averageScore(index.reviewsOf(cigar.id)) })}
         ${index.readOnly
           ? nothing
           : html`<button @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>${t("card.wishlistBuy")}</button>`}
@@ -95,6 +96,7 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
 
   static styles = [
     VitolaCard.styles,
+    badgeStyles,
     css`
       .tap {
         border-radius: 6px;

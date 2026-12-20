@@ -15,7 +15,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import aging, csvsheet, myhumidor
+from . import aging, csvsheet, myhumidor, published
 from .importer import (
     _Plan,
     _stamp,
@@ -30,7 +30,7 @@ from .models import CREATE_SCHEMAS, FIELDS_BY_COLLECTION, PURCHASE_MANAGED, defa
 
 SOURCE_CSV = "csv"
 # Fields a CSV import may fill on an existing cigar, and only when empty.
-CIGAR_FILLS = ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin", "published_rating")
+CIGAR_FILLS = ("shape", "length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin")
 
 
 def _read(folder: Path) -> csvsheet.Sheet:
@@ -218,6 +218,20 @@ def _build(
             return
         plan.fills.append({"collection": collection, "id": record["id"], "field": name, "value": value})
 
+    def add_rating(cigar: dict[str, Any], score: int | None) -> None:
+        """A score the cigar doesn't have yet goes into its history (SPEC §9m)."""
+        if score is None:
+            return
+        pending = next((f for f in plan.fills if f["id"] == cigar["id"] and f["field"] == "published_ratings"), None)
+        have = [*cigar.get("published_ratings", []), *(pending["value"] if pending else [])]
+        if published.add(have, score) is have:
+            return
+        entry = {"score": score, "source": "", "year": None}
+        if pending:
+            pending["value"].append(entry)
+        else:
+            plan.fills.append({"collection": "cigars", "id": cigar["id"], "field": "published_ratings", "value": [entry]})
+
     def row_error(row: csvsheet.Row, err: VitolaError) -> VitolaError:
         return VitolaError("invalid", "row_error", row=str(row.line), error=err.as_message())
 
@@ -238,11 +252,15 @@ def _build(
             record = next((c for c in plan.cigars if c["id"] == cigar_id), None)
             if record is not None:
                 for name, value in found.items():
-                    if record.get(name) in (None, "") and value not in (None, ""):
+                    if name in CIGAR_FILLS and record.get(name) in (None, "") and value not in (None, ""):
                         record[name] = value
+                if found["published_rating"] is not None:
+                    record["published_ratings"] = published.add(record["published_ratings"], found["published_rating"])
+                    published.derive(record)
             else:
                 for name in CIGAR_FILLS:
                     fill("cigars", data["cigars"][cigar_id], name, found.get(name))
+                add_rating(data["cigars"][cigar_id], found["published_rating"])
             continue
         choice = cigar_choices.get(key)
         if choice is None:
@@ -252,6 +270,7 @@ def _build(
             cigar_for_key[key] = cigar["id"]
             for name in CIGAR_FILLS:
                 fill("cigars", cigar, name, found.get(name))
+            add_rating(cigar, found["published_rating"])
             continue
         brand = str(choice.get("brand") if choice.get("brand") is not None else v["brand"]).strip()
         if not brand:
@@ -261,14 +280,16 @@ def _build(
             "line": choice.get("line") if choice.get("line") is not None else v["line"],
             "vitola_name": choice.get("vitola_name") if choice.get("vitola_name") is not None else v["vitola_name"],
             "shape": choice.get("shape", v["shape"]),
-            **{k: found[k] for k in ("length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin",
-                                     "published_rating")},
+            **{k: found[k] for k in ("length_mm", "ring_gauge", "strength", "wrapper", "country_of_origin")},
+            "published_ratings": published.add([], found["published_rating"])
+            if found["published_rating"] is not None else [],
         }
         try:
             clean = _validate(CREATE_SCHEMAS["cigars"], values)
         except VitolaError as err:
             raise row_error(row, err) from err
         record = _stamp(defaults(FIELDS_BY_COLLECTION["cigars"]) | clean, user_id, import_id)
+        published.derive(record)
         plan.cigars.append(record)
         cigar_for_key[key] = record["id"]
 

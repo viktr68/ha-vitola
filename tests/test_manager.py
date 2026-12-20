@@ -337,20 +337,54 @@ def test_cigar_box_pressed_and_cap(manager: VitolaManager) -> None:
 
 
 
-def test_cigar_published_rating(manager: VitolaManager) -> None:
-    """A magazine's score on the cigar (SPEC §9m): 0-100, a source and a year, all optional."""
+def test_cigar_published_ratings(manager: VitolaManager) -> None:
+    """A magazine's scores on the cigar (SPEC §9m): a history; the latest is copied into three fields."""
     plain = manager.create("cigars", {"brand": "Plain"})
+    assert plain["published_ratings"] == []
     assert (plain["published_rating"], plain["published_rating_source"], plain["published_rating_year"]) == (None, "", None)
-    rated = manager.update("cigars", plain["id"], {
-        "published_rating": "92", "published_rating_source": " Cigar Aficionado ", "published_rating_year": 2025,
-    })
+    rated = manager.update("cigars", plain["id"], {"published_ratings": [
+        {"score": "92", "source": " Cigar Aficionado ", "year": 2025},
+        {"score": None, "source": "Cigar Aficionado", "year": None},  # an empty form row
+        {"score": 92, "source": "Cigar Aficionado", "year": 2025},  # an exact repeat
+    ]})
+    assert rated["published_ratings"] == [{"score": 92, "source": "Cigar Aficionado", "year": 2025}]
     assert (rated["published_rating"], rated["published_rating_source"], rated["published_rating_year"]) == (
         92, "Cigar Aficionado", 2025,
     )
-    assert manager.update("cigars", plain["id"], {"published_rating": ""})["published_rating"] is None
-    for bad in ({"published_rating": 101}, {"published_rating": -1}, {"published_rating_year": 1800}):
+    # Rated again: the highest year goes; no year counts as older; among equals the one entered last.
+    history = [
+        {"score": 89, "source": "Cigar Aficionado", "year": 2019},
+        {"score": 94, "source": "Cigar Journal", "year": 2026},
+        {"score": 80, "source": "", "year": None},
+        {"score": 91, "source": "Cigar Aficionado", "year": 2026},
+    ]
+    rated = manager.update("cigars", plain["id"], {"published_ratings": history})
+    assert (rated["published_rating"], rated["published_rating_source"], rated["published_rating_year"]) == (
+        91, "Cigar Aficionado", 2026,
+    )
+    # The copied fields are Vitola's: a caller can't set them.
+    rated = manager.update("cigars", plain["id"], {"published_rating": 50, "notes": "x"})
+    assert rated["published_rating"] == 91
+    cleared = manager.update("cigars", plain["id"], {"published_ratings": []})
+    assert (cleared["published_rating"], cleared["published_rating_source"], cleared["published_rating_year"]) == (None, "", None)
+    for bad in ([{"score": 101}], [{"score": -1}], [{"score": 90, "year": 1800}], [{"source": "x", "score": "abc"}], "92"):
         with pytest.raises(VitolaError):
-            manager.update("cigars", plain["id"], bad)
+            manager.update("cigars", plain["id"], {"published_ratings": bad})
+
+
+def test_published_rating_from_before_the_history(manager: VitolaManager) -> None:
+    """A cigar saved by 0.14.0 (one rating in three fields) loads as a history of one (SPEC §9m)."""
+    old = manager.create("cigars", {"brand": "Old"})
+    unrated = manager.create("cigars", {"brand": "Unrated"})
+    for record in (old, unrated):
+        del record["published_ratings"]
+    old.update({"published_rating": 90, "published_rating_source": "Cigar Aficionado", "published_rating_year": 2024})
+    unrated.update({"published_rating": None, "published_rating_source": "", "published_rating_year": None})
+    manager._fill_defaults()  # noqa: SLF001 - what loading does
+    assert old["published_ratings"] == [{"score": 90, "source": "Cigar Aficionado", "year": 2024}]
+    assert old["published_rating"] == 90
+    assert unrated["published_ratings"] == [] and unrated["published_rating"] is None
+
 
 def test_humidor_order_settings(manager: VitolaManager, setup) -> None:
     """The Humidors screen order is a household setting (SPEC §9, screen 1)."""

@@ -28,8 +28,15 @@ export default {
   restingDays: { one: "lagrad 1 dag", other: "lagrad {count} dagar" },
   restingToday: "lagras sedan i dag",
   boxPressed: "boxpressad",
-  publishedBy: "{source} {score}",
-  published: "Publicerat betyg {score}",
+  badgePublished: "Publicerat",
+  badgeYours: "Ert",
+  badgeMarkPublished: "P",
+  badgeMarkYours: "E",
+  badgePoints: "poäng",
+  badgeOf: "av {scale}",
+  badgeAverage: { one: "Snitt av 1 rökning", other: "Snitt av {count} rökningar" },
+  publishedEarlier: "Tidigare: {list}",
+  publishedHistory: "Publicerade betyg",
   thirdFirst: "Första tredjedelen",
   thirdSecond: "Andra tredjedelen",
   thirdFinal: "Sista tredjedelen",
@@ -47,4 +54,4 @@ export default {
   conditionHumidorHumidity7d: "Humidorn, 7 dagar innan",
 } satisfies Translated<typeof en>;
 
-export const same = ["conditionPm25", "conditionVoc", "conditionCo2", "publishedBy"];
+export const same = ["conditionPm25", "conditionVoc", "conditionCo2", "badgeMarkPublished"];

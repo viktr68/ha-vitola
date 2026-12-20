@@ -16,7 +16,6 @@ export default {
   priorityLow: "Low priority",
   inStock: "{count} in stock",
   noneInStock: "none in stock",
-  yourAverage: "your average {score}",
   want: "want {count}",
   added: "Added {date}",
   addedBy: "Added {date} by {who}",

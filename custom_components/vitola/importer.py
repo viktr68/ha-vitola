@@ -31,7 +31,7 @@ from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistant
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import access, aging, calibration, myhumidor
+from . import access, aging, calibration, myhumidor, published
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -639,11 +639,17 @@ def write_plan(
     data = manager.data
     for collection in PLAN_COLLECTIONS:
         for record in getattr(plan, collection):
+            if collection == "cigars":
+                published.derive(record)
             data[collection][record["id"]] = record
     for f in plan.fills:
         record = data[f["collection"]][f["id"]]
         if f["field"] == "photo_ids":
             record["photo_ids"] = list(record["photo_ids"]) + list(f["value"])
+        elif f["field"] == "published_ratings":
+            # Added to the history, never replacing it (SPEC §9m).
+            record["published_ratings"] = list(record["published_ratings"]) + list(f["value"])
+            published.derive(record)
         else:
             record[f["field"]] = f["value"]
         record["updated_at"] = _now()
@@ -760,6 +766,11 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             continue
         if f["field"] == "photo_ids":
             continue  # the photos go below; delete_photo drops the reference
+        if f["field"] == "published_ratings":
+            # Take back the scores the import added; ones changed since stay.
+            record["published_ratings"] = [e for e in record["published_ratings"] if e not in f["value"]]
+            published.derive(record)
+            continue
         if record.get(f["field"]) == f["value"]:
             # Back to the field's empty value: "" for text, None for the rest.
             record[f["field"]] = defaults(FIELDS_BY_COLLECTION[f["collection"]]).get(f["field"])

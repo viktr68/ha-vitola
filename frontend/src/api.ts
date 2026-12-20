@@ -112,6 +112,13 @@ export interface Store extends Base {
   notes: string;
 }
 
+/** One published rating; `score` null only in an empty form row (SPEC §9m). */
+export interface PublishedRating {
+  score: number | null;
+  source: string;
+  year: number | null;
+}
+
 export interface Cigar extends Base {
   brand: string;
   line: string;
@@ -131,7 +138,9 @@ export interface Cigar extends Base {
   limited_edition: boolean;
   limited_edition_text: string;
   msrp: number | null;
-  /** A magazine's score, 0-100, typed in; never counted as the household's (SPEC §9m). */
+  /** A magazine's scores over time, typed in; never counted as the household's (SPEC §9m). */
+  published_ratings: PublishedRating[];
+  /** The latest of them, set by Vitola. */
   published_rating: number | null;
   published_rating_source: string;
   published_rating_year: number | null;

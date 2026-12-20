@@ -9,6 +9,7 @@ import { cigarPhotoId, type Holding, type Index } from "./api";
 import { agingState, restStart, type AgingState } from "./aging";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
 import { byPublished, cigarName, t } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate, type Route } from "./nav";
 
 interface SmokeCardConfig extends BaseConfig {
@@ -128,6 +129,10 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
           <div class="name">${row.name}</div>
           <div class="muted one">${t("common.sticks", { count: row.count })}${where ? ` · ${where}` : ""}</div>
         </div>
+        ${smallBadges(index.settings, {
+          cigar: index.cigars.get(row.cigarId),
+          yours: index.averageScore(index.reviewsOf(row.cigarId)),
+        })}
         <button @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>${t("card.smokeButton")}</button>
       </div>`;
     });
@@ -135,6 +140,7 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
 
   static styles = [
     VitolaCard.styles,
+    badgeStyles,
     css`
       .tap {
         border-radius: 6px;

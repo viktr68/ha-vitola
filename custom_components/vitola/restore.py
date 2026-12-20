@@ -39,7 +39,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from . import aging, importer
+from . import aging, importer, published
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .export import FORMAT
 from .manager import _SINGULAR, Change, VitolaError, VitolaManager
@@ -621,6 +621,8 @@ def _validate_records(
                 problems.append(Msg("restore.record_error", record=_label(collection, record), error=str(err)))
                 continue
             record.update(clean)
+            if collection == "cigars":
+                published.derive(record)
             if (collection, record["id"]) in linked:
                 continue
             try:

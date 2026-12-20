@@ -5,7 +5,8 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Cigar, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, isSmokable, readyOn, smokeByOn } from "./aging";
 import { cardLine, climateApi, runningLowText } from "./climate-api";
-import { byPublished, cigarName, dateText, enumLabel, errorText, publishedText, t } from "./format";
+import { byPublished, cigarName, dateText, enumLabel, errorText, t } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
 import { doorOpen } from "./door";
@@ -253,6 +254,7 @@ export class VitolaHumidorsView extends LitElement {
               .filter(Boolean)
               .join(" · ")}</span>
           </span>
+          ${this.badges(cigar)}
           <span class="count">${h.quantity}</span>
         </div>`;
       })}
@@ -296,8 +298,9 @@ export class VitolaHumidorsView extends LitElement {
             : nothing}
           <span class="grow">
             ${cigarName(cigar)}
-            <span class="muted sub">${[publishedText(cigar), places.join(", ")].filter(Boolean).join(" · ")}</span>
+            <span class="muted sub">${places.join(", ")}</span>
           </span>
+          ${this.badges(cigar)}
           <span class="count">${sticks}</span>
         </div>`;
       })}
@@ -389,6 +392,12 @@ export class VitolaHumidorsView extends LitElement {
     </div>`;
   }
 
+  /** The cigar's published rating and the household's score, small (SPEC §9m). */
+  private badges(cigar: Cigar | undefined) {
+    if (!cigar) return nothing;
+    return smallBadges(this.index.settings, { cigar, yours: this.index.averageScore(this.index.reviewsOf(cigar.id)) });
+  }
+
   private renderLines(lines: ShelfLine[]) {
     if (!lines.length) return html`<div class="muted empty-shelf">${t("humidors.emptyShelf")}</div>`;
     const photo = (line: ShelfLine) => cigarPhotoId(this.index.cigars.get(line.cigarId));
@@ -407,7 +416,7 @@ export class VitolaHumidorsView extends LitElement {
               ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
               : html`<span class="thumb"></span>`
             : nothing}
-          <span class="grow">${line.name} ${agingBadge(line.aging)}</span><span class="count">${line.count}</span>
+          <span class="grow">${line.name} ${agingBadge(line.aging)}</span>${this.badges(this.index.cigars.get(line.cigarId))}<span class="count">${line.count}</span>
         </div>`,
       );
   }
@@ -434,6 +443,7 @@ export class VitolaHumidorsView extends LitElement {
 
   static styles = [
     shared,
+    badgeStyles,
     css`
       .summary {
         margin: 0 4px 8px;

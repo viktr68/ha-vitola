@@ -22,7 +22,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from . import aging, calibration
+from . import aging, calibration, published
 from .const import DOMAIN
 from .humidification import LOW_DEFAULTS
 from .messages import Items, Msg, error_parts, plural
@@ -172,6 +172,8 @@ _MANAGED_KEYS = {
     # Judged from the readings (SPEC §5c).
     *LOW_DEFAULTS,
     "closing_notified",
+    # The latest published rating, copied from the history (SPEC §9m).
+    *published.DERIVED,
 }
 
 
@@ -224,6 +226,8 @@ class VitolaManager:
             if collection == "humidors":
                 base |= calibration.DEFAULTS | LOW_DEFAULTS
             for record in self.data[collection].values():
+                if collection == "cigars":
+                    published.migrate(record)
                 for key, value in base.items():
                     record.setdefault(key, deepcopy(value))
                 if collection == "reviews":
@@ -276,6 +280,8 @@ class VitolaManager:
         record = defaults(FIELDS_BY_COLLECTION[collection]) | clean
         if collection == "humidors":
             record |= deepcopy(calibration.DEFAULTS | LOW_DEFAULTS)
+        if collection == "cigars":
+            published.derive(record)
         self._check_record(collection, record)
         self._check_photos(collection, None, record)
         self._stamp(record, user_id)
@@ -323,6 +329,8 @@ class VitolaManager:
         self._check_photos(collection, record_id, merged)
         old = dict(record)
         record.update(clean)
+        if collection == "cigars":
+            published.derive(record)
         record["updated_at"] = _now()
         if collection == "purchases" and any(old.get(k) != record.get(k) for k in _AGING_KEYS):
             # The panel sends every field on save; only a real change moves the goal.

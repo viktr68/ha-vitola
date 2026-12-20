@@ -231,9 +231,11 @@ def test_vs_published(filled) -> None:
     """You and the published ratings (SPEC §9b, §9m): the rating against the household's average."""
     m, padron, oliva = filled
     assert _compute(m)["taste"]["published"] == {"rows": [], "cigars": 0, "average_gap": None}
-    m.update("cigars", padron, {"published_rating": 92, "published_rating_source": "Cigar Aficionado",
-                                "published_rating_year": 2025})
-    m.update("cigars", oliva, {"published_rating": 85})
+    m.update("cigars", padron, {"published_ratings": [
+        {"score": 88, "source": "Cigar Aficionado", "year": 2020},
+        {"score": 92, "source": "Cigar Aficionado", "year": 2025},  # the latest is the one compared
+    ]})
+    m.update("cigars", oliva, {"published_ratings": [{"score": 85}]})
     published = _compute(m)["taste"]["published"]
     # Padrón: 90 and 70 in the period, 80 on average, 12 under; Oliva: one 80, 5 under.
     assert [r["cigar_id"] for r in published["rows"]] == [padron, oliva]
@@ -248,7 +250,7 @@ def test_vs_published(filled) -> None:
     row = _compute(m, scale=10)["taste"]["published"]["rows"][0]
     assert (row["average_score"], row["published"], row["gap"]) == (8.0, 92, -12.0)
     # A third rated, smoked cigar brings the average gap.
-    third = m.create("cigars", {"brand": "Third", "published_rating": 70})["id"]
+    third = m.create("cigars", {"brand": "Third", "published_ratings": [{"score": 70}]})["id"]
     m.log_review({"cigar_id": third, "started_at": "2026-12-03T19:00:00+00:00", "score": 85})
     published = _compute(m)["taste"]["published"]
     assert published["cigars"] == 3 and published["average_gap"] == round((-12 - 5 + 15) / 3, 1)

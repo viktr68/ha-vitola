@@ -12,7 +12,6 @@ export default {
   specFiller: "Inlägg",
   specOrigin: "Ursprungsland",
   specStrength: "Styrka",
-  specPublished: "Betyg",
   inStock: "{count} i lager",
   low: "lågt",
   oneTakenOut: "En tagen ur lagret.",

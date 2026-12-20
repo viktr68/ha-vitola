@@ -5,7 +5,8 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
 import { agingBadge, type AgingState } from "./aging";
-import { cigarName, dateText, enumLabel, errorText, lengthText, scoreText, t, textOf } from "./format";
+import { cigarName, dateText, enumLabel, errorText, lengthText, t, textOf } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import type { Key, Message } from "./i18n/index.ts";
 import { navigate } from "./nav";
 import { LIKE_KEY } from "./pick-like";
@@ -364,7 +365,7 @@ export class VitolaPickView extends LitElement {
           ${facts ? html`<div class="muted">${facts}</div>` : nothing}
           <div class="muted where">${where}</div>
         </div>
-        ${s.average_score != null ? html`<span class="score">${scoreText(this.index.settings, s.average_score)}</span>` : nothing}
+        ${smallBadges(this.index.settings, { cigar, yours: s.average_score })}
       </div>
       <vitola-cigar-drawing class="drawing" .hass=${this.hass} .cigar=${this.sizeOf(s)} .frame=${frame}></vitola-cigar-drawing>
       ${s.like_reason ? html`<p class="why like">${textOf(s.like_reason)}</p>` : nothing}
@@ -383,6 +384,7 @@ export class VitolaPickView extends LitElement {
 
   static styles = [
     shared,
+    badgeStyles,
     css`
       .questions h3:first-child {
         margin-top: 0;

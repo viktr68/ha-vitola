@@ -2,6 +2,14 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Score badges.** A cigar's scores now show as badges in your theme's colours. *Yours*, the household's average, is filled. *Published* is outlined, so the two never look like the same number. On the cigar page they're large and sit under the name. In lists they're small, marked P and Y: the humidors' All, Ready to smoke and By rating lists, the Wishlist screen and card, the Smoke one card and What should I smoke?. Your score follows your score scale ("points", "of 10", "of 5").
+- **A history of published ratings.** A magazine can review a cigar again, and more than one magazine can rate it. Add a row for each with "Add another rating". The badge, sorting, Stats and the CSV export use the latest (the highest year, then the one entered last). The cigar page lists the earlier ones under the badge.
+- The Wishlist screen's score is now the household's, as on the cigar page, instead of only yours.
+- A CSV import adds its score to the cigar's history unless the cigar already has that score, and undoing the import takes it out again.
+- No storage change: each cigar's single rating becomes a history of one when Vitola loads.
+
 ## 0.14.0
 
 - **Published ratings.** A cigar can hold a magazine's score: the score (0–100), who rated it and the year. Typing a score fills in "Cigar Aficionado" as the source, which you can change (Cigar Journal, Cigar Snob, halfwheel or anything else). You type it in; Vitola never looks it up. It shows on the cigar page ("Cigar Aficionado 92 · 2025") and never counts in your averages, the picker, your palate, best value or Your year.
