@@ -5,3 +5,5 @@ hassil==3.12.1
 home-assistant-intents==2026.10.6
 gazetteer-matcher==1.1.0
 PyTurboJPEG==1.8.3
+# Pinned: the test harness patches habluetooth.util.recover_adapter, which 10.0.0 removed.
+habluetooth==7.1.2
