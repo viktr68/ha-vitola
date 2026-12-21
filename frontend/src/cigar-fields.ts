@@ -240,9 +240,13 @@ export class VitolaCigarFields extends LitElement {
       return raw.trim() === "" || !Number.isInteger(n) || n < min || n > max ? null : n;
     };
     const rows = this.ratingRows();
-    return html`${rows.map(
-        (r, i) => html`<label class="field">
-            ${t("cigarForm.publishedRating")}
+    return html`<div class="wide ratings">
+      <span class="ratings-title">${t("cigarForm.publishedRating")}</span>
+      <p class="muted hint">${t("cigarForm.publishedHint")}</p>
+      ${rows.map(
+        (r, i) => html`<div class="rating-row">
+          <label class="field">
+            ${t("cigarForm.publishedScore")}
             <input
               type="number"
               inputmode="numeric"
@@ -269,39 +273,38 @@ export class VitolaCigarFields extends LitElement {
           </label>
           <label class="field">
             ${t("cigarForm.publishedYear")}
-            <span class="with-remove">
-              <input
-                type="number"
-                inputmode="numeric"
-                min="1900"
-                max="2100"
-                .value=${r.year == null ? "" : String(r.year)}
-                @input=${(e: InputEvent) => this.setRating(i, { year: whole((e.target as HTMLInputElement).value, 1900, 2100) })}
-              />
-              ${rows.length > 1
-                ? html`<button
-                    type="button"
-                    class="remove"
-                    title=${t("cigarForm.removeRating")}
-                    aria-label=${t("cigarForm.removeRating")}
-                    @click=${(e: Event) => {
-                      e.preventDefault();
-                      this.set("published_ratings", rows.filter((_, j) => j !== i));
-                    }}
-                  >×</button>`
-                : nothing}
-            </span>
-          </label>`,
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1900"
+              max="2100"
+              .value=${r.year == null ? "" : String(r.year)}
+              @input=${(e: InputEvent) => this.setRating(i, { year: whole((e.target as HTMLInputElement).value, 1900, 2100) })}
+            />
+          </label>
+          ${rows.length > 1
+            ? html`<button
+                type="button"
+                class="remove"
+                title=${t("cigarForm.removeRating")}
+                aria-label=${t("cigarForm.removeRating")}
+                @click=${(e: Event) => {
+                  e.preventDefault();
+                  this.set("published_ratings", rows.filter((_, j) => j !== i));
+                }}
+              >×</button>`
+            : html`<span class="remove-space"></span>`}
+        </div>`,
       )}
       <datalist id="vitola-rating-sources">${RATING_SOURCES.map((s) => html`<option value=${s}></option>`)}</datalist>
-      <p class="muted wide hint">
-        ${t("cigarForm.publishedHint")}
+      <div>
         <button
           type="button"
-          class="link"
+          class="add-rating"
           @click=${() => this.set("published_ratings", [...rows, { score: null, source: "", year: null }])}
-        >${t("cigarForm.addRating")}</button>
-      </p>`;
+        >+ ${t("cigarForm.addRating")}</button>
+      </div>
+    </div>`;
   }
 
   static styles = [
@@ -326,22 +329,41 @@ export class VitolaCigarFields extends LitElement {
         margin: -6px 0 12px;
         font-size: 13px;
       }
-      .with-remove {
+      .ratings {
         display: flex;
-        gap: 6px;
-        align-items: center;
+        flex-direction: column;
+        margin-bottom: 12px;
       }
-      .with-remove input {
-        flex: 1;
+      .ratings-title {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+      }
+      .ratings .hint {
+        margin: 2px 0 8px;
+      }
+      .rating-row {
+        display: grid;
+        grid-template-columns: minmax(70px, 1fr) minmax(120px, 2fr) minmax(70px, 1fr) 36px;
+        gap: 0 12px;
+        align-items: end;
+      }
+      .rating-row .field {
         min-width: 0;
+      }
+      .rating-row input {
+        width: 100%;
+        box-sizing: border-box;
       }
       .remove {
         min-width: 36px;
+        height: 36px;
+        padding: 0;
+        margin-bottom: 12px;
         font-size: 18px;
         line-height: 1;
       }
-      .hint .link {
-        margin-left: 6px;
+      .add-rating {
+        margin-top: 2px;
       }
       vitola-photos.band {
         max-width: 120px;

@@ -2,6 +2,18 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.15.1
+
+- **Wishlist card shows names again.** Since 0.15.0 the score badges could squeeze a cigar's name out of the card in a narrow column. The badges now sit on their own line under the name, priority and stock.
+- **Badges on more cards.** Tonight's pick shows the published and your score under the cigar. Last reviews shows each smoke's score as a badge.
+- **Humidor card:**
+  - **Cigars to show** (`rows`): stops after that many cigars, with "and 24 more cigars" linking to the humidor's page.
+  - **Show published and your scores** (`show_ratings`): badges on each line.
+  - **Empty humidors:** an empty humidor's humidity is no longer shown in red.
+- **Now smoking card:** its editor explains how to show it only while someone is smoking, using Home Assistant's own card visibility.
+- **Published ratings in the cigar form** have their own full-width block: one rating per line, then an **Add another rating** button. They no longer wrap into the other fields.
+- On the cigar page, the line under the Published badge ("Cigar Aficionado · 2007") stays on one line.
+
 ## 0.15.0
 
 - **Score badges.** A cigar's scores now show as badges in your theme's colours. *Yours*, the household's average, is filled. *Published* is outlined, so the two never look like the same number. On the cigar page they're large and sit under the name. In lists they're small, marked P and Y: the humidors' All, Ready to smoke and By rating lists, the Wishlist screen and card, the Smoke one card and What should I smoke?. Your score follows your score scale ("points", "of 10", "of 5").

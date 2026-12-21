@@ -5,7 +5,8 @@ import { define } from "./define";
 import { html, nothing } from "lit";
 import { cigarPhotoId, type Index, type Review } from "./api";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { cigarName, scoreText, t } from "./format";
+import { cigarName, t } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate, type Route } from "./nav";
 
 interface ReviewCardConfig extends BaseConfig {
@@ -84,9 +85,11 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
         <div class="muted one">${[date, place].filter(Boolean).join(" · ")}</div>
         ${summary ? html`<div class="one">${summary}</div>` : nothing}
       </div>
-      ${r.score != null ? html`<span class="score">${scoreText(index.settings, r.score)}</span>` : nothing}
+      ${smallBadges(index.settings, { yours: r.score })}
     </div>`;
   }
+
+  static styles = [VitolaCard.styles, badgeStyles];
 }
 define("vitola-last-review-card", VitolaLastReviewCard);
 

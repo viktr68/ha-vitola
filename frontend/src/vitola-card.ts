@@ -20,6 +20,7 @@ import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
+import { badgeStyles, smallBadges } from "./score-badge";
 
 interface CardConfig {
   type: string;
@@ -28,6 +29,10 @@ interface CardConfig {
   show_shelves?: boolean;
   show_climate?: boolean;
   show_photos?: boolean;
+  /** At most this many cigar lines, then "and N more" (SPEC §9a). */
+  rows?: number;
+  /** Small published and household badges per line (SPEC §9m). */
+  show_ratings?: boolean;
 }
 
 function pick(index: Index, config: CardConfig): Humidor | undefined {
@@ -130,7 +135,7 @@ class VitolaHumidorCard extends LitElement {
       <div class="stats">
         ${humidity
           ? html`<div class="stat">
-              <span class="value ${humidity.out ? "bad" : ""}">${isNaN(humidity.value) ? "—" : `${Math.round(humidity.value)}%`}</span>
+              <span class="value ${humidity.out && count > 0 ? "bad" : ""}">${isNaN(humidity.value) ? "—" : `${Math.round(humidity.value)}%`}</span>
               <span class="muted">${t("card.humidity")}</span>
             </div>`
           : nothing}
@@ -150,29 +155,55 @@ class VitolaHumidorCard extends LitElement {
     </ha-card>`;
   }
 
+  /** Lines left to show under `rows`; Infinity without it. */
+  private _left = Infinity;
+
   private renderShelves(h: Humidor) {
     const shelves = humidorLayout(this._index!, h);
     if (!shelves.some((s) => s.loose.length || s.compartments.some((c) => c.lines.length))) {
       return html`<div class="pad muted">${t("card.empty")}</div>`;
     }
-    return html`<div class="shelves">
-      ${shelves.map(
-        (s) => html`
+    const total = shelves.reduce((n, s) => n + s.loose.length + s.compartments.reduce((m, c) => m + c.lines.length, 0), 0);
+    const rows = Math.round(Number(this._config.rows));
+    this._left = rows >= 1 ? Math.min(rows, 50) : Infinity;
+    const limit = this._left;
+    const out = html`<div class="shelves">
+      ${shelves.map((s) => {
+        // A shelf past the cut is left out, heading and all (SPEC §9a).
+        if (this._left <= 0) return nothing;
+        return html`
           ${h.shelves.length ? html`<div class="shelf">${s.name || t("card.noShelf")}</div>` : nothing}
           ${s.loose.length || !s.compartments.length ? this.renderLines(s.loose) : nothing}
-          ${s.compartments.map(
-            (c) => html`<div class="compartment">
-              <div class="sub">${c.name}</div>
-              ${this.renderLines(c.lines)}
-            </div>`,
+          ${s.compartments.map((c) =>
+            this._left <= 0
+              ? nothing
+              : html`<div class="compartment">
+                  <div class="sub">${c.name}</div>
+                  ${this.renderLines(c.lines)}
+                </div>`,
           )}
-        `,
-      )}
+        `;
+      })}
+      ${total > limit
+        ? html`<a
+            class="more"
+            href="#"
+            @click=${(e: Event) => {
+              e.preventDefault();
+              navigate(this, { view: "humidor", id: h.id });
+            }}
+            >${t("card.humidorMore", { count: total - limit })}</a
+          >`
+        : nothing}
     </div>`;
+    return out;
   }
 
-  private renderLines(lines: ShelfLine[]) {
-    if (!lines.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
+  private renderLines(all: ShelfLine[]) {
+    if (!all.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
+    const lines = all.slice(0, Math.max(0, this._left));
+    this._left -= lines.length;
+    const ratings = this._config.show_ratings === true;
     const photos = this._config.show_photos !== false;
     const photo = (line: ShelfLine) => (photos ? cigarPhotoId(this._index!.cigars.get(line.cigarId)) : undefined);
     const anyPhoto = lines.some(photo);
@@ -189,14 +220,27 @@ class VitolaHumidorCard extends LitElement {
             ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
             : html`<span class="thumb"></span>`
           : nothing}
-        <span class="name">${line.name}</span><span class="count">${line.count}</span>
+        <span class="name">${line.name}</span>${ratings
+          ? smallBadges(this._index!.settings, {
+              cigar: this._index!.cigars.get(line.cigarId),
+              yours: this._index!.averageScore(this._index!.reviewsOf(line.cigarId)),
+            })
+          : nothing}<span class="count">${line.count}</span>
       </div>`,
     );
   }
 
   static styles = [
     headStyles,
+    badgeStyles,
     css`
+    .more {
+      display: block;
+      padding: 8px 2px 2px;
+      font-size: 14px;
+      color: var(--primary-color);
+      text-decoration: none;
+    }
     :host {
       display: block;
     }
@@ -313,6 +357,12 @@ class VitolaHumidorCardEditor extends VitolaCardEditor<CardConfig> {
       ${this.check("show_climate", t("card.humidorShowClimate"))}
       ${this.check("show_shelves", t("card.humidorShowShelves"))}
       ${this.check("show_photos", t("card.editorShowPhotosMany"))}
+      ${this.check("show_ratings", t("card.humidorShowRatings"), false)}
+      ${this.select<number>(
+        "rows",
+        t("card.humidorRows"),
+        [[undefined, t("card.humidorRowsAll")], ...[5, 10, 15, 20, 30].map((n) => [n, String(n)] as [number, string])],
+      )}
     `;
   }
 }

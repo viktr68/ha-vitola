@@ -107,7 +107,6 @@ export const badgeStyles = css`
     display: flex;
     flex-direction: column;
     gap: 4px;
-    max-width: 120px;
   }
   .badge-label {
     font-size: 12px;
@@ -117,6 +116,7 @@ export const badgeStyles = css`
   .badge-sub {
     font-size: 12px;
     color: var(--secondary-text-color);
+    white-space: nowrap;
   }
   .badge {
     box-sizing: border-box;

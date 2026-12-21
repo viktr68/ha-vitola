@@ -74,6 +74,7 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
         e.priority === "high" ? t("card.wishlistHigh") : e.priority === "low" ? t("card.wishlistLow") : "",
         stock ? t("card.wishlistInStock", { count: stock }) : t("card.wishlistNoneInStock"),
       ].filter(Boolean);
+      const badges = smallBadges(index.settings, { cigar, yours: index.averageScore(index.reviewsOf(cigar.id)) });
       return html`<div class="line">
         ${this.thumb(cigarPhotoId(cigar))}
         <div
@@ -85,8 +86,8 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
         >
           <div class="name">${cigarName(cigar)}</div>
           <div class="muted one">${facts.join(" · ")}</div>
+          ${badges === nothing ? nothing : html`<div class="meta">${badges}</div>`}
         </div>
-        ${smallBadges(index.settings, { cigar, yours: index.averageScore(index.reviewsOf(cigar.id)) })}
         ${index.readOnly
           ? nothing
           : html`<button @click=${() => navigate(this, { view: "purchase", wishlistId: e.id })}>${t("card.wishlistBuy")}</button>`}
@@ -101,6 +102,9 @@ class VitolaWishlistCard extends VitolaCard<WishlistCardConfig> {
       .tap {
         border-radius: 6px;
         padding: 2px;
+      }
+      .meta {
+        margin-top: 4px;
       }
     `,
   ];

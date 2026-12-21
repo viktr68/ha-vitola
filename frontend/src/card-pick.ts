@@ -9,6 +9,7 @@ import type { Index } from "./api";
 import { agingBadge } from "./aging";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
 import { cigarName, enumLabel, t, textOf, today } from "./format";
+import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate, type Route } from "./nav";
 import type { Suggestion } from "./pick-view";
 
@@ -151,6 +152,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     const cigar = index.cigars.get(s.cigar_id);
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
     const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
+    const scores = smallBadges(index.settings, { cigar, yours: s.average_score });
     return html`<div
         class="line tap pick"
         role="button"
@@ -163,6 +165,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
           <div class="name">${cigar ? cigarName(cigar) : s.cigar}</div>
           <div class="muted one">${where}</div>
           ${s.aging_state ? html`<div>${agingBadge(s.aging_state)}</div>` : nothing}
+          ${scores === nothing ? nothing : html`<div class="scores">${scores}</div>`}
         </div>
       </div>
       <div class="why">${textOf(s.reason)}</div>
@@ -176,7 +179,11 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
 
   static styles = [
     VitolaCard.styles,
+    badgeStyles,
     css`
+      .scores {
+        margin-top: 6px;
+      }
       .pick {
         border-bottom: none;
         align-items: flex-start;

@@ -441,6 +441,11 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
     :host {
       display: block;
     }
+    .hint {
+      margin: 4px 0 8px;
+      font-size: 13px;
+      color: var(--secondary-text-color);
+    }
     .field {
       display: flex;
       flex-direction: column;

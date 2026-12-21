@@ -255,8 +255,9 @@ async def test_import_my_humidor(hass: HomeAssistant, hass_client, hass_ws_clien
     assert reply["success"], reply
     assert not data["cigars"] and not data["purchases"] and not data["reviews"] and not data["humidors"]
     assert not data["photos"]
+    # Photo files go in a background job; wait for it before looking (this raced before).
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert list(manager.photo_dir.iterdir()) == []  # photo files removed too
-    await hass.async_block_till_done()
 
 
 async def test_import_never_overwrites(hass: HomeAssistant, hass_client, hass_ws_client, manager, tmp_path) -> None:

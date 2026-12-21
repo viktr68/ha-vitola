@@ -24,6 +24,7 @@ export default {
   lowStock: "Varna för lågt lager vid",
   lowStockOff: "Av",
   publishedRating: "Publicerat betyg",
+  publishedScore: "Poäng",
   publishedSource: "Betygsatt av",
   publishedYear: "År",
   publishedHint: "En tidnings betyg, till exempel Cigar Aficionados, 0–100; lägg till en rad varje gång den betygsätts igen. Hålls skilt från era egna betyg.",

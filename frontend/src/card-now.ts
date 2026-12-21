@@ -126,6 +126,7 @@ class VitolaNowSmokingCardEditor extends VitolaCardEditor<NowCardConfig> {
       ${this.text("title", t("card.editorTitle"), t("card.nowTitle"))}
       ${this.check("only_mine", t("card.nowOnlyMine"), false)}
       ${this.check("show_photos", t("card.editorShowPhotos"))}
+      <p class="hint">${t("card.nowVisibilityHint")}</p>
     `;
   }
 }

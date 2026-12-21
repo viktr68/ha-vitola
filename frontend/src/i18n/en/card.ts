@@ -23,6 +23,11 @@ export default {
   humidorTitlePlaceholder: "The humidor's name",
   humidorShowClimate: "Show humidity and temperature",
   humidorShowShelves: "Show shelves and cigars",
+  humidorShowRatings: "Show published and your scores",
+  humidorRows: "Cigars to show",
+  humidorRowsAll: "All",
+  humidorMore: { one: "and 1 more cigar", other: "and {count} more cigars" },
+  nowVisibilityHint: "To show this card only while someone is smoking, use the card’s Visibility tab: binary_sensor.vitola_smoking is on.",
   // Last review card
   reviewTitle: "Last review",
   reviewTitleMany: "Last reviews",

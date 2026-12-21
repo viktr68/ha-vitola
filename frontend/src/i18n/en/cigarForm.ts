@@ -23,6 +23,7 @@ export default {
   lowStock: "Low-stock warning at",
   lowStockOff: "Off",
   publishedRating: "Published rating",
+  publishedScore: "Score",
   publishedSource: "Rated by",
   publishedYear: "Year rated",
   publishedHint: "A magazine's score, such as Cigar Aficionado's, 0–100; add a row each time it's rated again. Kept apart from your own scores.",
