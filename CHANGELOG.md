@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.16.0
 
 - **Larger photos.**
   - **Cigar page:** the cigar's photos now run across the top of the page as one large photo. Swipe sideways for the rest (arrows on a computer); a counter shows where you are. They used to be small squares at the bottom.
