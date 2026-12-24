@@ -15,6 +15,11 @@ export const shared = css`
     padding: 16px;
     margin-bottom: 12px;
   }
+  /* A hero photo runs to the card's edges and takes its top corners. */
+  .card > vitola-hero:first-child {
+    margin: -16px -16px 14px;
+    border-radius: calc(var(--ha-card-border-radius, 12px) - 1px) calc(var(--ha-card-border-radius, 12px) - 1px) 0 0;
+  }
   h2 {
     font-size: 20px;
     font-weight: 500;

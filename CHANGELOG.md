@@ -2,6 +2,14 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Larger photos.**
+  - **Cigar page:** the cigar's photos now run across the top of the page as one large photo. Swipe sideways for the rest (arrows on a computer); a counter shows where you are. They used to be small squares at the bottom.
+  - **Review:** the first photo runs across the top with the score on it. Any other photos sit under the date and place.
+  - **Wishlist:** each cigar's picture is twice the size, and the score badges sit beside the name.
+  - A tap still opens the whole photo.
+
 ## 0.15.1
 
 - **Wishlist card shows names again.** Since 0.15.0 the score badges could squeeze a cigar's name out of the card in a narrow column. The badges now sit on their own line under the name, priority and stock.

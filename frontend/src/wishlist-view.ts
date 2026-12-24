@@ -129,9 +129,12 @@ export class VitolaWishlistView extends LitElement {
           ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo}></vitola-photo>`
           : html`<div class="thumb blank" aria-hidden="true"></div>`}
         <div class="grow">
-          <a href="#" class="name plain" @click=${(ev: Event) => (ev.preventDefault(), navigate(this, { view: "cigar", id: cigar.id }))}>
-            ${cigarName(cigar)}
-          </a>
+          <div class="row top">
+            <a href="#" class="name plain grow" @click=${(ev: Event) => (ev.preventDefault(), navigate(this, { view: "cigar", id: cigar.id }))}>
+              ${cigarName(cigar)}
+            </a>
+            ${smallBadges(this.index.settings, { cigar, yours: average })}
+          </div>
           ${size || cigar.shape ? html`<div class="muted">${[enumLabel("shape", cigar.shape), size].filter(Boolean).join(" · ")}</div>` : nothing}
           <div class="row wrap chips">
             ${e.priority !== "normal" ? html`<span class="chip prio-${e.priority}">${e.priority === "high" ? t("wishlist.priorityHigh") : t("wishlist.priorityLow")}</span>` : nothing}
@@ -139,7 +142,6 @@ export class VitolaWishlistView extends LitElement {
             ${e.quantity ? html`<span class="chip">${t("wishlist.want", { count: e.quantity })}</span>` : nothing}
           </div>
         </div>
-        ${smallBadges(this.index.settings, { cigar, yours: average })}
       </div>
       ${e.note ? html`<p class="note">${e.note}</p>` : nothing}
       <div class="muted small">
@@ -266,8 +268,8 @@ export class VitolaWishlistView extends LitElement {
         align-items: flex-start;
       }
       .thumb {
-        width: 56px;
-        height: 56px;
+        width: 112px;
+        height: 112px;
         flex: none;
         border-radius: 8px;
       }
@@ -296,6 +298,9 @@ export class VitolaWishlistView extends LitElement {
       }
       .small {
         font-size: 13px;
+      }
+      .entry > .small {
+        margin-top: 8px;
       }
       .buttons {
         margin-top: 10px;

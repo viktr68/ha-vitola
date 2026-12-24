@@ -76,8 +76,11 @@ export class VitolaReviewView extends LitElement {
 
     // A read-only viewer (SPEC §3a) changes only their own reviews.
     const editable = this.index.canEditReview(r, this.hass.user?.id);
+    const [first, ...rest] = r.photo_ids;
+    const score = r.score != null ? html`<span class="score big" slot=${first ? "corner" : nothing}>${scoreText(settings, r.score)}</span>` : nothing;
     return html`
       <div class="card">
+        ${first ? html`<vitola-hero .hass=${this.hass} .photoIds=${[first]}>${score}</vitola-hero>` : nothing}
         <div class="row top">
           <div class="grow">
             <h2>${hidden || !r.cigar_id
@@ -89,8 +92,9 @@ export class VitolaReviewView extends LitElement {
             ${r.smoked_by ? html`<div class="muted">${t("review.smokedBy", { name: userName(this._users, r.smoked_by, this.hass.user?.id) })}</div>` : nothing}
             ${this.renderWith(r)}
           </div>
-          ${r.score != null ? html`<span class="score big">${scoreText(settings, r.score)}</span>` : nothing}
+          ${first ? nothing : score}
         </div>
+        ${rest.length ? html`<vitola-photos class="more" .hass=${this.hass} .photoIds=${rest}></vitola-photos>` : nothing}
         <div class="row wrap tags">
           ${editable
             ? html`<button class="link fav" aria-pressed=${r.favorite ? "true" : "false"} @click=${() => this.toggleFavorite(r)}>
@@ -115,10 +119,6 @@ export class VitolaReviewView extends LitElement {
             e.preventDefault();
             navigate(this, { view: "review-form", id: r.id });
           }}>${t("review.autoClosedLink")}</a>${t("review.autoClosedAfter")}</div>`
-        : nothing}
-
-      ${r.photo_ids.length
-        ? html`<div class="card"><vitola-photos .hass=${this.hass} .photoIds=${r.photo_ids}></vitola-photos></div>`
         : nothing}
 
       ${THIRDS.some((t) => this.hasThird(r, t))
@@ -243,6 +243,13 @@ export class VitolaReviewView extends LitElement {
       }
       .tags {
         margin-top: 8px;
+      }
+      .more {
+        display: block;
+        margin-top: 10px;
+      }
+      vitola-hero .score {
+        box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
       }
       .wish {
         display: block;

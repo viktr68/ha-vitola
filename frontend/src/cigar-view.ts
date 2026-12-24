@@ -140,6 +140,7 @@ export class VitolaCigarView extends LitElement {
 
     return html`
       <div class="card">
+        ${cigar.photo_ids.length ? html`<vitola-hero .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-hero>` : nothing}
         <div class="row">
           ${cigar.band_photo_id
             ? html`<vitola-photo class="band" .hass=${this.hass} .photoId=${cigar.band_photo_id}></vitola-photo>`
@@ -162,9 +163,6 @@ export class VitolaCigarView extends LitElement {
           : nothing}
         <vitola-cigar-scale .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-scale>
         ${cigar.notes ? html`<p class="notes">${cigar.notes}</p>` : nothing}
-        ${cigar.photo_ids.length
-          ? html`<vitola-photos class="gallery" .hass=${this.hass} .photoIds=${cigar.photo_ids}></vitola-photos>`
-          : nothing}
         <vitola-wishlist-toggle class="wish" .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-wishlist-toggle>
       </div>
 
@@ -578,7 +576,6 @@ export class VitolaCigarView extends LitElement {
         height: 64px;
         flex: none;
       }
-      .gallery,
       .wish {
         display: block;
         margin-top: 12px;

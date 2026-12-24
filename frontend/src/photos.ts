@@ -57,11 +57,14 @@ export class VitolaPhoto extends LitElement {
   static properties = {
     hass: { attribute: false },
     photoId: { attribute: false },
+    size: {},
     _src: { state: true },
     _full: { state: true },
   };
   hass!: Hass;
   photoId!: string;
+  /** What to show before a tap: the 480 px thumbnail, or the full photo for a large slot. */
+  size: "thumb" | "full" = "thumb";
   _src = "";
   _full = "";
   private _loaded = "";
@@ -70,7 +73,7 @@ export class VitolaPhoto extends LitElement {
     if (this.photoId && this._loaded !== this.photoId) {
       this._loaded = this.photoId;
       this._src = "";
-      photoUrl(this.hass, this.photoId, "thumb")
+      photoUrl(this.hass, this.photoId, this.size)
         .then((u) => (this._src = u))
         .catch(() => undefined);
     }
@@ -100,7 +103,7 @@ export class VitolaPhoto extends LitElement {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      border-radius: 8px;
+      border-radius: var(--vitola-photo-radius, 8px);
       display: block;
       cursor: zoom-in;
       background: var(--secondary-background-color);
@@ -127,6 +130,129 @@ export class VitolaPhoto extends LitElement {
   `;
 }
 define("vitola-photo", VitolaPhoto);
+
+/**
+ * A large photo across the top of a card; swipe sideways for the rest.
+ * Whatever is put in the `corner` slot sits on the photo's lower right corner.
+ */
+export class VitolaHero extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    photoIds: { attribute: false },
+    _at: { state: true },
+  };
+  hass!: Hass;
+  photoIds: string[] = [];
+  _at = 0;
+
+  private get strip(): HTMLElement | null {
+    return this.renderRoot.querySelector(".strip");
+  }
+
+  private scrolled() {
+    const strip = this.strip;
+    if (strip?.clientWidth) this._at = Math.round(Math.abs(strip.scrollLeft) / strip.clientWidth);
+  }
+
+  private step(by: number) {
+    const strip = this.strip;
+    strip?.scrollBy({ left: by * strip.clientWidth, behavior: "smooth" });
+  }
+
+  render() {
+    const ids = this.photoIds;
+    if (!ids.length) return nothing;
+    const many = ids.length > 1;
+    return html`
+      <div class="strip" @scroll=${this.scrolled}>
+        ${ids.map((id) => html`<vitola-photo size="full" .hass=${this.hass} .photoId=${id}></vitola-photo>`)}
+      </div>
+      ${many
+        ? html`<span class="count" aria-hidden="true">${this._at + 1} / ${ids.length}</span>
+            ${this._at > 0
+              ? html`<button class="step back" aria-label=${t("photos.previous")} @click=${() => this.step(-1)}>‹</button>`
+              : nothing}
+            ${this._at < ids.length - 1
+              ? html`<button class="step on" aria-label=${t("photos.next")} @click=${() => this.step(1)}>›</button>`
+              : nothing}`
+        : nothing}
+      <div class="corner"><slot name="corner"></slot></div>
+    `;
+  }
+
+  static styles = css`
+    :host {
+      display: block;
+      position: relative;
+      overflow: hidden;
+      --vitola-photo-radius: 0;
+    }
+    .strip {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      aspect-ratio: 4 / 3;
+      max-height: min(60vh, 440px);
+      width: 100%;
+    }
+    .strip::-webkit-scrollbar {
+      display: none;
+    }
+    vitola-photo {
+      flex: 0 0 100%;
+      height: 100%;
+      scroll-snap-align: start;
+    }
+    .count,
+    .step {
+      position: absolute;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+    }
+    .count {
+      top: 10px;
+      right: 10px;
+      font-size: 12px;
+      line-height: 20px;
+      padding: 0 8px;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    .step {
+      display: none;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      font: inherit;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .back {
+      left: 10px;
+    }
+    .on {
+      right: 10px;
+    }
+    /* Arrows only where there is a pointer to hover with; a phone swipes. */
+    @media (hover: hover) {
+      .step {
+        display: block;
+      }
+    }
+    .corner {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+    }
+  `;
+}
+define("vitola-hero", VitolaHero);
 
 /** A grid of photos; read-only, or with add and remove when `editable`. */
 export class VitolaPhotos extends LitElement {

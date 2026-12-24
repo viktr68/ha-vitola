@@ -5,6 +5,8 @@ export default {
   addPhoto: "Lägg till foto",
   removePhoto: "Ta bort foto",
   uploading: "Laddar upp…",
+  previous: "Föregående foto",
+  next: "Nästa foto",
   couldNotRead: "Kunde inte läsa fotot",
 } satisfies Translated<typeof en>;
 
