@@ -4,7 +4,7 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: 0.14, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English and Swedish. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
+> **Status: 0.16, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English and Swedish. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
@@ -23,7 +23,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Climate history**: each humidor's humidity and temperature over a day, a week, a month or a year, how much of the time it stayed in range, and the average climate each purchase has rested in. Read from the history Home Assistant already keeps for the sensors you linked.
 - **Aging goals**: give a purchase a rest goal (or a default on the cigar, or one in Settings for rest after shipping) and it shows as fresh, resting or ready, with the date it is ready. The Humidors screen can show only what is ready to smoke; `sensor.vitola_ready_to_smoke` counts it, and the activity event fires `ready_to_smoke` once when a goal is reached.
 - **What should I smoke?**: a picker on the Humidors screen suggests sticks from your stock by the time you have, strength, humidor, readiness, your past scores or how alike they are to a cigar you pick, says why and where each one is, and opens Log a smoke from a suggestion. `vitola.suggest_smoke` returns the same suggestions to automations and voice.
-- **Journal**: smoke a stick and review it in one go, or review one you had somewhere else. Where and when, indoor or outdoor, drink, cut and light, construction, flavors by third from a flavor wheel (plus your own tags), score, would buy again, favorites and photos from the phone camera.
+- **Journal**: smoke a stick and review it in one go, or review one you had somewhere else. Where and when, indoor or outdoor, drink, cut and light, construction, flavors by third from a flavor wheel (plus your own tags), score, would buy again, favorites and photos from the phone camera. The cigar page and each review show their photos large across the top; swipe for the rest, tap to open one whole.
 - **Live smoke**: tap Start smoke on a stick and a timer runs while it burns, on any device and through a restart. Mark the second and final thirds, note flavors as you go, add photos, then Finish: it is saved to the journal with the conditions averaged over the whole smoke, and the review opens for the rest. Cancel puts the stick back.
 - **Conditions filled in for you**: for smokes at home, the temperature and humidity of the room, or outdoors the weather entity's temperature, humidity, wind, gusts and dew point, read for the time the smoke started (from history, so a review written the next day still gets them). Away from home, outdoors, the weather for that hour from [Open-Meteo](https://open-meteo.com/) if you turn it on. Plus how humid the humidor was over the 7 days before.
 - **Smoking with others**: log an evening once (place, time, conditions) with everyone's stick. Household members add their own reviews from their own phones; guests are remembered names, a stick you give them leaves stock as given away, and their verdict can be jotted without counting in any average. The journal shows the evening as one entry with everyone side by side, and the cigar page shows each person's average.
@@ -32,7 +32,8 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Entities** per humidor: stick count (with per-shelf and per-compartment breakdowns), a humidity alert, the humidification age, and "door left open" when a door sensor is linked. For the collection: total sticks, distinct cigars, the last review, the wishlist count, how many supplies are running low, an activity event for automations (purchase added, stick smoked, review logged, low stock, smoke started, smoke finished, added to wishlist, tag scanned, gathering logged), and a "smoking" sensor that is on while a smoke is going (for lights, a fan or do-not-disturb).
 - **Moving in from My Humidor**: pick the files of a My Humidor (iPhone) backup, check a preview of the humidors, cigars, stock and reviews it would add, then import. Nothing already in Vitola is overwritten (only empty fields are filled), likely duplicates start unticked, and an import can be undone until any of it is used.
 - **Fill from link**: paste a store's product link and Vitola suggests the store, cigar, pack size and price from the page's public details, for you to tick and save.
-- **Published ratings**: type in a magazine's score for a cigar (Cigar Aficionado, Cigar Journal or any other, with the year), then sort the wishlist and your stock by it and see in Stats where you and the magazine disagree. It never mixes with your own scores, and Vitola never fetches it.
+- **Published ratings**: type in a magazine's score for a cigar (Cigar Aficionado, Cigar Journal or any other, with the year), then sort the wishlist and your stock by it and see in Stats where you and the magazine disagree. A cigar keeps a history of them (a later review, or another magazine); the latest is the one shown and sorted by. It never mixes with your own scores, and Vitola never fetches it.
+- **Score badges**: on the cigar page, in lists and on the cards, *Yours* (the household's average) is a filled badge and *Published* an outlined one, so the two never look like the same number.
 - **Wishlist** of cigars to try or buy again, shared by the household: a note, priority and link per cigar, your average score and current stock beside it. "Buy" opens Add purchase already filled in, and saving the purchase ticks it off.
 - **Supplies**: humidity packs, beads, butane and the rest, counted with − and +, with a warning when one runs low. Changing a humidor's packs offers to take them from the list.
 - **Humidor card** for any dashboard: pick "Vitola humidor" in the card picker to show one humidor's humidity, temperature, stick count and the cigars on each shelf; tap a cigar to open it.
@@ -50,13 +51,19 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 Vitola adds seven cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there. Each card's title opens its own screen in the panel (the humidor, the Wishlist, Stats…), and the "Vitola" link in the corner opens the panel.
 
-- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf.
+- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf. It can stop after a number of cigars (`rows`) with a link to the rest, and show the published and your scores on each line (`show_ratings`).
 - **Vitola last review**: the newest review (or the last few, yours or everyone's) with the cigar, score, date, place and the first line of the summary. Tap one to open it.
 - **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
 - **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately, by name or by published rating, each with a **Smoke** button that opens Log a smoke for that stick.
 - **Vitola wishlist**: the cigars you still want, by priority, by published rating or newest first, with how many you have, each with a **Buy** button that opens Add purchase.
 - **Vitola stats**: sticks, cigars, smokes, average score and value for the last 12 months, this year or all time, with "Smoke these first" and "Running out" under them.
-- **Vitola now smoking**: the smokes going now, with how long since each was lit and which third it's in. Put it in a conditional card on `binary_sensor.vitola_smoking` to show it only while someone smokes.
+- **Vitola now smoking**: the smokes going now, with how long since each was lit and which third it's in. To show it only while someone smokes, set the card's visibility to `binary_sensor.vitola_smoking` being on.
+
+```yaml
+type: custom:vitola-humidor-card
+rows: 10
+show_ratings: true
+```
 
 ```yaml
 type: custom:vitola-last-review-card

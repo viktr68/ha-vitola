@@ -291,9 +291,11 @@ async def test_round_trip(hass: HomeAssistant, hass_client, hass_ws_client, mana
                                   "shape": "robusto", "length_mm": 127, "ring_gauge": 50, "strength": "full"})
     b = manager.create("cigars", {"brand": "Testbrand", "line": "Año", "wrapper": "Habano, Ecuador"})
     manager.add_purchase({"cigar_id": a["id"], "quantity": 5, "price_total": 60, "currency": "EUR",
-                          "received_on": "2025-01-10", "aging_goal": 3, "aging_goal_unit": "weeks"},
+                          "received_on": "2025-01-10", "aging_goal": 3, "aging_goal_unit": "weeks",
+                          "smoke_window": 2, "smoke_window_unit": "years"},
                          [{"humidor_id": cabinet["id"], "shelf": "Top", "quantity": 5}])
-    manager.add_purchase({"cigar_id": b["id"], "quantity": 2, "notes": "From a friend; thanks"},
+    manager.add_purchase({"cigar_id": b["id"], "quantity": 2, "notes": "From a friend; thanks",
+                          "smoke_by": "2031-06-30"},
                          [{"humidor_id": desk["id"], "quantity": 2}])
     manager.log_review({"cigar_id": a["id"], "started_at": "2025-02-01T19:00:00+00:00", "score": 92,
                         "summary": "Cocoa, \"great\"", "duration_min": 80})
@@ -317,6 +319,7 @@ async def test_round_trip(hass: HomeAssistant, hass_client, hass_ws_client, mana
         "currency": "currency", "bought_on": "received_on", "into_humidor_on": "into_humidor_on",
         "store": "store", "humidor": "humidor", "shelf": "shelf", "box_code": "box_code",
         "box_date": "box_date", "aging_goal": "aging_goal", "aging_goal_unit": "aging_goal_unit",
+        "smoke_by": "smoke_by", "smoke_window": "smoke_window", "smoke_window_unit": "smoke_window_unit",
         "notes": "notes",
     }
     assert sorted(b["name"] for b in preview["boxes"]) == ["Cabinet", "Desk"]
@@ -330,6 +333,10 @@ async def test_round_trip(hass: HomeAssistant, hass_client, hass_ws_client, mana
     assert (padron["vitola_name"], padron["shape"], padron["length_mm"], padron["strength"]) == ("Exclusivo", "robusto", 127, "full")
     bought = next(p for p in data["purchases"].values() if p["cigar_id"] == padron["id"])
     assert (bought["price_total"], bought["currency"], bought["aging_goal"], bought["aging_goal_unit"]) == (60, "EUR", 3, "weeks")
+    # A window comes back as the window (not the date it works out to); a date as the date.
+    assert (bought["smoke_by"], bought["smoke_window"], bought["smoke_window_unit"]) == (None, 2, "years")
+    other = next(p for p in data["purchases"].values() if p["cigar_id"] != padron["id"])
+    assert (other["smoke_by"], other["smoke_window"]) == ("2031-06-30", None)
     assert next(h for h in data["humidors"].values() if h["name"] == "Cabinet")["shelves"] == ["Top"]
 
     ws, session = await _upload(hass, hass_client, hass_ws_client, journal)
@@ -393,6 +400,31 @@ def test_swedish_glossary_headings() -> None:
     journal = csvsheet.guess_mapping(["Märke", "Rökt den", "Betyg", "Omdöme", "Dryck till", "Plats"], "journal")
     assert [journal[f] for f in ("brand", "smoked_at", "score", "notes", "drink", "place")] == [0, 1, 2, 3, 4, 5]
     assert csvsheet.guess_mapping(["Märke", "Recension"], "journal")["notes"] == 1
+
+
+def test_smoke_by_columns() -> None:
+    sheet = csvsheet.read_sheet(
+        b"Brand,Sticks,Smoke by,Smoke within,Smoke within unit\n"
+        b"A,1,2030-05-01,,\n"
+        b"B,1,2030-05-01,18,m\n"
+        b"C,1,,3,\n"
+        b"D,1,soon,0,\n"
+        b"E,1,,2,fortnights\n"
+    )
+    mapping = csvsheet.guess_mapping(sheet.headers, "stock")
+    assert (mapping["smoke_by"], mapping["smoke_window"], mapping["smoke_window_unit"]) == (2, 3, 4)
+    options = csvsheet.Options(kind="stock", date_order="ymd")
+    rows = [csvsheet.parse_row(n, c, mapping, options) for n, c in sheet.rows]
+    got = [(r.values["smoke_by"], r.values["smoke_window"], r.values["smoke_window_unit"]) for r in rows]
+    assert got == [
+        ("2030-05-01", None, "years"),
+        (None, 18, "months"),  # the window wins over the date beside it
+        (None, 3, "years"),
+        (None, None, "years"),
+        (None, 2, "years"),
+    ]
+    assert {d["field"] for d in rows[3].dropped} == {"smoke_by", "smoke_window"}
+    assert [d["field"] for d in rows[4].dropped] == ["smoke_window_unit"]
 
 
 def test_published_rating_column() -> None:

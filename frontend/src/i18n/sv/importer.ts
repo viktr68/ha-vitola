@@ -45,6 +45,7 @@ export default {
   stockText: "Antalet är det som finns kvar nu; My Humidor sparar inte hur många som köptes. Priserna är per cigarr.",
   currency: "Valuta",
   restGoal: "lagringsmål {goal}",
+  smokeWithin: "rök inom {span}",
   photo: "foto",
   smokesTitle: "Cigarrstunder",
   reviewsCount: { one: "{count} omdöme", other: "{count} omdömen" },

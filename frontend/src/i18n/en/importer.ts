@@ -44,6 +44,7 @@ export default {
   stockText: "The count is what is left now; My Humidor doesn't keep how many were bought. Prices are per stick.",
   currency: "Currency",
   restGoal: "rest goal {goal}",
+  smokeWithin: "smoke within {span}",
   photo: "photo",
   smokesTitle: "Smokes",
   reviewsCount: { one: "{count} reviews", other: "{count} reviews" },

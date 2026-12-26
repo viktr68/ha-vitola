@@ -526,6 +526,11 @@ export class VitolaCsvImportView extends LitElement {
               r.price_total != null ? money(this.hass, r.price_total, r.currency || this._currency || null) : "",
               r.store ?? "",
               r.aging_goal ? t("importer.restGoal", { goal: goalText(r.aging_goal, r.aging_goal_unit ?? "months") }) : "",
+              r.smoke_window
+                ? t("importer.smokeWithin", { span: goalText(r.smoke_window, r.smoke_window_unit ?? "years") })
+                : r.smoke_by
+                  ? t("aging.smokeBy", { date: dateText(this.hass, r.smoke_by) })
+                  : "",
             ]
           : [
               r.smoked_on ? dateText(this.hass, r.smoked_on) : "",

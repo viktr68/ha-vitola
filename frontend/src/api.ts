@@ -518,6 +518,9 @@ export interface CsvRow {
   box?: string;
   aging_goal?: number | null;
   aging_goal_unit?: "days" | "weeks" | "months";
+  smoke_by?: string | null;
+  smoke_window?: number | null;
+  smoke_window_unit?: "days" | "weeks" | "months" | "years";
   notes?: string;
   // journal
   smoked_at?: string | null;

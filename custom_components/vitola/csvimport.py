@@ -143,7 +143,8 @@ def build_preview(
                 new_stores.setdefault(myhumidor.name_key(v["store"]), v["store"])
             out |= {k: v[k] for k in (
                 "quantity", "price_total", "currency", "bought_on", "into_humidor_on", "store", "shelf",
-                "box_code", "box_date", "aging_goal", "aging_goal_unit", "notes")}
+                "box_code", "box_date", "aging_goal", "aging_goal_unit",
+                "smoke_by", "smoke_window", "smoke_window_unit", "notes")}
             out["box"] = box
         else:
             if v["place"] and myhumidor.name_key(v["place"]) not in places:
@@ -367,6 +368,9 @@ def _stock(manager, plan, chosen, choices, cigar_for_key, named, currency, row_e
                 "notes": v["notes"],
                 "aging_goal": v["aging_goal"],
                 "aging_goal_unit": v["aging_goal_unit"],
+                "smoke_by": v["smoke_by"],
+                "smoke_window": v["smoke_window"],
+                "smoke_window_unit": v["smoke_window_unit"],
             }
             clean = _validate(CREATE_SCHEMAS["purchases"], values)
         except VitolaError as err:
@@ -374,8 +378,9 @@ def _stock(manager, plan, chosen, choices, cigar_for_key, named, currency, row_e
         purchase = defaults(FIELDS_BY_COLLECTION["purchases"]) | clean
         purchase |= {k: (list(x) if isinstance(x, list) else x) for k, x in PURCHASE_MANAGED.items()}
         # A goal already reached in the file is not news: no event for it later.
-        purchase["ready_notified"] = aging.is_ready(purchase, manager.today())
         _stamp(purchase, user_id, import_id)
+        purchase["ready_notified"] = aging.is_ready(purchase, manager.today())
+        purchase["closing_notified"] = aging.is_closing(purchase, manager.today())
         plan.purchases.append(purchase)
         plan.holdings.append(
             {

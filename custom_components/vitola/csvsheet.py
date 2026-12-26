@@ -48,7 +48,8 @@ CIGAR_FIELDS = (
 )
 STOCK_FIELDS = (
     "quantity", "price_each", "price_total", "currency", "bought_on", "into_humidor_on",
-    "store", "humidor", "shelf", "box_code", "box_date", "aging_goal", "aging_goal_unit", "notes",
+    "store", "humidor", "shelf", "box_code", "box_date", "aging_goal", "aging_goal_unit",
+    "smoke_by", "smoke_window", "smoke_window_unit", "notes",
 )
 JOURNAL_FIELDS = (
     "smoked_at", "score", "score_scale", "notes", "duration", "drink", "place",
@@ -110,6 +111,9 @@ _STOCK = {
     "box_date": ["box date", "boxdatum", "laddatum"],
     "aging_goal": ["aging goal", "rest goal", "aging", "age goal", "lagringsmal", "lagring", "vila", "vilomal"],
     "aging_goal_unit": ["aging goal unit", "aging unit", "rest goal unit", "lagringsenhet", "enhet", "enhet for lagringsmal", "lagringsmal enhet"],
+    "smoke_by": ["smoke by", "smoke before", "drink by", "best before", "rok senast", "rok fore", "rokes senast"],
+    "smoke_window": ["smoke window", "smoke within", "rokfonster", "rok inom"],
+    "smoke_window_unit": ["smoke window unit", "smoke within unit", "rokfonster enhet", "enhet for rokfonster", "enhet for rok inom"],
     "notes": ["notes", "note", "comments", "comment", "anteckningar", "anteckning", "kommentar", "kommentarer"],
 }
 _JOURNAL = {
@@ -391,6 +395,13 @@ def goal_unit(text: str) -> str | None:
     return None
 
 
+def window_unit(text: str) -> str | None:
+    """A smoke-by window's unit: a goal unit, or years."""
+    if myhumidor.name_key(text) in ("y", "yr", "yrs", "year", "years", "ar"):
+        return "years"
+    return goal_unit(text)
+
+
 def yes_no_maybe(text: str) -> str | None:
     key = myhumidor.name_key(text)
     if key in ("yes", "y", "ja", "j", "true", "1", "x"):
@@ -618,6 +629,21 @@ def _stock(row: Row, get, options: Options, drop) -> None:
             if get("aging_goal_unit") and unit is None:
                 drop("aging_goal_unit")
             v["aging_goal_unit"] = unit or options.goal_unit
+    # A window, or a date: never both. Vitola's own stock CSV gives the date a window works
+    # out to beside the window, so the window wins and the date is only read without one.
+    v["smoke_by"], v["smoke_window"], v["smoke_window_unit"] = None, None, "years"
+    if get("smoke_window"):
+        window = number(get("smoke_window"), options.decimal)
+        if window is None or window < 1 or window != int(window) or window > 1000:
+            drop("smoke_window")
+        else:
+            v["smoke_window"] = int(window)
+            unit = window_unit(get("smoke_window_unit")) if get("smoke_window_unit") else None
+            if get("smoke_window_unit") and unit is None:
+                drop("smoke_window_unit")
+            v["smoke_window_unit"] = unit or "years"
+    if v["smoke_window"] is None:
+        v["smoke_by"] = _date(get, "smoke_by", options, drop)
 
 
 def _journal(row: Row, get, options: Options, drop) -> None:

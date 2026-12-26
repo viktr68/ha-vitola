@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.16.1
+
+- **CSV import reads smoke-by back.** Vitola's stock CSV has carried each purchase's smoke-by date and window since they were added, but the import skipped them. It now reads all three columns (`smoke_by`, `smoke_window`, `smoke_window_unit`), so a stock CSV exported from Vitola comes back with the same windows. A row with a window keeps the window; a row with only a date keeps the date. Other spreadsheets can use the headings "Smoke by" and "Smoke within" ("Rök senast", "Rök inom").
+
 ## 0.16.0
 
 - **Larger photos.**
