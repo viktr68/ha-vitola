@@ -55,7 +55,7 @@ export function setLanguageCode(tag: string | null | undefined): void {
   shared[SHARED] = pickLanguage(tag);
 }
 
-/** The language texts are in now ("en", "sv", "es"). */
+/** The language texts are in now ("en", "sv", "es", "de"). */
 export const language = (): string => currentLanguage();
 
 function find(lang: string, key: string): Text | undefined {

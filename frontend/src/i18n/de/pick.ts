@@ -1,0 +1,42 @@
+import type en from "../en/pick.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  timeShort: "Unter 45 min",
+  timeHour: "Etwa eine Stunde",
+  timeLong: "90 min oder mehr",
+  strengthMild: "Mild",
+  strengthMildMedium: "Mild–mittel",
+  strengthMedium: "Mittel",
+  strengthMediumFull: "Mittel–kräftig",
+  strengthFull: "Kräftig",
+  prefLiked: "Etwas, das ich mag",
+  prefNew: "Etwas Neues",
+  howLong: "Wie viel Zeit hast du?",
+  strength: "Stärke",
+  humidors: "Humidore",
+  mood: "Lust auf",
+  readyOnly: "Nur rauchreife",
+  readyHint: "Zigarren ohne Reifeziel gelten als rauchreif.",
+  includeLast: "Letzte Exemplare einbeziehen",
+  includeLastHint: "Zigarren, von denen du nur eine hast.",
+  clear: "Antworten löschen",
+  surprise: "Überrasch mich",
+  looking: "Suche…",
+  surprisePick: "Überraschung",
+  fit: { one: "1 Zigarre passt", other: "{count} Zigarren passen" },
+  ofTotal: "von {total}",
+  anotherSurprise: "Noch eine Überraschung",
+  startOver: "Von vorn",
+  another: "Eine andere",
+  nothingInStock: "Nichts im Bestand zur Auswahl.",
+  addPurchase: "Kauf hinzufügen",
+  drop: "„{text}“ weglassen",
+  sticksLeft: { one: "noch {count} Zigarre", other: "noch {count} Zigarren" },
+  here: "({count} hier)",
+  lastSmoked: "zuletzt geraucht {date}",
+  cigarPage: "Zigarrenseite",
+  smokeThis: "Diese rauchen",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["strengthMild"];

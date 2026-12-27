@@ -72,7 +72,7 @@ export default {
   byPerson: "Por persona",
   reviewCount: { one: "{count} reseña", other: "{count} reseñas" },
   guestVerdicts: "Impresiones de invitados",
-  guestVerdictsHint: "Anotadas en reuniones; no entran en ningún promedio.",
+  guestVerdictsHint: "Anotadas en tertulias; no entran en ningún promedio.",
   noteQuote: "“{note}”",
 } satisfies Translated<typeof en>;
 

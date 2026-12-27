@@ -30,10 +30,10 @@ export default {
   packaging: "Presentación",
   packsPack: "Paquetes",
   packsBox: "Cajas",
-  packsSampler: "Muestrarios",
+  packsSampler: "Samplers",
   sticksPerPack: "Puros por paquete",
   sticksPerBox: "Puros por caja",
-  sticksPerSampler: "Puros por muestrario",
+  sticksPerSampler: "Puros por sampler",
   sticksRequired: "Puros *",
   giftFrom: "Regalo de",
   price: "Precio",
@@ -91,4 +91,4 @@ export default {
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */
-export const same: string[] = ["humidor"];
+export const same: string[] = ["humidor", "packsSampler"];

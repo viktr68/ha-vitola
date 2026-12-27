@@ -27,7 +27,7 @@ from custom_components.vitola.photos import PhotoError
 
 INTEGRATION = Path(__file__).parent.parent / "custom_components" / "vitola"
 # Vitola's languages: English is the source, the others are checked against it.
-TRANSLATED = ("sv", "es")
+TRANSLATED = ("sv", "es", "de")
 LANGUAGES = ("en", *TRANSLATED)
 # Home Assistant languages that get a copy of a Vitola language's translations file (HA loads
 # translations/<its language>.json and English, never the base language).
@@ -106,9 +106,10 @@ SAME_STRINGS = {
         "flavor.floral",
         "flavor.mineral",
     },
+    "de": {"picker.strength_mild"},
 }
 SAME_EXCEPTIONS = {"message", "row_error", "count_row_error"}
-SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set()}
+SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set(), "de": {"person_line"}}
 # The rest of the Home Assistant file (names like "Medium" and "Normal" can be the same).
 SAME_TRANSLATIONS = {
     "sv": {
@@ -121,6 +122,12 @@ SAME_TRANSLATIONS = {
     "es": {
         "entity.sensor.humidification_age.state_attributes.humidification_low.state.false",  # No
         "selector.would_buy_again.options.no",
+        "selector.packaging.options.sampler",
+        "selector.wishlist_priority.options.normal",
+    },
+    "de": {
+        "selector.packaging.options.sampler",
+        "selector.strength.options.mild",
         "selector.wishlist_priority.options.normal",
     },
 }
@@ -363,6 +370,7 @@ def test_render_falls_back_and_picks_plurals(monkeypatch: pytest.MonkeyPatch) ->
     assert render("delete_purchase_instead", "es") == "Mejor elimina la compra"
     assert render("delete_purchase_instead", "es-419") == "Mejor elimina la compra"
     assert render("delete_purchase_instead", "es-MX") == "Mejor elimina la compra"
+    assert render("delete_purchase_instead", "de-CH") == "Lösche stattdessen den Kauf"
     assert render("no_such_key", "sv") == "no_such_key"
     # A key Swedish lacks comes from English.
     monkeypatch.setitem(messages.STRINGS["sv"], "calendar", {})
@@ -463,6 +471,12 @@ async def test_calendar_in_other_languages(hass: HomeAssistant, manager, freezer
         ("Fumado: Oliva V, 91", None),
         ("Cambiar humidificación: Skåpet", "Último cambio: 2026-02-01; se cambia cada 60 días."),
     ]
+    await hass.config.async_update(language="de")
+    assert [(e.summary, e.description) for e in calendar_events(manager)] == [
+        ("Oliva V rauchreif", "1 Zigarre 3 Wochen gelagert."),
+        ("Oliva V geraucht, 91", None),
+        ("Befeuchtung wechseln: Skåpet", "Zuletzt gewechselt 2026-02-01; Wechsel alle 60 Tage."),
+    ]
     await hass.config.async_update(language="en")
     assert calendar_events(manager)[0].description == "1 stick rested 3 weeks."
 
@@ -475,4 +489,4 @@ async def test_default_places_follow_the_server_language(hass) -> None:
     store = VitolaData(hass)
     await store.async_load()
     assert sorted(p["name"] for p in store.data["places"].values()) == ["Hemma (inomhus)", "Hemma (utomhus)"]
-    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)", "Casa (interior)"}
+    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)", "Casa (interior)", "Zuhause (drinnen)"}

@@ -2,16 +2,16 @@ import type en from "../en/supplies.ts";
 import type { Translated } from "../types.ts";
 
 export default {
-  emptyTitle: "Todavía no hay insumos",
+  emptyTitle: "Todavía no hay accesorios",
   emptyText:
     "Lleva la cuenta de sobres de humedad, perlas, butano y lo demás. Dale a uno un nivel de pocas existencias y Vitola te avisa cuando esté por agotarse; al cambiar los sobres de un humidor se pueden tomar de aquí.",
-  add: "Agregar insumo",
+  add: "Agregar accesorio",
   lowCount: { one: "{count} por agotarse", other: "{count} por agotarse" },
   noneLow: "Nada está por agotarse",
   low: "por agotarse",
   less: "Uno menos: {name}",
   more: "Uno más: {name}",
-  help: "Toca un insumo para cambiarlo. Cuando se cambian los sobres de un humidor, su formulario ofrece tomarlos de aquí.",
+  help: "Toca un accesorio para cambiarlo. Cuando se cambian los sobres de un humidor, su formulario ofrece tomarlos de aquí.",
   rh: "{rh} % HR",
   unitPack: { one: "{count} paquete", other: "{count} paquetes" },
   unitJar: { one: "{count} frasco", other: "{count} frascos" },
@@ -35,7 +35,7 @@ export default {
   thresholdHelp: "Vitola te avisa cuando queden estos o menos. Déjalo vacío para que nunca te avise.",
   note: "Nota",
   confirmDelete: "¿Eliminar {name}?",
-  gone: "Este insumo fue eliminado.",
+  gone: "Este accesorio fue eliminado.",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */

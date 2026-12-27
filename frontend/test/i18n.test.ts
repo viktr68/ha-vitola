@@ -70,7 +70,8 @@ test("the language follows Home Assistant's, falling back to English", () => {
   assert.equal(pickLanguage("es"), "es");
   assert.equal(pickLanguage("es-419"), "es");
   assert.equal(pickLanguage("es_MX"), "es");
-  assert.equal(pickLanguage("de"), "en");
+  assert.equal(pickLanguage("de-AT"), "de");
+  assert.equal(pickLanguage("fr"), "en");
   assert.equal(pickLanguage(undefined), "en");
 });
 

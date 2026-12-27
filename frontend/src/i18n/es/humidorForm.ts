@@ -30,7 +30,7 @@ export default {
   lastChanged: "Último cambio",
   changedToday: "Cambiado hoy",
   changeEvery: "Cambiar cada (días)",
-  takePacks: "Tomar los sobres de Insumos",
+  takePacks: "Tomar los sobres de Accesorios",
   takeCount: "Sobres",
   takeFrom: "De",
   takeLeft: "quedan {left}",

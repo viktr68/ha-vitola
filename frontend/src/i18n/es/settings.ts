@@ -25,7 +25,7 @@ export default {
   smokeByTitle: "Fumar antes de",
   smokeWithin: "Plazo predeterminado para fumar, una vez listo",
   smokeByText:
-    'Las compras nuevas reciben esta ventana, salvo que su puro tenga la suya. Cerca del final, una compra aparece como "ventana por cerrar" y luego "fuera de ventana", y Home Assistant recibe un evento "ventana por cerrar". Ritmo y Estadísticas te ayudan a fumarlos a tiempo.',
+    'Las compras nuevas reciben este plazo, salvo que su puro tenga el suyo. Cerca del final, una compra aparece como "Fumar pronto" y luego "Pasó su mejor momento", y Home Assistant recibe un evento "Fumar pronto". Ritmo y Estadísticas te ayudan a fumarlos a tiempo.',
   weatherHomeTitle: "Tiempo en casa",
   weatherEntity: "Entidad del tiempo",
   weatherHomeText: "Se usa para las fumadas en exterior en casa: temperatura, humedad, viento, ráfagas y el tiempo en ese momento.",
@@ -38,7 +38,7 @@ export default {
   calendarText:
     "El calendario de Vitola siempre muestra cuándo las compras están listas para fumar y cuándo toca la humidificación. Con esto activado, también muestra cada fumada del diario, con su puntuación. Cualquiera que pueda ver el calendario las ve.",
   labelsTitle: "Etiquetas y etiquetas NFC",
-  suppliesTitle: "Insumos",
+  suppliesTitle: "Accesorios",
   suppliesText: "Sobres de humedad, perlas, butano y lo demás, contados, con un aviso cuando alguno está por agotarse.",
   open: "Abrir",
   labelsText: "Imprime etiquetas QR para humidores, estantes y cajas, y vincúlales las etiquetas NFC de Home Assistant.",

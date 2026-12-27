@@ -41,8 +41,8 @@ export default {
   wrapperPlaceholder: "Aceitosa, sin grietas",
   draw1: "Apretado",
   draw2: "Firme",
-  draw3: "Justo",
-  draw4: "Fácil",
+  draw3: "En su punto",
+  draw4: "Ligero",
   draw5: "Suelto",
   drinkCoffee: "Café",
   drinkEspresso: "Espresso",
@@ -106,8 +106,8 @@ export default {
   body1: "Ligero",
   body2: "Ligero–medio",
   body3: "Medio",
-  body4: "Medio–completo",
-  body5: "Completo",
+  body4: "Medio–intenso",
+  body5: "Intenso",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */

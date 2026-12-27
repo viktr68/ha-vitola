@@ -7,7 +7,7 @@
 // (es-419) gets nothing from es.json. Vitola has one Spanish, so es-419.json is es.json again.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const LANGUAGES = ["en", "sv", "es"];
+const LANGUAGES = ["en", "sv", "es", "de"];
 /** Home Assistant language -> the Vitola language it is a copy of. */
 const REGIONAL = { "es-419": "es" };
 

@@ -62,8 +62,8 @@
         "name": "Temperatura"
       },
       "supplies_low": {
-        "name": "Insumos por agotarse",
-        "unit_of_measurement": "insumos"
+        "name": "Accesorios por agotarse",
+        "unit_of_measurement": "accesorios"
       }
     },
     "binary_sensor": {
@@ -97,9 +97,9 @@
               "wishlist_added": "Agregado a la lista de deseos",
               "tag_scanned": "Etiqueta NFC escaneada",
               "stock_counted": "Inventario realizado",
-              "gathering_logged": "Reunión registrada",
+              "gathering_logged": "Tertulia registrada",
               "humidification_low": "Humidificación por agotarse",
-              "window_closing": "Ventana para fumar por cerrar"
+              "window_closing": "Fumar pronto"
             }
           }
         }
@@ -112,7 +112,7 @@
         "single": "Suelto",
         "pack": "Paquete",
         "box": "Caja",
-        "sampler": "Muestrario",
+        "sampler": "Sampler",
         "gift": "Regalo"
       }
     },
@@ -243,14 +243,14 @@
         },
         "smoke_by": {
           "name": "Fumar antes de",
-          "description": "El último día para fumar estos puros. Usa esto o una ventana para fumar, no ambos."
+          "description": "El último día para fumar estos puros. Usa esto o un período para fumar, no ambos."
         },
         "smoke_window": {
-          "name": "Ventana para fumar",
+          "name": "Período para fumar",
           "description": "Cuánto tiempo después de estar listos conviene fumar los puros, en la unidad de abajo. Si se omite (y no hay fecha de fumar antes de): el valor predeterminado del puro o, si no tiene, el de la configuración de Vitola."
         },
         "smoke_window_unit": {
-          "name": "Unidad de la ventana para fumar",
+          "name": "Unidad del período para fumar",
           "description": "Días, semanas, meses o años. Por defecto, años."
         }
       }
@@ -356,8 +356,8 @@
           "description": "Unas palabras sobre la fumada."
         },
         "gathering_id": {
-          "name": "ID de la reunión",
-          "description": "Una reunión (fumar con otros) de la que esta fumada formó parte. El lugar, la hora y las condiciones se toman de ella, salvo que se indiquen."
+          "name": "ID de la tertulia",
+          "description": "Una tertulia (fumar con otros) de la que esta fumada formó parte. El lugar, la hora y las condiciones se toman de ella, salvo que se indiquen."
         }
       }
     },
@@ -578,7 +578,7 @@
       "message": "No existe el inventario {id}"
     },
     "no_gathering": {
-      "message": "No existe la reunión {id}"
+      "message": "No existe la tertulia {id}"
     },
     "no_guest": {
       "message": "No existe el invitado {id}"
@@ -620,10 +620,10 @@
       "message": "{count} reseñas son de fumadas aquí"
     },
     "place_gatherings_one": {
-      "message": "{count} reunión fue aquí"
+      "message": "{count} tertulia fue aquí"
     },
     "place_gatherings_other": {
-      "message": "{count} reuniones fueron aquí"
+      "message": "{count} tertulias fueron aquí"
     },
     "photo_other_record": {
       "message": "Esa foto pertenece a otro registro"
@@ -890,16 +890,16 @@
       "message": "Ahí solo hay {n} puros"
     },
     "smoke_in_gathering": {
-      "message": "Esa fumada ya forma parte de una reunión"
+      "message": "Esa fumada ya forma parte de una tertulia"
     },
     "member_smoke_review": {
       "message": "La fumada de un miembro del hogar es su reseña"
     },
     "no_person": {
-      "message": "No existe la persona {id} en esa reunión"
+      "message": "No existe la persona {id} en esa tertulia"
     },
     "gathering_needs_time": {
-      "message": "Una reunión necesita una hora"
+      "message": "Una tertulia necesita una hora"
     },
     "guest_exists": {
       "message": "{name} ya es un invitado; mejor combínalos"
@@ -908,7 +908,7 @@
       "message": "Elige dos invitados distintos"
     },
     "guest_smoked_cigar": {
-      "message": "Un invitado fumó este puro en una reunión"
+      "message": "Un invitado fumó este puro en una tertulia"
     },
     "already_on_wishlist": {
       "message": "{cigar} ya está en la lista de deseos"
@@ -944,10 +944,10 @@
       "message": "Esa calibración ya no existe"
     },
     "smoke_by_or_window": {
-      "message": "Indica una fecha de fumar antes de o una ventana para fumar, no ambas"
+      "message": "Indica una fecha de fumar antes de o un período para fumar, no ambos"
     },
     "no_supply": {
-      "message": "No existe el insumo {id}"
+      "message": "No existe el accesorio {id}"
     },
     "take_at_least_one": {
       "message": "Toma al menos uno"

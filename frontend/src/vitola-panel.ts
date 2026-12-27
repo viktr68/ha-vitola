@@ -449,6 +449,7 @@ class VitolaPanel extends LitElement {
       }
       nav.tabs button {
         height: 44px;
+        padding: 0 8px; /* four tabs fit a phone in languages with long words */
         font-size: 15px;
       }
       main {

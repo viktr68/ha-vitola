@@ -1,0 +1,40 @@
+import type en from "../en/review.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  deleted: "Diese Bewertung wurde gelöscht.",
+  duration: "{minutes} min",
+  from: "Aus",
+  draw1: "Eng",
+  draw2: "Fest",
+  draw3: "Richtig",
+  draw4: "Leicht",
+  draw5: "Locker",
+  ashHeld: "hielt {hold}",
+  smokedBy: "Geraucht von {name}",
+  buyAgainYes: "Wieder kaufen: ja",
+  buyAgainMaybe: "Wieder kaufen: vielleicht",
+  buyAgainNo: "Wieder kaufen: nein",
+  buyAgainOther: "Wieder kaufen: {value}",
+  autoClosed: "Dieser Smoke lief weiter, daher hat Vitola ihn beendet.",
+  autoClosedLink: "Dauer nachtragen",
+  autoClosedAfter: ".",
+  strength: "Stärke {level}",
+  body: "Körper {level}",
+  strength1: "mild",
+  strength2: "mild bis mittel",
+  strength3: "mittel",
+  strength4: "mittel bis kräftig",
+  strength5: "kräftig",
+  body1: "leicht",
+  body2: "leicht bis mittel",
+  body3: "mittel",
+  body4: "mittel bis voll",
+  body5: "voll",
+  thirdFrom: "ab {time}",
+  typed: "(eingegeben)",
+  share: "Als Bild teilen",
+  withOthers: "mit {names}",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["duration", "autoClosedAfter", "strength1"];

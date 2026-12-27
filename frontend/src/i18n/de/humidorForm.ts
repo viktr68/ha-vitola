@@ -1,0 +1,45 @@
+import type en from "../en/humidorForm.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  name: "Name *",
+  namePlaceholder: "Schrank",
+  nameMissing: "Gib einen Namen an.",
+  type: "Typ",
+  capacity: "Fassungsvermögen (Zigarren)",
+  optional: "Optional",
+  photos: "Fotos",
+  photosHelp: "Das erste Foto wird auf der Karte des Humidors gezeigt.",
+  climate: "Klima",
+  humiditySensor: "Luftfeuchtigkeitssensor",
+  temperatureSensor: "Temperatursensor",
+  targetMin: "Ziel min. %",
+  targetMax: "Ziel max. %",
+  alertAfter: "Alarm nach (Minuten)",
+  alertHelp:
+    "Der Feuchtigkeitsalarm schaltet sich ein, wenn die Luftfeuchtigkeit so lange außerhalb des Zielbereichs bleibt.",
+  shelves: "Ebenen",
+  shelfName: "Name der Ebene",
+  compartmentName: "Name des Fachs",
+  moveUp: "Nach oben",
+  removeShelf: "Ebene entfernen",
+  removeCompartment: "Fach entfernen",
+  addCompartment: "Fach hinzufügen",
+  addShelf: "Ebene hinzufügen",
+  humidification: "Befeuchtung",
+  kind: "Art",
+  lastChanged: "Zuletzt gewechselt",
+  changedToday: "Heute gewechselt",
+  changeEvery: "Wechseln alle (Tage)",
+  takePacks: "Packs aus den Vorräten nehmen",
+  takeCount: "Packs",
+  takeFrom: "Aus",
+  takeLeft: "{left} übrig",
+  takeHelp: "Wird beim Speichern entnommen.",
+  takeMore: "Nur {left} übrig: Nach dem Speichern ist nichts mehr da.",
+  takeNone: "Nichts mehr da: Die Zahl bleibt bei 0.",
+  notes: "Notizen",
+  confirmDelete: "{name} löschen?",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["name", "optional", "takeCount"];

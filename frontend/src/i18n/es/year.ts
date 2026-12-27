@@ -37,7 +37,7 @@ export default {
   flavorsSub: "Cuántas fumadas tuvieron cada sabor, en cualquier tercio.",
   withOthers: "Con otros",
   togetherText: "{smokes} con otros, en {gatherings}.",
-  gatherings: { one: "{count} reunión", other: "{count} reuniones" },
+  gatherings: { one: "{count} tertulia", other: "{count} tertulias" },
   togetherSmokes: { one: "{count} fumada con otros", other: "{count} fumadas con otros" },
   smokedWith: "Fumaste con",
   someone: "Alguien",

@@ -98,7 +98,7 @@ export default {
   bestValueEmpty: "Puntúa una fumada de un puro que hayas pagado para verlo aquí.",
   noScoredSmokes: "sin fumadas con puntuación",
   averageFrom: "promedio {score} de {smokes}",
-  aging: "Añejamiento",
+  aging: "Reposo",
   restedTitle: "Cuánto han reposado tus puros",
   median: "La mitad ha reposado {median} o más; el más antiguo, {oldest}.",
   scoreByRest: "Puntuación según el reposo al fumar",

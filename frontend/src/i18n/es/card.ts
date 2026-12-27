@@ -37,8 +37,8 @@ export default {
   reviewCount: "Cuántas",
   reviewLastN: { one: "La última", other: "Las últimas {count}" },
   reviewOnlyMine: "Solo mis reseñas (las del usuario que inició sesión)",
-  // Tarjeta de la elección de esta noche
-  pickTitle: "La elección de esta noche",
+  // Tarjeta de selección de la noche
+  pickTitle: "Selección de la noche",
   pickLooking: "Buscando…",
   pickNothingFits: "Nada cumple con estos filtros.",
   pickNothingInStock: "No hay nada en existencia para elegir.",
@@ -114,7 +114,7 @@ export default {
   listHumidorText: "Lo que hay en un humidor: humedad, temperatura, puros y los puros de cada estante.",
   listReviewName: "Vitola: última reseña",
   listReviewText: "La reseña más nueva (o las últimas): puro, puntuación, fecha, lugar y la primera línea del resumen.",
-  listPickName: "Vitola: la elección de esta noche",
+  listPickName: "Vitola: selección de la noche",
   listPickText:
     "Un puro de tus existencias para esta noche, con dónde está y por qué; el mismo todo el día, con Otro y Fumar este.",
   listSmokeName: "Vitola: fumar uno",

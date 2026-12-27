@@ -41,9 +41,9 @@
     "sessions": "fumada en curso",
     "wishlist": "entrada de la lista de deseos",
     "counts": "inventario",
-    "gatherings": "reunión",
+    "gatherings": "tertulia",
     "guests": "invitado",
-    "supplies": "insumo"
+    "supplies": "accesorio"
   },
   "collection": {
     "humidors": "humidores",
@@ -58,9 +58,9 @@
     "sessions": "fumadas en curso",
     "wishlist": "lista de deseos",
     "counts": "inventarios",
-    "gatherings": "reuniones",
+    "gatherings": "tertulias",
     "guests": "invitados",
-    "supplies": "insumos"
+    "supplies": "accesorios"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -75,9 +75,9 @@
     "sessions_one": "{count} fumada en curso",
     "wishlist_one": "{count} entrada de la lista de deseos",
     "counts_one": "{count} inventario",
-    "gatherings_one": "{count} reunión",
+    "gatherings_one": "{count} tertulia",
     "guests_one": "{count} invitado",
-    "supplies_one": "{count} insumo",
+    "supplies_one": "{count} accesorio",
     "humidors_other": "{count} humidores",
     "places_other": "{count} lugares",
     "stores_other": "{count} tiendas",
@@ -90,9 +90,9 @@
     "sessions_other": "{count} fumadas en curso",
     "wishlist_other": "{count} entradas de la lista de deseos",
     "counts_other": "{count} inventarios",
-    "gatherings_other": "{count} reuniones",
+    "gatherings_other": "{count} tertulias",
     "guests_other": "{count} invitados",
-    "supplies_other": "{count} insumos"
+    "supplies_other": "{count} accesorios"
   },
   "undo": {
     "review_of": "la reseña de {cigar}",
@@ -102,7 +102,7 @@
     "added_since": "{cigar} tiene compras o reseñas agregadas después",
     "on_wishlist": "{cigar} está en la lista de deseos",
     "smoke_going": "una fumada de {cigar} sigue en curso",
-    "guest_smoked": "un invitado fumó {cigar} en una reunión",
+    "guest_smoked": "un invitado fumó {cigar} en una tertulia",
     "humidor_sticks_added": "{humidor} tiene puros agregados después",
     "purchase_deleted": "se eliminó una compra que había modificado",
     "purchase_changed": "{cigar} se fumó, se regaló o cambió después",
@@ -212,9 +212,9 @@
     "since_today": "en el humidor desde hoy",
     "rested_cap": "Reposo de {span}",
     "since_today_cap": "En el humidor desde hoy",
-    "past": "Fuera de ventana, {rested}",
-    "closing": "La ventana cierra en {left}, {rested}",
-    "closing_today": "La ventana cierra hoy, {rested}",
+    "past": "Pasó su mejor momento, {rested}",
+    "closing": "Fumar pronto (plazo: {left}), {rested}",
+    "closing_today": "Último día para fumarlo, {rested}",
     "ready": "Listo, {rested}",
     "resting": "En reposo, {rested}, listo en {left}",
     "fresh": "Fresco, {rested}",

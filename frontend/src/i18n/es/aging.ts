@@ -19,7 +19,7 @@ export default {
   unitYears: "años",
   onADate: "en una fecha",
   smokeBy: "fumar antes del {date}",
-  windowEnded: "la ventana cerró el {date}",
+  windowEnded: "mejor momento hasta el {date}",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */
