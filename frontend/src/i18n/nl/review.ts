@@ -1,0 +1,40 @@
+import type en from "../en/review.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  deleted: "Deze beoordeling is verwijderd.",
+  duration: "{minutes} min",
+  from: "Uit",
+  draw1: "Strak",
+  draw2: "Stevig",
+  draw3: "Goed",
+  draw4: "Licht",
+  draw5: "Los",
+  ashHeld: "bleef {hold} zitten",
+  smokedBy: "Gerookt door {name}",
+  buyAgainYes: "Weer kopen: ja",
+  buyAgainMaybe: "Weer kopen: misschien",
+  buyAgainNo: "Weer kopen: nee",
+  buyAgainOther: "Weer kopen: {value}",
+  autoClosed: "Deze smoke is blijven lopen, dus Vitola heeft hem afgesloten.",
+  autoClosedLink: "Vul in hoelang hij duurde",
+  autoClosedAfter: ".",
+  strength: "sterkte {level}",
+  body: "body {level}",
+  strength1: "mild",
+  strength2: "mild tot medium",
+  strength3: "medium",
+  strength4: "medium tot krachtig",
+  strength5: "krachtig",
+  body1: "licht",
+  body2: "licht tot medium",
+  body3: "medium",
+  body4: "medium tot vol",
+  body5: "vol",
+  thirdFrom: "vanaf {time}",
+  typed: "(ingetypt)",
+  share: "Deel als afbeelding",
+  withOthers: "met {names}",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["duration", "body", "strength1", "strength3", "body3"];

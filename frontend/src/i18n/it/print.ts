@@ -1,0 +1,55 @@
+import type en from "../en/print.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  groupingLocation: "Per posizione",
+  groupingBrand: "Per marca",
+  groupingMenu: "Carta",
+  helpLocation: "Per humidor, ripiano e scomparto: un elenco da tenere sullo sportello dell'humidor.",
+  helpBrand: "Tutti i sigari per marca, ovunque si trovino: l'elenco completo del collezionista.",
+  helpMenu: "Marca, sigaro, misure, forza e il tuo punteggio, da dare a un ospite. Senza prezzi, quantità o posizioni.",
+  titleLocation: "Cosa c'è nell'humidor",
+  titleBrand: "Collezione",
+  titleMenu: "Carta dei sigari",
+  colCigar: "Sigaro",
+  colSize: "Misure",
+  colWrapper: "Fascia",
+  colStrength: "Forza",
+  colCount: "Quantità",
+  colLocation: "Posizione",
+  colDateIn: "Ingresso",
+  colRested: "Riposo",
+  colPrice: "A sigaro",
+  colScore: "Mio punteggio",
+  style: "Stile",
+  humidors: "Humidor",
+  columns: "Colonne",
+  thumbnails: "Miniature",
+  prices: "Prezzi (a sigaro, e il valore nei totali)",
+  heading: "Intestazione",
+  title: "Titolo",
+  dateLine: "Data di oggi sotto il titolo",
+  print: "Stampa",
+  shareFile: "Condividi file…",
+  saveFile: "Salva come file",
+  appIos:
+    "L'app Home Assistant non può stampare. Condividi o salva il file e aprilo in Safari (o File) per stamparlo o salvarlo come PDF; oppure apri Vitola nel browser del telefono e stampa da lì.",
+  appAndroid:
+    "L'app Home Assistant non può stampare. Salva il file e aprilo in Chrome per stamparlo o salvarlo come PDF; oppure apri Vitola nel browser del telefono e stampa da lì.",
+  browserHint: "Dalla finestra di stampa del browser puoi anche salvarlo come PDF; scegli lì A4 o Letter.",
+  madeHere: "Creato su questo dispositivo; Vitola non lo invia da nessuna parte.",
+  preview: "Anteprima di stampa",
+  noShelf: "Senza ripiano",
+  otherBrand: "Altro",
+  cigarKinds: { one: "{count} sigaro", other: "{count} sigari diversi" },
+  noPrices: "Senza prezzi",
+  unpriced: { one: "{count} sigaro senza prezzo", other: "{count} sigari senza prezzo" },
+  empty: "Nessun sigaro nelle scorte.",
+  restedYears: { one: "{count} anno", other: "{count} anni" },
+  restedMonths: { one: "{count} mese", other: "{count} mesi" },
+  restedWeeks: { one: "{count} settimana", other: "{count} settimane" },
+  restedDays: { one: "{count} giorno", other: "{count} giorni" },
+} satisfies Translated<typeof en>;
+
+/** Keys whose Italian is intentionally the same as the English. */
+export const same: string[] = [];

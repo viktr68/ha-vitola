@@ -1,0 +1,58 @@
+import type en from "../en/year.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  heading: "Votre année",
+  shareHeading: "Partager votre année",
+  statsLink: "Votre année en cigares",
+  statsLinkText: "Votre année {year} : dégustations, favoris et découvertes.",
+  noneTitle: "Pas encore de rétrospective",
+  noneText: "Votre année montre les dégustations ajoutées pendant une année civile. Celle en cours s'ouvre le 1er décembre ; les précédentes, dès qu'elles ont une dégustation de vous.",
+  noSmokes: "Vous n'avez ajouté aucune dégustation en {year}.",
+  title: "Votre année {year}",
+  shareButton: "Partager en image",
+  // Tiles: the number is drawn above the word.
+  tileSmokes: { one: "dégustation", other: "dégustations" },
+  tileHours: { one: "heure à fumer", other: "heures à fumer" },
+  tileNewBrands: { one: "nouvelle marque", other: "nouvelles marques" },
+  tileNewCountries: { one: "nouveau pays", other: "nouveaux pays" },
+  untimed: { one: "{count} dégustation sans durée n'est pas comptée dans les heures.", other: "{count} dégustations sans durée ne sont pas comptées dans les heures." },
+  noTimes: "Aucune dégustation de cette année n'a de durée : il n'y a pas d'heures à additionner.",
+  // Highlights
+  highlights: "Temps forts",
+  topScored: "Cigare le mieux noté",
+  mostSmoked: "Le plus fumé",
+  longestRested: "Le plus long repos",
+  favoritePlace: "Lieu préféré",
+  busiestMonth: "Mois le plus actif",
+  newBrands: "Nouvelles marques",
+  newCountries: "Nouveaux pays",
+  cigarScore: "{cigar} · {score}",
+  cigarTimes: { one: "{cigar} · {count} fois", other: "{cigar} · {count} fois" },
+  cigarRested: "{cigar} · {rest}",
+  placeSmokes: { one: "{place} · {count} dégustation", other: "{place} · {count} dégustations" },
+  monthSmokes: { one: "{month} · {count} dégustation", other: "{month} · {count} dégustations" },
+  perMonth: "Dégustations par mois",
+  monthReadout: "{month} : {smokes}",
+  smokes: { one: "{count} dégustation", other: "{count} dégustations" },
+  topFlavors: "Arômes principaux",
+  flavorsSub: "Nombre de dégustations où chaque arôme est présent, tous tiers confondus.",
+  withOthers: "À plusieurs",
+  togetherText: "{smokes} à plusieurs, en {gatherings}.",
+  gatherings: { one: "{count} rencontre", other: "{count} rencontres" },
+  togetherSmokes: { one: "{count} dégustation à plusieurs", other: "{count} dégustations à plusieurs" },
+  smokedWith: "Avec",
+  someone: "Quelqu'un",
+  guest: "Invité",
+  // The picture
+  cardKicker: "Mon année en cigares",
+  cardKickerName: "{name} : une année en cigares",
+  previewAlt: "Votre année {year} en image",
+  alsoShowHelp: "Désactivé à chaque ouverture. Seul ce que vous cochez apparaît sur l'image.",
+  tickPlace: "Lieu préféré",
+  tickPeople: "Avec qui vous avez fumé",
+  tickName: "Votre nom",
+  never: "Jamais sur l'image : prix, boutiques, caves, adresses des lieux ni remarques.",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["cigarScore", "cigarRested"];

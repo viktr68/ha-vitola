@@ -14,6 +14,7 @@ const REGIONAL = { "es-419": "es" };
 const root = new URL("../../custom_components/vitola/", import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 mkdirSync(new URL("../src/i18n/backend/", import.meta.url), { recursive: true });
+const sections = Object.keys(read("strings/en.json"));
 for (const lang of ["en", ...CODES]) {
   const exceptions = read(`translations/${lang}.json`).exceptions ?? {};
   const flat = Object.fromEntries(Object.entries(exceptions).map(([k, v]) => [k, v.message]));
@@ -23,9 +24,11 @@ for (const lang of ["en", ...CODES]) {
     "",
     `export const exceptions: Record<string, string> = ${JSON.stringify(flat)};`,
   ];
-  for (const [section, texts] of Object.entries(read(`strings/${lang}.json`))) {
+  const strings = read(`strings/${lang}.json`);
+  // Every English section, so the bundles can import it: a partial language's file may lack some.
+  for (const section of new Set([...Object.keys(strings), ...sections])) {
     // `import` is a reserved word, so the sections are exported by name.
-    lines.push(`const strings_${section}: Record<string, string> = ${JSON.stringify(texts)};`, `export { strings_${section} as ${section} };`);
+    lines.push(`const strings_${section}: Record<string, string> = ${JSON.stringify(strings[section] ?? {})};`, `export { strings_${section} as ${section} };`);
   }
   writeFileSync(new URL(`../src/i18n/backend/${lang}.ts`, import.meta.url), lines.join("\n") + "\n");
 }

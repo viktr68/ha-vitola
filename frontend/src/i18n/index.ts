@@ -26,12 +26,14 @@ const rules = (lang: string): Intl.PluralRules => {
   if (!r) rulesFor.set(lang, (r = new Intl.PluralRules(lang)));
   return r;
 };
-/** The Vitola language for a HA language tag: exact, else its base ("sv-FI" -> "sv", "es-419" -> "es"), else English. */
+const known = (lower: string): string | undefined => CODES.find((code) => code.toLowerCase() === lower);
+/**
+ * The Vitola language for a HA language tag: exact ("en-GB"), else its base ("sv-FI" -> "sv", "es-419" -> "es"),
+ * else English ("en-AU" too).
+ */
 export function pickLanguage(tag: string | null | undefined): string {
   const lower = (tag || "en").toLowerCase().replace("_", "-");
-  if (CODES.includes(lower)) return lower;
-  const base = lower.split("-")[0];
-  return CODES.includes(base) ? base : "en";
+  return known(lower) ?? known(lower.split("-")[0]) ?? "en";
 }
 
 let loader: Loader | undefined;
@@ -55,7 +57,7 @@ export function setLanguageCode(tag: string | null | undefined): Promise<void> |
   return undefined;
 }
 
-/** The language texts are in now ("en", "sv", "es", "de"). */
+/** The language texts are in now ("en", "sv", "en-GB"). */
 export const language = (): string => store.language;
 
 function find(lang: string, key: string): Text | undefined {

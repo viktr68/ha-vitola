@@ -1,0 +1,40 @@
+import type en from "../en/review.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  deleted: "Cet avis a été supprimé.",
+  duration: "{minutes} min",
+  from: "Provenance",
+  draw1: "Serré",
+  draw2: "Ferme",
+  draw3: "Idéal",
+  draw4: "Souple",
+  draw5: "Lâche",
+  ashHeld: "tenue {hold}",
+  smokedBy: "Fumé par {name}",
+  buyAgainYes: "À racheter : oui",
+  buyAgainMaybe: "À racheter : peut-être",
+  buyAgainNo: "À racheter : non",
+  buyAgainOther: "À racheter : {value}",
+  autoClosed: "Cette dégustation est restée en cours, Vitola l'a donc terminée.",
+  autoClosedLink: "Indiquez sa durée",
+  autoClosedAfter: ".",
+  strength: "force {level}",
+  body: "corps {level}",
+  strength1: "légère",
+  strength2: "légère à moyenne",
+  strength3: "moyenne",
+  strength4: "moyenne à forte",
+  strength5: "forte",
+  body1: "léger",
+  body2: "léger à moyen",
+  body3: "moyen",
+  body4: "moyen à ample",
+  body5: "ample",
+  thirdFrom: "à partir de {time}",
+  typed: "(saisi)",
+  share: "Partager en image",
+  withOthers: "avec {names}",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["duration"];

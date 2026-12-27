@@ -1,0 +1,42 @@
+import type en from "../en/pick.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  timeShort: "Moins de 45 min",
+  timeHour: "Environ une heure",
+  timeLong: "90 min ou plus",
+  strengthMild: "Légère",
+  strengthMildMedium: "Légère–moy.",
+  strengthMedium: "Moyenne",
+  strengthMediumFull: "Moy.–forte",
+  strengthFull: "Forte",
+  prefLiked: "Une valeur sûre",
+  prefNew: "Une découverte",
+  howLong: "Combien de temps avez-vous ?",
+  strength: "Force",
+  humidors: "Caves",
+  mood: "Envie de",
+  readyOnly: "Uniquement prêts à fumer",
+  readyHint: "Les cigares sans objectif de repos comptent comme prêts.",
+  includeLast: "Inclure les derniers exemplaires",
+  includeLastHint: "Les cigares dont il ne vous reste qu'un.",
+  clear: "Effacer les réponses",
+  surprise: "Surprenez-moi",
+  looking: "Recherche…",
+  surprisePick: "Choix surprise",
+  fit: { one: "{count} cigare correspond", other: "{count} cigares correspondent" },
+  ofTotal: "sur {total}",
+  anotherSurprise: "Autre surprise",
+  startOver: "Recommencer",
+  another: "Un autre",
+  nothingInStock: "Rien en stock à proposer.",
+  addPurchase: "Ajouter un achat",
+  drop: "Retirer « {text} »",
+  sticksLeft: { one: "reste {count} cigare", other: "reste {count} cigares" },
+  here: "({count} ici)",
+  lastSmoked: "dernière fois le {date}",
+  cigarPage: "Page du cigare",
+  smokeThis: "Fumer celui-ci",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = [];

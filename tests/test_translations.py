@@ -13,6 +13,7 @@ import voluptuous as vol
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.vitola import messages
 from custom_components.vitola.bandscan import BandScanError
@@ -27,8 +28,10 @@ from custom_components.vitola.photos import PhotoError
 
 INTEGRATION = Path(__file__).parent.parent / "custom_components" / "vitola"
 # Vitola's languages: English is the source, the others are checked against it.
-TRANSLATED = ("sv", "es", "de")
-LANGUAGES = ("en", *TRANSLATED)
+TRANSLATED = ("sv", "es", "de", "fr", "nl", "it")
+# Languages that hold only the texts that differ from English; the rest falls back key by key.
+PARTIAL = ("en-GB",)
+LANGUAGES = ("en", *TRANSLATED, *PARTIAL)
 # Home Assistant languages that get a copy of a Vitola language's translations file (HA loads
 # translations/<its language>.json and English, never the base language).
 REGIONAL = {"es-419": "es"}
@@ -61,6 +64,44 @@ def test_same_keys_and_placeholders(folder: str, lang: str) -> None:
     assert set(en) - set(other) == set(), "English keys it lacks"
     for key, text in en.items():
         assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(other[key])), key
+
+
+@pytest.mark.parametrize("lang", PARTIAL)
+@pytest.mark.parametrize("folder", ["translations", "strings"])
+def test_partial_language_holds_only_what_differs(folder: str, lang: str) -> None:
+    """Every key exists in English with the same placeholders, and every text is another one."""
+    en, other = _flat(_load(folder, "en")), _flat(_load(folder, lang))
+    assert other
+    assert set(other) - set(en) == set(), "keys English lacks"
+    for key, text in other.items():
+        assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(en[key])), key
+        assert text != en[key], f"{key} is the English text; leave it out"
+
+
+# The same list as frontend/test/i18n.test.ts.
+US_SPELLING = re.compile(
+    r"color|flavor|favorite|\bgray|\baging|\bcenter|\bcatalog\b|\b(milli|centi)?meters?\b|\bliters?\b|\btoward\b"
+    r"|\bdialog\b|canceled|labeled|\w(iz|yz)(e|ed|es|ing|ation)\b",
+    re.IGNORECASE,
+)
+
+
+@pytest.mark.parametrize("folder", ["translations", "strings"])
+def test_no_us_spelling_in_uk_english(folder: str) -> None:
+    """In everything a UK user sees: the UK texts over the English ones."""
+    seen = _flat(_load(folder, "en")) | _flat(_load(folder, "en-GB"))
+    shown = {k: re.sub(r"\{\w+\}|\bsize[sd]?\b", "", v, flags=re.IGNORECASE) for k, v in seen.items()}
+    assert {k: v for k, v in shown.items() if US_SPELLING.search(v)} == {}
+
+
+async def test_home_assistant_shows_uk_english_over_english(hass: HomeAssistant, loaded_entry) -> None:
+    """Home Assistant's loader finds the file by its own code and fills the rest from English."""
+    texts = await async_get_translations(hass, "en-GB", "services", [DOMAIN])
+    field = f"component.{DOMAIN}.services.add_purchase.fields"
+    assert texts[f"{field}.aging_goal.name"] == "Ageing goal"
+    assert texts[f"{field}.aging_goal.description"].startswith("How long the sticks should rest")
+    exceptions = await async_get_translations(hass, "en-GB", "exceptions", [DOMAIN])
+    assert exceptions[f"component.{DOMAIN}.exceptions.no_cigar.message"] == "No cigar {id}"
 
 
 # Texts that are the same as the English on purpose, per language.
@@ -107,9 +148,37 @@ SAME_STRINGS = {
         "flavor.mineral",
     },
     "de": {"picker.strength_mild"},
+    "fr": {
+        "record.photos",
+        "collection.photos",
+        "records.photos_one",
+        "records.photos_other",
+        "flavor.caramel",
+        "flavor.espresso",
+    },
+    "nl": {
+        "notification.tag_open",  # "Open {name} in Vitola"
+        "calendar.goal_weeks_one",  # "{count} week"
+        "picker.weeks_one",
+        "picker.strength_mild",
+        "picker.strength_medium",
+        "record.humidors",
+        "record.imports",
+        "collection.humidors",
+        "collection.imports",
+        "records.humidors_one",
+        "records.humidors_other",
+        "records.imports_one",
+        "records.imports_other",
+        # Flavor words that are the same in Dutch (frontend nl/flavor.ts `same`).
+        "flavor.cashew",
+        "flavor.citrus",
+        "flavor.espresso",
+    },
+    "it": {"record.humidors", "records.humidors_one", "import.files_one", "picker.answer_humidors", "flavor.espresso"},
 }
 SAME_EXCEPTIONS = {"message", "row_error", "count_row_error"}
-SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set(), "de": {"person_line"}}
+SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set(), "de": {"person_line"}, "fr": set(), "nl": set(), "it": set()}
 # The rest of the Home Assistant file (names like "Medium" and "Normal" can be the same).
 SAME_TRANSLATIONS = {
     "sv": {
@@ -129,6 +198,21 @@ SAME_TRANSLATIONS = {
         "selector.packaging.options.sampler",
         "selector.strength.options.mild",
         "selector.wishlist_priority.options.normal",
+    },
+    "fr": {"services.log_review.fields.occasion.name"},
+    "nl": {
+        "selector.packaging.options.sampler",
+        "selector.strength.options.mild",
+        "selector.strength.options.medium",
+        "services.log_review.fields.score.name",
+        "services.finish_smoke.fields.score.name",
+        "services.suggest_smoke.fields.humidors.name",
+        "services.scan_band.fields.media_content_id.name",
+    },
+    "it": {
+        "entity.sensor.humidification_age.state_attributes.humidification_low.state.false",  # No
+        "selector.packaging.options.sampler",
+        "selector.would_buy_again.options.no",
     },
 }
 
@@ -194,44 +278,46 @@ def _text(value: Any) -> str:
     return value
 
 
-_FIELDS = {_key: {vol.Required("name"): _text, vol.Required("description"): _text}}
-TRANSLATION_SCHEMA = vol.Schema(
-    {
-        vol.Optional("title"): _text,
-        vol.Optional("config"): {
-            vol.Optional("step"): {_key: {vol.Optional("title"): _text, vol.Optional("description"): _text, vol.Optional("data"): {_key: _text}}},
-            vol.Optional("error"): {_key: _text},
-            vol.Optional("abort"): {_key: _text},
-        },
-        vol.Optional("entity"): {
-            _key: {
+def _schema(required: type[vol.Marker]) -> vol.Schema:
+    """`required` is vol.Optional for a partial language: hassfest checks only en.json, HA fills the rest from it."""
+    fields = {_key: {required("name"): _text, required("description"): _text}}
+    return vol.Schema(
+        {
+            vol.Optional("title"): _text,
+            vol.Optional("config"): {
+                vol.Optional("step"): {_key: {vol.Optional("title"): _text, vol.Optional("description"): _text, vol.Optional("data"): {_key: _text}}},
+                vol.Optional("error"): {_key: _text},
+                vol.Optional("abort"): {_key: _text},
+            },
+            vol.Optional("entity"): {
                 _key: {
-                    vol.Optional("name"): _text,
-                    vol.Optional("unit_of_measurement"): _text,
-                    vol.Optional("state"): {_key: _text},
-                    vol.Optional("state_attributes"): {
-                        _key: {vol.Optional("name"): _text, vol.Optional("state"): {_key: _text}}
-                    },
+                    _key: {
+                        vol.Optional("name"): _text,
+                        vol.Optional("unit_of_measurement"): _text,
+                        vol.Optional("state"): {_key: _text},
+                        vol.Optional("state_attributes"): {
+                            _key: {vol.Optional("name"): _text, vol.Optional("state"): {_key: _text}}
+                        },
+                    }
                 }
-            }
-        },
-        vol.Optional("selector"): {_key: {vol.Required("options"): {_key: _text}}},
-        vol.Optional("services"): {
-            _key: {vol.Required("name"): _text, vol.Required("description"): _text, vol.Optional("fields"): _FIELDS}
-        },
-        vol.Optional("exceptions"): {_key: {vol.Required("message"): _text}},
-        vol.Optional("issues"): {_key: dict},
-        vol.Optional("options"): dict,
-        vol.Optional("device"): dict,
-        vol.Optional("device_automation"): dict,
-        vol.Optional("system_health"): dict,
-    }
-)
+            },
+            vol.Optional("selector"): {_key: {required("options"): {_key: _text}}},
+            vol.Optional("services"): {
+                _key: {required("name"): _text, required("description"): _text, vol.Optional("fields"): fields}
+            },
+            vol.Optional("exceptions"): {_key: {vol.Required("message"): _text}},
+            vol.Optional("issues"): {_key: dict},
+            vol.Optional("options"): dict,
+            vol.Optional("device"): dict,
+            vol.Optional("device_automation"): dict,
+            vol.Optional("system_health"): dict,
+        }
+    )
 
 
 @pytest.mark.parametrize("lang", (*LANGUAGES, *REGIONAL))
 def test_translation_file_passes_hassfest_rules(lang: str) -> None:
-    TRANSLATION_SCHEMA(_load("translations", lang))
+    _schema(vol.Optional if lang in PARTIAL else vol.Required)(_load("translations", lang))
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -366,11 +452,15 @@ def test_other_errors_keep_their_english() -> None:
 def test_render_falls_back_and_picks_plurals(monkeypatch: pytest.MonkeyPatch) -> None:
     assert render("delete_purchase_instead", "sv") == "Ta bort köpet i stället"
     assert render("delete_purchase_instead", "sv-FI") == "Ta bort köpet i stället"
-    assert render("delete_purchase_instead", "fr") == "Delete the purchase instead"
+    assert render("delete_purchase_instead", "fi") == "Delete the purchase instead"
     assert render("delete_purchase_instead", "es") == "Mejor elimina la compra"
     assert render("delete_purchase_instead", "es-419") == "Mejor elimina la compra"
     assert render("delete_purchase_instead", "es-MX") == "Mejor elimina la compra"
     assert render("delete_purchase_instead", "de-CH") == "Lösche stattdessen den Kauf"
+    # UK English has its own few texts, under Home Assistant's code; the rest, and other Englishes, are English.
+    assert render("picker.favorite", "en-GB") == render("picker.favorite", "en-gb") == "a favourite"
+    assert render("picker.favorite", "en") == render("picker.favorite", "en-AU") == "a favorite"
+    assert render("delete_purchase_instead", "en-GB") == "Delete the purchase instead"
     assert render("no_such_key", "sv") == "no_such_key"
     # A key Swedish lacks comes from English.
     monkeypatch.setitem(messages.STRINGS["sv"], "calendar", {})
@@ -489,4 +579,4 @@ async def test_default_places_follow_the_server_language(hass) -> None:
     store = VitolaData(hass)
     await store.async_load()
     assert sorted(p["name"] for p in store.data["places"].values()) == ["Hemma (inomhus)", "Hemma (utomhus)"]
-    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)", "Casa (interior)", "Zuhause (drinnen)"}
+    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)", "Casa (interior)", "Zuhause (drinnen)", "Maison (intérieur)", "Thuis (binnen)", "Casa (interno)"}

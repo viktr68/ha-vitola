@@ -83,7 +83,7 @@ export class VitolaSettingsView extends LitElement {
   private renderImports() {
     const imports = [...(this.index.data.imports ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
     return html`<div class="card">
-      <div class="row">
+      <div class="row title-row">
         <h3 class="grow">${t("settings.importTitle")}</h3>
         <button class="link" @click=${() => navigate(this, { view: "import-csv" })}>${t("settings.importFromCsv")}</button>
         <button class="link" @click=${() => navigate(this, { view: "import" })}>${t("settings.importFrom")}</button>

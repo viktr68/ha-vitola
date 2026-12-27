@@ -1,0 +1,1040 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Voeg Vitola toe",
+        "description": "Vitola voegt een paneel toe aan de zijbalk voor je humidors en rookdagboek. Al het andere stel je daar in."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vitola is al ingesteld."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "sticks": {
+        "name": "Sigaren",
+        "unit_of_measurement": "sigaren",
+        "state_attributes": {
+          "last_counted": {
+            "name": "Laatst geteld"
+          }
+        }
+      },
+      "humidification_age": {
+        "name": "Leeftijd bevochtiging",
+        "state_attributes": {
+          "humidification_low": {
+            "name": "Bevochtiging lijkt uitgewerkt te raken",
+            "state": {
+              "true": "Ja",
+              "false": "Nee"
+            }
+          }
+        }
+      },
+      "humidity_in_range": {
+        "name": "Vochtigheid binnen bereik"
+      },
+      "total_sticks": {
+        "name": "Totaal aantal sigaren",
+        "unit_of_measurement": "sigaren"
+      },
+      "distinct_cigars": {
+        "name": "Soorten sigaren",
+        "unit_of_measurement": "soorten"
+      },
+      "last_review": {
+        "name": "Laatste beoordeling"
+      },
+      "ready_to_smoke": {
+        "name": "Rookklaar",
+        "unit_of_measurement": "aankopen"
+      },
+      "wishlist": {
+        "name": "Verlanglijst",
+        "unit_of_measurement": "sigaren"
+      },
+      "humidity": {
+        "name": "Vochtigheid"
+      },
+      "temperature": {
+        "name": "Temperatuur"
+      },
+      "supplies_low": {
+        "name": "Accessoires bijna op",
+        "unit_of_measurement": "accessoires"
+      }
+    },
+    "binary_sensor": {
+      "humidity_alert": {
+        "name": "Vochtigheidsalarm"
+      },
+      "door_left_open": {
+        "name": "Deur open blijven staan",
+        "state": {
+          "on": "Open blijven staan",
+          "off": "Niet open blijven staan"
+        }
+      },
+      "smoking": {
+        "name": "Aan het roken"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activiteit",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "purchase_added": "Aankoop toegevoegd",
+              "stick_smoked": "Sigaar gerookt",
+              "low_stock": "Bijna op",
+              "review_logged": "Beoordeling genoteerd",
+              "ready_to_smoke": "Rookklaar",
+              "smoke_started": "Smoke gestart",
+              "smoke_finished": "Smoke afgerond",
+              "wishlist_added": "Op verlanglijst gezet",
+              "tag_scanned": "Tag gescand",
+              "stock_counted": "Voorraad geteld",
+              "gathering_logged": "Rookavond genoteerd",
+              "humidification_low": "Bevochtiging raakt uitgewerkt",
+              "window_closing": "Rookperiode loopt af"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "packaging": {
+      "options": {
+        "single": "Los",
+        "pack": "Pakje",
+        "box": "Kist",
+        "sampler": "Sampler",
+        "gift": "Cadeau"
+      }
+    },
+    "setting": {
+      "options": {
+        "indoor": "Binnen",
+        "outdoor": "Buiten",
+        "covered_outdoor": "Overdekt buiten"
+      }
+    },
+    "would_buy_again": {
+      "options": {
+        "yes": "Ja",
+        "maybe": "Misschien",
+        "no": "Nee"
+      }
+    },
+    "aging_goal_unit": {
+      "options": {
+        "days": "Dagen",
+        "weeks": "Weken",
+        "months": "Maanden"
+      }
+    },
+    "strength": {
+      "options": {
+        "mild": "Mild",
+        "mild_medium": "Mild tot medium",
+        "medium": "Medium",
+        "medium_full": "Medium tot krachtig",
+        "full": "Krachtig"
+      }
+    },
+    "preference": {
+      "options": {
+        "liked": "Iets wat ik zeker lekker vind",
+        "new": "Iets wat ik nog niet heb geprobeerd"
+      }
+    },
+    "wishlist_priority": {
+      "options": {
+        "low": "Laag",
+        "normal": "Normaal",
+        "high": "Hoog"
+      }
+    },
+    "smoke_window_unit": {
+      "options": {
+        "days": "Dagen",
+        "weeks": "Weken",
+        "months": "Maanden",
+        "years": "Jaar"
+      }
+    }
+  },
+  "services": {
+    "add_purchase": {
+      "name": "Voeg aankoop toe",
+      "description": "Voegt een aankoop toe en legt de sigaren in een humidor.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "De sigaar die is gekocht."
+        },
+        "quantity": {
+          "name": "Aantal",
+          "description": "Het aantal sigaren."
+        },
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Waar de sigaren in gaan."
+        },
+        "shelf": {
+          "name": "Plank",
+          "description": "Plank in die humidor."
+        },
+        "compartment": {
+          "name": "Vak",
+          "description": "Vak op die plank."
+        },
+        "store_id": {
+          "name": "Winkel-ID",
+          "description": "Waar de aankoop is gedaan. Wordt uit de productlink gehaald als je dit weglaat."
+        },
+        "product_url": {
+          "name": "Productlink",
+          "description": "Directe link naar de productpagina."
+        },
+        "packaging": {
+          "name": "Verpakking",
+          "description": "Hoe de sigaren zijn verkocht."
+        },
+        "pack_size": {
+          "name": "Aantal per verpakking",
+          "description": "Sigaren per pakje of kist."
+        },
+        "price_total": {
+          "name": "Totaalprijs",
+          "description": "Wat de hele aankoop heeft gekost."
+        },
+        "currency": {
+          "name": "Valuta",
+          "description": "Standaard de valuta van Home Assistant."
+        },
+        "ordered_on": {
+          "name": "Besteld op",
+          "description": "Datum van de bestelling."
+        },
+        "received_on": {
+          "name": "Ontvangen op",
+          "description": "Datum van de levering."
+        },
+        "into_humidor_on": {
+          "name": "In de humidor op",
+          "description": "Wanneer de rusttijd begon."
+        },
+        "notes": {
+          "name": "Notities",
+          "description": "Al het andere."
+        },
+        "aging_goal": {
+          "name": "Rustdoel",
+          "description": "Hoelang de sigaren moeten rusten voordat ze rookklaar zijn, in de eenheid hieronder. Weggelaten: de standaard van de sigaar, anders die uit de instellingen van Vitola."
+        },
+        "aging_goal_unit": {
+          "name": "Eenheid van het rustdoel",
+          "description": "Dagen, weken of maanden. Standaard maanden."
+        },
+        "smoke_by": {
+          "name": "Roken t/m",
+          "description": "De laatste dag om deze sigaren te roken. Gebruik dit of een rookperiode, niet allebei."
+        },
+        "smoke_window": {
+          "name": "Rookperiode",
+          "description": "Binnen hoeveel tijd de sigaren gerookt moeten worden zodra ze rookklaar zijn, in de eenheid hieronder. Weggelaten (en geen datum bij “Roken t/m”): de standaard van de sigaar, anders die uit de instellingen van Vitola."
+        },
+        "smoke_window_unit": {
+          "name": "Eenheid van de rookperiode",
+          "description": "Dagen, weken, maanden of jaar. Standaard jaar."
+        }
+      }
+    },
+    "move": {
+      "name": "Verplaats sigaren",
+      "description": "Verplaatst sigaren naar een andere humidor, een andere plank of een ander vak.",
+      "fields": {
+        "holding_id": {
+          "name": "Voorraadpost-ID",
+          "description": "De sigaren die je verplaatst."
+        },
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Waar ze heen gaan."
+        },
+        "shelf": {
+          "name": "Plank",
+          "description": "Plank in die humidor."
+        },
+        "compartment": {
+          "name": "Vak",
+          "description": "Vak op die plank."
+        },
+        "quantity": {
+          "name": "Aantal",
+          "description": "Hoeveel. Laat weg om alles te verplaatsen."
+        }
+      }
+    },
+    "smoke": {
+      "name": "Rook een sigaar",
+      "description": "Haalt één sigaar van de voorraad af. Geef een voorraadpost op, of een sigaar om het exemplaar te nemen dat het langst heeft gerust.",
+      "fields": {
+        "holding_id": {
+          "name": "Voorraadpost-ID",
+          "description": "De precieze sigaren waar je er een van neemt."
+        },
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "Welke sigaar, als er geen voorraadpost is opgegeven."
+        },
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Neem alleen uit deze humidor."
+        }
+      }
+    },
+    "log_review": {
+      "name": "Noteer een beoordeling",
+      "description": "Noteert een smoke in het rookdagboek. De omstandigheden thuis worden ingevuld uit de geschiedenis van Home Assistant.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "De gerookte sigaar. Niet nodig bij een voorraadpost."
+        },
+        "holding_id": {
+          "name": "Voorraadpost-ID",
+          "description": "De sigaren waar hij uit kwam; er gaat er één van de voorraad af."
+        },
+        "from_stock": {
+          "name": "Haal van voorraad af",
+          "description": "Haal één exemplaar van deze sigaar van de voorraad af (het exemplaar dat het langst heeft gerust)."
+        },
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Neem alleen uit deze humidor."
+        },
+        "place_id": {
+          "name": "Plek-ID",
+          "description": "Waar de sigaar is gerookt."
+        },
+        "setting": {
+          "name": "Omgeving",
+          "description": "Binnen of buiten. Standaard die van de plek."
+        },
+        "started_at": {
+          "name": "Begonnen om",
+          "description": "Wanneer de smoke begon. Standaard nu."
+        },
+        "duration_min": {
+          "name": "Duur",
+          "description": "Hoelang het duurde, in minuten."
+        },
+        "score": {
+          "name": "Score",
+          "description": "Op de schaal die in de instellingen van Vitola is gekozen."
+        },
+        "would_buy_again": {
+          "name": "Zou ik weer kopen",
+          "description": "Ja, misschien of nee."
+        },
+        "pairing_drink": {
+          "name": "Drankje",
+          "description": "Wat je erbij dronk."
+        },
+        "occasion": {
+          "name": "Gelegenheid",
+          "description": "Wat de gelegenheid was."
+        },
+        "summary": {
+          "name": "Samenvatting",
+          "description": "Een paar woorden erover."
+        },
+        "gathering_id": {
+          "name": "Rookavond-ID",
+          "description": "Een rookavond (samen roken) waar deze smoke bij hoorde. Plek, tijd en omstandigheden komen daaruit, tenzij je ze opgeeft."
+        }
+      }
+    },
+    "suggest_smoke": {
+      "name": "Stel een sigaar voor",
+      "description": "Stelt sigaren voor uit wat er nu op voorraad is, met waar elke sigaar ligt en waarom. Elk antwoord is optioneel. Verandert niets.",
+      "fields": {
+        "minutes": {
+          "name": "Beschikbare tijd",
+          "description": "Hoeveel minuten je hebt. Alleen sigaren die naar schatting hoogstens zo lang duren (op basis van je eigen smokes, anders op basis van hun maat)."
+        },
+        "strength": {
+          "name": "Sterkte",
+          "description": "Eén of meer sterktes, zoals ingesteld bij de sigaar."
+        },
+        "humidors": {
+          "name": "Humidors",
+          "description": "Alleen deze humidors, op ID of naam."
+        },
+        "ready_only": {
+          "name": "Alleen rookklaar",
+          "description": "Laat sigaren weg die hun rustdoel nog niet hebben bereikt. Aankopen zonder doel mogen wel."
+        },
+        "preference": {
+          "name": "Lekker of nieuw",
+          "description": "Iets wat je zeker lekker vindt (favoriet, zou je weer kopen, of een gemiddelde score van 85 of meer) of iets wat je nog niet hebt beoordeeld."
+        },
+        "include_last": {
+          "name": "Ook laatste exemplaren",
+          "description": "Stel ook sigaren voor waar je er nog maar één van hebt."
+        },
+        "like_cigar_id": {
+          "name": "Iets als",
+          "description": "Een sigaar-ID: alleen sigaren die er genoeg op lijken (op smaakprofiel, dekblad, sterkte, land, model en maat), wat er het meest op lijkt eerst. Nooit de sigaar zelf."
+        },
+        "surprise": {
+          "name": "Verras me",
+          "description": "Schud alles wat past door elkaar in plaats van het te rangschikken."
+        },
+        "limit": {
+          "name": "Hoeveel",
+          "description": "Hoeveel suggesties je hoogstens krijgt (1-50)."
+        },
+        "offset": {
+          "name": "Sla over",
+          "description": "Sla dit aantal over, om de volgende te zien."
+        }
+      }
+    },
+    "start_smoke": {
+      "name": "Start een smoke",
+      "description": "Start nu een smoke. Een sigaar uit de voorraad gaat er meteen af; één lopende smoke per gebruiker.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "De sigaar die je aansteekt. Niet nodig bij een voorraadpost."
+        },
+        "holding_id": {
+          "name": "Voorraadpost-ID",
+          "description": "De precieze sigaren waar hij uit komt."
+        },
+        "from_stock": {
+          "name": "Haal van voorraad af",
+          "description": "Haal de sigaar van de voorraad af (het exemplaar dat het langst heeft gerust). Uit voor een sigaar die niet uit je humidors komt."
+        },
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Neem alleen uit deze humidor."
+        },
+        "place_id": {
+          "name": "Plek-ID",
+          "description": "Waar je rookt. Standaard de plek thuis waar je het laatst hebt gerookt."
+        },
+        "setting": {
+          "name": "Omgeving",
+          "description": "Binnen of buiten. Standaard die van de plek."
+        }
+      }
+    },
+    "finish_smoke": {
+      "name": "Rond een smoke af",
+      "description": "Rondt een lopende smoke af en bewaart die als beoordeling, met de gemiddelde omstandigheden tijdens de smoke.",
+      "fields": {
+        "session_id": {
+          "name": "Smoke-ID",
+          "description": "Welke smoke. Standaard die van jou, of de enige die loopt."
+        },
+        "duration_min": {
+          "name": "Duur",
+          "description": "Hoelang het duurde, in minuten. Standaard de tijd sinds het aansteken."
+        },
+        "score": {
+          "name": "Score",
+          "description": "Op de schaal die in de instellingen van Vitola is gekozen."
+        },
+        "summary": {
+          "name": "Samenvatting",
+          "description": "Een paar woorden erover."
+        }
+      }
+    },
+    "cancel_smoke": {
+      "name": "Annuleer een smoke",
+      "description": "Annuleert een lopende smoke en legt de sigaar terug in de voorraad.",
+      "fields": {
+        "session_id": {
+          "name": "Smoke-ID",
+          "description": "Welke smoke. Standaard die van jou, of de enige die loopt."
+        }
+      }
+    },
+    "add_to_wishlist": {
+      "name": "Zet op verlanglijst",
+      "description": "Zet een sigaar op de verlanglijst van het huishouden. Een sigaar die er al op staat, komt er niet nog eens op; de opgegeven velden wijzigen wat er staat.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "De sigaar om te proberen of weer te kopen."
+        },
+        "note": {
+          "name": "Notitie",
+          "description": "Waarom, of wie hem aanraadde."
+        },
+        "priority": {
+          "name": "Prioriteit",
+          "description": "Laag, normaal of hoog. Standaard normaal."
+        },
+        "product_url": {
+          "name": "Productlink",
+          "description": "Waar hij te koop is; “Voeg aankoop toe” neemt de link over."
+        },
+        "quantity": {
+          "name": "Aantal",
+          "description": "Hoeveel sigaren je wilt."
+        }
+      }
+    },
+    "remove_from_wishlist": {
+      "name": "Haal van verlanglijst",
+      "description": "Haalt een sigaar van de verlanglijst. Geef de sigaar op, of het item.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "Verwijder het item van deze sigaar."
+        },
+        "entry_id": {
+          "name": "Item-ID",
+          "description": "Verwijder dit item (ook als de sigaar al is gekocht)."
+        }
+      }
+    },
+    "scan_band": {
+      "name": "Scan bandje",
+      "description": "Leest een foto van een sigarenbandje met je AI-taakentiteit en geeft suggesties voor merk, serie, vitolanaam, dekblad en land, plus sigaren die erbij passen. Bewaart niets.",
+      "fields": {
+        "photo_id": {
+          "name": "Foto-ID",
+          "description": "Een foto die naar Vitola is geüpload."
+        },
+        "media_content_id": {
+          "name": "Media",
+          "description": "In plaats van een foto uit Vitola: een afbeelding uit een mediabron, zoals een momentopname van een camera."
+        },
+        "entity_id": {
+          "name": "AI-taakentiteit",
+          "description": "Standaard die uit de instellingen van Vitola, anders de voorkeur van Home Assistant."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Vitola is niet geladen"
+    },
+    "message": {
+      "message": "{message}"
+    },
+    "invalid_value": {
+      "message": "Ongeldige waarde: {error}"
+    },
+    "given_away_not_number": {
+      "message": "Bij weggegeven hoort een aantal sigaren"
+    },
+    "no_humidor": {
+      "message": "Geen humidor {id}"
+    },
+    "no_place": {
+      "message": "Geen plek {id}"
+    },
+    "no_store": {
+      "message": "Geen winkel {id}"
+    },
+    "no_cigar": {
+      "message": "Geen sigaar {id}"
+    },
+    "no_purchase": {
+      "message": "Geen aankoop {id}"
+    },
+    "no_holding": {
+      "message": "Geen voorraadpost {id}"
+    },
+    "no_review": {
+      "message": "Geen beoordeling {id}"
+    },
+    "no_photo": {
+      "message": "Geen foto {id}"
+    },
+    "no_import": {
+      "message": "Geen import {id}"
+    },
+    "no_smoke_session": {
+      "message": "Geen lopende smoke {id}"
+    },
+    "no_wishlist_entry": {
+      "message": "Geen item {id} op de verlanglijst"
+    },
+    "no_count": {
+      "message": "Geen telling {id}"
+    },
+    "no_gathering": {
+      "message": "Geen rookavond {id}"
+    },
+    "no_guest": {
+      "message": "Geen gast {id}"
+    },
+    "no_record": {
+      "message": "Geen item {id}"
+    },
+    "use_purchase_action": {
+      "message": "Gebruik daarvoor de aankoopactie"
+    },
+    "use_review_action": {
+      "message": "Gebruik daarvoor de beoordelingsactie"
+    },
+    "use_photo_action": {
+      "message": "Gebruik daarvoor de fotoactie"
+    },
+    "quantity_follows_sticks": {
+      "message": "Het aantal volgt de sigaren; gebruik adjust om een aantal te corrigeren"
+    },
+    "move_sticks_off": {
+      "message": "Verplaats eerst de sigaren die hier liggen: {spots}"
+    },
+    "smoke_still_going": {
+      "message": "Er loopt nog een smoke met deze sigaar; rond die eerst af of annuleer die"
+    },
+    "humidor_has_sticks": {
+      "message": "Verplaats of rook eerst de sigaren die erin liggen"
+    },
+    "delete_purchases_first": {
+      "message": "Verwijder eerst de aankopen van deze sigaar"
+    },
+    "delete_reviews_first": {
+      "message": "Verwijder eerst de beoordelingen van deze sigaar"
+    },
+    "place_reviews_one": {
+      "message": "{count} beoordeling komt van hier"
+    },
+    "place_reviews_other": {
+      "message": "{count} beoordelingen komen van hier"
+    },
+    "place_gatherings_one": {
+      "message": "{count} rookavond was hier"
+    },
+    "place_gatherings_other": {
+      "message": "{count} rookavonden waren hier"
+    },
+    "photo_other_record": {
+      "message": "Die foto hoort bij een ander item"
+    },
+    "photo_twice": {
+      "message": "Dezelfde foto staat er twee keer in"
+    },
+    "stick_has_cigar": {
+      "message": "Bij een sigaar uit de voorraad staat al vast welke het is"
+    },
+    "purchase_other_cigar": {
+      "message": "Die aankoop is een andere sigaar"
+    },
+    "score_range": {
+      "message": "De score moet tussen 0 en {scale} liggen"
+    },
+    "humidity_min_above_max": {
+      "message": "De minimale streefwaarde voor vochtigheid ligt boven de maximale"
+    },
+    "shelf_names_differ": {
+      "message": "Planken moeten verschillende namen hebben"
+    },
+    "no_shelf_named": {
+      "message": "Er is geen plank met de naam {shelf}"
+    },
+    "compartment_names_differ": {
+      "message": "Vakken op {shelf} moeten verschillende namen hebben"
+    },
+    "order_empty": {
+      "message": "Een bestelling heeft minstens één sigaar nodig"
+    },
+    "placed_mismatch": {
+      "message": "Er zijn {placed} sigaren weggelegd, maar de aankoop is er {quantity}"
+    },
+    "placed_given_mismatch": {
+      "message": "Er zijn {placed} sigaren weggelegd en {gone} weggegeven, maar de aankoop is er {quantity}"
+    },
+    "order_line": {
+      "message": "Sigaar {number}: {error}"
+    },
+    "say_which_humidor": {
+      "message": "Geef aan in welke humidor de sigaren gaan"
+    },
+    "placement_min": {
+      "message": "Op elke plek moet minstens 1 sigaar komen"
+    },
+    "humidor_no_shelf_named": {
+      "message": "{humidor} heeft geen plank met de naam {shelf}"
+    },
+    "humidor_no_shelf": {
+      "message": "{humidor} heeft geen plank {shelf}"
+    },
+    "compartment_needs_shelf": {
+      "message": "Een vak hoort op een plank"
+    },
+    "shelf_no_compartment": {
+      "message": "{shelf} heeft geen vak met de naam {compartment}"
+    },
+    "take_mismatch": {
+      "message": "Er liggen daar {there} sigaren, geen {quantity}"
+    },
+    "unknown_reason": {
+      "message": "Onbekende reden {reason}"
+    },
+    "none_in_stock": {
+      "message": "Geen {cigar} op voorraad"
+    },
+    "count_negative": {
+      "message": "Een aantal kan niet negatief zijn"
+    },
+    "delete_purchase_instead": {
+      "message": "Verwijder in plaats daarvan de aankoop"
+    },
+    "cant_undo": {
+      "message": "Kan dit niet ongedaan maken: {problems}"
+    },
+    "row_error": {
+      "message": "{row}: {error}"
+    },
+    "backup_not_json": {
+      "message": "{name} is geen JSON-bestand"
+    },
+    "backup_two_backups": {
+      "message": "Deze bestanden komen uit twee verschillende back-ups"
+    },
+    "backup_foreign_file": {
+      "message": "{name} hoort niet bij een back-up van My Humidor"
+    },
+    "backup_no_metadata": {
+      "message": "Het metadatabestand van de back-up ontbreekt (humidor-backup-metadata-….json)"
+    },
+    "backup_version": {
+      "message": "Vitola leest back-ups van My Humidor met versie 2, niet {version}"
+    },
+    "backup_other_backup": {
+      "message": "{name} komt uit een andere back-up"
+    },
+    "backup_row_count": {
+      "message": "Volgens de back-up zijn er {total} {kind}, maar in de bestanden zitten er {rows}"
+    },
+    "backup_row_no_name": {
+      "message": "Een rij ({key}) heeft geen naam van een sigaar"
+    },
+    "import_unknown": {
+      "message": "Onbekende import"
+    },
+    "import_expired": {
+      "message": "Deze import is verlopen; begin opnieuw"
+    },
+    "import_no_files": {
+      "message": "Er zijn geen bestanden geüpload"
+    },
+    "import_unknown_rows": {
+      "message": "Onbekende rijen: {rows}"
+    },
+    "import_nothing_ticked": {
+      "message": "Er is niets aangevinkt om te importeren"
+    },
+    "import_say_cigar": {
+      "message": "Geef aan welke sigaar {key} is"
+    },
+    "import_needs_brand": {
+      "message": "{key}: een nieuwe sigaar heeft een merk nodig"
+    },
+    "import_none_left": {
+      "message": "{name}: geen meer over om te importeren"
+    },
+    "import_say_box": {
+      "message": "Geef aan waar de sigaren uit box {box} heen gaan"
+    },
+    "import_new_humidor_shelves": {
+      "message": "Een nieuwe humidor heeft nog geen planken"
+    },
+    "import_already_undone": {
+      "message": "Deze import is al ongedaan gemaakt"
+    },
+    "upload_bad_name": {
+      "message": "Onbruikbare bestandsnaam"
+    },
+    "upload_too_large": {
+      "message": "De bestanden zijn te groot (maximaal 1 GB)"
+    },
+    "upload_out_of_order": {
+      "message": "Deel in de verkeerde volgorde"
+    },
+    "upload_no_file": {
+      "message": "Geen bestand in de upload"
+    },
+    "unknown_photo_kind": {
+      "message": "Onbekend soort foto {kind}"
+    },
+    "restore_expired": {
+      "message": "Het terugzetten is verlopen; begin opnieuw"
+    },
+    "restore_no_file": {
+      "message": "Er is geen bestand geüpload"
+    },
+    "restore_one_zip": {
+      "message": "Upload maar één zip"
+    },
+    "restore_busy": {
+      "message": "Er wordt al een export teruggezet"
+    },
+    "cant_restore": {
+      "message": "Kan niet terugzetten: {problems}"
+    },
+    "restore_added_meanwhile": {
+      "message": "Er is iets toegevoegd tijdens het terugzetten: {reasons}"
+    },
+    "count_finished": {
+      "message": "Deze telling is al afgerond"
+    },
+    "count_humidor_gone": {
+      "message": "Die humidor bestaat niet meer; gooi deze telling weg"
+    },
+    "count_shelf_gone": {
+      "message": "{humidor} heeft geen plank {shelf} meer; gooi deze telling weg"
+    },
+    "count_already_open": {
+      "message": "Er staat al een telling van {humidor} open; hervat die of gooi die weg"
+    },
+    "count_no_row": {
+      "message": "Geen rij {id} in deze telling"
+    },
+    "count_spot_outside": {
+      "message": "Die plek hoort niet bij deze telling"
+    },
+    "count_only_found_removed": {
+      "message": "Alleen een gevonden sigaar kan worden verwijderd; tel deze als 0"
+    },
+    "not_a_date": {
+      "message": "Geen datum: {value}"
+    },
+    "count_moved_uncounted": {
+      "message": "{cigar} is verplaatst naar {spot}, maar daar is er geen geteld; voeg de sigaren daar toe als gevonden"
+    },
+    "count_move_same": {
+      "message": "{cigar} kan niet worden verplaatst naar de plek waar die al ligt"
+    },
+    "count_stale": {
+      "message": "De voorraad is veranderd sinds deze rijen zijn geteld; tel ze eerst opnieuw"
+    },
+    "count_uncounted_one": {
+      "message": "{count} rij is nog niet geteld"
+    },
+    "count_uncounted_other": {
+      "message": "{count} rijen zijn nog niet geteld"
+    },
+    "count_row_error": {
+      "message": "{where}: {error}"
+    },
+    "count_undo_not_applied": {
+      "message": "Alleen een toegepaste telling kan ongedaan worden gemaakt"
+    },
+    "count_undo_not_latest": {
+      "message": "Alleen de laatste telling kan ongedaan worden gemaakt"
+    },
+    "smoke_already_going": {
+      "message": "Je hebt al een smoke lopen: {cigar}"
+    },
+    "no_smoke_going": {
+      "message": "Er loopt geen smoke"
+    },
+    "several_smokes_going": {
+      "message": "Er loopt meer dan één smoke; geef aan welke (session_id)"
+    },
+    "smoke_in_future": {
+      "message": "Een smoke kan niet in de toekomst beginnen"
+    },
+    "pick_what_smoking": {
+      "message": "Kies wat je rookt"
+    },
+    "unknown_setting": {
+      "message": "Onbekende omgeving {setting}"
+    },
+    "smoke_needs_start": {
+      "message": "Een smoke heeft een begintijd nodig"
+    },
+    "mark_third": {
+      "message": "Markeer het tweede of laatste derde"
+    },
+    "smoke_humidor_gone": {
+      "message": "De humidor waar de sigaar uit kwam bestaat niet meer, dus hij kan niet terug; rond de smoke in plaats daarvan af"
+    },
+    "smoke_already_finished": {
+      "message": "Die smoke is al afgerond"
+    },
+    "say_who": {
+      "message": "Geef aan wie: een gebruiker van Home Assistant of een gast"
+    },
+    "unknown_user": {
+      "message": "Onbekende gebruiker van Home Assistant"
+    },
+    "only_of_cigar_there": {
+      "message": "Er liggen daar maar {n} van {cigar}"
+    },
+    "member_own_review": {
+      "message": "Een huisgenoot schrijft zelf een beoordeling"
+    },
+    "person_line": {
+      "message": "Persoon {number}: {error}"
+    },
+    "only_sticks_there": {
+      "message": "Er liggen daar maar {n} sigaren"
+    },
+    "smoke_in_gathering": {
+      "message": "Die smoke hoort al bij een rookavond"
+    },
+    "member_smoke_review": {
+      "message": "De smoke van een huisgenoot is diens eigen beoordeling"
+    },
+    "no_person": {
+      "message": "Geen persoon {id} in die rookavond"
+    },
+    "gathering_needs_time": {
+      "message": "Een rookavond heeft een tijd nodig"
+    },
+    "guest_exists": {
+      "message": "{name} is al een gast; voeg ze in plaats daarvan samen"
+    },
+    "pick_two_guests": {
+      "message": "Kies twee verschillende gasten"
+    },
+    "guest_smoked_cigar": {
+      "message": "Een gast heeft deze sigaar gerookt op een rookavond"
+    },
+    "already_on_wishlist": {
+      "message": "{cigar} staat al op de verlanglijst"
+    },
+    "off_wishlist_first": {
+      "message": "Haal deze sigaar eerst van de verlanglijst"
+    },
+    "not_on_wishlist": {
+      "message": "{cigar} staat niet op de verlanglijst"
+    },
+    "give_cigar": {
+      "message": "Geef een sigaar of een nieuwe sigaar op"
+    },
+    "tag_id_needed": {
+      "message": "Er is een tag-ID nodig"
+    },
+    "band_scan_failed": {
+      "message": "Kon het bandje niet lezen: {reason}"
+    },
+    "calibration_no_sensor": {
+      "message": "{humidor} heeft hiervoor geen gekoppelde sensor"
+    },
+    "calibration_reference_needed": {
+      "message": "Geef de referentiewaarde op"
+    },
+    "calibration_offset_needed": {
+      "message": "Geef een correctie op, of een referentie en een meting"
+    },
+    "calibration_offset_too_large": {
+      "message": "Een correctie van {offset} is meer dan {max}. Controleer de sensor en de test"
+    },
+    "calibration_not_found": {
+      "message": "Die kalibratie bestaat niet meer"
+    },
+    "smoke_by_or_window": {
+      "message": "Geef een datum bij “Roken t/m” of een rookperiode op, niet allebei"
+    },
+    "no_supply": {
+      "message": "Geen accessoire {id}"
+    },
+    "take_at_least_one": {
+      "message": "Neem er minstens één"
+    },
+    "csv_one_file": {
+      "message": "Stuur één CSV-bestand"
+    },
+    "csv_too_big": {
+      "message": "Het bestand is te groot (maximaal {mb} MB). Splits het op in kleinere bestanden"
+    },
+    "csv_not_text": {
+      "message": "Dit lijkt geen CSV-bestand te zijn. Bewaar het blad als CSV en probeer het opnieuw"
+    },
+    "csv_empty": {
+      "message": "Het bestand is leeg"
+    },
+    "csv_no_rows": {
+      "message": "Het bestand heeft een koprij, maar geen andere rijen"
+    },
+    "csv_too_wide": {
+      "message": "Het bestand heeft meer dan {max} kolommen"
+    },
+    "csv_too_many_rows": {
+      "message": "Het bestand heeft meer dan {max} rijen. Splits het op in kleinere bestanden"
+    },
+    "csv_unreadable": {
+      "message": "Het bestand kan niet als CSV worden gelezen: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "Rij {line} kan niet worden geïmporteerd; vink die uit"
+    },
+    "blind_host_adds": {
+      "message": "Bij een blindproeverij deelt de gastheer of gastvrouw de nummers uit: vraag om je toe te voegen"
+    },
+    "blind_stick_from_number": {
+      "message": "Bij een blindproeverij komt de sigaar van het nummer"
+    },
+    "blind_one_number": {
+      "message": "Eén nummer per persoon bij een blindproeverij"
+    },
+    "not_blind": {
+      "message": "Dit is geen blindproeverij"
+    },
+    "blind_no_number": {
+      "message": "Er is geen nummer {number} bij deze blindproeverij"
+    },
+    "blind_sticks_left": {
+      "message": "Niet genoeg sigaren voor #{number}: nog {n}"
+    },
+    "blind_needs_numbers": {
+      "message": "Een blindproeverij heeft minstens één nummer nodig"
+    },
+    "blind_too_many": {
+      "message": "Een blindproeverij heeft hoogstens {max} nummers"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: kies een sigaar, uit de voorraad of niet"
+    },
+    "blind_until_reveal": {
+      "message": "Bij een blinde smoke blijft de sigaar verborgen tot de gastheer of gastvrouw hem onthult"
+    },
+    "blind_revealed": {
+      "message": "Deze blindproeverij is al onthuld"
+    },
+    "blind_host_reveals": {
+      "message": "Alleen de gastheer of gastvrouw kan een blindproeverij onthullen"
+    },
+    "blind_reveal_first": {
+      "message": "Onthul eerst de blindproeverij"
+    },
+    "blind_cigar": {
+      "message": "Een blindproeverij die nog niet is onthuld, gebruikt deze sigaar"
+    },
+    "blind_own_line": {
+      "message": "Bij een blindproeverij ben jij een van de personen, met je eigen nummer"
+    },
+    "read_only": {
+      "message": "Een beheerder heeft je in Vitola op alleen-lezen gezet. Je eigen smokes kun je nog wel noteren en wijzigen"
+    },
+    "not_your_review": {
+      "message": "Die beoordeling is van iemand anders. Je kunt alleen die van jezelf wijzigen"
+    },
+    "not_your_smoke": {
+      "message": "Die smoke is van iemand anders. Je kunt alleen die van jezelf wijzigen"
+    },
+    "admins_only": {
+      "message": "Alleen een beheerder van Home Assistant kan kiezen wie alleen-lezen heeft"
+    }
+  }
+}

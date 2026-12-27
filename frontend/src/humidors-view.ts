@@ -100,7 +100,7 @@ export class VitolaHumidorsView extends LitElement {
     // A mode whose list has gone (the last rated cigar smoked) falls back to All.
     const mode = this._mode === "rating" && !rated ? "all" : this._mode;
     return html`
-      <div class="row summary">
+      <div class="row title-row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
         ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>${t("humidors.printList")}</button>` : nothing}
         ${this.renderSuppliesLink()}

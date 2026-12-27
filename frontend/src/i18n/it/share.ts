@@ -1,0 +1,45 @@
+import type en from "../en/share.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  shapeSquare: "Quadrata",
+  shapeStory: "Verticale (storia)",
+  styleLight: "Chiaro",
+  styleDark: "Scuro",
+  weatherPartlycloudy: "Parzialmente nuvoloso",
+  weatherClearNight: "Notte serena",
+  weatherLightningRainy: "Temporale",
+  weatherSnowyRainy: "Nevischio",
+  weatherWindy: "Ventoso",
+  weatherWindyVariant: "Ventoso, nuvoloso",
+  smokedBy: "Fumato da {name}",
+  averageOf: "media di {count}",
+  strength: "Forza: {strength}",
+  pairing: "Con {drink}",
+  imageFailed: "Impossibile creare l'immagine",
+  photoFailed: "Impossibile caricare la foto, quindi l'immagine viene composta senza.",
+  shareFailed: "Qui la condivisione non ha funzionato ({error}). Salva invece l'immagine.",
+  reviewDeleted: "Questa recensione è stata eliminata.",
+  cigarDeleted: "Questo sigaro è stato eliminato.",
+  previewAlt: "L'immagine che verrà condivisa",
+  making: "Creazione dell'immagine…",
+  share: "Condividi…",
+  saveImage: "Salva immagine",
+  madeHere: "Creata su questo dispositivo; Vitola non la invia da nessuna parte.",
+  holdToSave: "Puoi anche tenere premuta l'immagine qui sopra per salvarla in Foto.",
+  shape: "Forma",
+  style: "Stile",
+  photo: "Foto",
+  usePhoto: "Usa questa foto",
+  noPhoto: "Senza foto",
+  alsoShow: "Mostra anche",
+  alsoShowHelp: "Disattivati se non li selezioni: questa immagine esce da casa tua.",
+  where: "Dove",
+  weather: "Meteo",
+  smoker: "Chi l'ha fumato",
+  nothingToAdd: "Non c'è altro da aggiungere per questa fumata.",
+  never: "Mai nell'immagine: coordinate, nomi degli humidor, prezzi, negozi e note diverse dal riepilogo.",
+} satisfies Translated<typeof en>;
+
+/** Keys whose Italian is intentionally the same as the English. */
+export const same: string[] = [];

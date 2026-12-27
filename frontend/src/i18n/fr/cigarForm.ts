@@ -1,0 +1,42 @@
+import type en from "../en/cigarForm.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  deleted: "Ce cigare a été supprimé.",
+  needsBrand: "Un cigare doit avoir une marque.",
+  fromScan: "scan",
+  brand: "Marque *",
+  line: "Gamme",
+  vitolaName: "Nom de vitole",
+  shape: "Module",
+  lengthInches: "Longueur (pouces)",
+  lengthMm: "Longueur (mm)",
+  ringGauge: "Cepo",
+  cap: "Tête",
+  capPlain: "Classique",
+  boxPressed: "Box-pressed",
+  wrapper: "Cape",
+  binder: "Sous-cape",
+  filler: "Tripe",
+  fillerPlaceholder: "Nicaragua, République dominicaine",
+  country: "Pays d'origine",
+  strength: "Force",
+  lowStock: "Alerte de stock bas à",
+  lowStockOff: "Désactivée",
+  publishedRating: "Note publiée",
+  publishedScore: "Note",
+  publishedSource: "Attribuée par",
+  publishedYear: "Année de la note",
+  publishedHint: "La note d'un magazine, comme Cigar Aficionado, de 0 à 100 ; ajoutez une ligne à chaque nouvelle note. Distincte de vos propres notes.",
+  addRating: "Ajouter une autre note",
+  removeRating: "Retirer cette note",
+  restGoal: "Objectif de repos des nouveaux achats",
+  restGoalDefault: "Valeur des paramètres",
+  smokeWithin: "Durée de la période idéale, une fois prêt",
+  band: "Bague",
+  addBand: "Ajouter la bague",
+  photos: "Photos",
+  notes: "Remarques",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["boxPressed", "photos"];

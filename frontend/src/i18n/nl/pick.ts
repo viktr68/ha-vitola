@@ -1,0 +1,42 @@
+import type en from "../en/pick.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  timeShort: "Minder dan 45 min",
+  timeHour: "Ongeveer een uur",
+  timeLong: "90 min of meer",
+  strengthMild: "Mild",
+  strengthMildMedium: "Mild–medium",
+  strengthMedium: "Medium",
+  strengthMediumFull: "Medium–krachtig",
+  strengthFull: "Krachtig",
+  prefLiked: "Iets wat ik lekker vind",
+  prefNew: "Iets nieuws",
+  howLong: "Hoeveel tijd heb je?",
+  strength: "Sterkte",
+  humidors: "Humidors",
+  mood: "Zin in",
+  readyOnly: "Alleen rookklaar",
+  readyHint: "Sigaren zonder rustdoel tellen als rookklaar.",
+  includeLast: "Ook laatste exemplaren",
+  includeLastHint: "Sigaren waar je er nog maar één van hebt.",
+  clear: "Wis antwoorden",
+  surprise: "Verras me",
+  looking: "Zoeken…",
+  surprisePick: "Verrassing",
+  fit: { one: "1 sigaar past", other: "{count} sigaren passen" },
+  ofTotal: "van {total}",
+  anotherSurprise: "Nog een verrassing",
+  startOver: "Begin opnieuw",
+  another: "Een andere",
+  nothingInStock: "Niets op voorraad om uit te kiezen.",
+  addPurchase: "Voeg aankoop toe",
+  drop: "Laat “{text}” weg",
+  sticksLeft: { one: "nog {count} sigaar", other: "nog {count} sigaren" },
+  here: "({count} hier)",
+  lastSmoked: "laatst gerookt op {date}",
+  cigarPage: "Pagina van de sigaar",
+  smokeThis: "Rook deze",
+} satisfies Translated<typeof en>;
+
+export const same: string[] = ["strengthMild", "strengthMedium", "humidors"];

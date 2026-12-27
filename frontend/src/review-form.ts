@@ -409,7 +409,7 @@ export class VitolaReviewForm extends LitElement {
       </div>
 
       <div class="card">
-        <div class="row">
+        <div class="row title-row">
           <h3 class="grow">${t("reviewForm.conditions")}</h3>
           ${this._fetching ? html`<span class="muted">${t("reviewForm.reading")}</span>` : html`<button class="link" @click=${() => {
             this._edited.clear();

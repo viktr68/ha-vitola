@@ -314,7 +314,7 @@ export class VitolaCigarView extends LitElement {
     const average = this.index.averageScore(reviews);
     const settings = this.index.settings;
     return html`<div class="card">
-      <div class="row">
+      <div class="row title-row">
         <h3 class="grow">
           ${t("cigar.reviews")}${average != null ? html` <span class="muted normal">· ${t("cigar.averageScore", { score: scoreText(settings, average) })}</span>` : nothing}
         </h3>

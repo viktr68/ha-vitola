@@ -81,7 +81,8 @@ async def test_smoke_in_swedish(hass: HomeAssistant, manager, ids, with_intents)
 
 
 async def test_unknown_language_answers_in_english(hass: HomeAssistant, ids, with_intents) -> None:
-    assert await say(hass, "VitolaCountSticks", language="de") == "You have 32 sticks in 2 humidors."
+    for language in ("de", "en-GB"):
+        assert await say(hass, "VitolaCountSticks", language=language) == "You have 32 sticks in 2 humidors."
 
 
 @pytest.fixture

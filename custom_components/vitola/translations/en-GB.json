@@ -1,0 +1,27 @@
+{
+  "services": {
+    "add_purchase": {
+      "fields": {
+        "aging_goal": {
+          "name": "Ageing goal"
+        },
+        "aging_goal_unit": {
+          "name": "Ageing goal unit"
+        }
+      }
+    },
+    "suggest_smoke": {
+      "fields": {
+        "ready_only": {
+          "description": "Leave out sticks still resting towards their ageing goal. Purchases without a goal are allowed."
+        },
+        "preference": {
+          "description": "Something you know you like (favourite, would buy again, or an average score of 85 or more) or something you haven't reviewed yet."
+        },
+        "like_cigar_id": {
+          "description": "A cigar ID: only cigars alike enough to it (by flavour profile, wrapper, strength, country, shape and size), most alike first. Never the cigar itself."
+        }
+      }
+    }
+  }
+}

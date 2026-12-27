@@ -29,9 +29,10 @@ _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 def _load(folder: str) -> dict[str, dict[str, Any]]:
     """Every language file in a folder. Read once, when the module is imported (in HA's
-    import executor), so nothing reads files in the event loop."""
+    import executor), so nothing reads files in the event loop. Named in lower case, as
+    `_languages` asks for them ("en-GB.json" -> "en-gb")."""
     return {
-        path.stem: json.loads(path.read_text(encoding="utf-8"))
+        path.stem.lower(): json.loads(path.read_text(encoding="utf-8"))
         for path in sorted((_DIR / folder).glob("*.json"))
     }
 
@@ -45,7 +46,7 @@ def languages() -> list[str]:
 
 
 def _languages(language: str | None) -> list[str]:
-    """The language, its base ("sv-FI" -> "sv"), then English."""
+    """The language ("en-GB"), its base ("sv-FI" -> "sv"), then English."""
     lang = (language or ENGLISH).replace("_", "-").lower()
     out = [lang, lang.split("-")[0], ENGLISH]
     return list(dict.fromkeys(out))

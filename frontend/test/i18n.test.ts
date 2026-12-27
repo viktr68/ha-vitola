@@ -1,7 +1,7 @@
 // The language files (SPEC §6c). Run: npm test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import "../src/i18n/all.ts";
+import { BACKEND } from "../src/i18n/all.ts";
 import { en } from "../src/i18n/en/index.ts";
 import { TRANSLATED } from "../src/i18n/translated.ts";
 import { enumLabel, flavorLabel, pickLanguage, setLanguageCode, t } from "../src/i18n/index.ts";
@@ -22,8 +22,8 @@ const get = (lang: Lang, key: string) => {
   return lang[key.slice(0, dot)]?.[key.slice(dot + 1)];
 };
 
-// The same checks for every language besides English.
-for (const [code, { name, areas, same }] of Object.entries(TRANSLATED)) {
+// The same checks for every language besides English. A partial one lacks texts on purpose, and each it has must differ.
+for (const [code, { name, areas, same, partial }] of Object.entries(TRANSLATED)) {
   const OTHER = areas as unknown as Lang;
 
   test(`every ${name} key exists in English, with the same placeholders and plural shape`, () => {
@@ -46,6 +46,20 @@ for (const [code, { name, areas, same }] of Object.entries(TRANSLATED)) {
     assert.deepEqual(problems, []);
   });
 
+  if (partial) {
+    test(`every ${name} text differs from English`, () => {
+      const texts = (lang: string) => {
+        const { exceptions, ...strings } = BACKEND[lang];
+        return { ...(lang === "en" ? EN : OTHER), exceptions, ...Object.fromEntries(Object.entries(strings).map(([s, v]) => [`strings_${s}`, v])) } as Lang;
+      };
+      const [english, other] = [texts("en"), texts(code)];
+      assert.ok(keys(other).length > 0);
+      assert.deepEqual(keys(other).filter((key) => JSON.stringify(get(english, key)) === JSON.stringify(get(other, key))), []);
+      assert.deepEqual(same, {}, "a partial language leaves such a text out");
+    });
+    continue;
+  }
+
   test(`no English key is missing from ${name}`, () => {
     const missing = keys(EN).filter((key) => get(OTHER, key) === undefined);
     assert.deepEqual(missing, []);
@@ -64,6 +78,39 @@ for (const [code, { name, areas, same }] of Object.entries(TRANSLATED)) {
   });
 }
 
+// US spellings that must not reach a user of UK English. The Python tests have the same list for the server's files.
+const US = /color|flavor|favorite|\bgray|\baging|\bcenter|\bcatalog\b|\b(milli|centi)?meters?\b|\bliters?\b|\btoward\b|\bdialog\b|canceled|labeled|\w(iz|yz)(e|ed|es|ing|ation)\b/i;
+const US_OK = /\b(sizes?|sized)\b/gi;
+
+test("no US spelling is left in what a UK English user sees", () => {
+  const seen = (english: Lang, uk: Lang) =>
+    keys(english).flatMap((key) => {
+      const text = get(uk, key) ?? get(english, key)!;
+      const shown = (typeof text === "string" ? [text] : Object.values(text)).join(" ").replace(/\{\w+\}/g, "").replace(US_OK, "");
+      return US.test(shown) ? [`${key}: ${shown}`] : [];
+    });
+  assert.deepEqual(seen(EN, TRANSLATED["en-GB"].areas as unknown as Lang), []);
+  assert.deepEqual(seen(BACKEND.en as unknown as Lang, BACKEND["en-GB"] as unknown as Lang), []);
+});
+
+test("UK English is its own texts over the English ones, plurals too", () => {
+  setLanguageCode("en-GB");
+  assert.equal(t("reviewForm.favorite"), "Favourite");
+  assert.equal(t("palate.cigarFromSmokes", { count: 1 }), "From 1 smoke with flavours.");
+  assert.equal(t("palate.cigarFromSmokes", { count: 2 }), "From 2 smokes with flavours.");
+  assert.equal(messageText({ key: "picker.favorite" }), "a favourite");
+  // Not in the UK files: English.
+  assert.equal(t("common.sticks", { count: 1 }), "1 stick");
+  assert.equal(t("common.sticks", { count: 3 }), "3 sticks");
+  assert.equal(enumLabel("strength", "medium_full"), "Medium full");
+  assert.equal(flavorLabel("black pepper"), "black pepper");
+  assert.equal(messageText({ key: "no_cigar", params: { id: "x" } }), "No cigar x");
+  setLanguageCode("en-AU");
+  assert.equal(t("reviewForm.favorite"), "Favorite");
+  setLanguageCode("en");
+  assert.equal(t("reviewForm.favorite"), "Favorite");
+});
+
 test("the language follows Home Assistant's, falling back to English", () => {
   assert.equal(pickLanguage("sv"), "sv");
   assert.equal(pickLanguage("sv-FI"), "sv");
@@ -71,7 +118,8 @@ test("the language follows Home Assistant's, falling back to English", () => {
   assert.equal(pickLanguage("es-419"), "es");
   assert.equal(pickLanguage("es_MX"), "es");
   assert.equal(pickLanguage("de-AT"), "de");
-  assert.equal(pickLanguage("fr"), "en");
+  for (const tag of ["en-GB", "en-gb", "en_GB"]) assert.equal(pickLanguage(tag), "en-GB");
+  for (const tag of ["en", "en-AU", "en-US", "xx"]) assert.equal(pickLanguage(tag), "en");
   assert.equal(pickLanguage(undefined), "en");
 });
 

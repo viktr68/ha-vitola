@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { CARD_AREAS, CARD_SECTIONS, CODES } from "../src/i18n/languages.ts";
 import { Loader } from "../src/i18n/load.ts";
 import { register, store, type Texts } from "../src/i18n/store.ts";
+import TEXTS_CARD from "../src/i18n/en/card.ts";
 import { TRANSLATED } from "../src/i18n/translated.ts";
 import { t } from "../src/i18n/index.ts";
 
@@ -41,6 +42,16 @@ test("English needs no file; another language is fetched once, and drawn after i
   assert.equal(t("common.cancel"), "Cancel", "a key the language lacks is English");
   assert.equal(loader.use("sv"), undefined);
   assert.deepEqual(asked, ["sv"]);
+});
+
+test("UK English is fetched as its own file, and what it lacks is English", async () => {
+  fresh();
+  const asked: string[] = [];
+  const loader = new Loader(async (lang) => (asked.push(lang), texts("Save, please")));
+  await loader.use("en-GB");
+  assert.deepEqual(asked, ["en-GB"]);
+  assert.equal(t("common.save"), "Save, please");
+  assert.equal(t("common.cancel"), "Cancel");
 });
 
 test("switching while a file is on the way ends in the language asked for last", async () => {
@@ -110,6 +121,7 @@ test("the panel's and the cards' texts for a language add up", () => {
   });
 });
 
+const TEXTS = TEXTS_CARD as Record<string, unknown>;
 const dist = new URL("../../custom_components/vitola/frontend/", import.meta.url);
 
 test("every language has its two built files, whole, and the bundles hold the hashes of these files", async () => {
@@ -120,8 +132,8 @@ test("every language has its two built files, whole, and the bundles hold the ha
       const file = new URL(`languages/${bundle}-${lang}.js`, dist);
       assert.ok(existsSync(file));
       const built = ((await import(file.href)) as { default: Texts }).default;
-      const { areas } = TRANSLATED[lang];
-      assert.deepEqual(built.areas, bundle === "panel" ? areas : Object.fromEntries(CARD_AREAS.map((a) => [a, areas[a]])));
+      const { areas, partial } = TRANSLATED[lang];
+      assert.deepEqual(built.areas, bundle === "panel" ? areas : Object.fromEntries(CARD_AREAS.filter((a) => !partial || areas[a]).map((a) => [a, areas[a]])));
       if (bundle === "card") assert.deepEqual(Object.keys(built.strings).sort(), [...CARD_SECTIONS].sort());
       const hash = createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
       assert.ok(readFileSync(new URL(`vitola-${bundle}.js`, dist), "utf8").includes(hash), `vitola-${bundle}.js asks for ${bundle}-${lang}.js by its hash`);
@@ -132,6 +144,10 @@ test("every language has its two built files, whole, and the bundles hold the ha
 test("the bundles hold no language but English", () => {
   for (const bundle of ["panel", "card"]) {
     const code = readFileSync(new URL(`vitola-${bundle}.js`, dist), "utf8");
-    for (const [lang, { areas }] of Object.entries(TRANSLATED)) assert.ok(!code.includes(areas.card.openVitola as string), `${bundle} has ${lang}`);
+    for (const [lang, { areas, partial }] of Object.entries(TRANSLATED)) {
+      const own = partial ? Object.values(areas).flatMap((area) => Object.values(area)).filter((text) => typeof text === "string") : Object.entries(areas.card).flatMap(([key, text]) => (typeof text === "string" && text.length > 30 && text !== TEXTS[key] ? [text] : []));
+      assert.ok(own.length > 0);
+      for (const text of own) assert.ok(!code.includes(text), `${bundle} has ${lang}: ${text}`);
+    }
   }
 });

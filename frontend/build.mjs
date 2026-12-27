@@ -2,27 +2,30 @@
 // languages/<bundle>-<code>.js for every other language, fetched only by users of that language.
 // `--watch` rebuilds the two bundles as their source changes; restart it after changing a language file.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, context } from "esbuild";
-import { CARD_AREAS, CARD_SECTIONS, CODES } from "./src/i18n/languages.ts";
+import { CARD_AREAS, CARD_SECTIONS, CODES, identifier } from "./src/i18n/languages.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const outdir = fileURLToPath(new URL("../custom_components/vitola/frontend/", import.meta.url));
 const watch = process.argv.includes("--watch");
 const options = { bundle: true, format: "esm", target: "es2022", minify: !watch, logLevel: "info" };
 
+/** The card areas a language has: a partial one ("en-GB") only has files where it differs from English. */
+const cardAreas = (lang) => CARD_AREAS.filter((area) => existsSync(`${here}src/i18n/${lang}/${area}.ts`));
+
 /** A language file's source: its default export is the texts (store.ts, `Texts`). */
 const SOURCES = {
   panel: (lang) => `
-    import { ${lang} as areas } from "./src/i18n/${lang}/index.ts";
+    import { ${identifier(lang)} as areas } from "./src/i18n/${lang}/index.ts";
     import * as backend from "./src/i18n/backend/${lang}.ts";
     const { exceptions, ...strings } = backend;
     export default { areas, exceptions, strings };`,
   card: (lang) => `
-    ${CARD_AREAS.map((area) => `import area_${area} from "./src/i18n/${lang}/${area}.ts";`).join("\n")}
+    ${cardAreas(lang).map((area) => `import area_${area} from "./src/i18n/${lang}/${area}.ts";`).join("\n")}
     import { exceptions, ${CARD_SECTIONS.join(", ")} } from "./src/i18n/backend/${lang}.ts";
-    export default { areas: { ${CARD_AREAS.map((area) => `${area}: area_${area}`).join(", ")} }, exceptions, strings: { ${CARD_SECTIONS.join(", ")} } };`,
+    export default { areas: { ${cardAreas(lang).map((area) => `${area}: area_${area}`).join(", ")} }, exceptions, strings: { ${CARD_SECTIONS.join(", ")} } };`,
 };
 
 const hashes = {};

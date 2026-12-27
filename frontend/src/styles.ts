@@ -52,6 +52,14 @@ export const shared = css`
   .wrap {
     flex-wrap: wrap;
   }
+  /* A heading with links beside it: the links go below when a language's words don't fit on one line. */
+  .title-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .title-row > .grow {
+    flex: 1 1 max-content;
+  }
   .bad {
     color: var(--error-color, #db4437);
     font-weight: 500;

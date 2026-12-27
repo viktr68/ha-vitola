@@ -1,0 +1,45 @@
+import type en from "../en/humidorForm.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  name: "Nome *",
+  namePlaceholder: "Armadio",
+  nameMissing: "Dagli un nome.",
+  type: "Tipo",
+  capacity: "Capacità (sigari)",
+  optional: "Facoltativo",
+  photos: "Foto",
+  photosHelp: "La prima foto compare sulla scheda dell'humidor.",
+  climate: "Clima",
+  humiditySensor: "Sensore di umidità",
+  temperatureSensor: "Sensore di temperatura",
+  targetMin: "Obiettivo min %",
+  targetMax: "Obiettivo max %",
+  alertAfter: "Avvisa dopo (minuti)",
+  alertHelp: "L'avviso di umidità si attiva quando l'umidità resta fuori dall'intervallo obiettivo per questo tempo.",
+  shelves: "Ripiani",
+  shelfName: "Nome del ripiano",
+  compartmentName: "Nome dello scomparto",
+  moveUp: "Sposta su",
+  removeShelf: "Rimuovi ripiano",
+  removeCompartment: "Rimuovi scomparto",
+  addCompartment: "Aggiungi scomparto",
+  addShelf: "Aggiungi ripiano",
+  humidification: "Umidificazione",
+  kind: "Tipo",
+  lastChanged: "Ultimo cambio",
+  changedToday: "Cambiata oggi",
+  changeEvery: "Da cambiare ogni (giorni)",
+  takePacks: "Prendi le bustine dagli Accessori",
+  takeCount: "Bustine",
+  takeFrom: "Da",
+  takeLeft: "disponibilità: {left}",
+  takeHelp: "Vengono scalate quando salvi.",
+  takeMore: "Disponibilità: solo {left}; salvando non ne resta nessuna.",
+  takeNone: "Sono finite: il conteggio resta a 0.",
+  notes: "Note",
+  confirmDelete: "Eliminare {name}?",
+} satisfies Translated<typeof en>;
+
+/** Keys whose Italian is intentionally the same as the English. */
+export const same: string[] = [];
