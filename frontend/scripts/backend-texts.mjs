@@ -1,7 +1,15 @@
 // Copies the backend's message texts into the panel source (SPEC §6c): the exception messages from
 // translations/<lang>.json and each section of strings/<lang>.json, as separate exports so a bundle
 // takes only what it registers. The JSON files stay the one source; run by build, typecheck and test.
+//
+// Also writes the regional copies of Home Assistant's translation files. HA loads translations/<its
+// language>.json and then English, never the base language, so a user on "Español (Latinoamérica)"
+// (es-419) gets nothing from es.json. Vitola has one Spanish, so es-419.json is es.json again.
 import { readFileSync, writeFileSync } from "node:fs";
+
+const LANGUAGES = ["en", "sv", "es"];
+/** Home Assistant language -> the Vitola language it is a copy of. */
+const REGIONAL = { "es-419": "es" };
 
 const root = new URL("../../custom_components/vitola/", import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -10,7 +18,7 @@ const lines = [
   "/* eslint-disable */",
   "",
 ];
-for (const lang of ["en", "sv"]) {
+for (const lang of LANGUAGES) {
   const exceptions = read(`translations/${lang}.json`).exceptions ?? {};
   const flat = Object.fromEntries(Object.entries(exceptions).map(([k, v]) => [k, v.message]));
   lines.push(`export const exceptions_${lang}: Record<string, string> = ${JSON.stringify(flat)};`);
@@ -19,3 +27,7 @@ for (const lang of ["en", "sv"]) {
   }
 }
 writeFileSync(new URL("../src/i18n/backend.ts", import.meta.url), lines.join("\n") + "\n");
+
+for (const [regional, base] of Object.entries(REGIONAL)) {
+  writeFileSync(new URL(`translations/${regional}.json`, root), readFileSync(new URL(`translations/${base}.json`, root)));
+}

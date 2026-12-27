@@ -1,0 +1,1040 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Agregar Vitola",
+        "description": "Vitola agrega un panel en la barra lateral para tus humidores y tu diario de cata. Todo lo demás se configura ahí."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vitola ya está configurado."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "sticks": {
+        "name": "Puros",
+        "unit_of_measurement": "puros",
+        "state_attributes": {
+          "last_counted": {
+            "name": "Último inventario"
+          }
+        }
+      },
+      "humidification_age": {
+        "name": "Antigüedad de la humidificación",
+        "state_attributes": {
+          "humidification_low": {
+            "name": "La humidificación parece estar por agotarse",
+            "state": {
+              "true": "Sí",
+              "false": "No"
+            }
+          }
+        }
+      },
+      "humidity_in_range": {
+        "name": "Humedad dentro del rango"
+      },
+      "total_sticks": {
+        "name": "Total de puros",
+        "unit_of_measurement": "puros"
+      },
+      "distinct_cigars": {
+        "name": "Puros distintos",
+        "unit_of_measurement": "puros"
+      },
+      "last_review": {
+        "name": "Última reseña"
+      },
+      "ready_to_smoke": {
+        "name": "Listo para fumar",
+        "unit_of_measurement": "compras"
+      },
+      "wishlist": {
+        "name": "Lista de deseos",
+        "unit_of_measurement": "puros"
+      },
+      "humidity": {
+        "name": "Humedad"
+      },
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "supplies_low": {
+        "name": "Insumos por agotarse",
+        "unit_of_measurement": "insumos"
+      }
+    },
+    "binary_sensor": {
+      "humidity_alert": {
+        "name": "Alerta de humedad"
+      },
+      "door_left_open": {
+        "name": "La puerta quedó abierta",
+        "state": {
+          "on": "Quedó abierta",
+          "off": "No quedó abierta"
+        }
+      },
+      "smoking": {
+        "name": "Fumando"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Actividad",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "purchase_added": "Compra agregada",
+              "stick_smoked": "Puro fumado",
+              "low_stock": "Pocas existencias",
+              "review_logged": "Reseña registrada",
+              "ready_to_smoke": "Listo para fumar",
+              "smoke_started": "Fumada iniciada",
+              "smoke_finished": "Fumada terminada",
+              "wishlist_added": "Agregado a la lista de deseos",
+              "tag_scanned": "Etiqueta NFC escaneada",
+              "stock_counted": "Inventario realizado",
+              "gathering_logged": "Reunión registrada",
+              "humidification_low": "Humidificación por agotarse",
+              "window_closing": "Ventana para fumar por cerrar"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "packaging": {
+      "options": {
+        "single": "Suelto",
+        "pack": "Paquete",
+        "box": "Caja",
+        "sampler": "Muestrario",
+        "gift": "Regalo"
+      }
+    },
+    "setting": {
+      "options": {
+        "indoor": "Interior",
+        "outdoor": "Exterior",
+        "covered_outdoor": "Exterior techado"
+      }
+    },
+    "would_buy_again": {
+      "options": {
+        "yes": "Sí",
+        "maybe": "Tal vez",
+        "no": "No"
+      }
+    },
+    "aging_goal_unit": {
+      "options": {
+        "days": "Días",
+        "weeks": "Semanas",
+        "months": "Meses"
+      }
+    },
+    "strength": {
+      "options": {
+        "mild": "Suave",
+        "mild_medium": "Suave–media",
+        "medium": "Media",
+        "medium_full": "Media–fuerte",
+        "full": "Fuerte"
+      }
+    },
+    "preference": {
+      "options": {
+        "liked": "Algo que sé que me gusta",
+        "new": "Algo que no he probado"
+      }
+    },
+    "wishlist_priority": {
+      "options": {
+        "low": "Baja",
+        "normal": "Normal",
+        "high": "Alta"
+      }
+    },
+    "smoke_window_unit": {
+      "options": {
+        "days": "Días",
+        "weeks": "Semanas",
+        "months": "Meses",
+        "years": "Años"
+      }
+    }
+  },
+  "services": {
+    "add_purchase": {
+      "name": "Agregar compra",
+      "description": "Agrega una compra y coloca sus puros en un humidor.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "El puro que se compró."
+        },
+        "quantity": {
+          "name": "Cantidad",
+          "description": "Número de puros."
+        },
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "Dónde van los puros."
+        },
+        "shelf": {
+          "name": "Estante",
+          "description": "Estante de ese humidor."
+        },
+        "compartment": {
+          "name": "Compartimento",
+          "description": "Compartimento de ese estante."
+        },
+        "store_id": {
+          "name": "ID de la tienda",
+          "description": "Dónde se compró. Si se omite, se toma del enlace del producto."
+        },
+        "product_url": {
+          "name": "Enlace del producto",
+          "description": "Enlace directo a la página del producto."
+        },
+        "packaging": {
+          "name": "Presentación",
+          "description": "Cómo se vendió."
+        },
+        "pack_size": {
+          "name": "Tamaño del paquete",
+          "description": "Puros por paquete o caja."
+        },
+        "price_total": {
+          "name": "Precio total",
+          "description": "Lo que costó toda la compra."
+        },
+        "currency": {
+          "name": "Moneda",
+          "description": "Por defecto, la moneda de Home Assistant."
+        },
+        "ordered_on": {
+          "name": "Fecha del pedido",
+          "description": "Cuándo se hizo el pedido."
+        },
+        "received_on": {
+          "name": "Fecha de recepción",
+          "description": "Cuándo se entregó."
+        },
+        "into_humidor_on": {
+          "name": "Fecha de entrada al humidor",
+          "description": "Cuándo empezó el reposo."
+        },
+        "notes": {
+          "name": "Notas",
+          "description": "Cualquier otra cosa."
+        },
+        "aging_goal": {
+          "name": "Meta de reposo",
+          "description": "Cuánto deben reposar los puros antes de estar listos para fumar, en la unidad de abajo. Si se omite: el valor predeterminado del puro o, si no tiene, el de la configuración de Vitola."
+        },
+        "aging_goal_unit": {
+          "name": "Unidad de la meta de reposo",
+          "description": "Días, semanas o meses. Por defecto, meses."
+        },
+        "smoke_by": {
+          "name": "Fumar antes de",
+          "description": "El último día para fumar estos puros. Usa esto o una ventana para fumar, no ambos."
+        },
+        "smoke_window": {
+          "name": "Ventana para fumar",
+          "description": "Cuánto tiempo después de estar listos conviene fumar los puros, en la unidad de abajo. Si se omite (y no hay fecha de fumar antes de): el valor predeterminado del puro o, si no tiene, el de la configuración de Vitola."
+        },
+        "smoke_window_unit": {
+          "name": "Unidad de la ventana para fumar",
+          "description": "Días, semanas, meses o años. Por defecto, años."
+        }
+      }
+    },
+    "move": {
+      "name": "Mover puros",
+      "description": "Mueve puros a otro humidor, estante o compartimento.",
+      "fields": {
+        "holding_id": {
+          "name": "ID de la existencia",
+          "description": "Los puros que se van a mover."
+        },
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "A dónde van."
+        },
+        "shelf": {
+          "name": "Estante",
+          "description": "Estante de ese humidor."
+        },
+        "compartment": {
+          "name": "Compartimento",
+          "description": "Compartimento de ese estante."
+        },
+        "quantity": {
+          "name": "Cantidad",
+          "description": "Cuántos. Omítelo para mover todos."
+        }
+      }
+    },
+    "smoke": {
+      "name": "Fumar un puro",
+      "description": "Saca un puro de las existencias. Indica una existencia, o un puro para tomar el que lleva más tiempo en reposo.",
+      "fields": {
+        "holding_id": {
+          "name": "ID de la existencia",
+          "description": "Los puros exactos de los que se toma."
+        },
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "Qué puro, cuando no se indica una existencia."
+        },
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "Tomar solo de este humidor."
+        }
+      }
+    },
+    "log_review": {
+      "name": "Registrar una reseña",
+      "description": "Registra una fumada en el diario. Las condiciones en casa se toman del historial de Home Assistant.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "El puro que se fumó. No hace falta si se indica una existencia."
+        },
+        "holding_id": {
+          "name": "ID de la existencia",
+          "description": "Los puros de los que salió; se saca uno de las existencias."
+        },
+        "from_stock": {
+          "name": "Tomar de las existencias",
+          "description": "Saca uno de este puro de las existencias (el que lleva más tiempo en reposo)."
+        },
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "Tomar solo de este humidor."
+        },
+        "place_id": {
+          "name": "ID del lugar",
+          "description": "Dónde se fumó."
+        },
+        "setting": {
+          "name": "Entorno",
+          "description": "Interior o exterior. Por defecto, el del lugar."
+        },
+        "started_at": {
+          "name": "Inicio",
+          "description": "Cuándo empezó la fumada. Por defecto, ahora."
+        },
+        "duration_min": {
+          "name": "Duración",
+          "description": "Cuánto duró, en minutos."
+        },
+        "score": {
+          "name": "Puntuación",
+          "description": "En la escala de puntuación elegida en la configuración de Vitola."
+        },
+        "would_buy_again": {
+          "name": "Volver a comprar",
+          "description": "Sí, tal vez o no."
+        },
+        "pairing_drink": {
+          "name": "Bebida",
+          "description": "Lo que tomaste con él."
+        },
+        "occasion": {
+          "name": "Ocasión",
+          "description": "Cuál fue la ocasión."
+        },
+        "summary": {
+          "name": "Resumen",
+          "description": "Unas palabras sobre la fumada."
+        },
+        "gathering_id": {
+          "name": "ID de la reunión",
+          "description": "Una reunión (fumar con otros) de la que esta fumada formó parte. El lugar, la hora y las condiciones se toman de ella, salvo que se indiquen."
+        }
+      }
+    },
+    "suggest_smoke": {
+      "name": "Sugerir una fumada",
+      "description": "Sugiere puros de lo que hay en existencia ahora, con dónde está cada puro y por qué. Todas las respuestas son opcionales. No cambia nada.",
+      "fields": {
+        "minutes": {
+          "name": "Tiempo disponible",
+          "description": "Los minutos que tienes. Solo puros que se estima que duran como máximo ese tiempo (según tus propias fumadas o, si no hay, según su tamaño)."
+        },
+        "strength": {
+          "name": "Fortaleza",
+          "description": "Una o más fortalezas, tal como están indicadas en el puro."
+        },
+        "humidors": {
+          "name": "Humidores",
+          "description": "Solo estos humidores, por ID o por nombre."
+        },
+        "ready_only": {
+          "name": "Solo listos para fumar",
+          "description": "Deja fuera los puros que siguen en reposo hacia su meta de reposo. Las compras sin meta se incluyen."
+        },
+        "preference": {
+          "name": "Conocido o nuevo",
+          "description": "Algo que sabes que te gusta (favorito, volverías a comprarlo o tiene una puntuación promedio de 85 o más) o algo que todavía no has reseñado."
+        },
+        "include_last": {
+          "name": "Incluir los últimos puros",
+          "description": "Sugerir también un puro del que solo te queda uno."
+        },
+        "like_cigar_id": {
+          "name": "Algo parecido a",
+          "description": "Un ID de puro: solo puros lo bastante parecidos a él (por perfil de sabor, capa, fortaleza, país, formato y tamaño), primero los más parecidos. Nunca el mismo puro."
+        },
+        "surprise": {
+          "name": "Sorpréndeme",
+          "description": "Mezcla al azar todo lo que cumple en lugar de ordenarlo."
+        },
+        "limit": {
+          "name": "Cuántos",
+          "description": "Máximo de sugerencias que se devuelven (1-50)."
+        },
+        "offset": {
+          "name": "Omitir",
+          "description": "Omite esta cantidad para ver las siguientes."
+        }
+      }
+    },
+    "start_smoke": {
+      "name": "Empezar a fumar",
+      "description": "Inicia ahora una fumada en curso. Un puro de las existencias sale de ellas de inmediato; una fumada en curso por usuario.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "El puro que se enciende. No hace falta si se indica una existencia."
+        },
+        "holding_id": {
+          "name": "ID de la existencia",
+          "description": "Los puros exactos de los que sale."
+        },
+        "from_stock": {
+          "name": "Tomar de las existencias",
+          "description": "Toma el puro de las existencias (el que lleva más tiempo en reposo). Desactívalo para un puro que no viene de tus humidores."
+        },
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "Tomar solo de este humidor."
+        },
+        "place_id": {
+          "name": "ID del lugar",
+          "description": "Dónde se fuma. Por defecto, el lugar de casa donde fumaste la última vez."
+        },
+        "setting": {
+          "name": "Entorno",
+          "description": "Interior o exterior. Por defecto, el del lugar."
+        }
+      }
+    },
+    "finish_smoke": {
+      "name": "Terminar una fumada",
+      "description": "Termina una fumada en curso y la guarda como reseña, con el promedio de las condiciones durante la fumada.",
+      "fields": {
+        "session_id": {
+          "name": "ID de la fumada",
+          "description": "Qué fumada. Por defecto, la tuya o la única en curso."
+        },
+        "duration_min": {
+          "name": "Duración",
+          "description": "Cuánto duró, en minutos. Por defecto, el tiempo desde que se encendió."
+        },
+        "score": {
+          "name": "Puntuación",
+          "description": "En la escala de puntuación elegida en la configuración de Vitola."
+        },
+        "summary": {
+          "name": "Resumen",
+          "description": "Unas palabras sobre la fumada."
+        }
+      }
+    },
+    "cancel_smoke": {
+      "name": "Cancelar una fumada",
+      "description": "Descarta una fumada en curso y devuelve el puro a las existencias.",
+      "fields": {
+        "session_id": {
+          "name": "ID de la fumada",
+          "description": "Qué fumada. Por defecto, la tuya o la única en curso."
+        }
+      }
+    },
+    "add_to_wishlist": {
+      "name": "Agregar a la lista de deseos",
+      "description": "Pone un puro en la lista de deseos del hogar. Un puro que ya está en ella conserva su única entrada; los campos indicados la modifican.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "El puro que quieres probar o volver a comprar."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Por qué, o quién lo recomendó."
+        },
+        "priority": {
+          "name": "Prioridad",
+          "description": "Baja, normal o alta. Por defecto, normal."
+        },
+        "product_url": {
+          "name": "Enlace del producto",
+          "description": "Dónde comprarlo; Agregar compra lo completa."
+        },
+        "quantity": {
+          "name": "Cantidad",
+          "description": "Cuántos puros te gustaría tener."
+        }
+      }
+    },
+    "remove_from_wishlist": {
+      "name": "Quitar de la lista de deseos",
+      "description": "Quita un puro de la lista de deseos. Indica el puro o la entrada.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "Quitar la entrada de este puro."
+        },
+        "entry_id": {
+          "name": "ID de la entrada",
+          "description": "Quitar esta entrada (también una ya comprada)."
+        }
+      }
+    },
+    "scan_band": {
+      "name": "Escanear anilla",
+      "description": "Lee la foto de una anilla con tu entidad de AI Task y devuelve sugerencias de marca, línea, nombre de vitola, capa y país, además de los puros que coincidan. No guarda nada.",
+      "fields": {
+        "photo_id": {
+          "name": "ID de la foto",
+          "description": "Una foto subida a Vitola."
+        },
+        "media_content_id": {
+          "name": "Multimedia",
+          "description": "En lugar de una foto de Vitola: una imagen de una fuente multimedia, como una captura de una cámara."
+        },
+        "entity_id": {
+          "name": "Entidad de AI Task",
+          "description": "Por defecto, la elegida en la configuración de Vitola o, si no hay, la preferida de Home Assistant."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Vitola no está cargado"
+    },
+    "message": {
+      "message": "{message}"
+    },
+    "invalid_value": {
+      "message": "Valor no válido: {error}"
+    },
+    "given_away_not_number": {
+      "message": "Regalados debe ser un número de puros"
+    },
+    "no_humidor": {
+      "message": "No existe el humidor {id}"
+    },
+    "no_place": {
+      "message": "No existe el lugar {id}"
+    },
+    "no_store": {
+      "message": "No existe la tienda {id}"
+    },
+    "no_cigar": {
+      "message": "No existe el puro {id}"
+    },
+    "no_purchase": {
+      "message": "No existe la compra {id}"
+    },
+    "no_holding": {
+      "message": "No existe la existencia {id}"
+    },
+    "no_review": {
+      "message": "No existe la reseña {id}"
+    },
+    "no_photo": {
+      "message": "No existe la foto {id}"
+    },
+    "no_import": {
+      "message": "No existe la importación {id}"
+    },
+    "no_smoke_session": {
+      "message": "No existe la fumada en curso {id}"
+    },
+    "no_wishlist_entry": {
+      "message": "No existe la entrada de la lista de deseos {id}"
+    },
+    "no_count": {
+      "message": "No existe el inventario {id}"
+    },
+    "no_gathering": {
+      "message": "No existe la reunión {id}"
+    },
+    "no_guest": {
+      "message": "No existe el invitado {id}"
+    },
+    "no_record": {
+      "message": "No existe el registro {id}"
+    },
+    "use_purchase_action": {
+      "message": "Usa la acción de compras para eso"
+    },
+    "use_review_action": {
+      "message": "Usa la acción de reseñas para eso"
+    },
+    "use_photo_action": {
+      "message": "Usa la acción de fotos para eso"
+    },
+    "quantity_follows_sticks": {
+      "message": "La cantidad sigue a los puros; usa el ajuste para corregir una cantidad"
+    },
+    "move_sticks_off": {
+      "message": "Primero saca los puros de {spots}"
+    },
+    "smoke_still_going": {
+      "message": "Todavía hay una fumada en curso de él; termínala o cancélala primero"
+    },
+    "humidor_has_sticks": {
+      "message": "Primero mueve o fuma los puros que tiene"
+    },
+    "delete_purchases_first": {
+      "message": "Primero elimina las compras de este puro"
+    },
+    "delete_reviews_first": {
+      "message": "Primero elimina las reseñas de este puro"
+    },
+    "place_reviews_one": {
+      "message": "{count} reseña es de una fumada aquí"
+    },
+    "place_reviews_other": {
+      "message": "{count} reseñas son de fumadas aquí"
+    },
+    "place_gatherings_one": {
+      "message": "{count} reunión fue aquí"
+    },
+    "place_gatherings_other": {
+      "message": "{count} reuniones fueron aquí"
+    },
+    "photo_other_record": {
+      "message": "Esa foto pertenece a otro registro"
+    },
+    "photo_twice": {
+      "message": "La misma foto aparece dos veces"
+    },
+    "stick_has_cigar": {
+      "message": "Un puro tomado de las existencias ya tiene definido qué puro es"
+    },
+    "purchase_other_cigar": {
+      "message": "Esa compra es de otro puro"
+    },
+    "score_range": {
+      "message": "La puntuación debe estar entre 0 y {scale}"
+    },
+    "humidity_min_above_max": {
+      "message": "El mínimo de humedad objetivo es mayor que el máximo"
+    },
+    "shelf_names_differ": {
+      "message": "Los nombres de los estantes deben ser distintos"
+    },
+    "no_shelf_named": {
+      "message": "No hay ningún estante llamado {shelf}"
+    },
+    "compartment_names_differ": {
+      "message": "Los nombres de los compartimentos de {shelf} deben ser distintos"
+    },
+    "order_empty": {
+      "message": "Un pedido necesita al menos un puro"
+    },
+    "placed_mismatch": {
+      "message": "Se colocaron {placed} puros, pero la compra es de {quantity}"
+    },
+    "placed_given_mismatch": {
+      "message": "Se colocaron {placed} puros y se regalaron {gone}, pero la compra es de {quantity}"
+    },
+    "order_line": {
+      "message": "Puro {number}: {error}"
+    },
+    "say_which_humidor": {
+      "message": "Indica en qué humidor van los puros"
+    },
+    "placement_min": {
+      "message": "Cada ubicación necesita al menos 1 puro"
+    },
+    "humidor_no_shelf_named": {
+      "message": "{humidor} no tiene ningún estante llamado {shelf}"
+    },
+    "humidor_no_shelf": {
+      "message": "{humidor} no tiene el estante {shelf}"
+    },
+    "compartment_needs_shelf": {
+      "message": "Un compartimento necesita un estante"
+    },
+    "shelf_no_compartment": {
+      "message": "{shelf} no tiene ningún compartimento llamado {compartment}"
+    },
+    "take_mismatch": {
+      "message": "Ahí hay {there} puros, no {quantity}"
+    },
+    "unknown_reason": {
+      "message": "Motivo desconocido {reason}"
+    },
+    "none_in_stock": {
+      "message": "No hay {cigar} en existencia"
+    },
+    "count_negative": {
+      "message": "Una cantidad no puede ser negativa"
+    },
+    "delete_purchase_instead": {
+      "message": "Mejor elimina la compra"
+    },
+    "cant_undo": {
+      "message": "No se puede deshacer: {problems}"
+    },
+    "row_error": {
+      "message": "{row}: {error}"
+    },
+    "backup_not_json": {
+      "message": "{name} no es un archivo JSON"
+    },
+    "backup_two_backups": {
+      "message": "Estos archivos vienen de dos copias de seguridad distintas"
+    },
+    "backup_foreign_file": {
+      "message": "{name} no forma parte de una copia de seguridad de My Humidor"
+    },
+    "backup_no_metadata": {
+      "message": "Falta el archivo de metadatos de la copia de seguridad (humidor-backup-metadata-….json)"
+    },
+    "backup_version": {
+      "message": "Vitola lee copias de seguridad de My Humidor versión 2, no {version}"
+    },
+    "backup_other_backup": {
+      "message": "{name} viene de otra copia de seguridad"
+    },
+    "backup_row_count": {
+      "message": "La copia de seguridad indica {total} {kind}, pero los archivos contienen {rows}"
+    },
+    "backup_row_no_name": {
+      "message": "Una fila ({key}) no tiene nombre de puro"
+    },
+    "import_unknown": {
+      "message": "Importación desconocida"
+    },
+    "import_expired": {
+      "message": "Esta importación caducó; empieza de nuevo"
+    },
+    "import_no_files": {
+      "message": "No se subió ningún archivo"
+    },
+    "import_unknown_rows": {
+      "message": "Filas desconocidas: {rows}"
+    },
+    "import_nothing_ticked": {
+      "message": "No hay nada marcado para importar"
+    },
+    "import_say_cigar": {
+      "message": "Indica qué puro es {key}"
+    },
+    "import_needs_brand": {
+      "message": "{key}: un puro nuevo necesita una marca"
+    },
+    "import_none_left": {
+      "message": "{name}: no queda ninguno por importar"
+    },
+    "import_say_box": {
+      "message": "Indica dónde van los puros de la caja {box}"
+    },
+    "import_new_humidor_shelves": {
+      "message": "Un humidor nuevo todavía no tiene estantes"
+    },
+    "import_already_undone": {
+      "message": "Esta importación ya se deshizo"
+    },
+    "upload_bad_name": {
+      "message": "El nombre del archivo no se puede usar"
+    },
+    "upload_too_large": {
+      "message": "Los archivos son demasiado grandes (1 GB como máximo)"
+    },
+    "upload_out_of_order": {
+      "message": "Una parte llegó fuera de orden"
+    },
+    "upload_no_file": {
+      "message": "No hay ningún archivo en la subida"
+    },
+    "unknown_photo_kind": {
+      "message": "Tipo de foto desconocido {kind}"
+    },
+    "restore_expired": {
+      "message": "Esta restauración caducó; empieza de nuevo"
+    },
+    "restore_no_file": {
+      "message": "No se subió ningún archivo"
+    },
+    "restore_one_zip": {
+      "message": "Sube un solo archivo zip"
+    },
+    "restore_busy": {
+      "message": "Ya hay una restauración en curso"
+    },
+    "cant_restore": {
+      "message": "No se puede restaurar: {problems}"
+    },
+    "restore_added_meanwhile": {
+      "message": "Se agregó algo durante la restauración: {reasons}"
+    },
+    "count_finished": {
+      "message": "Este inventario ya está terminado"
+    },
+    "count_humidor_gone": {
+      "message": "Ese humidor ya no existe; descarta este inventario"
+    },
+    "count_shelf_gone": {
+      "message": "{humidor} ya no tiene el estante {shelf}; descarta este inventario"
+    },
+    "count_already_open": {
+      "message": "Ya hay un inventario de {humidor} abierto; continúalo o descártalo"
+    },
+    "count_no_row": {
+      "message": "No existe la fila {id} en este inventario"
+    },
+    "count_spot_outside": {
+      "message": "Ese lugar no forma parte de este inventario"
+    },
+    "count_only_found_removed": {
+      "message": "Solo se puede quitar un puro encontrado; cuéntalo como 0"
+    },
+    "not_a_date": {
+      "message": "No es una fecha: {value}"
+    },
+    "count_moved_uncounted": {
+      "message": "{cigar} se movió a {spot}, pero ahí no se contó ninguno; agrégalos ahí como encontrados"
+    },
+    "count_move_same": {
+      "message": "{cigar} no se puede mover a donde ya está"
+    },
+    "count_stale": {
+      "message": "Las existencias cambiaron desde que se contaron estas filas; cuéntalas de nuevo primero"
+    },
+    "count_uncounted_one": {
+      "message": "{count} fila todavía no está contada"
+    },
+    "count_uncounted_other": {
+      "message": "{count} filas todavía no están contadas"
+    },
+    "count_row_error": {
+      "message": "{where}: {error}"
+    },
+    "count_undo_not_applied": {
+      "message": "Solo se puede deshacer un inventario aplicado"
+    },
+    "count_undo_not_latest": {
+      "message": "Solo se puede deshacer el inventario más reciente"
+    },
+    "smoke_already_going": {
+      "message": "Ya tienes una fumada en curso: {cigar}"
+    },
+    "no_smoke_going": {
+      "message": "No hay ninguna fumada en curso"
+    },
+    "several_smokes_going": {
+      "message": "Hay más de una fumada en curso; indica cuál (session_id)"
+    },
+    "smoke_in_future": {
+      "message": "Una fumada no puede empezar en el futuro"
+    },
+    "pick_what_smoking": {
+      "message": "Elige qué estás fumando"
+    },
+    "unknown_setting": {
+      "message": "Entorno desconocido {setting}"
+    },
+    "smoke_needs_start": {
+      "message": "Una fumada necesita una hora de inicio"
+    },
+    "mark_third": {
+      "message": "Marca el segundo o el último tercio"
+    },
+    "smoke_humidor_gone": {
+      "message": "El humidor del que salió ya no existe, así que no se puede devolver; mejor termina la fumada"
+    },
+    "smoke_already_finished": {
+      "message": "Esa fumada ya se terminó"
+    },
+    "say_who": {
+      "message": "Indica quién: un usuario de Home Assistant o un invitado"
+    },
+    "unknown_user": {
+      "message": "Usuario de Home Assistant desconocido"
+    },
+    "only_of_cigar_there": {
+      "message": "Ahí solo hay {n} de {cigar}"
+    },
+    "member_own_review": {
+      "message": "Un miembro del hogar escribe su propia reseña"
+    },
+    "person_line": {
+      "message": "Persona {number}: {error}"
+    },
+    "only_sticks_there": {
+      "message": "Ahí solo hay {n} puros"
+    },
+    "smoke_in_gathering": {
+      "message": "Esa fumada ya forma parte de una reunión"
+    },
+    "member_smoke_review": {
+      "message": "La fumada de un miembro del hogar es su reseña"
+    },
+    "no_person": {
+      "message": "No existe la persona {id} en esa reunión"
+    },
+    "gathering_needs_time": {
+      "message": "Una reunión necesita una hora"
+    },
+    "guest_exists": {
+      "message": "{name} ya es un invitado; mejor combínalos"
+    },
+    "pick_two_guests": {
+      "message": "Elige dos invitados distintos"
+    },
+    "guest_smoked_cigar": {
+      "message": "Un invitado fumó este puro en una reunión"
+    },
+    "already_on_wishlist": {
+      "message": "{cigar} ya está en la lista de deseos"
+    },
+    "off_wishlist_first": {
+      "message": "Primero quita este puro de la lista de deseos"
+    },
+    "not_on_wishlist": {
+      "message": "{cigar} no está en la lista de deseos"
+    },
+    "give_cigar": {
+      "message": "Indica un puro o un puro nuevo"
+    },
+    "tag_id_needed": {
+      "message": "Se necesita el id de una etiqueta NFC"
+    },
+    "band_scan_failed": {
+      "message": "No se pudo leer la anilla: {reason}"
+    },
+    "calibration_no_sensor": {
+      "message": "{humidor} no tiene un sensor vinculado para esto"
+    },
+    "calibration_reference_needed": {
+      "message": "Indica el valor de referencia"
+    },
+    "calibration_offset_needed": {
+      "message": "Indica una corrección, o una referencia y una lectura"
+    },
+    "calibration_offset_too_large": {
+      "message": "Una corrección de {offset} es más que {max}. Revisa el sensor y la prueba"
+    },
+    "calibration_not_found": {
+      "message": "Esa calibración ya no existe"
+    },
+    "smoke_by_or_window": {
+      "message": "Indica una fecha de fumar antes de o una ventana para fumar, no ambas"
+    },
+    "no_supply": {
+      "message": "No existe el insumo {id}"
+    },
+    "take_at_least_one": {
+      "message": "Toma al menos uno"
+    },
+    "csv_one_file": {
+      "message": "Envía un solo archivo CSV"
+    },
+    "csv_too_big": {
+      "message": "El archivo es demasiado grande ({mb} MB como máximo). Divídelo en archivos más pequeños"
+    },
+    "csv_not_text": {
+      "message": "Esto no parece un archivo CSV. Guarda la hoja como CSV y vuelve a intentarlo"
+    },
+    "csv_empty": {
+      "message": "El archivo está vacío"
+    },
+    "csv_no_rows": {
+      "message": "El archivo tiene una fila de encabezados pero ninguna fila de datos"
+    },
+    "csv_too_wide": {
+      "message": "El archivo tiene más de {max} columnas"
+    },
+    "csv_too_many_rows": {
+      "message": "El archivo tiene más de {max} filas. Divídelo en archivos más pequeños"
+    },
+    "csv_unreadable": {
+      "message": "El archivo no se puede leer como CSV: {error}"
+    },
+    "csv_row_not_importable": {
+      "message": "La fila {line} no se puede importar; desmárcala"
+    },
+    "blind_host_adds": {
+      "message": "En una cata a ciegas el anfitrión reparte los números: pídele que te agregue"
+    },
+    "blind_stick_from_number": {
+      "message": "En una cata a ciegas el puro sale del número"
+    },
+    "blind_one_number": {
+      "message": "Un número por persona en una cata a ciegas"
+    },
+    "not_blind": {
+      "message": "Esto no es una cata a ciegas"
+    },
+    "blind_no_number": {
+      "message": "No existe el número {number} en esta cata a ciegas"
+    },
+    "blind_sticks_left": {
+      "message": "No hay suficientes puros para el #{number}: quedan {n}"
+    },
+    "blind_needs_numbers": {
+      "message": "Una cata a ciegas necesita al menos un número"
+    },
+    "blind_too_many": {
+      "message": "Una cata a ciegas tiene como máximo {max} números"
+    },
+    "blind_number_cigar": {
+      "message": "#{number}: elige un puro de las existencias o un puro"
+    },
+    "blind_until_reveal": {
+      "message": "Una fumada a ciegas mantiene oculto su puro hasta que el anfitrión lo revela"
+    },
+    "blind_revealed": {
+      "message": "Esta cata a ciegas ya está revelada"
+    },
+    "blind_host_reveals": {
+      "message": "Solo el anfitrión puede revelar una cata a ciegas"
+    },
+    "blind_reveal_first": {
+      "message": "Primero revela la cata a ciegas"
+    },
+    "blind_cigar": {
+      "message": "Una cata a ciegas que aún no se ha revelado usa este puro"
+    },
+    "blind_own_line": {
+      "message": "En una cata a ciegas eres una de las personas, con tu número"
+    },
+    "read_only": {
+      "message": "Un administrador te dejó en solo lectura en Vitola. Todavía puedes registrar y cambiar tus propias fumadas"
+    },
+    "not_your_review": {
+      "message": "Esa reseña es de otra persona. Solo puedes cambiar las tuyas"
+    },
+    "not_your_smoke": {
+      "message": "Esa fumada es de otra persona. Solo puedes cambiar las tuyas"
+    },
+    "admins_only": {
+      "message": "Solo un administrador de Home Assistant puede elegir quién queda en solo lectura"
+    }
+  }
+}

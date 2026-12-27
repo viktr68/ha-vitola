@@ -1,0 +1,45 @@
+import type en from "../en/humidorForm.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  name: "Nombre *",
+  namePlaceholder: "Gabinete",
+  nameMissing: "Ponle un nombre.",
+  type: "Tipo",
+  capacity: "Capacidad (puros)",
+  optional: "Opcional",
+  photos: "Fotos",
+  photosHelp: "La primera foto se muestra en la tarjeta del humidor.",
+  climate: "Clima",
+  humiditySensor: "Sensor de humedad",
+  temperatureSensor: "Sensor de temperatura",
+  targetMin: "Objetivo mín. %",
+  targetMax: "Objetivo máx. %",
+  alertAfter: "Alertar después de (minutos)",
+  alertHelp: "La alerta de humedad se activa cuando la humedad sigue fuera del rango objetivo este tiempo.",
+  shelves: "Estantes",
+  shelfName: "Nombre del estante",
+  compartmentName: "Nombre del compartimento",
+  moveUp: "Subir",
+  removeShelf: "Quitar estante",
+  removeCompartment: "Quitar compartimento",
+  addCompartment: "Agregar compartimento",
+  addShelf: "Agregar estante",
+  humidification: "Humidificación",
+  kind: "Clase",
+  lastChanged: "Último cambio",
+  changedToday: "Cambiado hoy",
+  changeEvery: "Cambiar cada (días)",
+  takePacks: "Tomar los sobres de Insumos",
+  takeCount: "Sobres",
+  takeFrom: "De",
+  takeLeft: "quedan {left}",
+  takeHelp: "Se toman al guardar.",
+  takeMore: "Solo quedan {left}: al guardar no quedará ninguno.",
+  takeNone: "No queda ninguno: la cantidad se queda en 0.",
+  notes: "Notas",
+  confirmDelete: "¿Eliminar {name}?",
+} satisfies Translated<typeof en>;
+
+/** Keys whose Spanish is intentionally the same as the English. */
+export const same: string[] = [];

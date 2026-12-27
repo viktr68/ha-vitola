@@ -1,0 +1,45 @@
+import type en from "../en/share.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  shapeSquare: "Cuadrada",
+  shapeStory: "Vertical (historia)",
+  styleLight: "Claro",
+  styleDark: "Oscuro",
+  weatherPartlycloudy: "Parcialmente nublado",
+  weatherClearNight: "Noche despejada",
+  weatherLightningRainy: "Tormenta con lluvia",
+  weatherSnowyRainy: "Aguanieve",
+  weatherWindy: "Ventoso",
+  weatherWindyVariant: "Ventoso y nublado",
+  smokedBy: "Fumado por {name}",
+  averageOf: "promedio de {count}",
+  strength: "Fortaleza: {strength}",
+  pairing: "Con {drink}",
+  imageFailed: "No se pudo crear la imagen",
+  photoFailed: "No se pudo cargar la foto, así que la tarjeta se arma sin ella.",
+  shareFailed: "No se pudo compartir aquí ({error}). Mejor guarda la imagen.",
+  reviewDeleted: "Esta reseña fue eliminada.",
+  cigarDeleted: "Este puro fue eliminado.",
+  previewAlt: "La imagen que se va a compartir",
+  making: "Creando la imagen…",
+  share: "Compartir…",
+  saveImage: "Guardar imagen",
+  madeHere: "Hecha en este dispositivo; Vitola no la envía a ningún lado.",
+  holdToSave: "También puedes mantener presionada la imagen de arriba para guardarla en Fotos.",
+  shape: "Forma",
+  style: "Estilo",
+  photo: "Foto",
+  usePhoto: "Usar esta foto",
+  noPhoto: "Sin foto",
+  alsoShow: "Mostrar también",
+  alsoShowHelp: "Desactivados salvo que los marques: esta imagen sale de tu casa.",
+  where: "Dónde",
+  weather: "Tiempo",
+  smoker: "Quién lo fumó",
+  nothingToAdd: "No hay nada más que agregar para esta fumada.",
+  never: "Nunca en la tarjeta: coordenadas, nombres de humidores, precios, tiendas ni notas que no sean el resumen.",
+} satisfies Translated<typeof en>;
+
+/** Keys whose Spanish is intentionally the same as the English. */
+export const same: string[] = [];

@@ -1,4 +1,4 @@
-"""Translations of the backend (SPEC §6c): files, keys, English unchanged, Swedish where it shows."""
+"""Translations of the backend (SPEC §6c): files, keys, English unchanged, every other language where it shows."""
 
 from __future__ import annotations
 
@@ -26,7 +26,12 @@ from custom_components.vitola.models import STRENGTHS
 from custom_components.vitola.photos import PhotoError
 
 INTEGRATION = Path(__file__).parent.parent / "custom_components" / "vitola"
-LANGUAGES = ("en", "sv")
+# Vitola's languages: English is the source, the others are checked against it.
+TRANSLATED = ("sv", "es")
+LANGUAGES = ("en", *TRANSLATED)
+# Home Assistant languages that get a copy of a Vitola language's translations file (HA loads
+# translations/<its language>.json and English, never the base language).
+REGIONAL = {"es-419": "es"}
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
@@ -47,27 +52,31 @@ def _flat(tree: dict[str, Any], prefix: str = "") -> dict[str, Any]:
 # ----- the files ------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("lang", TRANSLATED)
 @pytest.mark.parametrize("folder", ["translations", "strings"])
-def test_same_keys_and_placeholders(folder: str) -> None:
-    """Every Swedish key exists in English and the other way round, with the same placeholders."""
-    en, sv = _flat(_load(folder, "en")), _flat(_load(folder, "sv"))
-    assert set(sv) - set(en) == set(), "Swedish keys English lacks"
-    assert set(en) - set(sv) == set(), "English keys Swedish lacks"
+def test_same_keys_and_placeholders(folder: str, lang: str) -> None:
+    """Every key of a language exists in English and the other way round, with the same placeholders."""
+    en, other = _flat(_load(folder, "en")), _flat(_load(folder, lang))
+    assert set(other) - set(en) == set(), "keys English lacks"
+    assert set(en) - set(other) == set(), "English keys it lacks"
     for key, text in en.items():
-        assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(sv[key])), key
+        assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(other[key])), key
 
 
-def test_swedish_is_translated() -> None:
-    """No Swedish text left as the English one, except words that are the same."""
-    same_ok = {
-        "notification.tag_title",  # Vitola
-        "list.sentence",
-        "restore.label",
-        "restore.record_error",
-        "count.spot",
-        "count.row_label",
-        "picker.span_years_months",
-        "picker.reason",
+# Texts that are the same as the English on purpose, per language.
+# Pure placeholders and "Vitola", in every language.
+_SAME_STRINGS_ALL = {
+    "notification.tag_title",
+    "list.sentence",
+    "restore.label",
+    "restore.record_error",
+    "count.spot",
+    "count.row_label",
+    "picker.span_years_months",
+    "picker.reason",
+}
+SAME_STRINGS = {
+    "sv": {
         "picker.answer_minutes",  # "under {minutes} min"
         "picker.strength_mild",
         "picker.strength_medium",
@@ -85,24 +94,69 @@ def test_swedish_is_translated() -> None:
         "flavor.espresso",
         "flavor.salt",
         "flavor.mineral",
-    }
-    exc_same_ok = {"message", "row_error", "count_row_error", "person_line"}
-    en, sv = _flat(_load("strings", "en")), _flat(_load("strings", "sv"))
-    left = [k for k, v in en.items() if sv[k] == v and k not in same_ok and re.search(r"[A-Za-z]{3}", v)]
-    assert left == []
-    en_exc, sv_exc = _load("translations", "en")["exceptions"], _load("translations", "sv")["exceptions"]
-    left = [k for k in en_exc if en_exc[k] == sv_exc[k] and k not in exc_same_ok]
-    assert left == []
-    # The rest of the Home Assistant file, too (names like "Medium" and "Normal" are the same).
-    en_all, sv_all = _flat(_load("translations", "en")), _flat(_load("translations", "sv"))
-    same = [k for k, v in en_all.items() if not k.startswith("exceptions.") and sv_all[k] == v]
-    assert set(same) <= {
+    },
+    "es": {
+        "record.humidors",
+        "records.humidors_one",
+        # Flavor words that are the same in Spanish (frontend es/flavor.ts `same`).
+        "flavor.group_floral_herbal",
+        "flavor.group_mineral",
+        "flavor.chocolate",
+        "flavor.espresso",
+        "flavor.floral",
+        "flavor.mineral",
+    },
+}
+SAME_EXCEPTIONS = {"message", "row_error", "count_row_error"}
+SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set()}
+# The rest of the Home Assistant file (names like "Medium" and "Normal" can be the same).
+SAME_TRANSLATIONS = {
+    "sv": {
         "selector.strength.options.mild",
         "selector.strength.options.medium",
         "selector.wishlist_priority.options.normal",
         "services.scan_band.fields.media_content_id.name",
         "entity.sensor.ready_to_smoke.unit_of_measurement",
-    }, same
+    },
+    "es": {
+        "entity.sensor.humidification_age.state_attributes.humidification_low.state.false",  # No
+        "selector.would_buy_again.options.no",
+        "selector.wishlist_priority.options.normal",
+    },
+}
+
+
+@pytest.mark.parametrize("lang", TRANSLATED)
+def test_language_is_translated(lang: str) -> None:
+    """No text left as the English one, except words that are the same."""
+    same_ok = _SAME_STRINGS_ALL | SAME_STRINGS[lang]
+    en, other = _flat(_load("strings", "en")), _flat(_load("strings", lang))
+    left = [k for k, v in en.items() if other[k] == v and k not in same_ok and re.search(r"[A-Za-z]{3}", v)]
+    assert left == []
+    exc_same_ok = SAME_EXCEPTIONS | SAME_EXCEPTIONS_IN[lang]
+    en_exc, other_exc = _load("translations", "en")["exceptions"], _load("translations", lang)["exceptions"]
+    left = [k for k in en_exc if en_exc[k] == other_exc[k] and k not in exc_same_ok]
+    assert left == []
+    en_all, other_all = _flat(_load("translations", "en")), _flat(_load("translations", lang))
+    same = [k for k, v in en_all.items() if not k.startswith("exceptions.") and other_all[k] == v]
+    assert set(same) <= SAME_TRANSLATIONS[lang], same
+
+
+@pytest.mark.parametrize(("regional", "base"), sorted(REGIONAL.items()))
+def test_regional_copy_is_its_base_language(regional: str, base: str) -> None:
+    """Written by `npm run texts`; never edited by hand."""
+    folder = INTEGRATION / "translations"
+    assert (folder / f"{regional}.json").read_bytes() == (folder / f"{base}.json").read_bytes()
+    # Vitola's own texts need no copy: they fall back to the base language.
+    assert not (INTEGRATION / "strings" / f"{regional}.json").exists()
+    assert render("delete_purchase_instead", regional) == render("delete_purchase_instead", base)
+    assert render("calendar.smoked", regional, cigar="X", score="") == render("calendar.smoked", base, cigar="X", score="")
+
+
+def test_no_other_language_files() -> None:
+    """Every file in the two folders is a language the tests above cover."""
+    assert {p.stem for p in (INTEGRATION / "translations").glob("*.json")} == set(LANGUAGES) | set(REGIONAL)
+    assert {p.stem for p in (INTEGRATION / "strings").glob("*.json")} == set(LANGUAGES)
 
 
 # Mirrors script/hassfest/translations.py for a custom integration, as far as it applies:
@@ -168,7 +222,7 @@ TRANSLATION_SCHEMA = vol.Schema(
 )
 
 
-@pytest.mark.parametrize("lang", LANGUAGES)
+@pytest.mark.parametrize("lang", (*LANGUAGES, *REGIONAL))
 def test_translation_file_passes_hassfest_rules(lang: str) -> None:
     TRANSLATION_SCHEMA(_load("translations", lang))
 
@@ -305,7 +359,10 @@ def test_other_errors_keep_their_english() -> None:
 def test_render_falls_back_and_picks_plurals(monkeypatch: pytest.MonkeyPatch) -> None:
     assert render("delete_purchase_instead", "sv") == "Ta bort köpet i stället"
     assert render("delete_purchase_instead", "sv-FI") == "Ta bort köpet i stället"
-    assert render("delete_purchase_instead", "de") == "Delete the purchase instead"
+    assert render("delete_purchase_instead", "fr") == "Delete the purchase instead"
+    assert render("delete_purchase_instead", "es") == "Mejor elimina la compra"
+    assert render("delete_purchase_instead", "es-419") == "Mejor elimina la compra"
+    assert render("delete_purchase_instead", "es-MX") == "Mejor elimina la compra"
     assert render("no_such_key", "sv") == "no_such_key"
     # A key Swedish lacks comes from English.
     monkeypatch.setitem(messages.STRINGS["sv"], "calendar", {})
@@ -329,6 +386,7 @@ def test_wire_and_plain() -> None:
     }
     assert plain(wire({"m": message})) == {"m": "Without “under 45 min”, 2 cigars would fit."}
     assert plain({"m": message}, "sv") == {"m": "Utan ”under 45 min”: 2 cigarrer skulle passa."}
+    assert plain({"m": message}, "es") == {"m": "Sin “menos de 45 min”, 2 puros encajarían."}
     assert Items(["a", Msg("picker.favorite")], " · ").as_dict() == {
         "items": ["a", {"key": "picker.favorite", "params": {}}],
         "sep": " · ",
@@ -380,7 +438,7 @@ async def test_suggest_smoke_answers_in_the_server_language(hass: HomeAssistant,
 # ----- what the backend writes on its own -----------------------------------------------
 
 
-async def test_calendar_in_swedish(hass: HomeAssistant, manager, freezer) -> None:
+async def test_calendar_in_other_languages(hass: HomeAssistant, manager, freezer) -> None:
     freezer.move_to("2026-03-10 19:00:00")
     await hass.config.async_update(language="sv")
     cabinet = manager.create(
@@ -399,6 +457,12 @@ async def test_calendar_in_swedish(hass: HomeAssistant, manager, freezer) -> Non
         ("Rökte Oliva V, 91", None),
         ("Byt befuktning: Skåpet", "Senast bytt 2026-02-01; byts var 60:e dag."),
     ]
+    await hass.config.async_update(language="es-419")
+    assert [(e.summary, e.description) for e in calendar_events(manager)] == [
+        ("Oliva V listo para fumar", "1 puro con 3 semanas de reposo."),
+        ("Fumado: Oliva V, 91", None),
+        ("Cambiar humidificación: Skåpet", "Último cambio: 2026-02-01; se cambia cada 60 días."),
+    ]
     await hass.config.async_update(language="en")
     assert calendar_events(manager)[0].description == "1 stick rested 3 weeks."
 
@@ -411,4 +475,4 @@ async def test_default_places_follow_the_server_language(hass) -> None:
     store = VitolaData(hass)
     await store.async_load()
     assert sorted(p["name"] for p in store.data["places"].values()) == ["Hemma (inomhus)", "Hemma (utomhus)"]
-    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)"}
+    assert default_place_names("indoor") == {"Home (indoor)", "Hemma (inomhus)", "Casa (interior)"}

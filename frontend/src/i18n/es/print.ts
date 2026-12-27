@@ -1,0 +1,55 @@
+import type en from "../en/print.ts";
+import type { Translated } from "../types.ts";
+
+export default {
+  groupingLocation: "Dónde está",
+  groupingBrand: "Por marca",
+  groupingMenu: "Menú",
+  helpLocation: "Por humidor, estante y compartimento: una lista para la puerta del humidor.",
+  helpBrand: "Todos los puros por marca, estén donde estén: la lista maestra de un coleccionista.",
+  helpMenu: "Marca, puro, tamaño, fortaleza y tu puntuación, para dársela a un invitado. Sin precios, cantidades ni lugares.",
+  titleLocation: "Qué hay en el humidor",
+  titleBrand: "Colección",
+  titleMenu: "Menú de puros",
+  colCigar: "Puro",
+  colSize: "Tamaño",
+  colWrapper: "Capa",
+  colStrength: "Fortaleza",
+  colCount: "Cantidad",
+  colLocation: "Ubicación",
+  colDateIn: "Desde",
+  colRested: "Reposo",
+  colPrice: "Por puro",
+  colScore: "Mi puntuación",
+  style: "Estilo",
+  humidors: "Humidores",
+  columns: "Columnas",
+  thumbnails: "Miniaturas",
+  prices: "Precios (por puro, y el valor en los totales)",
+  heading: "Encabezado",
+  title: "Título",
+  dateLine: "La fecha de hoy debajo del título",
+  print: "Imprimir",
+  shareFile: "Compartir archivo…",
+  saveFile: "Guardar como archivo",
+  appIos:
+    "La app de Home Assistant no puede imprimir. Comparte o guarda el archivo y ábrelo en Safari (o Archivos) para imprimirlo o guardarlo como PDF; o abre Vitola en el navegador de tu teléfono e imprime desde ahí.",
+  appAndroid:
+    "La app de Home Assistant no puede imprimir. Guarda el archivo y ábrelo en Chrome para imprimirlo o guardarlo como PDF; o abre Vitola en el navegador de tu teléfono e imprime desde ahí.",
+  browserHint: "El cuadro de impresión de tu navegador también puede guardarlo como PDF; elige A4 o Carta ahí.",
+  madeHere: "Hecho en este dispositivo; Vitola no lo envía a ningún lado.",
+  preview: "Vista previa de impresión",
+  noShelf: "Sin estante",
+  otherBrand: "Otra",
+  cigarKinds: { one: "{count} puro distinto", other: "{count} puros distintos" },
+  noPrices: "Sin precios",
+  unpriced: { one: "{count} puro sin precio", other: "{count} puros sin precio" },
+  empty: "No hay nada en existencia.",
+  restedYears: { one: "{count} año", other: "{count} años" },
+  restedMonths: { one: "{count} mes", other: "{count} meses" },
+  restedWeeks: { one: "{count} semana", other: "{count} semanas" },
+  restedDays: { one: "{count} día", other: "{count} días" },
+} satisfies Translated<typeof en>;
+
+/** Keys whose Spanish is intentionally the same as the English. */
+export const same: string[] = [];

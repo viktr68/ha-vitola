@@ -4,13 +4,12 @@ import * as backend from "./backend.ts";
 import { en } from "./en/index.ts";
 import { register } from "./index.ts";
 import { registerBackend } from "./messages.ts";
-import { sv } from "./sv/index.ts";
-import type { Area } from "./types.ts";
+import { TRANSLATED } from "./translated.ts";
 
 register("en", en);
-register("sv", sv as Record<string, Area>);
+for (const [lang, { areas }] of Object.entries(TRANSLATED)) register(lang, areas);
 
-for (const lang of ["en", "sv"]) {
+for (const lang of ["en", ...Object.keys(TRANSLATED)]) {
   const table = backend as unknown as Record<string, Record<string, string>>;
   const strings: Record<string, Record<string, string>> = {};
   const prefix = `strings_${lang}_`;

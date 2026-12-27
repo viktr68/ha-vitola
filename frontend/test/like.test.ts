@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import "../src/i18n/all.ts";
 import * as backend from "../src/i18n/backend.ts";
 import enFlavor from "../src/i18n/en/flavor.ts";
+import esFlavor from "../src/i18n/es/flavor.ts";
 import svFlavor from "../src/i18n/sv/flavor.ts";
 import { setLanguageCode } from "../src/i18n/index.ts";
 import { messageText } from "../src/i18n/messages.ts";
@@ -14,6 +15,7 @@ test("the backend's flavor words are the panel's flavor wheel (groups lower-case
   for (const [wheel, strings] of [
     [enFlavor, backend.strings_en_flavor],
     [svFlavor, backend.strings_sv_flavor],
+    [esFlavor, backend.strings_es_flavor],
   ] as const) {
     const expected = Object.fromEntries(
       Object.entries(wheel as Record<string, string>)

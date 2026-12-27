@@ -38,7 +38,7 @@ const currentLanguage = (): string => {
   return LANGUAGES[lang] ? lang : "en";
 };
 
-/** The Vitola language for a HA language tag: exact, else its base ("sv-FI" -> "sv"), else English. */
+/** The Vitola language for a HA language tag: exact, else its base ("sv-FI" -> "sv", "es-419" -> "es"), else English. */
 export function pickLanguage(tag: string | null | undefined): string {
   const lower = (tag || "en").toLowerCase().replace("_", "-");
   if (LANGUAGES[lower]) return lower;
@@ -55,7 +55,7 @@ export function setLanguageCode(tag: string | null | undefined): void {
   shared[SHARED] = pickLanguage(tag);
 }
 
-/** The language texts are in now ("en", "sv"). */
+/** The language texts are in now ("en", "sv", "es"). */
 export const language = (): string => currentLanguage();
 
 function find(lang: string, key: string): Text | undefined {

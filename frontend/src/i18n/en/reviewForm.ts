@@ -33,7 +33,7 @@ export default {
   burn: "Burn",
   ash: "Ash",
   ashColor: "Ash color",
-  ashColorPlaceholder: "Light grey",
+  ashColorPlaceholder: "Light gray",
   ashHeld: "Ash held",
   ashHeldPlaceholder: "1 inch",
   wrapper: "Wrapper",

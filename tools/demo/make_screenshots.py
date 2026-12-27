@@ -132,7 +132,7 @@ class HA:
         return await r.json()
 
 
-async def onboard(base: str) -> dict:
+async def onboard(base: str, language: str = "en") -> dict:
     """Create the demo user (a random password nobody needs) and finish onboarding."""
     cid = base + "/"
     async with aiohttp.ClientSession() as s:
@@ -145,7 +145,7 @@ async def onboard(base: str) -> dict:
             await asyncio.sleep(0.5)
         else:
             raise RuntimeError("Home Assistant did not start; see tools/demo/.work/hass.log")
-        r = await s.post(base + "/api/onboarding/users", json={"client_id": cid, "name": "Alex", "username": "alex", "password": secrets.token_urlsafe(18), "language": "en"})
+        r = await s.post(base + "/api/onboarding/users", json={"client_id": cid, "name": "Alex", "username": "alex", "password": secrets.token_urlsafe(18), "language": language})
         r = await s.post(base + "/auth/token", data={"grant_type": "authorization_code", "code": (await r.json())["auth_code"], "client_id": cid})
         auth = await r.json()
         h = {"Authorization": "Bearer " + auth["access_token"]}
@@ -299,15 +299,16 @@ async def start_smoke(ha: HA, ids: dict) -> str:
     return s["id"]
 
 
-def shoot(base: str, out: Path, shots: list[dict]) -> None:
+def shoot(base: str, out: Path, shots: list[dict], language: str = "en") -> None:
     (WORK / "shots.json").write_text(json.dumps(shots))
-    subprocess.run(["node", str(HERE / "shoot.mjs"), base, str(WORK / "auth.json"), str(out), str(WORK / "shots.json"), str(WORK)], check=True)
+    subprocess.run(["node", str(HERE / "shoot.mjs"), base, str(WORK / "auth.json"), str(out), str(WORK / "shots.json"), str(WORK), language], check=True)
 
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=REPO / "docs" / "screenshots")
     parser.add_argument("--port", type=int, default=8125)
+    parser.add_argument("--language", default="en", help="show the demo in this Home Assistant language (e.g. sv, es-419) to check a translation; clicks that look for English text are skipped")
     parser.add_argument("--keep", action="store_true", help="leave the demo running afterwards (Ctrl+C stops it)")
     args = parser.parse_args()
     base = f"http://127.0.0.1:{args.port}"
@@ -321,7 +322,7 @@ async def main() -> None:
 
     hass = subprocess.Popen([str(Path(sys.executable).parent / "hass"), "-c", str(config)], stdout=(WORK / "hass.log").open("w"), stderr=subprocess.STDOUT)
     try:
-        auth = await onboard(base)
+        auth = await onboard(base, args.language)
         (WORK / "auth.json").write_text(json.dumps(auth))
         (WORK / "auth.json").chmod(0o600)
         async with HA(base, auth) as ha:
@@ -338,12 +339,12 @@ async def main() -> None:
                 {"name": "stats", "path": "/vitola/stats", "js": scroll % "Smoking"},
                 {"name": "climate", "path": "/vitola/humidor/" + ids["humidors"]["cab"] + "/climate", "js": "byText('30 days').click();", "after": 3000},
                 {"name": "pick", "path": "/vitola/pick", "js": "byText('About an hour').click(); await wait(1500); " + scroll % "Something like…"},
-            ])
+            ], args.language)
             session = await start_smoke(ha, ids)
             shoot(base, args.out, [
                 {"name": "live-smoke", "path": "/vitola/smoke/" + session},
                 {"name": "cards", "path": "/cigar-lounge/cigars", "width": 1440, "height": 860, "wait": 7000},
-            ])
+            ], args.language)
         print(f"Screenshots are in {args.out}")
         if args.keep:
             print(f"The demo is running at {base}. It has no password to type: open it with the tokens in tools/demo/.work/auth.json, or stop with Ctrl+C.")

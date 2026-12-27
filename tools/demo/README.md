@@ -16,7 +16,7 @@ What it does:
 4. Captures the screens with headless Chrome: eight phone-sized (750×1624) and the dashboard (2880×1720).
 5. Stops Home Assistant.
 
-Options: `--out DIR` saves somewhere else, `--port N` uses another port, `--keep` leaves the demo running until Ctrl+C.
+Options: `--out DIR` saves somewhere else, `--language CODE` shows everything in another language to check a translation (use it with `--out`, so the README's screenshots stay English), `--port N` uses another port, `--keep` leaves the demo running until Ctrl+C.
 
 To add or change a screen, edit the two `shoot(...)` lists at the end of `make_screenshots.py`: a name, a path, and optionally a line of JavaScript to click or scroll first. To change the collection, edit the tables at the top.
 
