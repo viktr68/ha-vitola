@@ -4,7 +4,7 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: 0.16, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English, Swedish, Spanish and German. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
+> **Status: 0.17, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English, Swedish, Spanish and German. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
@@ -12,6 +12,11 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
   <img src="docs/screenshots/review.jpg" alt="A review: score, summary and flavors by third" width="200">
   <img src="docs/screenshots/journal.jpg" alt="The journal: every smoke, searchable, with scores and favorites" width="200">
   <img src="docs/screenshots/stats.jpg" alt="Stats: smokes per month and a smoking calendar" width="200">
+  <img src="docs/screenshots/pick.jpg" alt="What should I smoke?: a pick for the time you have, with the reasons" width="200">
+  <img src="docs/screenshots/live-smoke.jpg" alt="A live smoke: the time since lit, and flavors for each third" width="200">
+  <img src="docs/screenshots/climate.jpg" alt="A humidor's climate: humidity and temperature over 30 days" width="200">
+  <br>
+  <img src="docs/screenshots/cards.jpg" alt="The seven dashboard cards" width="800">
 </p>
 
 ## What it does
