@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run texts && tsc --noEmit && esbuild src/vitola-panel.ts src/vitola-card.ts --bundle --format=esm --minify --target=es2022 --outdir=../custom_components/vitola/frontend",
-    "watch": "esbuild src/vitola-panel.ts src/vitola-card.ts --bundle --format=esm --target=es2022 --outdir=../custom_components/vitola/frontend --watch",
+    "build": "npm run texts && tsc --noEmit && node build.mjs",
+    "watch": "npm run texts && node build.mjs --watch",
     "typecheck": "npm run texts && tsc --noEmit",
     "test": "npm run texts && node --test \"test/*.test.ts\"",
     "texts": "node scripts/backend-texts.mjs"

@@ -4,6 +4,7 @@
 // one humidor with its live climate. Read-only; a tap on a cigar opens it in
 // the Vitola panel. The other cards live in their own card-*.ts files.
 
+import "./ready.ts";
 import "./i18n/cards.ts";
 import { define } from "./define";
 import { setLanguage, t } from "./i18n/index.ts";
@@ -96,8 +97,10 @@ class VitolaHumidorCard extends LitElement {
     this._detach = undefined;
   }
 
-  protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has("hass")) setLanguage(this.hass);
+  protected scheduleUpdate(): void | Promise<unknown> {
+    // Draw once the user's language is here (SPEC §6c).
+    const wait = setLanguage(this.hass);
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected updated(changed: Map<string, unknown>) {

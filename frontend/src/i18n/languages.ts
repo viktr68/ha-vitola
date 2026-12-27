@@ -1,0 +1,9 @@
+// The languages besides English. Each is a file of its own that a bundle fetches when a user needs it
+// (load.ts, build.mjs, SPEC §6c). Imports nothing: the bundles, the build and the tests all read it.
+
+export const CODES: readonly string[] = ["sv", "es", "de"];
+
+/** The areas the dashboard cards use; their language files hold only these. */
+export const CARD_AREAS = ["aging", "card", "common", "door", "enum", "flavor", "humidors", "pace", "panel", "photos"] as const;
+/** The strings/<lang>.json sections the dashboard cards use. */
+export const CARD_SECTIONS = ["photo", "picker"] as const;

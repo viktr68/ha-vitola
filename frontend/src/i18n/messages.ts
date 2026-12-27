@@ -1,22 +1,14 @@
 // Texts the backend sends as keys: errors (translations/<lang>.json "exceptions",
 // HA's own mechanism) and other messages (strings/<lang>.json). Both are copied from the
-// integration's files at build time (backend.ts, generated), so there is one copy of each (SPEC §6c).
+// integration's files at build time (backend/<lang>.ts, generated), so there is one copy of each (SPEC §6c).
 
 import { language, type Message } from "./index.ts";
-
-const EXCEPTIONS: Record<string, Record<string, string>> = {};
-const STRINGS: Record<string, Record<string, Record<string, string>>> = {};
-
-/** Add backend texts for a language: exception messages, and strings/<lang>.json sections. */
-export function registerBackend(lang: string, exceptions: Record<string, string>, strings: Record<string, Record<string, string>>): void {
-  EXCEPTIONS[lang] = { ...EXCEPTIONS[lang], ...exceptions };
-  STRINGS[lang] = { ...STRINGS[lang], ...strings };
-}
+import { store } from "./store.ts";
 
 function template(lang: string, key: string): string | undefined {
   const dot = key.indexOf(".");
-  if (dot < 0) return EXCEPTIONS[lang]?.[key];
-  return STRINGS[lang]?.[key.slice(0, dot)]?.[key.slice(dot + 1)];
+  if (dot < 0) return store.texts[lang]?.exceptions[key];
+  return store.texts[lang]?.strings[key.slice(0, dot)]?.[key.slice(dot + 1)];
 }
 
 const isMessage = (v: unknown): v is Message =>

@@ -1,8 +1,7 @@
 // More like this (SPEC §9k): the why line's flavor words and the cigars "Something like…" offers. Run: npm test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import "../src/i18n/all.ts";
-import * as backend from "../src/i18n/backend.ts";
+import { BACKEND } from "../src/i18n/all.ts";
 import enFlavor from "../src/i18n/en/flavor.ts";
 import deFlavor from "../src/i18n/de/flavor.ts";
 import esFlavor from "../src/i18n/es/flavor.ts";
@@ -14,10 +13,10 @@ import type { Index } from "../src/api.ts";
 
 test("the backend's flavor words are the panel's flavor wheel (groups lower-cased)", () => {
   for (const [wheel, strings] of [
-    [enFlavor, backend.strings_en_flavor],
-    [svFlavor, backend.strings_sv_flavor],
-    [esFlavor, backend.strings_es_flavor],
-    [deFlavor, backend.strings_de_flavor],
+    [enFlavor, BACKEND.en.flavor],
+    [svFlavor, BACKEND.sv.flavor],
+    [esFlavor, BACKEND.es.flavor],
+    [deFlavor, BACKEND.de.flavor],
   ] as const) {
     const expected = Object.fromEntries(
       Object.entries(wheel as Record<string, string>)

@@ -1,0 +1,54 @@
+// Builds what Home Assistant serves (SPEC §6c): the panel and the card bundle with English inside, and
+// languages/<bundle>-<code>.js for every other language, fetched only by users of that language.
+// `--watch` rebuilds the two bundles as their source changes; restart it after changing a language file.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build, context } from "esbuild";
+import { CARD_AREAS, CARD_SECTIONS, CODES } from "./src/i18n/languages.ts";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const outdir = fileURLToPath(new URL("../custom_components/vitola/frontend/", import.meta.url));
+const watch = process.argv.includes("--watch");
+const options = { bundle: true, format: "esm", target: "es2022", minify: !watch, logLevel: "info" };
+
+/** A language file's source: its default export is the texts (store.ts, `Texts`). */
+const SOURCES = {
+  panel: (lang) => `
+    import { ${lang} as areas } from "./src/i18n/${lang}/index.ts";
+    import * as backend from "./src/i18n/backend/${lang}.ts";
+    const { exceptions, ...strings } = backend;
+    export default { areas, exceptions, strings };`,
+  card: (lang) => `
+    ${CARD_AREAS.map((area) => `import area_${area} from "./src/i18n/${lang}/${area}.ts";`).join("\n")}
+    import { exceptions, ${CARD_SECTIONS.join(", ")} } from "./src/i18n/backend/${lang}.ts";
+    export default { areas: { ${CARD_AREAS.map((area) => `${area}: area_${area}`).join(", ")} }, exceptions, strings: { ${CARD_SECTIONS.join(", ")} } };`,
+};
+
+const hashes = {};
+await Promise.all(
+  Object.entries(SOURCES).flatMap(([bundle, source]) =>
+    CODES.map(async (lang) => {
+      const name = `${bundle}-${lang}`;
+      const outfile = `${outdir}languages/${name}.js`;
+      await build({
+        ...options,
+        stdin: { contents: source(lang), resolveDir: here, sourcefile: `${name}.ts`, loader: "ts" },
+        outfile,
+      });
+      hashes[name] = createHash("sha256").update(readFileSync(outfile)).digest("hex").slice(0, 12);
+    }),
+  ),
+);
+// A language that was removed leaves no file behind.
+for (const file of readdirSync(`${outdir}languages`)) if (!(file.replace(/\.js$/, "") in hashes)) rmSync(`${outdir}languages/${file}`);
+
+const bundles = {
+  ...options,
+  entryPoints: [`${here}src/vitola-panel.ts`, `${here}src/vitola-card.ts`],
+  outdir,
+  // In a fixed order, so the same source always builds the same bundle.
+  define: { __LANGUAGE_FILES__: JSON.stringify(Object.fromEntries(Object.entries(hashes).sort())) },
+};
+if (watch) await (await context(bundles)).watch();
+else await build(bundles);

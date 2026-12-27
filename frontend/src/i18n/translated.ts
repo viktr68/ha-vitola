@@ -1,6 +1,5 @@
-// Every language besides English, with the keys each leaves the same as English on purpose (SPEC §6c).
-// A new language is a folder like sv/, one entry here, its card areas in cards.ts, and its code in
-// scripts/backend-texts.mjs. The tests then cover it like the others.
+// Every language besides English, with the keys each leaves the same as English on purpose, for the tests
+// (SPEC §6c, which has the steps to add one). Not in any bundle.
 
 import { de, same as deSame } from "./de/index.ts";
 import { es, same as esSame } from "./es/index.ts";

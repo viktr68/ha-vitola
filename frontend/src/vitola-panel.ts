@@ -1,6 +1,6 @@
 // The Vitola sidebar panel: loads data, keeps it live, and shows the current screen.
 
-import "./i18n/all.ts";
+import "./i18n/panel.ts";
 import { define } from "./define";
 import { setLanguage } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
@@ -96,8 +96,10 @@ class VitolaPanel extends LitElement {
     this._unsub = undefined;
   }
 
-  protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has("hass")) setLanguage(this.hass);
+  protected scheduleUpdate(): void | Promise<unknown> {
+    // Draw once the user's language is here (SPEC §6c).
+    const wait = setLanguage(this.hass);
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -122,6 +124,7 @@ class VitolaPanel extends LitElement {
       this._index = new Index(await api.data(this.hass));
       this._error = "";
     } catch (err) {
+      await setLanguage(this.hass);
       this._error = errorText(err);
     }
   }

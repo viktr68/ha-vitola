@@ -1,18 +1,15 @@
-// The panel's languages: every area, and every backend text it can show. Import first.
+// Every language at once, for the tests. Not in any bundle: those fetch a language when it is used (load.ts).
 
-import * as backend from "./backend.ts";
+import * as de from "./backend/de.ts";
+import * as enTexts from "./backend/en.ts";
+import * as es from "./backend/es.ts";
+import * as sv from "./backend/sv.ts";
 import { en } from "./en/index.ts";
-import { register } from "./index.ts";
-import { registerBackend } from "./messages.ts";
+import { register } from "./store.ts";
 import { TRANSLATED } from "./translated.ts";
 
-register("en", en);
-for (const [lang, { areas }] of Object.entries(TRANSLATED)) register(lang, areas);
+export const BACKEND: Record<string, { exceptions: Record<string, string> } & Record<string, Record<string, string>>> = { en: enTexts, sv, es, de };
 
-for (const lang of ["en", ...Object.keys(TRANSLATED)]) {
-  const table = backend as unknown as Record<string, Record<string, string>>;
-  const strings: Record<string, Record<string, string>> = {};
-  const prefix = `strings_${lang}_`;
-  for (const [name, texts] of Object.entries(table)) if (name.startsWith(prefix)) strings[name.slice(prefix.length)] = texts;
-  registerBackend(lang, table[`exceptions_${lang}`], strings);
+for (const [lang, { exceptions, ...strings }] of Object.entries(BACKEND)) {
+  register(lang, { areas: lang === "en" ? en : TRANSLATED[lang].areas, exceptions, strings });
 }

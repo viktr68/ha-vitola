@@ -28,6 +28,7 @@ async function load(hass: Hass) {
     current = new Index(await api.data(hass));
     lastError = "";
   } catch (err: any) {
+    await setLanguage(hass);
     lastError = errorOf(err);
   }
   listeners.forEach((l) => l(current, lastError));
@@ -154,8 +155,10 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
     this._detach = undefined;
   }
 
-  protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has("hass")) setLanguage(this.hass);
+  protected scheduleUpdate(): void | Promise<unknown> {
+    // Draw once the user's language is here (SPEC §6c).
+    const wait = setLanguage(this.hass);
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -338,8 +341,10 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
     this._detach = undefined;
   }
 
-  protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has("hass")) setLanguage(this.hass);
+  protected scheduleUpdate(): void | Promise<unknown> {
+    // Draw once the user's language is here (SPEC §6c).
+    const wait = setLanguage(this.hass);
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected updated() {
