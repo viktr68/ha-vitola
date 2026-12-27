@@ -2,6 +2,15 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.18.0
+
+- **French, Dutch, Italian and UK English.** The panel, the dashboard cards, the print list, shared images, entities and errors are now also in these languages. Vitola follows the language in your Home Assistant profile, so there is nothing to set.
+  - **UK English** shows when your profile is set to English (GB): flavour, favourite, colour, ageing.
+  - **Assist** still answers in English in French, Dutch and Italian, and the notification blueprints are still in English.
+  - French, Dutch and Italian are new. If you smoke cigars in one of them and a word reads wrong, please open an issue.
+- **Fixed: crowded headings on a phone.** In languages with longer words, some headings ran into the links beside them (a cigar's reviews, the conditions of a smoke, Import in Settings), and the line that counts your sticks was squeezed into a narrow column. The links now move to the next line when they don't fit.
+- No storage change; updating needs nothing.
+
 ## 0.17.0
 
 - **Spanish and German.** The panel, the dashboard cards, the print list, shared images, entities and errors are now also in Spanish and German. Vitola follows the language in your Home Assistant profile, so there is nothing to set.
