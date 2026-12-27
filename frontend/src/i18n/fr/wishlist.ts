@@ -43,8 +43,6 @@ export default {
   newNeedsBrand: "Le nouveau cigare doit avoir une marque.",
   // The toggle
   onTheWishlist: "Dans vos envies",
-  offerBuyAgain: "Vous le rachèteriez.",
-  wantMore: "En voulez-vous d'autres ?",
 } satisfies Translated<typeof en>;
 
 export const same: string[] = [];

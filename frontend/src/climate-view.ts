@@ -157,7 +157,10 @@ export class VitolaClimateView extends LitElement {
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
         .label=${kind === "humidity"
           ? t("climate.graphLabelTarget", { min: climate.target.min, max: climate.target.max })
-          : t("climate.graphLabel")}
+          : climate.humidity?.points?.length
+            ? "" // said once, above the humidity graph
+            : t("climate.graphLabel")}
+        .heading=${title}
       ></vitola-climate-graph>
       <p class="figure">${stabilityText(this.hass, climate, sensor, kind)}</p>
     `;

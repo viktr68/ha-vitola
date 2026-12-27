@@ -184,7 +184,7 @@ export class VitolaSmokeView extends LitElement {
     return html`
       <div class="card live">
         <div class="clock" role="timer" aria-label=${t("smoke.clockLabel")}>${clockText(now - started)}</div>
-        <div class="now">${thirdTitle(current)}${current !== "first" ? html` · ${t("smoke.since", { time: time(s.thirds_at[current]) })}` : nothing}</div>
+        <div class="now">${thirdTitle(current)}</div>
         <div class="muted">
           ${t("smoke.lit", { time: time(s.started_at) })}${place ? html` · ${place.name}` : nothing}${s.setting && s.setting !== place?.setting ? html` · ${enumLabel("setting", s.setting).toLowerCase()}` : nothing}
           <button class="link" @click=${() => (this._editing = !this._editing)}>${this._editing ? t("common.done") : t("smoke.change")}</button>

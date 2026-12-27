@@ -10,7 +10,6 @@ export default {
   overText: "Hij is afgerond of geannuleerd, misschien op een ander apparaat.",
   toJournal: "Naar het rookdagboek",
   clockLabel: "Tijd sinds het aansteken",
-  since: "sinds {time}",
   lit: "Aangestoken om {time}",
   change: "Wijzig",
   finish: "Rond af",

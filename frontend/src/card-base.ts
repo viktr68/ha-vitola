@@ -4,9 +4,11 @@
 import { LitElement, html, css, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from "lit";
 import { setLanguage, t, type Key } from "./i18n/index.ts";
 import { errorText } from "./i18n/messages.ts";
-import { api, Index, type Hass } from "./api";
+import { api, Index, type Cigar, type Hass } from "./api";
+import { on, SCORES, scoresOf, showsPublished, showsYours, type Scores } from "./card-options.ts";
 import { navigate, PREFIX, toPath, type Route } from "./nav";
 import "./photos";
+import { smallBadges } from "./score-badge";
 
 // ----- one data load and subscription for every card on the page -------------------------
 
@@ -61,9 +63,9 @@ export function attach(hass: Hass, listener: Listener): () => void {
 
 /**
  * A card's header (SPEC §9a): the title, which opens the card's own screen when it has one,
- * and the "Vitola" link to the panel's main page.
+ * and the "Vitola" link to the panel's main page, unless the card hides it.
  */
-export function cardHead(el: HTMLElement, title: string, route: Route | undefined) {
+export function cardHead(el: HTMLElement, title: string, route: Route | undefined, link = true) {
   const go = (e: Event, to: Route) => {
     e.preventDefault();
     navigate(el, to);
@@ -72,7 +74,9 @@ export function cardHead(el: HTMLElement, title: string, route: Route | undefine
     ${route
       ? html`<a class="title" href=${PREFIX + toPath(route)} @click=${(e: Event) => go(e, route)}>${title}</a>`
       : html`<div class="title">${title}</div>`}
-    <a class="open" href=${PREFIX} title=${t("card.openVitola")} @click=${(e: Event) => go(e, { view: "humidors" })}>Vitola</a>
+    ${link
+      ? html`<a class="open" href=${PREFIX} title=${t("card.openVitola")} @click=${(e: Event) => go(e, { view: "humidors" })}>Vitola</a>`
+      : nothing}
   </div>`;
 }
 
@@ -105,12 +109,51 @@ export const headStyles = css`
   }
 `;
 
+/** The aging badge (aging.ts), in the cards' size. */
+export const agingStyles = css`
+    .aging {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16px;
+      padding: 1px 7px;
+      border-radius: 9px;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+    }
+    .aging.fresh {
+      color: var(--info-color, #039be5);
+    }
+    .aging.resting {
+      color: var(--warning-color, #ffa600);
+    }
+    .aging.ready {
+      color: var(--text-primary-color, #fff);
+      background: var(--success-color, #43a047);
+      border-color: var(--success-color, #43a047);
+    }
+    .aging.closing {
+      color: var(--text-primary-color, #fff);
+      background: var(--warning-color, #ffa600);
+      border-color: var(--warning-color, #ffa600);
+    }
+    .aging.past {
+      color: var(--text-primary-color, #fff);
+      background: var(--error-color, #db4437);
+      border-color: var(--error-color, #db4437);
+    }
+`;
+
 // ----- the cards ------------------------------------------------------------------------
 
 export interface BaseConfig {
   type: string;
   title?: string;
   show_photos?: boolean;
+  /** The "Vitola" link in the header; the title opens the panel either way. */
+  show_link?: boolean;
+  /** Which score badges show, on the cards that have them. */
+  scores?: Scores;
 }
 
 /** A read-only card on the shared data. Subclasses render the body. */
@@ -184,6 +227,15 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
       : html`<span class="thumb blank"></span>`;
   }
 
+  /** The score badges the card's `scores` option allows. */
+  protected badges(index: Index, cigar: Cigar | undefined, yours: number | null | undefined) {
+    const scores = scoresOf(this._config);
+    return smallBadges(index.settings, {
+      cigar: showsPublished(scores) ? cigar : undefined,
+      yours: showsYours(scores) ? yours : null,
+    });
+  }
+
   render() {
     if (!this._config) return nothing;
     const content = this._error
@@ -192,13 +244,14 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
         ? this.body(this._index)
         : html`<div class="muted">${t("common.loading")}</div>`;
     return html`<ha-card>
-      ${cardHead(this, this._config.title || this.defaultTitle(), this._index && this.titleRoute(this._index))}
+      ${cardHead(this, this._config.title || this.defaultTitle(), this._index && this.titleRoute(this._index), on(this._config.show_link))}
       ${content}
     </ha-card>`;
   }
 
   static styles: CSSResultGroup = [
     headStyles,
+    agingStyles,
     css`
     :host {
       display: block;
@@ -277,37 +330,6 @@ export abstract class VitolaCard<C extends BaseConfig> extends LitElement {
       background: var(--primary-color);
       color: var(--text-primary-color, #fff);
       border-color: var(--primary-color);
-    }
-    .aging {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 500;
-      line-height: 16px;
-      padding: 1px 7px;
-      border-radius: 9px;
-      white-space: nowrap;
-      border: 1px solid currentColor;
-    }
-    .aging.fresh {
-      color: var(--info-color, #039be5);
-    }
-    .aging.resting {
-      color: var(--warning-color, #ffa600);
-    }
-    .aging.ready {
-      color: var(--text-primary-color, #fff);
-      background: var(--success-color, #43a047);
-      border-color: var(--success-color, #43a047);
-    }
-    .aging.closing {
-      color: var(--text-primary-color, #fff);
-      background: var(--warning-color, #ffa600);
-      border-color: var(--warning-color, #ffa600);
-    }
-    .aging.past {
-      color: var(--text-primary-color, #fff);
-      background: var(--error-color, #db4437);
-      border-color: var(--error-color, #db4437);
     }
   `,
   ];
@@ -413,6 +435,29 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
     </label>`;
   }
 
+  /** The "Show" section: one switch per part of the card. */
+  protected shows(...switches: unknown[]) {
+    return html`<div class="field">
+      ${t("card.editorShow")}
+      <div class="ticks">${switches}</div>
+    </div>`;
+  }
+
+  /** The switch for the "Vitola" link every card has. */
+  protected linkCheck() {
+    return this.check("show_link" as keyof C & string, t("card.showLink"));
+  }
+
+  /** Which score badges show; `fallback` is what the card shows with the option unset. */
+  protected scoresField(fallback: Scores = "both") {
+    return this.select<Scores>(
+      "scores" as keyof C & string,
+      t("card.showScores"),
+      SCORES.map((s) => [s, t(`card.scores_${s}`)] as [Scores, string]),
+      fallback,
+    );
+  }
+
   /** Several ticks for a list option; none ticked leaves it out. */
   protected ticks(key: keyof C & string, title: string, options: [string, string][]) {
     const list = (this._config[key] as string[] | undefined) ?? [];
@@ -490,6 +535,9 @@ export abstract class VitolaCardEditor<C extends BaseConfig> extends LitElement 
     }
   `;
 }
+
+/** "sticks" as a switch's label: "Sticks". */
+export const cap = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 /**
  * Offer a card in the dashboard card picker. The name and description are read when the picker opens,

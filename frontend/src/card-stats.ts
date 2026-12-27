@@ -6,13 +6,14 @@ import { define } from "./define";
 import { html, css, nothing, type PropertyDeclarations } from "lit";
 import { api, type Index, type Stats, type StatsPeriod } from "./api";
 import { firstWhy, outWhy, scoreOnScale } from "./attention-text";
-import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
+import { STATS_TILES, statsTiles, type StatsTile, type StatsTileConfig } from "./card-options.ts";
+import { cap, VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
 import { cigarName, money, t } from "./format";
+import type { Key } from "./i18n/index.ts";
 import { navigate, type Route } from "./nav";
 
-interface StatsCardConfig extends BaseConfig {
+interface StatsCardConfig extends BaseConfig, StatsTileConfig {
   period?: StatsPeriod;
-  show_tiles?: boolean;
   show_smoke_first?: boolean;
   show_running_out?: boolean;
   lines?: number;
@@ -37,11 +38,12 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
   }
 
   static getStubConfig(): Partial<StatsCardConfig> {
-    return {};
+    // A new card leaves out what the collection is worth; it is a switch away.
+    return { show_link: false, show_value: false };
   }
 
   protected defaults() {
-    return { period: "12m" as const, show_tiles: true, show_smoke_first: true, show_running_out: true, lines: 3 };
+    return { period: "12m" as const, show_smoke_first: true, show_running_out: true, lines: 3 };
   }
 
   protected defaultTitle() {
@@ -62,7 +64,7 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
 
   getCardSize() {
     const lists = (this._config.show_smoke_first !== false ? 1 : 0) + (this._config.show_running_out !== false ? 1 : 0);
-    return 1 + (this._config.show_tiles !== false ? 2 : 0) + lists * (1 + this.lineCount);
+    return 1 + (statsTiles(this._config).length ? 2 : 0) + lists * (1 + this.lineCount);
   }
 
   protected indexChanged() {
@@ -96,7 +98,7 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
     if (!s) return html`<div class="muted">${t("common.loading")}</div>`;
     const c = this._config;
     return html`
-      ${c.show_tiles !== false ? this.tiles(s) : nothing}
+      ${this.tiles(s)}
       ${c.show_smoke_first !== false
         ? this.list(
             t("card.statsSmokeFirst"),
@@ -121,13 +123,15 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
   private tiles(s: Stats) {
     const value = s.collection.value[0];
     const score = s.smoking.average_score;
-    const tiles: [string, string][] = [
-      [String(s.collection.sticks), t("card.statsSticks")],
-      [String(s.collection.cigars), t("card.statsCigars")],
-      [String(s.smoking.smokes), t(`card.statsSmokes_${this.period}`)],
-      [score == null ? "–" : scoreOnScale(score, s.score_scale), t("card.statsAverage")],
-    ];
-    if (value) tiles.push([this.whole(value.amount, value.currency), t("card.statsValue")]);
+    const all: Record<StatsTile, [string, string] | undefined> = {
+      sticks: [String(s.collection.sticks), t("card.statsSticks")],
+      cigars: [String(s.collection.cigars), t("card.statsCigars")],
+      smokes: [String(s.smoking.smokes), t(`card.statsSmokes_${this.period}`)],
+      average: [score == null ? "–" : scoreOnScale(score, s.score_scale), t("card.statsAverage")],
+      value: value ? [this.whole(value.amount, value.currency), t("card.statsValue")] : undefined,
+    };
+    const tiles = statsTiles(this._config).map((tile) => all[tile]).filter((x): x is [string, string] => !!x);
+    if (!tiles.length) return nothing;
     const open = () => navigate(this, { view: "stats" });
     return html`<div
       class="tiles tap"
@@ -210,8 +214,27 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
 }
 define("vitola-stats-card", VitolaStatsCard);
 
+const TILE_LABEL: Record<StatsTile, Key> = {
+  sticks: "card.statsSticks",
+  cigars: "card.statsCigars",
+  smokes: "card.statsSmokes_all",
+  average: "card.statsAverage",
+  value: "card.statsValue",
+};
+
 class VitolaStatsCardEditor extends VitolaCardEditor<StatsCardConfig> {
+  /** A figure's own switch replaces the older one for all of them, keeping what was shown. */
+  protected change(values: Partial<StatsCardConfig>) {
+    if (STATS_TILES.some((tile) => `show_${tile}` in values)) {
+      const shown = statsTiles(this._config);
+      const each = Object.fromEntries(STATS_TILES.map((tile) => [`show_${tile}`, shown.includes(tile)]));
+      values = { ...each, ...values, show_tiles: undefined };
+    }
+    super.change(values);
+  }
+
   protected fields() {
+    const shown = statsTiles(this._config);
     return html`
       ${this.text("title", t("card.editorTitle"), t("card.statsTitle"))}
       ${this.select<string>(
@@ -220,9 +243,12 @@ class VitolaStatsCardEditor extends VitolaCardEditor<StatsCardConfig> {
         PERIODS.map((p) => [p, t(`card.statsPeriod_${p}`)] as [string, string]),
         "12m",
       )}
-      ${this.check("show_tiles", t("card.statsShowTiles"))}
-      ${this.check("show_smoke_first", t("card.statsShowSmokeFirst"))}
-      ${this.check("show_running_out", t("card.statsShowRunningOut"))}
+      ${this.shows(
+        STATS_TILES.map((tile) => this.check(`show_${tile}`, cap(t(TILE_LABEL[tile])), shown.includes(tile))),
+        this.check("show_smoke_first", t("card.statsSmokeFirst")),
+        this.check("show_running_out", t("card.statsRunningOut")),
+        this.linkCheck(),
+      )}
       ${this.select<number>("lines", t("card.statsLines"), [1, 2, 3, 4, 5].map((n) => [n, String(n)] as [number, string]), 3)}
     `;
   }

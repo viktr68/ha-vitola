@@ -11,7 +11,6 @@ export default {
   overText: "Er wurde beendet oder abgebrochen, vielleicht auf einem anderen Gerät.",
   toJournal: "Zum Rauchtagebuch",
   clockLabel: "Zeit seit dem Anzünden",
-  since: "seit {time}",
   lit: "Angezündet {time}",
   change: "Ändern",
   finish: "Beenden",

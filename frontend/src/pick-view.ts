@@ -4,8 +4,8 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
-import { agingBadge, type AgingState } from "./aging";
-import { cigarName, dateText, enumLabel, errorText, lengthText, t, textOf } from "./format";
+import type { AgingState } from "./aging";
+import { cigarName, dateText, enumLabel, errorText, lengthText, t, textOf, whyText } from "./format";
 import { badgeStyles, smallBadges } from "./score-badge";
 import type { Key, Message } from "./i18n/index.ts";
 import { navigate } from "./nav";
@@ -369,9 +369,8 @@ export class VitolaPickView extends LitElement {
       </div>
       <vitola-cigar-drawing class="drawing" .hass=${this.hass} .cigar=${this.sizeOf(s)} .frame=${frame}></vitola-cigar-drawing>
       ${s.like_reason ? html`<p class="why like">${textOf(s.like_reason)}</p>` : nothing}
-      <p class="why">${textOf(s.reason)}</p>
+      <p class="why">${whyText(s.reason)}</p>
       <div class="facts muted">
-        ${s.aging_state ? html`<span>${agingBadge(s.aging_state)}</span>` : nothing}
         <span>${t("pick.sticksLeft", { count: s.sticks_left })}${s.sticks_here !== s.sticks_left ? " " + t("pick.here", { count: s.sticks_here }) : ""}</span>
         ${s.last_smoked ? html`<span>${t("pick.lastSmoked", { date: dateText(this.hass, s.last_smoked.slice(0, 10)) })}</span>` : nothing}
       </div>

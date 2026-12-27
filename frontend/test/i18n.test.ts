@@ -5,7 +5,7 @@ import { BACKEND } from "../src/i18n/all.ts";
 import { en } from "../src/i18n/en/index.ts";
 import { TRANSLATED } from "../src/i18n/translated.ts";
 import { enumLabel, flavorLabel, pickLanguage, setLanguageCode, t } from "../src/i18n/index.ts";
-import { errorText, messageText } from "../src/i18n/messages.ts";
+import { errorText, messageText, whyText } from "../src/i18n/messages.ts";
 import { restingText, sizeText } from "../src/format.ts";
 import type { Text } from "../src/i18n/types.ts";
 
@@ -153,4 +153,19 @@ test("errors without a Vitola key show their message", () => {
   assert.equal(errorText({ message: "Unauthorized" }), "Unauthorized");
   assert.equal(errorText("boom"), "boom");
   assert.equal(messageText({ key: "no_such_key" }), "no_such_key");
+});
+
+test("a pick's why line leaves the score to its badge", () => {
+  const reason = {
+    key: "picker.reason",
+    params: {
+      parts: {
+        items: [{ key: "picker.favorite" }, { key: "picker.scored_average", params: { score: "92", count: 5 } }, { key: "picker.last_one" }],
+        sep: " · ",
+      },
+    },
+  };
+  assert.equal(whyText(reason), "a favorite · your last one");
+  assert.match(messageText(reason), /92/);
+  assert.equal(whyText("plain text"), "plain text");
 });

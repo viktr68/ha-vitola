@@ -4,18 +4,21 @@
 // card has no undo, so the form is where the stick leaves stock.
 
 import { define } from "./define";
-import { html, css } from "lit";
+import { html, css, nothing } from "lit";
 import { cigarPhotoId, type Holding, type Index } from "./api";
 import { agingState, restStart, type AgingState } from "./aging";
+import { on } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
 import { byPublished, cigarName, t } from "./format";
-import { badgeStyles, smallBadges } from "./score-badge";
+import { badgeStyles } from "./score-badge";
 import { navigate, type Route } from "./nav";
 
 interface SmokeCardConfig extends BaseConfig {
   humidor?: string;
   rows?: number;
   sort?: "recent" | "name" | "rating";
+  show_count?: boolean;
+  show_where?: boolean;
 }
 
 interface Row {
@@ -39,7 +42,8 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
   }
 
   static getStubConfig(): Partial<SmokeCardConfig> {
-    return {};
+    // A new card starts with the names and the buttons; the scores are a switch away.
+    return { show_link: false, scores: "none" };
   }
 
   protected defaults() {
@@ -114,9 +118,10 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
     return rows.map((row) => {
       const open = () => navigate(this, { view: "cigar", id: row.cigarId });
       const h = row.holding;
-      const where = [showWhere ? index.humidors.get(h.humidor_id)?.name : "", h.shelf, h.compartment]
-        .filter(Boolean)
-        .join(" · ");
+      const where = on(this._config.show_where)
+        ? [showWhere ? index.humidors.get(h.humidor_id)?.name : "", h.shelf, h.compartment].filter(Boolean).join(" · ")
+        : "";
+      const facts = [on(this._config.show_count) ? t("common.sticks", { count: row.count }) : "", where].filter(Boolean);
       return html`<div class="line">
         ${this.thumb(cigarPhotoId(index.cigars.get(row.cigarId)))}
         <div
@@ -127,12 +132,9 @@ class VitolaSmokeCard extends VitolaCard<SmokeCardConfig> {
           @keydown=${(e: KeyboardEvent) => e.key === "Enter" && open()}
         >
           <div class="name">${row.name}</div>
-          <div class="muted one">${t("common.sticks", { count: row.count })}${where ? ` · ${where}` : ""}</div>
+          ${facts.length ? html`<div class="muted one">${facts.join(" · ")}</div>` : nothing}
         </div>
-        ${smallBadges(index.settings, {
-          cigar: index.cigars.get(row.cigarId),
-          yours: index.averageScore(index.reviewsOf(row.cigarId)),
-        })}
+        ${this.badges(index, index.cigars.get(row.cigarId), index.averageScore(index.reviewsOf(row.cigarId)))}
         <button @click=${() => navigate(this, { view: "review-form", holdingId: h.id })}>${t("card.smokeButton")}</button>
       </div>`;
     });
@@ -162,7 +164,13 @@ class VitolaSmokeCardEditor extends VitolaCardEditor<SmokeCardConfig> {
       ])}
       ${this.select<number>("rows", t("card.smokeRows"), [3, 5, 8, 10].map((n) => [n, String(n)] as [number, string]), 5)}
       ${this.select<string>("sort", t("card.smokeOrder"), [["recent", t("card.smokeOrderRecent")], ["name", t("card.smokeOrderName")], ["rating", t("card.orderRating")]], "recent")}
-      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
+      ${this.scoresField()}
+      ${this.shows(
+        this.check("show_photos", t("card.showPhotos")),
+        this.check("show_count", t("card.showCount")),
+        this.check("show_where", t("card.showWhere")),
+        this.linkCheck(),
+      )}
     `;
   }
 }

@@ -2,6 +2,24 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Pick what each dashboard card shows.** Every card's editor has a new "Show" section with a switch for each part of the card.
+  - **Every card:** the "Vitola" link in the corner can be hidden (the title still opens Vitola).
+  - **Scores:** published, yours, both or none, on the humidor, Tonight's pick, Smoke one and Wishlist cards.
+  - **Humidor:** humidity, temperature and stick count each have a switch. New: the Ready and Resting badges on each line, and "7 days: 94% in range".
+  - **Stats:** one switch per figure, so you can leave out the value.
+  - **Tonight's pick:** where it is, the why line and the Another button. **Last review:** score, date, place and summary. **Smoke one:** stick count and where it is. **Wishlist:** priority, stock and the Buy button. **Now smoking:** the time lit and the third.
+  - **Your cards stay as they are.** Nothing changes on a card until you change a switch. A card you add from now on starts with fewer parts switched on.
+- **Less text.** Screens no longer say the same thing twice.
+  - **Climate:** the target range and the period are each said once, and so is "Tap for a reading".
+  - **Humidors:** the 7-day line shows only the time in range. The lowest and highest are under Climate.
+  - **What should I smoke? and the Tonight's pick card:** your score is in its badge and "Ready" in the line below, not both in both.
+  - **Reviews and cigar pages:** the line beside Add to wishlist is gone.
+  - **Live smoke:** the time a third started is shown once.
+  - **Stats:** "From your humidors" and "Elsewhere" show only when you have smoked one from elsewhere.
+- No storage change; updating needs nothing.
+
 ## 0.18.0
 
 - **French, Dutch, Italian and UK English.** The panel, the dashboard cards, the print list, shared images, entities and errors are now also in these languages. Vitola follows the language in your Home Assistant profile, so there is nothing to set.

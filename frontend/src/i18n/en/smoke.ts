@@ -9,7 +9,6 @@ export default {
   overText: "It was finished or cancelled, maybe on another device.",
   toJournal: "Go to the journal",
   clockLabel: "Time since it was lit",
-  since: "since {time}",
   lit: "Lit {time}",
   change: "Change",
   finish: "Finish",

@@ -41,8 +41,6 @@ export default {
   pickOrNew: "Välj en cigarr eller lägg till en ny.",
   newNeedsBrand: "Den nya cigarren behöver ett märke.",
   onTheWishlist: "På önskelistan",
-  offerBuyAgain: "Du skulle köpa den igen.",
-  wantMore: "Vill du ha fler av dessa?",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */

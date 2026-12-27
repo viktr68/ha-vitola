@@ -1,7 +1,7 @@
 import type { Cigar, Condition, Hass, Purchase, Settings } from "./api";
 import { enumLabel, prettify, t, type Key } from "./i18n/index.ts";
 
-export { errorText, messageText, textOf } from "./i18n/messages.ts";
+export { errorText, messageText, textOf, whyText } from "./i18n/messages.ts";
 export { enumLabel, flavorLabel, flavorGroupLabel, setLanguage, t } from "./i18n/index.ts";
 
 export const cigarName = (c: Cigar | undefined): string =>

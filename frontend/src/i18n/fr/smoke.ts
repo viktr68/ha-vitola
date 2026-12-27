@@ -10,7 +10,6 @@ export default {
   overText: "Elle a été terminée ou annulée, peut-être sur un autre appareil.",
   toJournal: "Aller au journal",
   clockLabel: "Temps écoulé depuis l'allumage",
-  since: "depuis {time}",
   lit: "Allumé à {time}",
   change: "Modifier",
   finish: "Terminer",

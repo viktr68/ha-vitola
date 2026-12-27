@@ -4,6 +4,7 @@
 import { define } from "./define";
 import { html, nothing } from "lit";
 import { cigarPhotoId, type Index, type Review } from "./api";
+import { on } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
 import { cigarName, t } from "./format";
 import { badgeStyles, smallBadges } from "./score-badge";
@@ -12,6 +13,10 @@ import { navigate, type Route } from "./nav";
 interface ReviewCardConfig extends BaseConfig {
   count?: number;
   only_mine?: boolean;
+  show_score?: boolean;
+  show_date?: boolean;
+  show_place?: boolean;
+  show_summary?: boolean;
 }
 
 const MAX = 10;
@@ -22,7 +27,7 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
   }
 
   static getStubConfig(): Partial<ReviewCardConfig> {
-    return {};
+    return { show_link: false };
   }
 
   protected defaults() {
@@ -71,7 +76,8 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
     const lang = this.hass.locale?.language || this.hass.language;
     const date = new Date(r.started_at).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
     const place = r.place_id ? index.places.get(r.place_id)?.name : undefined;
-    const summary = r.summary.trim().split("\n")[0];
+    const summary = on(this._config.show_summary) ? r.summary.trim().split("\n")[0] : "";
+    const facts = [on(this._config.show_date) ? date : "", on(this._config.show_place) ? place : ""].filter(Boolean);
     return html`<div
       class="line tap"
       role="button"
@@ -82,10 +88,10 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
       ${this.thumb(r.photo_ids[0] ?? cigarPhotoId(cigar))}
       <div class="grow">
         <div class="name">${cigarName(cigar)}</div>
-        <div class="muted one">${[date, place].filter(Boolean).join(" · ")}</div>
+        ${facts.length ? html`<div class="muted one">${facts.join(" · ")}</div>` : nothing}
         ${summary ? html`<div class="one">${summary}</div>` : nothing}
       </div>
-      ${smallBadges(index.settings, { yours: r.score })}
+      ${on(this._config.show_score) ? smallBadges(index.settings, { yours: r.score }) : nothing}
     </div>`;
   }
 
@@ -99,7 +105,14 @@ class VitolaLastReviewCardEditor extends VitolaCardEditor<ReviewCardConfig> {
       ${this.text("title", t("card.editorTitle"), t("card.reviewTitle"))}
       ${this.select<number>("count", t("card.reviewCount"), [1, 2, 3, 5, MAX].map((n) => [n, t("card.reviewLastN", { count: n })] as [number, string]), 1)}
       ${this.check("only_mine", t("card.reviewOnlyMine"), false)}
-      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
+      ${this.shows(
+        this.check("show_photos", t("card.showPhotos")),
+        this.check("show_score", t("card.showScore")),
+        this.check("show_date", t("card.showDate")),
+        this.check("show_place", t("card.showPlace")),
+        this.check("show_summary", t("card.showSummary")),
+        this.linkCheck(),
+      )}
     `;
   }
 }

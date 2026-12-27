@@ -10,7 +10,6 @@ export default {
   overText: "È stata conclusa o annullata, forse su un altro dispositivo.",
   toJournal: "Vai al diario",
   clockLabel: "Tempo dall'accensione",
-  since: "dalle ore {time}",
   lit: "Acceso alle ore {time}",
   change: "Modifica",
   finish: "Concludi",

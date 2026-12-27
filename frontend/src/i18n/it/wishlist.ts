@@ -41,8 +41,6 @@ export default {
   pickOrNew: "Scegli un sigaro o aggiungine uno nuovo.",
   newNeedsBrand: "Il nuovo sigaro deve avere una marca.",
   onTheWishlist: "Nella lista dei desideri",
-  offerBuyAgain: "Lo ricompreresti.",
-  wantMore: "Ne vuoi altri?",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Italian is intentionally the same as the English. */

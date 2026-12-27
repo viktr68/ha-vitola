@@ -41,8 +41,6 @@ export default {
   pickOrNew: "Elige un puro o agrega uno nuevo.",
   newNeedsBrand: "El nuevo puro necesita una marca.",
   onTheWishlist: "En la lista de deseos",
-  offerBuyAgain: "Lo volverías a comprar.",
-  wantMore: "¿Quieres más de estos?",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */

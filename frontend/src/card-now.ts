@@ -2,14 +2,17 @@
 // each was lit and the third being smoked. A row opens the smoke in the panel.
 
 import { define } from "./define";
-import { html, css } from "lit";
+import { html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index, type Session } from "./api";
+import { on } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
 import { cigarName, enumLabel, t } from "./format";
 import { navigate, type Route } from "./nav";
 
 interface NowCardConfig extends BaseConfig {
   only_mine?: boolean;
+  show_lit?: boolean;
+  show_third?: boolean;
 }
 
 /** The third being smoked now. */
@@ -38,7 +41,7 @@ class VitolaNowSmokingCard extends VitolaCard<NowCardConfig> {
   }
 
   static getStubConfig(): Partial<NowCardConfig> {
-    return {};
+    return { show_link: false };
   }
 
   protected defaults() {
@@ -86,8 +89,8 @@ class VitolaNowSmokingCard extends VitolaCard<NowCardConfig> {
       const lit = new Date(s.started_at);
       const facts = [
         people ? personName(this.hass, s.smoked_by) : "",
-        t("card.nowLit", { time: lit.toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" }) }),
-        t("card.nowThird", { third: enumLabel("third", thirdOf(s)) }),
+        on(this._config.show_lit) ? t("card.nowLit", { time: lit.toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" }) }) : "",
+        on(this._config.show_third) ? t("card.nowThird", { third: enumLabel("third", thirdOf(s)) }) : "",
       ].filter(Boolean);
       return html`<div
         class="line tap"
@@ -99,7 +102,7 @@ class VitolaNowSmokingCard extends VitolaCard<NowCardConfig> {
         ${this.thumb(cigarPhotoId(index.cigars.get(s.cigar_id)))}
         <div class="grow">
           <div class="name">${cigarName(index.cigars.get(s.cigar_id))}</div>
-          <div class="muted one">${facts.join(" · ")}</div>
+          ${facts.length ? html`<div class="muted one">${facts.join(" · ")}</div>` : nothing}
         </div>
         <span class="score">${elapsed(now - lit.getTime())}</span>
       </div>`;
@@ -125,7 +128,12 @@ class VitolaNowSmokingCardEditor extends VitolaCardEditor<NowCardConfig> {
     return html`
       ${this.text("title", t("card.editorTitle"), t("card.nowTitle"))}
       ${this.check("only_mine", t("card.nowOnlyMine"), false)}
-      ${this.check("show_photos", t("card.editorShowPhotos"))}
+      ${this.shows(
+        this.check("show_photos", t("card.showPhoto")),
+        this.check("show_lit", t("card.showLit")),
+        this.check("show_third", t("card.showThird")),
+        this.linkCheck(),
+      )}
       <p class="hint">${t("card.nowVisibilityHint")}</p>
     `;
   }

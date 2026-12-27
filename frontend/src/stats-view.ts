@@ -259,8 +259,13 @@ export class VitolaStatsView extends LitElement {
       ${this.tiles([
         [t("stats.tileSmokes"), sm.smokes],
         [t("stats.tileAverageScore"), this.score(sm.average_score)],
-        [t("stats.tileFromHumidors"), sm.from_stock],
-        [t("stats.tileElsewhere"), sm.elsewhere],
+        // All from your humidors: the two would only repeat the total.
+        ...(sm.elsewhere
+          ? ([
+              [t("stats.tileFromHumidors"), sm.from_stock],
+              [t("stats.tileElsewhere"), sm.elsewhere],
+            ] as [string, number][])
+          : []),
       ])}
       ${sm.smokes
         ? html`

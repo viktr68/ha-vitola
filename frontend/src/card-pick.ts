@@ -6,10 +6,10 @@
 import { define } from "./define";
 import { html, css, nothing } from "lit";
 import type { Index } from "./api";
-import { agingBadge } from "./aging";
+import { on, scoresOf, showsYours } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
-import { cigarName, enumLabel, t, textOf, today } from "./format";
-import { badgeStyles, smallBadges } from "./score-badge";
+import { cigarName, enumLabel, t, textOf, today, whyText } from "./format";
+import { badgeStyles } from "./score-badge";
 import { navigate, type Route } from "./nav";
 import type { Suggestion } from "./pick-view";
 
@@ -20,6 +20,9 @@ interface PickCardConfig extends BaseConfig {
   ready_only?: boolean;
   preference?: "liked" | "new";
   include_last?: boolean;
+  show_where?: boolean;
+  show_why?: boolean;
+  show_another?: boolean;
 }
 
 interface SuggestResult {
@@ -61,7 +64,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
   }
 
   static getStubConfig(): Partial<PickCardConfig> {
-    return {};
+    return { show_link: false };
   }
 
   protected defaults() {
@@ -115,9 +118,9 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     }
   }
 
-  // "Another" is kept per day and per options, so a refresh keeps the place.
+  // "Another" is kept per day and per filters, so a refresh keeps the place; what the card shows doesn't move it.
   private get key(): string {
-    const { type, title, show_photos, ...filters } = this._config;
+    const { type, title, show_photos, show_link, show_where, show_why, show_another, scores, ...filters } = this._config;
     return `vitola-pick-card:${JSON.stringify(filters)}`;
   }
 
@@ -152,7 +155,10 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     const cigar = index.cigars.get(s.cigar_id);
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
     const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
-    const scores = smallBadges(index.settings, { cigar, yours: s.average_score });
+    const scores = this.badges(index, cigar, s.average_score);
+    // The why line leaves the score to its badge; without the badge it says it.
+    const why = showsYours(scoresOf(this._config)) ? whyText(s.reason) : textOf(s.reason);
+    const more = list.length > 1 && on(this._config.show_another);
     return html`<div
         class="line tap pick"
         role="button"
@@ -163,14 +169,13 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
         ${this.thumb(s.photo_id)}
         <div class="grow">
           <div class="name">${cigar ? cigarName(cigar) : s.cigar}</div>
-          <div class="muted one">${where}</div>
-          ${s.aging_state ? html`<div>${agingBadge(s.aging_state)}</div>` : nothing}
+          ${on(this._config.show_where) ? html`<div class="muted one">${where}</div>` : nothing}
           ${scores === nothing ? nothing : html`<div class="scores">${scores}</div>`}
         </div>
       </div>
-      <div class="why">${textOf(s.reason)}</div>
+      ${on(this._config.show_why) ? html`<div class="why">${why}</div>` : nothing}
       <div class="buttons">
-        ${list.length > 1 ? html`<button @click=${() => this.another()}>${t("card.pickAnother")}</button>` : nothing}
+        ${more ? html`<button @click=${() => this.another()}>${t("card.pickAnother")}</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>
           ${t("card.pickSmoke")}
         </button>
@@ -196,13 +201,11 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
         font-size: 16px;
         white-space: normal;
       }
-      .aging {
-        margin-top: 4px;
-      }
       .why {
-        margin: 2px 2px 10px;
+        margin: 2px 2px 2px;
       }
       .buttons {
+        margin-top: 8px;
         display: flex;
         justify-content: flex-end;
         gap: 8px;
@@ -237,7 +240,14 @@ class VitolaPickCardEditor extends VitolaCardEditor<PickCardConfig> {
       ])}
       ${this.check("ready_only", t("card.pickReadyOnly"), false)}
       ${this.check("include_last", t("card.pickIncludeLast"), false)}
-      ${this.check("show_photos", t("card.editorShowPhotos"))}
+      ${this.scoresField()}
+      ${this.shows(
+        this.check("show_photos", t("card.showPhoto")),
+        this.check("show_where", t("card.showWhere")),
+        this.check("show_why", t("card.showWhy")),
+        this.check("show_another", t("card.showButton", { name: t("card.pickAnother") })),
+        this.linkCheck(),
+      )}
     `;
   }
 }

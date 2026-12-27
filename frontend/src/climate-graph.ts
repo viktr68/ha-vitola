@@ -41,6 +41,7 @@ export class VitolaClimateGraph extends LitElement {
     locale: { attribute: false },
     color: { attribute: false },
     label: { attribute: false },
+    heading: { attribute: false },
     _width: { state: true },
     _picked: { state: true },
   };
@@ -57,6 +58,8 @@ export class VitolaClimateGraph extends LitElement {
   locale = "en";
   color = "var(--primary-color)";
   label = "";
+  /** What the graph shows, for screen readers. */
+  heading = "";
   _width = 0;
   _picked: number | null = null;
   private _observer?: ResizeObserver;
@@ -156,7 +159,7 @@ export class VitolaClimateGraph extends LitElement {
         height=${HEIGHT}
         viewBox="0 0 ${width} ${HEIGHT}"
         role="img"
-        aria-label=${this.label}
+        aria-label=${[this.heading, this.label].filter(Boolean).join(". ")}
         @pointerdown=${this.pick}
         @pointermove=${this.pick}
       >

@@ -42,6 +42,4 @@ export default {
   newNeedsBrand: "The new cigar needs a brand.",
   // The toggle
   onTheWishlist: "On the wishlist",
-  offerBuyAgain: "You'd buy it again.",
-  wantMore: "Want more of these?",
 };

@@ -53,7 +53,7 @@ export class VitolaWishlistToggle extends LitElement {
             : html`<button class="link" ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.remove(this.hass, entry.id))}>
                 ${t("common.remove")}
               </button>`}`
-      : html`<span class="grow muted">${this.offer ? t("wishlist.offerBuyAgain") : t("wishlist.wantMore")}</span>
+      : html`<span class="grow"></span>
           <button ?disabled=${this._busy} @click=${() => this.run(() => wishlistApi.add(this.hass, { cigar_id: this.cigarId }))}>
             <span class="heart" aria-hidden="true">♡</span> ${t("wishlist.addToWishlist")}
           </button>`;

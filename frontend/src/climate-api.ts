@@ -83,13 +83,6 @@ const PERIOD_LABEL: Record<ClimatePeriod, Key> = {
   "1y": "climate.period1y",
 };
 
-const PERIOD_WORDS: Record<ClimatePeriod, Key> = {
-  "24h": "climate.last24h",
-  "7d": "climate.last7d",
-  "30d": "climate.last30d",
-  "1y": "climate.last1y",
-};
-
 /** The period's name on its button: "7 days". */
 export const periodLabel = (period: ClimatePeriod): string => t(PERIOD_LABEL[period]);
 
@@ -131,7 +124,7 @@ export function startsLate(dataFrom: string | undefined, start: string, slackHou
   return new Date(dataFrom).getTime() - new Date(start).getTime() > slackHours * 3_600_000;
 }
 
-/** The stability figure in plain words, for the graph screen. */
+/** The stability figure in plain words, for the graph screen; the period and the target are already shown above it. */
 export function stabilityText(
   hass: Hass,
   climate: HumidorClimate,
@@ -143,15 +136,14 @@ export function stabilityText(
   const unit = sensor.unit;
   const late = startsLate(f.data_from, climate.start);
   const since = shortDate(hass, f.data_from);
-  const span = late ? t("climate.spanSince", { date: since }) : t(PERIOD_WORDS[climate.period]);
   const figures = { average: valueText(f.average, unit), min: valueText(f.min, unit), max: valueText(f.max, unit) };
   const parts: string[] = [];
   if (kind === "humidity" && f.in_range != null) {
-    const { min, max } = climate.target;
-    parts.push(t("climate.inRange", { percent: Math.round(f.in_range), span, min, max }));
+    const percent = Math.round(f.in_range);
+    parts.push(late ? t("climate.inRangeSince", { percent, date: since }) : t("climate.inRange", { percent }));
     parts.push(t("climate.figures", figures));
   } else {
-    parts.push(late ? t("climate.figuresSince", { ...figures, date: since }) : t("climate.figuresOver", { ...figures, span }));
+    parts.push(late ? t("climate.figuresSince", { ...figures, date: since }) : t("climate.figures", figures));
   }
   if (f.swing && f.swing.value > 0) {
     const value = valueText(f.swing.value, unit);
@@ -164,15 +156,13 @@ export function stabilityText(
   return parts.join(" ");
 }
 
-/** One short line for the humidor's card: "7 days: 94% in range · 64–71%". */
+/** One short line for the humidor's card: "7 days: 94% in range". */
 export function cardLine(climate: HumidorClimate): string {
   const h = climate.humidity?.figures;
   if (!h) return "";
+  if (h.in_range != null) return t("climate.cardInRange", { percent: Math.round(h.in_range) });
   const unit = climate.humidity!.unit;
-  const range = `${valueText(h.min, unit, 0)}–${valueText(h.max, unit, 0)}`;
-  return h.in_range != null
-    ? t("climate.cardInRange", { percent: Math.round(h.in_range), range })
-    : t("climate.cardRange", { range });
+  return t("climate.cardRange", { range: `${valueText(h.min, unit, 0)}–${valueText(h.max, unit, 0)}` });
 }
 
 /** Why a sensor has nothing to show, in words. */

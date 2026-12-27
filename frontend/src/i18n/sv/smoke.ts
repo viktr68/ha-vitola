@@ -10,7 +10,6 @@ export default {
   overText: "Den avslutades eller avbröts, kanske på en annan enhet.",
   toJournal: "Gå till dagboken",
   clockLabel: "Tid sedan den tändes",
-  since: "sedan {time}",
   lit: "Tänd {time}",
   change: "Ändra",
   finish: "Avsluta",

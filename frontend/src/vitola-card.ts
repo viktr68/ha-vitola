@@ -10,7 +10,10 @@ import { define } from "./define";
 import { setLanguage, t } from "./i18n/index.ts";
 import { LitElement, html, css, nothing } from "lit";
 import { api, cigarPhotoId, type Index, type Hass, type Humidor } from "./api";
-import { attach, cardHead, headStyles, listCard, VitolaCardEditor } from "./card-base";
+import { agingBadge } from "./aging";
+import { agingStyles, attach, cap, cardHead, headStyles, listCard, VitolaCardEditor } from "./card-base";
+import { climateShown, humidorScores, on, showsPublished, showsYours, type Scores } from "./card-options.ts";
+import { climateApi } from "./climate-api";
 import "./card-review";
 import "./card-pick";
 import "./card-smoke";
@@ -28,11 +31,21 @@ interface CardConfig {
   humidor?: string;
   title?: string;
   show_shelves?: boolean;
+  /** Humidity and temperature, each with its own switch. `show_climate` is the older switch for both. */
+  show_humidity?: boolean;
+  show_temperature?: boolean;
   show_climate?: boolean;
+  show_sticks?: boolean;
+  /** "7 days: 94% in range" under the readings (SPEC §5a); off unless switched on. */
+  show_in_range?: boolean;
+  /** The aging badge on each line (SPEC §4a); off unless switched on. */
+  show_aging?: boolean;
   show_photos?: boolean;
+  show_link?: boolean;
   /** At most this many cigar lines, then "and N more" (SPEC §9a). */
   rows?: number;
-  /** Small published and household badges per line (SPEC §9m). */
+  /** Small published and household badges per line (SPEC §9m). `show_ratings` is the older switch for both. */
+  scores?: Scores;
   show_ratings?: boolean;
 }
 
@@ -50,11 +63,14 @@ class VitolaHumidorCard extends LitElement {
     _config: { state: true },
     _index: { state: true },
     _error: { state: true },
+    _range: { state: true },
   };
   hass!: Hass;
   _config!: CardConfig;
   _index?: Index;
   _error = "";
+  /** The share of the last 7 days in range, with what it was asked for. */
+  _range?: { key: string; humidorId: string; percent: number | null };
   private _detach?: () => void;
 
   static getConfigElement() {
@@ -65,15 +81,15 @@ class VitolaHumidorCard extends LitElement {
     try {
       const data = await api.data(hass);
       const first = data.humidors.find((h) => !h.archived);
-      return first ? { humidor: first.id } : {};
+      return first ? { humidor: first.id, show_link: false } : { show_link: false };
     } catch {
-      return {};
+      return { show_link: false };
     }
   }
 
   setConfig(config: CardConfig) {
     if (!config) throw new Error(t("card.invalidConfig"));
-    this._config = { show_shelves: true, show_climate: true, show_photos: true, ...config };
+    this._config = { show_shelves: true, show_photos: true, ...config };
   }
 
   getCardSize() {
@@ -115,6 +131,27 @@ class VitolaHumidorCard extends LitElement {
     });
   }
 
+  protected willUpdate() {
+    if (this._config?.show_in_range === true && this._index && this.hass) this.askRange(this._index);
+  }
+
+  /** Asked once per humidor, target and hour: the figure moves slowly (SPEC §5a). */
+  private askRange(index: Index) {
+    const h = pick(index, this._config);
+    if (!h?.humidity_entity) return;
+    const hour = Math.floor(Date.now() / 3_600_000);
+    const key = [h.id, h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0, hour].join("|");
+    if (this._range?.key === key) return;
+    const before = this._range?.humidorId === h.id ? this._range.percent : null;
+    this._range = { key, humidorId: h.id, percent: before };
+    climateApi
+      .history(this.hass, h.id, "7d", false)
+      .then((c) => {
+        if (this._range?.key === key) this._range = { key, humidorId: h.id, percent: c.humidity?.figures?.in_range ?? null };
+      })
+      .catch(() => undefined); // the line is a nice-to-have
+  }
+
   private open(cigarId: string) {
     navigate(this, { view: "cigar", id: cigarId });
   }
@@ -130,12 +167,16 @@ class VitolaHumidorCard extends LitElement {
       </div></ha-card>`;
     }
     const count = humidorCount(this._index, h);
-    const humidity = this._config.show_climate !== false ? humidityOf(this.hass.states, h) : null;
-    const temperature = this._config.show_climate !== false ? temperatureOf(this.hass.states, h) : null;
-    const open = this._config.show_climate !== false && doorOpen(this.hass.states, h);
+    const shown = climateShown(this._config);
+    const humidity = shown.humidity ? humidityOf(this.hass.states, h) : null;
+    const temperature = shown.temperature ? temperatureOf(this.hass.states, h) : null;
+    const open = (shown.humidity || shown.temperature) && doorOpen(this.hass.states, h);
+    const sticks = on(this._config.show_sticks);
+    const range = this._config.show_in_range === true && this._range?.humidorId === h.id ? this._range.percent : null;
     return html`<ha-card>
-      ${cardHead(this, this._config.title || h.name, { view: "humidor", id: h.id })}
-      <div class="stats">
+      ${cardHead(this, this._config.title || h.name, { view: "humidor", id: h.id }, on(this._config.show_link))}
+      ${humidity || temperature || sticks || open
+        ? html`<div class="stats">
         ${humidity
           ? html`<div class="stat">
               <span class="value ${humidity.out && count > 0 ? "bad" : ""}">${isNaN(humidity.value) ? "—" : `${Math.round(humidity.value)}%`}</span>
@@ -148,12 +189,16 @@ class VitolaHumidorCard extends LitElement {
               <span class="muted">${t("card.temperature")}</span>
             </div>`
           : nothing}
-        <div class="stat">
-          <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
-          <span class="muted">${t("card.sticks")}</span>
-        </div>
+        ${sticks
+          ? html`<div class="stat">
+              <span class="value">${count}${h.capacity ? html`<small> / ${h.capacity}</small>` : nothing}</span>
+              <span class="muted">${t("card.sticks")}</span>
+            </div>`
+          : nothing}
         ${open ? html`<span class="door-open">${t("door.cardOpen")}</span>` : nothing}
-      </div>
+      </div>`
+        : nothing}
+      ${range != null ? html`<div class="muted range">${t("card.humidorInRange", { percent: Math.round(range) })}</div>` : nothing}
       ${this._config.show_shelves === false ? nothing : this.renderShelves(h)}
     </ha-card>`;
   }
@@ -206,7 +251,8 @@ class VitolaHumidorCard extends LitElement {
     if (!all.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
     const lines = all.slice(0, Math.max(0, this._left));
     this._left -= lines.length;
-    const ratings = this._config.show_ratings === true;
+    const scores = humidorScores(this._config);
+    const aging = this._config.show_aging === true;
     const photos = this._config.show_photos !== false;
     const photo = (line: ShelfLine) => (photos ? cigarPhotoId(this._index!.cigars.get(line.cigarId)) : undefined);
     const anyPhoto = lines.some(photo);
@@ -223,12 +269,10 @@ class VitolaHumidorCard extends LitElement {
             ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
             : html`<span class="thumb"></span>`
           : nothing}
-        <span class="name">${line.name}</span>${ratings
-          ? smallBadges(this._index!.settings, {
-              cigar: this._index!.cigars.get(line.cigarId),
-              yours: this._index!.averageScore(this._index!.reviewsOf(line.cigarId)),
-            })
-          : nothing}<span class="count">${line.count}</span>
+        <span class="name">${line.name}</span>${aging ? agingBadge(line.aging) : nothing}${smallBadges(this._index!.settings, {
+          cigar: showsPublished(scores) ? this._index!.cigars.get(line.cigarId) : undefined,
+          yours: showsYours(scores) ? this._index!.averageScore(this._index!.reviewsOf(line.cigarId)) : null,
+        })}<span class="count">${line.count}</span>
       </div>`,
     );
   }
@@ -236,7 +280,14 @@ class VitolaHumidorCard extends LitElement {
   static styles = [
     headStyles,
     badgeStyles,
+    agingStyles,
     css`
+    .range {
+      margin: 0 0 4px;
+    }
+    .aging {
+      flex: none;
+    }
     .more {
       display: block;
       padding: 8px 2px 2px;
@@ -349,18 +400,36 @@ define("vitola-humidor-card", VitolaHumidorCard);
 // ----- the card's editor ------------------------------------------------------------------
 
 class VitolaHumidorCardEditor extends VitolaCardEditor<CardConfig> {
+  /** A new switch replaces the older one that covered it, keeping what was shown. */
+  protected change(values: Partial<CardConfig>) {
+    if ("scores" in values) values = { ...values, show_ratings: undefined };
+    if ("show_humidity" in values || "show_temperature" in values) {
+      const was = climateShown(this._config);
+      values = { show_humidity: was.humidity, show_temperature: was.temperature, ...values, show_climate: undefined };
+    }
+    super.change(values);
+  }
+
   protected fields() {
     const humidors = this.humidors();
+    const climate = climateShown(this._config);
     return html`
       ${this.select<string>("humidor", t("card.editorHumidor"), [
         [undefined, humidors.length === 1 ? t("card.humidorOnly") : t("card.humidorPickOption")],
         ...humidors.map((h) => [h.id, h.name] as [string, string]),
       ])}
       ${this.text("title", t("card.editorTitle"), t("card.humidorTitlePlaceholder"))}
-      ${this.check("show_climate", t("card.humidorShowClimate"))}
-      ${this.check("show_shelves", t("card.humidorShowShelves"))}
-      ${this.check("show_photos", t("card.editorShowPhotosMany"))}
-      ${this.check("show_ratings", t("card.humidorShowRatings"), false)}
+      ${this.scoresField(humidorScores(this._config))}
+      ${this.shows(
+        this.check("show_humidity", cap(t("card.humidity")), climate.humidity),
+        this.check("show_temperature", cap(t("card.temperature")), climate.temperature),
+        this.check("show_sticks", t("card.showCount")),
+        this.check("show_in_range", t("card.showInRange"), false),
+        this.check("show_shelves", t("card.showShelves")),
+        this.check("show_photos", t("card.showPhotos")),
+        this.check("show_aging", t("card.showAging"), false),
+        this.linkCheck(),
+      )}
       ${this.select<number>(
         "rows",
         t("card.humidorRows"),

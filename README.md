@@ -56,7 +56,9 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 Vitola adds seven cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there. Each card's title opens its own screen in the panel (the humidor, the Wishlist, Stats…), and the "Vitola" link in the corner opens the panel.
 
-- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf. It can stop after a number of cigars (`rows`) with a link to the rest, and show the published and your scores on each line (`show_ratings`).
+**You pick what each card shows.** Every card's editor has a "Show" section with a switch for each part: pictures, scores (published, yours, both or none), where a stick is, the Buy button, each figure on the stats card, the "Vitola" link and so on. A new card starts with the essentials; switch on what you want.
+
+- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf. It can stop after a number of cigars (`rows`) with a link to the rest. Switch on the scores on each line (`scores`), the Ready and Resting badges (`show_aging`) or how much of the last 7 days was in range (`show_in_range`).
 - **Vitola last review**: the newest review (or the last few, yours or everyone's) with the cigar, score, date, place and the first line of the summary. Tap one to open it.
 - **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
 - **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately, by name or by published rating, each with a **Smoke** button that opens Log a smoke for that stick.
@@ -67,7 +69,8 @@ Vitola adds seven cards to every dashboard. Find them in the card picker under "
 ```yaml
 type: custom:vitola-humidor-card
 rows: 10
-show_ratings: true
+scores: both
+show_aging: true
 ```
 
 ```yaml
@@ -97,6 +100,7 @@ sort: rating
 ```yaml
 type: custom:vitola-stats-card
 period: year
+show_value: false
 show_running_out: false
 ```
 

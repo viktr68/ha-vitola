@@ -43,8 +43,6 @@ export default {
   newNeedsBrand: "De nieuwe sigaar heeft een merk nodig.",
   // The toggle
   onTheWishlist: "Op de verlanglijst",
-  offerBuyAgain: "Je zou hem weer kopen.",
-  wantMore: "Meer hiervan?",
 } satisfies Translated<typeof en>;
 
 export const same: string[] = ["link"];

@@ -48,3 +48,11 @@ export function errorText(err: unknown): string {
 
 /** A backend value that is either plain text (older data) or a message. */
 export const textOf = (v: unknown): string => value(v);
+
+/** A pick's why line without the score, which its badge shows right above (SPEC §9c). */
+export function whyText(reason: string | Message): string {
+  const parts = isMessage(reason) ? (reason.params?.parts as { items?: unknown[]; sep?: string } | undefined) : undefined;
+  if (!isMessage(reason) || !Array.isArray(parts?.items)) return textOf(reason);
+  const items = parts.items.filter((p) => !(isMessage(p) && p.key.startsWith("picker.scored")));
+  return messageText({ ...reason, params: { ...reason.params, parts: { ...parts, items } } });
+}
