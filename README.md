@@ -213,7 +213,7 @@ Vitola works without Home Assistant's tag integration; then the tag part of the 
   - **Fill from link**: when you press it, your Home Assistant opens that one product page (and its picture, if you tick it). It never opens addresses on your own network.
   - **Weather away from home**, off until you turn it on in Vitola's settings: for an outdoor smoke at an away place with coordinates, those coordinates (rounded to about 1 km) and the date go to Open-Meteo. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - QR labels are made on your own device; nothing is sent anywhere to make them.
-- When using your phone's location arrives, it will be off until you turn it on.
+- **Place from my location** is off until you turn it on in Vitola's settings. It then suggests where you smoked from your Home Assistant person's location, read from Home Assistant's own history. The lookup stays on your box.
 
 ## Moving to a new Home Assistant, or starting over
 
