@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.19.0
 
 - **Pick what each dashboard card shows.** Every card's editor has a new "Show" section with a switch for each part of the card.
   - **Every card:** the "Vitola" link in the corner can be hidden (the title still opens Vitola).

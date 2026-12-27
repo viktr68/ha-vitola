@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-27. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.18.0** (eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-27. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.19.0** (a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
