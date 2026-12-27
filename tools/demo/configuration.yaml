@@ -1,0 +1,39 @@
+# The demo instance for screenshots. Everything here is made up.
+homeassistant:
+  name: Home
+  unit_system: metric
+  time_zone: Europe/Amsterdam
+  currency: EUR
+  country: NL
+  latitude: 52.37
+  longitude: 4.90
+
+http:
+  server_host: 127.0.0.1
+  server_port: __PORT__
+
+frontend:
+config:
+recorder:
+history:
+person:
+sun:
+
+input_number:
+  cabinet_humidity: {name: Cabinet humidity in, min: 0, max: 100, step: 0.1, initial: 68.4}
+  cabinet_temperature: {name: Cabinet temperature in, min: 0, max: 40, step: 0.1, initial: 19.6}
+  desktop_humidity: {name: Desktop humidity in, min: 0, max: 100, step: 0.1, initial: 66.1}
+  desktop_temperature: {name: Desktop temperature in, min: 0, max: 40, step: 0.1, initial: 20.3}
+  lounge_temperature: {name: Lounge temperature in, min: 0, max: 40, step: 0.1, initial: 21.4}
+  lounge_humidity: {name: Lounge humidity in, min: 0, max: 100, step: 0.1, initial: 44}
+  lounge_pm25: {name: Lounge PM in, min: 0, max: 500, step: 0.1, initial: 6}
+
+template:
+  - sensor:
+      - {name: Cabinet humidity, unique_id: demo_cabinet_humidity, unit_of_measurement: "%", device_class: humidity, state_class: measurement, state: "{{ states('input_number.cabinet_humidity') }}"}
+      - {name: Cabinet temperature, unique_id: demo_cabinet_temperature, unit_of_measurement: "°C", device_class: temperature, state_class: measurement, state: "{{ states('input_number.cabinet_temperature') }}"}
+      - {name: Desktop humidity, unique_id: demo_desktop_humidity, unit_of_measurement: "%", device_class: humidity, state_class: measurement, state: "{{ states('input_number.desktop_humidity') }}"}
+      - {name: Desktop temperature, unique_id: demo_desktop_temperature, unit_of_measurement: "°C", device_class: temperature, state_class: measurement, state: "{{ states('input_number.desktop_temperature') }}"}
+      - {name: Lounge temperature, unique_id: demo_lounge_temperature, unit_of_measurement: "°C", device_class: temperature, state_class: measurement, state: "{{ states('input_number.lounge_temperature') }}"}
+      - {name: Lounge humidity, unique_id: demo_lounge_humidity, unit_of_measurement: "%", device_class: humidity, state_class: measurement, state: "{{ states('input_number.lounge_humidity') }}"}
+      - {name: Lounge PM2.5, unique_id: demo_lounge_pm25, unit_of_measurement: "µg/m³", device_class: pm25, state_class: measurement, state: "{{ states('input_number.lounge_pm25') }}"}
