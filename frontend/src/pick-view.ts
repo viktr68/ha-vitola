@@ -351,7 +351,7 @@ export class VitolaPickView extends LitElement {
 
   private renderSuggestion(s: Suggestion, frame: number) {
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
-    const size = [lengthText(this.hass, s.length_mm), s.ring_gauge ? t("common.ring", { gauge: s.ring_gauge }) : ""].filter(Boolean).join(" × ");
+    const size = [lengthText(this.hass, this.index.settings, s.length_mm), s.ring_gauge ? t("common.ring", { gauge: s.ring_gauge }) : ""].filter(Boolean).join(" × ");
     const facts = [size, enumLabel("strength", s.strength)].filter(Boolean).join(" · ");
     const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
     const cigar = this.index.cigars.get(s.cigar_id);
@@ -367,7 +367,7 @@ export class VitolaPickView extends LitElement {
         </div>
         ${smallBadges(this.index.settings, { cigar, yours: s.average_score })}
       </div>
-      <vitola-cigar-drawing class="drawing" .hass=${this.hass} .cigar=${this.sizeOf(s)} .frame=${frame}></vitola-cigar-drawing>
+      <vitola-cigar-drawing class="drawing" .hass=${this.hass} .settings=${this.index.settings} .cigar=${this.sizeOf(s)} .frame=${frame}></vitola-cigar-drawing>
       ${s.like_reason ? html`<p class="why like">${textOf(s.like_reason)}</p>` : nothing}
       <p class="why">${whyText(s.reason)}</p>
       <div class="facts muted">

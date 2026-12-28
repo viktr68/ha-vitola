@@ -41,6 +41,7 @@ export class VitolaCigarForm extends LitElement {
       <div class="card">
         <vitola-cigar-fields
           .hass=${this.hass}
+          .settings=${this.index.settings}
           .values=${this._values}
           @change=${(e: Event) => (this._values = (e.target as any).values)}
         ></vitola-cigar-fields>

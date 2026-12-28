@@ -4,6 +4,7 @@
 import reviewForm from "./reviewForm.ts";
 import journal from "./journal.ts";
 import gathering from "./gathering.ts";
+import scale from "./scale.ts";
 import settings from "./settings.ts";
 import csvImport from "./csvImport.ts";
 import labels from "./labels.ts";
@@ -13,4 +14,4 @@ import year from "./year.ts";
 import palate from "./palate.ts";
 import like from "./like.ts";
 
-export const enGB = { reviewForm, journal, gathering, settings, csvImport, labels, stats, print, year, palate, like };
+export const enGB = { reviewForm, journal, gathering, scale, settings, csvImport, labels, stats, print, year, palate, like };

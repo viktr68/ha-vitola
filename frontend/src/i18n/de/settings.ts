@@ -18,6 +18,12 @@ export default {
   undo: "Rückgängig",
   scoreTitle: "Wertung",
   scoreText: "Ein Wechsel der Skala rechnet jede Wertung um; nichts geht verloren.",
+  lengthTitle: "Zigarrenlänge",
+  lengthAuto: "Wie Home Assistant",
+  lengthMm: "Millimeter",
+  lengthInches: "Zoll",
+  lengthText:
+    "Betrifft nur, wie Zigarrenlängen angezeigt und eingegeben werden, für alle; gespeicherte Werte ändern sich nicht. Ringmaß und Temperaturen bleiben, wie sie sind.",
   restTitle: "Lagerung nach dem Versand",
   restGoal: "Standard-Reifeziel",
   restText:

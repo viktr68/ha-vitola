@@ -18,6 +18,12 @@ export default {
   undo: "Annulla",
   scoreTitle: "Punteggio",
   scoreText: "Cambiando la scala vengono convertiti tutti i punteggi; non si perde nulla.",
+  lengthTitle: "Lunghezza dei sigari",
+  lengthAuto: "Come Home Assistant",
+  lengthMm: "Millimetri",
+  lengthInches: "Pollici",
+  lengthText:
+    "Cambia solo come viene mostrata e inserita la lunghezza dei sigari, per tutti; i dati salvati non cambiano. Il cepo e le temperature restano come sono.",
   restTitle: "Riposo dopo la spedizione",
   restGoal: "Obiettivo di riposo predefinito",
   restText:

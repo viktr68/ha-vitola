@@ -161,7 +161,7 @@ export class VitolaShareView extends LitElement {
     const cigar = this.cigar;
     const { scale, score } = this.scale();
     const specs = cigar
-      ? [sizeText(this.hass, cigar), [enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", ")]
+      ? [sizeText(this.hass, this.index.settings, cigar), [enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", ")]
           .filter(Boolean)
           .join(" · ")
       : "";

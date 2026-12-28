@@ -274,7 +274,7 @@ export class VitolaCountView extends LitElement {
         <div class="grow">
           <div class="name">${cigarName(cigar)}${r.found ? html` <span class="chip">${t("count.found")}</span>` : nothing}</div>
           <div class="muted">
-            ${cigar && sizeText(this.hass, cigar) ? html`${sizeText(this.hass, cigar)} · ` : nothing}${t("count.expected", { expected: r.expected })}
+            ${cigar && sizeText(this.hass, this.index.settings, cigar) ? html`${sizeText(this.hass, this.index.settings, cigar)} · ` : nothing}${t("count.expected", { expected: r.expected })}
             ${r.counted != null && !correct
               ? html` · <span class="bad">${diff > 0 ? "+" : "−"}${Math.abs(diff)}</span>`
               : nothing}

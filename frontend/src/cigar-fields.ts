@@ -2,11 +2,11 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import type { BandScanResult, Cigar, Hass, PublishedRating } from "./api";
+import type { BandScanResult, Cigar, Hass, PublishedRating, Settings } from "./api";
 import { goalField, goalValues, windowField, windowInput, windowValues } from "./aging";
 import "./band-scan";
 import "./cigar-drawing";
-import { enumLabel, round, t, usesInches } from "./format";
+import { enumLabel, lengthFromInput, lengthInput, t, usesInches } from "./format";
 import "./photos";
 import { shared } from "./styles";
 
@@ -29,11 +29,13 @@ export type CigarValues = Partial<Omit<Cigar, "id" | "created_at" | "updated_at"
 export class VitolaCigarFields extends LitElement {
   static properties = {
     hass: { attribute: false },
+    settings: { attribute: false },
     values: { attribute: false },
     scan: { type: Boolean },
     _fromScan: { state: true },
   };
   hass!: Hass;
+  settings!: Settings;
   values: CigarValues = {};
   /** Offer Scan band (new cigars only; a scan never changes a saved cigar). */
   scan = false;
@@ -88,9 +90,7 @@ export class VitolaCigarFields extends LitElement {
   }
 
   render() {
-    const inches = usesInches(this.hass);
-    const mm = this.values.length_mm;
-    const shown = mm == null ? "" : inches ? String(round(mm / 25.4, 3)) : String(round(mm, 1));
+    const inches = usesInches(this.hass, this.settings);
     return html`${this.scan
         ? html`<vitola-band-scan
             .hass=${this.hass}
@@ -108,12 +108,8 @@ export class VitolaCigarFields extends LitElement {
           inputmode="decimal"
           step="any"
           min="0"
-          .value=${shown}
-          @input=${(e: InputEvent) => {
-            const raw = (e.target as HTMLInputElement).value;
-            const n = parseFloat(raw);
-            this.set("length_mm", raw === "" || isNaN(n) ? null : round(inches ? n * 25.4 : n, 1));
-          }}
+          .value=${lengthInput(this.values.length_mm, inches)}
+          @input=${(e: InputEvent) => this.set("length_mm", lengthFromInput((e.target as HTMLInputElement).value, inches))}
         />
       </label>
       <label class="field">
@@ -138,7 +134,7 @@ export class VitolaCigarFields extends LitElement {
         />
         ${t("cigarForm.boxPressed")}
       </label>
-      <vitola-cigar-drawing class="wide preview" .hass=${this.hass} .cigar=${this.values} ruler hint></vitola-cigar-drawing>
+      <vitola-cigar-drawing class="wide preview" .hass=${this.hass} .settings=${this.settings} .cigar=${this.values} ruler hint></vitola-cigar-drawing>
       ${this.text("wrapper", t("cigarForm.wrapper"), "Habano, Ecuador")} ${this.text("binder", t("cigarForm.binder"))}
       <label class="field">
         ${t("cigarForm.filler")}

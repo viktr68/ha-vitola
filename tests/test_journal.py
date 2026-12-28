@@ -133,6 +133,18 @@ def test_score_scale(manager: VitolaManager, ids) -> None:
         manager.update_settings({"score_scale": "7"})
 
 
+def test_length_unit(manager: VitolaManager, ids) -> None:
+    """Only how lengths are shown (SPEC Q3): a setting not there yet follows Home Assistant, and nothing stored changes."""
+    assert "length_unit" not in manager.data["settings"]
+    assert manager.settings["length_unit"] == "auto"
+    before = dict(manager.data["cigars"][ids["cigar"]])
+    for unit in ("in", "mm", "auto"):
+        assert manager.update_settings({"length_unit": unit})["length_unit"] == unit
+    assert manager.data["cigars"][ids["cigar"]] == before
+    with pytest.raises(VitolaError):
+        manager.update_settings({"length_unit": "cm"})
+
+
 async def test_photos_attach_and_detach(manager: VitolaManager, ids, tmp_path: Path) -> None:
     a, b = _photo(manager, tmp_path, "a"), _photo(manager, tmp_path, "b")
     review = manager.log_review(

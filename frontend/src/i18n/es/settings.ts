@@ -18,6 +18,12 @@ export default {
   undo: "Deshacer",
   scoreTitle: "Puntuación",
   scoreText: "Cambiar la escala convierte todas las puntuaciones; no se pierde nada.",
+  lengthTitle: "Largo de los puros",
+  lengthAuto: "Igual que Home Assistant",
+  lengthMm: "Milímetros",
+  lengthInches: "Pulgadas",
+  lengthText:
+    "Solo cambia cómo se muestra y se escribe el largo de los puros, para todos; no cambia nada de lo guardado. El cepo y las temperaturas siguen igual.",
   restTitle: "Reposo después del envío",
   restGoal: "Meta de reposo predeterminada",
   restText:

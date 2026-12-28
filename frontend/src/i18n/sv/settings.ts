@@ -18,6 +18,12 @@ export default {
   undo: "Ångra",
   scoreTitle: "Betyg",
   scoreText: "När du byter skala räknas alla betyg om; inget går förlorat.",
+  lengthTitle: "Cigarrlängd",
+  lengthAuto: "Som Home Assistant",
+  lengthMm: "Millimeter",
+  lengthInches: "Tum",
+  lengthText:
+    "Gäller bara hur cigarrers längd visas och skrivs in, för alla; inget sparat ändras. Ringmått och temperaturer påverkas inte.",
   restTitle: "Lagring efter frakt",
   restGoal: "Standardmål för lagring",
   restText:

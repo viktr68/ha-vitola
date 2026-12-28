@@ -187,7 +187,7 @@ export class VitolaCsvImportView extends LitElement {
     if (!cigar) return [];
     const out: string[] = [];
     if (!cigar.shape && c.shape && c.shape !== "other") out.push(t("importer.fillShape", { value: enumLabel("shape", c.shape) }));
-    if (cigar.length_mm == null && c.length_mm) out.push(t("importer.fillLength", { value: lengthText(this.hass, c.length_mm) }));
+    if (cigar.length_mm == null && c.length_mm) out.push(t("importer.fillLength", { value: lengthText(this.hass, this.index.settings, c.length_mm) }));
     if (cigar.ring_gauge == null && c.ring_gauge) out.push(t("importer.fillRing", { value: c.ring_gauge }));
     if (!cigar.strength && c.strength) out.push(t("importer.fillStrength", { value: enumLabel("strength", c.strength) }));
     if (!cigar.wrapper && c.wrapper) out.push(t("csvImport.fillWrapper", { value: c.wrapper }));
@@ -462,7 +462,7 @@ export class VitolaCsvImportView extends LitElement {
       ${shown.map((c) => {
         const choice = this._cigars[c.key];
         const fills = choice.cigarId ? this.cigarFills(c, choice.cigarId) : [];
-        const size = [c.length_mm ? lengthText(this.hass, c.length_mm) : "", c.ring_gauge ? t("importer.ring", { value: c.ring_gauge }) : ""]
+        const size = [c.length_mm ? lengthText(this.hass, this.index.settings, c.length_mm) : "", c.ring_gauge ? t("importer.ring", { value: c.ring_gauge }) : ""]
           .filter(Boolean)
           .join(" × ");
         return html`<div class="item">

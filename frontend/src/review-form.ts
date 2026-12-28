@@ -638,6 +638,7 @@ export class VitolaReviewForm extends LitElement {
         ? html`<vitola-cigar-fields
             scan
             .hass=${this.hass}
+            .settings=${this.index.settings}
             .values=${this._newCigar}
             @use-cigar=${(e: CustomEvent<string>) => {
               this._source = "c:" + e.detail;

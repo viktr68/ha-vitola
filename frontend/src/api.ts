@@ -333,6 +333,8 @@ export interface Photo {
 
 export interface Settings {
   score_scale: "100" | "10" | "5";
+  /** Cigar lengths, shown and typed (SPEC Q3); "auto" follows Home Assistant. Stored in mm either way. */
+  length_unit?: "auto" | "mm" | "in";
   weather_entity: string | null;
   /** Open-Meteo for outdoor smokes away from home. */
   online_weather: boolean;

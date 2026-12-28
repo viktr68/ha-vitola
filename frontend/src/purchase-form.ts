@@ -20,7 +20,7 @@ import {
   windowValues,
   type WindowInput,
 } from "./aging";
-import { cigarName, dateText, domainOf, enumLabel, errorText, money, t, today } from "./format";
+import { cigarName, dateText, domainOf, enumLabel, errorText, money, lengthText, t, today } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { back, navigate } from "./nav";
 import { spotSelect } from "./spot";
@@ -478,7 +478,7 @@ export class VitolaPurchaseForm extends LitElement {
     const c = f.cigar;
     const cigarText = existing
       ? html`${t("purchase.foundCigar")} <strong>${cigarName(existing)}</strong> ${t("purchase.foundAlready")}`
-      : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`;
+      : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${lengthText(this.hass, this.index.settings, c.length_mm)} × ${c.ring_gauge}` : ""}`;
     const willBeNew = !f.cigar_id && (state!.ticks.cigar || line.cigar === NEW);
     return html`<div class="wide found">
       <div class="muted small">${t("purchase.foundOn", { domain: f.facts.domain, name: f.name || f.facts.product_name })}</div>
@@ -530,6 +530,7 @@ export class VitolaPurchaseForm extends LitElement {
           ? html`<vitola-cigar-fields
               scan
               .hass=${this.hass}
+              .settings=${this.index.settings}
               .values=${line.newCigar}
               @use-cigar=${(e: CustomEvent<string>) => this.setLine(i, { cigar: e.detail })}
               @change=${(e: Event) => this.setLine(i, { newCigar: (e.target as any).values })}

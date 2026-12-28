@@ -187,7 +187,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
     return {
       cigarId: cigar.id,
       name: withBrand ? cigarName(cigar) : rest || cigar.brand,
-      size: [sizeText(hass, cigar), enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", "),
+      size: [sizeText(hass, index.settings, cigar), enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", "),
       wrapper: cigar.wrapper,
       strength: enumLabel("strength", cigar.strength),
       count,

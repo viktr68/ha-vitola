@@ -7,7 +7,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Hass, type Index, type LinkSuggestion } from "./api";
 import type { CigarValues } from "./cigar-fields";
 import "./cigar-fields";
-import { cigarName, enumLabel, errorText, t } from "./format";
+import { cigarName, enumLabel, errorText, lengthText, t } from "./format";
 import { back, navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -124,7 +124,7 @@ export class VitolaWishlistAdd extends LitElement {
             (v) => (this._useCigar = v),
             existing
               ? html`${t("purchase.foundCigar")} <strong>${cigarName(existing)}</strong> ${t("purchase.foundAlready")}`
-              : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${c.length_mm} mm × ${c.ring_gauge}` : ""}`,
+              : html`${t("purchase.foundNewCigar")} <strong>${[c.brand, c.line].filter(Boolean).join(" ")}</strong>${c.shape ? `, ${enumLabel("shape", c.shape)}` : ""}${c.length_mm && c.ring_gauge ? `, ${lengthText(this.hass, this.index.settings, c.length_mm)} × ${c.ring_gauge}` : ""}`,
           )
         : html`<div class="muted small">${t("purchase.foundNoDetails")}</div>`}
       ${f.image_url
@@ -176,6 +176,7 @@ export class VitolaWishlistAdd extends LitElement {
         ${this._cigar === NEW
           ? html`<vitola-cigar-fields
               .hass=${this.hass}
+              .settings=${this.index.settings}
               .values=${this._newCigar}
               scan
               @use-cigar=${(e: CustomEvent<string>) => (this._cigar = e.detail)}

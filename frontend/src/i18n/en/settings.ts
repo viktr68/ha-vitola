@@ -17,6 +17,12 @@ export default {
   undo: "Undo",
   scoreTitle: "Score",
   scoreText: "Changing the scale converts every score; nothing is lost.",
+  lengthTitle: "Cigar length",
+  lengthAuto: "Same as Home Assistant",
+  lengthMm: "Millimeters",
+  lengthInches: "Inches",
+  lengthText:
+    "Only how cigar lengths are shown and typed, for everyone; nothing stored changes. Ring gauge and temperatures stay as they are.",
   restTitle: "Rest after shipping",
   restGoal: "Default rest goal",
   restText:

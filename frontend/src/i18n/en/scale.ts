@@ -8,6 +8,6 @@ export default {
   aria: "Cigar drawn to scale, {length} long, ring gauge {ring}",
   ariaShape: "{shape} drawn to scale, {length} long, ring gauge {ring}",
   inches: { one: "{count} inch", other: "{count} inches" },
-  millimetres: { one: "{count} millimetre", other: "{count} millimetres" },
+  millimetres: { one: "{count} millimeter", other: "{count} millimeters" },
   silhouette: "Silhouette",
 };

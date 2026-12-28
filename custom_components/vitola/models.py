@@ -488,9 +488,12 @@ PHOTO_SINGLE_FIELDS = {
 
 # Collection-wide settings (SPEC §9, screen 6).
 SCORE_SCALES = ["100", "10", "5"]
+# How cigar lengths are shown and typed; "auto" follows Home Assistant's unit system. Stored in mm either way (SPEC Q3).
+LENGTH_UNITS = ["auto", "mm", "in"]
 HUMIDOR_SORTS = ["custom", "name", "size"]
 SETTINGS_FIELDS: Fields = {
     "score_scale": (vol.In(SCORE_SCALES), "100"),
+    "length_unit": (vol.In(LENGTH_UNITS), "auto"),
     "weather_entity": (_optional(cv.entity_id), None),
     # Open-Meteo for outdoor smokes away from home; sends coordinates out, so off until turned on.
     "online_weather": (cv.boolean, False),

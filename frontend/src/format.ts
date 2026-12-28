@@ -11,15 +11,28 @@ export const cigarName = (c: Cigar | undefined): string =>
 export const byPublished = (a: Cigar | undefined, b: Cigar | undefined): number =>
   (b?.published_rating ?? -1) - (a?.published_rating ?? -1);
 
-export const usesInches = (hass: Hass): boolean => hass.config.unit_system.length === "mi";
+/** Cigar lengths in inches: the length unit setting, else Home Assistant's unit system (SPEC Q3). */
+export const usesInches = (hass: Hass, settings: Settings): boolean =>
+  settings.length_unit === "in" || (settings.length_unit !== "mm" && hass.config.unit_system.length === "mi");
 
-export function lengthText(hass: Hass, mm: number | null): string {
-  if (mm == null) return "";
-  return usesInches(hass) ? `${round(mm / 25.4, 2)}″` : `${round(mm, 0)} mm`;
+/** A stored length as the form's length field shows it. */
+export const lengthInput = (mm: number | null | undefined, inches: boolean): string =>
+  mm == null ? "" : String(inches ? round(mm / 25.4, 3) : round(mm, 1));
+
+/** What was typed in the length field, in mm. Inches keep 0.01 mm, so 5.125 reads back as 5.125. */
+export function lengthFromInput(raw: string, inches: boolean): number | null {
+  const n = parseFloat(raw);
+  if (isNaN(n)) return null;
+  return inches ? round(n * 25.4, 2) : round(n, 1);
 }
 
-export function sizeText(hass: Hass, c: Cigar): string {
-  const parts = [lengthText(hass, c.length_mm), c.ring_gauge ? t("common.ring", { gauge: c.ring_gauge }) : ""];
+export function lengthText(hass: Hass, settings: Settings, mm: number | null): string {
+  if (mm == null) return "";
+  return usesInches(hass, settings) ? `${round(mm / 25.4, 2)}″` : `${round(mm, 0)} mm`;
+}
+
+export function sizeText(hass: Hass, settings: Settings, c: Cigar): string {
+  const parts = [lengthText(hass, settings, c.length_mm), c.ring_gauge ? t("common.ring", { gauge: c.ring_gauge }) : ""];
   return parts.filter(Boolean).join(" × ");
 }
 

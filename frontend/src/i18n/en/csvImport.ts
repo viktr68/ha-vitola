@@ -27,7 +27,7 @@ export default {
   lengthUnit: "Length in",
   lengthAuto: "Guess per value",
   inches: "Inches",
-  mm: "Millimetres",
+  mm: "Millimeters",
   scoreScale: "Scores out of",
   scaleAuto: "Guess from the file",
   goalUnit: "Rest goal in",

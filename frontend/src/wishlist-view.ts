@@ -121,7 +121,7 @@ export class VitolaWishlistView extends LitElement {
     // The household's score, as on the cigar page (SPEC §9m).
     const average = this.index.averageScore(this.index.reviewsOf(cigar.id));
     const who = userName(this.hass, e.created_by);
-    const size = sizeText(this.hass, cigar);
+    const size = sizeText(this.hass, this.index.settings, cigar);
     const editing = this._editing === e.id;
     return html`<div class="card entry">
       <div class="row top">

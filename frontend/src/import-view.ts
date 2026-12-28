@@ -131,7 +131,7 @@ export class VitolaImportView extends LitElement {
     const out: string[] = [];
     if (!cigar.shape && c.shape && c.shape !== "other") out.push(t("importer.fillShape", { value: enumLabel("shape", c.shape) }));
     if (!cigar.vitola_name && c.vitola_name) out.push(t("importer.fillVitolaName", { value: c.vitola_name }));
-    if (cigar.length_mm == null && c.length_mm) out.push(t("importer.fillLength", { value: lengthText(this.hass, c.length_mm) }));
+    if (cigar.length_mm == null && c.length_mm) out.push(t("importer.fillLength", { value: lengthText(this.hass, this.index.settings, c.length_mm) }));
     if (cigar.ring_gauge == null && c.ring_gauge) out.push(t("importer.fillRing", { value: c.ring_gauge }));
     if (!cigar.strength && c.strength) out.push(t("importer.fillStrength", { value: enumLabel("strength", c.strength) }));
     if (!cigar.photo_ids.length && !cigar.band_photo_id && c.has_photo) out.push(t("importer.fillPhoto"));
@@ -301,7 +301,7 @@ export class VitolaImportView extends LitElement {
               ${choice.cigarId
                 ? html`<p class="muted fill">${fills.length ? t("importer.fillsIn", { list: fills.join(", ") }) : t("importer.nothingChanges")}</p>`
                 : c.length_mm || c.ring_gauge
-                  ? html`<p class="muted fill">${[c.length_mm ? lengthText(this.hass, c.length_mm) : "", c.ring_gauge ? t("importer.ring", { value: c.ring_gauge }) : ""].filter(Boolean).join(" × ")}</p>`
+                  ? html`<p class="muted fill">${[c.length_mm ? lengthText(this.hass, this.index.settings, c.length_mm) : "", c.ring_gauge ? t("importer.ring", { value: c.ring_gauge }) : ""].filter(Boolean).join(" × ")}</p>`
                   : nothing}
             </div>`;
           })}

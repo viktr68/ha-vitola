@@ -18,6 +18,12 @@ export default {
   undo: "Maak ongedaan",
   scoreTitle: "Score",
   scoreText: "Kies je een andere schaal, dan wordt elke score omgerekend; er gaat niets verloren.",
+  lengthTitle: "Sigaarlengte",
+  lengthAuto: "Zoals Home Assistant",
+  lengthMm: "Millimeter",
+  lengthInches: "Inch",
+  lengthText:
+    "Bepaalt alleen hoe de lengte van sigaren wordt getoond en ingevoerd, voor iedereen; wat is opgeslagen verandert niet. Ringmaat en temperaturen blijven zoals ze zijn.",
   restTitle: "Rust na verzending",
   restGoal: "Standaard rustdoel",
   restText:

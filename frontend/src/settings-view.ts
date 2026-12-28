@@ -1,4 +1,4 @@
-// Screen 6: settings — score scale, weather entity, your own flavor tags, places.
+// Screen 6: settings — score scale, length unit, weather entity, your own flavor tags, places.
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
@@ -17,6 +17,8 @@ import { shared } from "./styles";
 
 const SCALES = ["100", "10", "5"] as const;
 const SCALE_KEYS = { "100": "settings.scale100", "10": "settings.scale10", "5": "settings.scale5" } as const;
+const LENGTH_UNITS = ["auto", "mm", "in"] as const;
+const LENGTH_KEYS = { auto: "settings.lengthAuto", mm: "settings.lengthMm", in: "settings.lengthInches" } as const;
 
 export class VitolaSettingsView extends LitElement {
   static properties = {
@@ -172,6 +174,15 @@ export class VitolaSettingsView extends LitElement {
           label: (x) => t(SCALE_KEYS[x]),
         })}
         <p class="muted">${t("settings.scoreText")}</p>
+      </div>
+
+      <div class="card">
+        <h3>${t("settings.lengthTitle")}</h3>
+        ${segmented(LENGTH_UNITS, s.length_unit ?? "auto", (x) => x && this.save({ length_unit: x }), {
+          clearable: false,
+          label: (x) => t(LENGTH_KEYS[x]),
+        })}
+        <p class="muted">${t("settings.lengthText")}</p>
       </div>
 
       <div class="card">

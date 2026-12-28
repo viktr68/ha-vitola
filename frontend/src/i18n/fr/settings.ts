@@ -18,6 +18,12 @@ export default {
   undo: "Annuler",
   scoreTitle: "Note",
   scoreText: "Changer d'échelle convertit toutes les notes ; rien n'est perdu.",
+  lengthTitle: "Longueur des cigares",
+  lengthAuto: "Comme Home Assistant",
+  lengthMm: "Millimètres",
+  lengthInches: "Pouces",
+  lengthText:
+    "Change seulement l'affichage et la saisie de la longueur des cigares, pour tout le monde ; rien de ce qui est enregistré ne change. Le cepo et les températures restent tels quels.",
   restTitle: "Repos après livraison",
   restGoal: "Objectif de repos par défaut",
   restText:

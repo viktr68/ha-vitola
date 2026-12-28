@@ -133,7 +133,7 @@ test("helpers speak Swedish, Spanish and English", () => {
   assert.equal(enumLabel("strength", "something_new"), "Something new");
   assert.equal(flavorLabel("black pepper"), "svartpeppar");
   assert.equal(flavorLabel("my own tag"), "my own tag");
-  assert.equal(sizeText(hass, cigar), "140 mm × ringmått 50");
+  assert.equal(sizeText(hass, {} as never, cigar), "140 mm × ringmått 50");
   const today = new Date().toISOString().slice(0, 10);
   assert.equal(restingText({ into_humidor_on: today } as never), "lagras sedan i dag");
   setLanguageCode("es-419");
@@ -141,11 +141,11 @@ test("helpers speak Swedish, Spanish and English", () => {
   assert.equal(t("common.sticks", { count: 3 }), "3 puros");
   assert.equal(enumLabel("strength", "medium_full"), "Media–fuerte");
   assert.equal(flavorLabel("black pepper"), "pimienta negra");
-  assert.equal(sizeText(hass, cigar), "140 mm × cepo 50");
+  assert.equal(sizeText(hass, {} as never, cigar), "140 mm × cepo 50");
   assert.equal(restingText({ into_humidor_on: today } as never), "en reposo desde hoy");
   setLanguageCode("en");
   assert.equal(t("common.sticks", { count: 1 }), "1 stick");
-  assert.equal(sizeText(hass, cigar), "140 mm × 50 ring");
+  assert.equal(sizeText(hass, {} as never, cigar), "140 mm × 50 ring");
   assert.equal(restingText({ into_humidor_on: today } as never), "resting since today");
 });
 

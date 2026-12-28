@@ -137,7 +137,7 @@ export class VitolaCigarView extends LitElement {
       [
         [t("cigar.specShape"), [enumLabel("shape", cigar.shape), cigar.box_pressed ? t("common.boxPressed") : ""].filter(Boolean).join(", ")],
         [t("cigar.specCap"), enumLabel("cap", cigar.cap)],
-        [t("cigar.specSize"), sizeText(this.hass, cigar)],
+        [t("cigar.specSize"), sizeText(this.hass, this.index.settings, cigar)],
         [t("cigar.specWrapper"), cigar.wrapper],
         [t("cigar.specBinder"), cigar.binder],
         [t("cigar.specFiller"), cigar.filler.join(", ")],
