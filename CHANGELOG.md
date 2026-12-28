@@ -2,6 +2,13 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.19.1
+
+- **Faster with a large collection.** With thousands of cigars, every change made all of Home Assistant wait while Vitola went through the collection again for each cigar. Low stock, ready to smoke, the calendar and "Smoke these first" on Stats now go through it once.
+- **Pictures load as you scroll.** A long list no longer asks for every picture's link at once, only for those near the screen.
+- The low-stock list on the total sticks sensor is no longer written to Home Assistant's history (the count still is), as with the other long lists.
+- No storage change; updating needs nothing.
+
 ## 0.19.0
 
 - **Pick what each dashboard card shows.** Every card's editor has a new "Show" section with a switch for each part of the card.

@@ -6,7 +6,9 @@ asked for; nothing is stored for the calendar.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -49,104 +51,136 @@ def _score(value: float | None) -> str:
     return f", {int(value) if float(value).is_integer() else value}"
 
 
-def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
-    """Every event the calendar holds, in order of start."""
+# An event's day, and what writes the event itself.
+type Draft = tuple[date, Callable[[], CalendarEvent]]
+
+
+def _order(event: CalendarEvent) -> tuple[date, str]:
+    return event.start, event.summary
+
+
+def calendar_events(
+    manager: VitolaManager, first: date | None = None, last: date | None = None
+) -> list[CalendarEvent]:
+    """The events from `first` through `last` (both optional), in order of start."""
+    return sorted(
+        (
+            write()
+            for day, write in _drafts(manager)
+            if (first is None or day >= first) and (last is None or day <= last)
+        ),
+        key=_order,
+    )
+
+
+def next_event(manager: VitolaManager, today: date) -> CalendarEvent | None:
+    """Today's first event, or the next one. Read on every change, so only its day is written."""
+    coming = [draft for draft in _drafts(manager) if draft[0] >= today]
+    if not coming:
+        return None
+    day = min(draft[0] for draft in coming)
+    return min((write() for start, write in coming if start == day), key=_order)
+
+
+def _drafts(manager: VitolaManager) -> list[Draft]:
+    """Every event the calendar holds, in no order."""
     data = manager.data
-    events: list[CalendarEvent] = []
+    drafts: list[Draft] = []
     # No user to ask: the server's language, with English for what it lacks (SPEC §6c).
     lang = manager.hass.config.language
 
     def text(key: str, **params: Any) -> str:
         return render(f"calendar.{key}", lang, **params)
 
-    # Purchases with a goal and sticks left: the day they are ready.
     left = manager.purchase_sticks()
-    humidors_of: dict[str, set[str]] = {}
-    for holding in data["holdings"].values():
-        humidor = data["humidors"].get(holding["humidor_id"])
-        if humidor:
-            humidors_of.setdefault(holding["purchase_id"], set()).add(humidor["name"])
-    for purchase in data["purchases"].values():
-        sticks = left.get(purchase["id"])
-        ready = aging.ready_on(purchase)
-        if not sticks or ready is None:
-            continue
-        where = ", ".join(sorted(humidors_of.get(purchase["id"], ())))
+    humidors_of = manager.purchase_humidors()
+
+    def where(purchase: dict[str, Any]) -> str | None:
+        return ", ".join(humidors_of.get(purchase["id"], ())) or None
+
+    def write_ready(purchase: dict[str, Any], day: date) -> CalendarEvent:
+        sticks = left[purchase["id"]]
         unit = purchase["aging_goal_unit"] or "months"
         goal = purchase["aging_goal"]
-        events.append(
-            _day(
-                ready,
-                text("ready", cigar=manager.cigar_label(purchase["cigar_id"])),
-                f"ready-{purchase['id']}",
-                description=text(
-                    "ready_description",
-                    sticks=text(_form("sticks", sticks), count=sticks),
-                    goal=text(_form(f"goal_{unit}", goal), count=goal),
-                ),
-                location=where or None,
-            )
+        return _day(
+            day,
+            text("ready", cigar=manager.cigar_label(purchase["cigar_id"])),
+            f"ready-{purchase['id']}",
+            description=text(
+                "ready_description",
+                sticks=text(_form("sticks", sticks), count=sticks),
+                goal=text(_form(f"goal_{unit}", goal), count=goal),
+            ),
+            location=where(purchase),
         )
 
-    # Purchases with a smoke-by window and sticks left: its last day (SPEC §4a).
-    for purchase in data["purchases"].values():
-        sticks = left.get(purchase["id"])
-        end = aging.smoke_by_on(purchase)
-        if not sticks or end is None:
-            continue
-        where = ", ".join(sorted(humidors_of.get(purchase["id"], ())))
-        events.append(
-            _day(
-                end,
-                text("smoke_by", cigar=manager.cigar_label(purchase["cigar_id"])),
-                f"smoke-by-{purchase['id']}",
-                description=text("smoke_by_description", sticks=text(_form("sticks", sticks), count=sticks)),
-                location=where or None,
-            )
+    def write_smoke_by(purchase: dict[str, Any], day: date) -> CalendarEvent:
+        sticks = left[purchase["id"]]
+        return _day(
+            day,
+            text("smoke_by", cigar=manager.cigar_label(purchase["cigar_id"])),
+            f"smoke-by-{purchase['id']}",
+            description=text("smoke_by_description", sticks=text(_form("sticks", sticks), count=sticks)),
+            location=where(purchase),
         )
 
-    # Each humidor's next change of packs or beads.
-    for humidor in data["humidors"].values():
-        due = due_on(humidor)
-        if due is None or humidor.get("archived"):
-            continue
-        events.append(
-            _day(
-                due,
-                text("humidification", humidor=humidor["name"]),
-                f"humidification-{humidor['id']}",
-                description=text(
-                    "humidification_description",
-                    changed_on=humidor["humidification_changed_on"],
-                    days=interval_days(humidor),
-                ),
-            )
+    def write_humidification(humidor: dict[str, Any], day: date) -> CalendarEvent:
+        return _day(
+            day,
+            text("humidification", humidor=humidor["name"]),
+            f"humidification-{humidor['id']}",
+            description=text(
+                "humidification_description",
+                changed_on=humidor["humidification_changed_on"],
+                days=interval_days(humidor),
+            ),
         )
 
-    # Each humidor's next hygrometer calibration, when a reminder is set (SPEC §5b).
-    for humidor in data["humidors"].values():
-        due = calibration.reminder_on(humidor)
-        if due is None:
-            continue
+    def write_calibration(humidor: dict[str, Any], day: date) -> CalendarEvent:
         last = calibration.last_calibrated(humidor, "humidity")
         months = humidor["calibration_reminder_months"]
         every = text(_form("calibration_every", months), count=months)
-        events.append(
-            _day(
-                due,
-                text("calibration", humidor=humidor["name"]),
-                f"calibration-{humidor['id']}",
-                description=(
-                    text(
-                        "calibration_description",
-                        calibrated_on=dt_util.as_local(dt_util.parse_datetime(last)).date().isoformat(),
-                        every=every,
-                    )
-                    if last
-                    else text("calibration_never", every=every)
-                ),
-            )
+        return _day(
+            day,
+            text("calibration", humidor=humidor["name"]),
+            f"calibration-{humidor['id']}",
+            description=(
+                text(
+                    "calibration_description",
+                    calibrated_on=dt_util.as_local(dt_util.parse_datetime(last)).date().isoformat(),
+                    every=every,
+                )
+                if last
+                else text("calibration_never", every=every)
+            ),
         )
+
+    def write_smoked(review: dict[str, Any], day: date) -> CalendarEvent:
+        place = data["places"].get(review.get("place_id") or "")
+        score = manager.score_on_scale(review.get("score"))
+        return _day(
+            day,
+            text("smoked", cigar=manager.cigar_label(review["cigar_id"]), score=_score(score)),
+            f"review-{review['id']}",
+            location=place["name"] if place else None,
+        )
+
+    def add(day: date | None, write: Callable[..., CalendarEvent], record: dict[str, Any]) -> None:
+        if day is not None:
+            drafts.append((day, partial(write, record, day)))
+
+    for purchase in data["purchases"].values():
+        if left.get(purchase["id"]):
+            # The day its goal is reached, and the last day of its smoke-by window (SPEC §4a).
+            add(aging.ready_on(purchase), write_ready, purchase)
+            add(aging.smoke_by_on(purchase), write_smoke_by, purchase)
+
+    for humidor in data["humidors"].values():
+        # The next change of packs or beads.
+        if not humidor.get("archived"):
+            add(due_on(humidor), write_humidification, humidor)
+        # The next hygrometer calibration, when a reminder is set (SPEC §5b).
+        add(calibration.reminder_on(humidor), write_calibration, humidor)
 
     # Smokes from the journal, only when the user turned it on.
     if manager.settings.get("calendar_smokes"):
@@ -154,21 +188,10 @@ def calendar_events(manager: VitolaManager) -> list[CalendarEvent]:
             if hidden(review):  # a blind tasting not yet revealed (SPEC §4c)
                 continue
             started = dt_util.parse_datetime(review["started_at"] or "")
-            if started is None:
-                continue
-            place = data["places"].get(review.get("place_id") or "")
-            score = manager.score_on_scale(review.get("score"))
-            events.append(
-                _day(
-                    dt_util.as_local(started).date(),
-                    text("smoked", cigar=manager.cigar_label(review["cigar_id"]), score=_score(score)),
-                    f"review-{review['id']}",
-                    location=place["name"] if place else None,
-                )
-            )
+            if started is not None:
+                add(dt_util.as_local(started).date(), write_smoked, review)
 
-    events.sort(key=lambda e: (e.start, e.summary))
-    return events
+    return drafts
 
 
 def _local(day: date) -> datetime:
@@ -190,8 +213,7 @@ class VitolaCalendar(VitolaEntity, CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         """The event going on now, or the next one (computed fresh: dates move at midnight)."""
-        now = dt_util.now()
-        return next((e for e in calendar_events(self.manager) if _local(e.end) > now), None)
+        return next_event(self.manager, dt_util.now().date())
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
@@ -199,6 +221,10 @@ class VitolaCalendar(VitolaEntity, CalendarEntity):
         """Events that overlap the range: end after its start, start before its end."""
         return [
             e
-            for e in calendar_events(self.manager)
+            for e in calendar_events(
+                self.manager,
+                dt_util.as_local(start_date).date(),
+                dt_util.as_local(end_date).date(),
+            )
             if _local(e.end) > start_date and _local(e.start) < end_date
         ]

@@ -41,38 +41,45 @@ def _stock_by_purchase(data: dict[str, Any]) -> dict[str, int]:
     return left
 
 
-def _smokes_from_stock(data: dict[str, Any], cigar_id: str) -> list[tuple[dict[str, Any], date]]:
-    """The household's reviews of this cigar that took a stick from stock, with their local date."""
-    out = []
-    for r in data["reviews"].values():
-        if r.get("cigar_id") != cigar_id or not r.get("purchase_id"):
-            continue
-        when = _local_date(r.get("started_at") or r.get("created_at"))
-        if when is not None:
-            out.append((r, when))
-    return out
+class Index:
+    """The records grouped by cigar in one pass, so a list over every cigar stays quick."""
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.left = _stock_by_purchase(data)
+        self.purchases: dict[str, list[dict[str, Any]]] = {}
+        for p in data["purchases"].values():
+            self.purchases.setdefault(p.get("cigar_id"), []).append(p)
+        # The household's reviews that took a stick from stock, with their local date.
+        self.smokes: dict[str, list[tuple[dict[str, Any], date]]] = {}
+        for r in data["reviews"].values():
+            if not r.get("purchase_id"):
+                continue
+            when = _local_date(r.get("started_at") or r.get("created_at"))
+            if when is not None:
+                self.smokes.setdefault(r.get("cigar_id"), []).append((r, when))
 
 
-def pace(data: dict[str, Any], cigar_id: str, today: date) -> dict[str, Any]:
+def pace(data: dict[str, Any], cigar_id: str, today: date, index: Index | None = None) -> dict[str, Any]:
     """{sticks, smokes, span_days, days_left}: days_left is None when there is no pace."""
-    purchases = [p for p in data["purchases"].values() if p.get("cigar_id") == cigar_id]
-    left = _stock_by_purchase(data)
-    sticks = sum(left.get(p["id"], 0) for p in purchases)
+    index = index or Index(data)
+    purchases = index.purchases.get(cigar_id, [])
+    sticks = sum(index.left.get(p["id"], 0) for p in purchases)
     span = PACE_DAYS
     if purchases:
         first = min(aging.rest_start(p) for p in purchases)
         span = min(PACE_DAYS, max(MIN_PACE_DAYS, (today - first).days))
     since = today - timedelta(days=span)
-    smokes = sum(1 for _, when in _smokes_from_stock(data, cigar_id) if since < when <= today)
+    smokes = sum(1 for _, when in index.smokes.get(cigar_id, []) if since < when <= today)
     # Half up, as the panel's Math.round (Python's round() goes to even).
     days_left = int(sticks * span / smokes + 0.5) if smokes and sticks else None
     return {"sticks": sticks, "smokes": smokes, "span_days": span, "days_left": days_left}
 
 
-def usual_rest(data: dict[str, Any], cigar_id: str) -> int | None:
+def usual_rest(data: dict[str, Any], cigar_id: str, index: Index | None = None) -> int | None:
     """Median days a stick of this cigar had rested when smoked from stock; None from under 2 smokes."""
+    index = index or Index(data)
     days = []
-    for r, when in _smokes_from_stock(data, cigar_id):
+    for r, when in index.smokes.get(cigar_id, []):
         purchase = data["purchases"].get(r["purchase_id"])
         if purchase is not None:
             days.append(max(0, (when - aging.rest_start(purchase)).days))
@@ -85,9 +92,10 @@ def _listed(items: list[dict[str, Any]]) -> dict[str, Any]:
     return {"items": items[:LIST_LENGTH], "total": len(items)}
 
 
-def smoke_first(data: dict[str, Any], today: date) -> dict[str, Any]:
+def smoke_first(data: dict[str, Any], today: date, index: Index | None = None) -> dict[str, Any]:
     """Purchases past or near the end of their window, or rested far beyond your usual."""
-    left = _stock_by_purchase(data)
+    index = index or Index(data)
+    left = index.left
     usual: dict[str, int | None] = {}
     found = []
     for p in data["purchases"].values():
@@ -110,7 +118,7 @@ def smoke_first(data: dict[str, Any], today: date) -> dict[str, Any]:
             found.append(((0 if window == aging.STATE_PAST else 1, end.toordinal(), 0.0), item))
             continue
         if p["cigar_id"] not in usual:
-            usual[p["cigar_id"]] = usual_rest(data, p["cigar_id"])
+            usual[p["cigar_id"]] = usual_rest(data, p["cigar_id"], index)
         known = usual[p["cigar_id"]]
         if known is not None and rested >= max(known * BEYOND_FACTOR, known + BEYOND_EXTRA_DAYS):
             item |= {"kind": "beyond", "usual_days": known}
@@ -119,8 +127,11 @@ def smoke_first(data: dict[str, Any], today: date) -> dict[str, Any]:
     return _listed([item for _, item in found])
 
 
-def running_out(data: dict[str, Any], today: date, score_scale: int = 100) -> dict[str, Any]:
+def running_out(
+    data: dict[str, Any], today: date, score_scale: int = 100, index: Index | None = None
+) -> dict[str, Any]:
     """Cigars you score high that go fast, or sit at their low-stock threshold."""
+    index = index or Index(data)
     scores: dict[str, list[float]] = {}
     for r in data["reviews"].values():
         if r.get("score") is not None and not hidden(r):  # blind, not yet revealed: counts nowhere (SPEC §4c)
@@ -131,7 +142,7 @@ def running_out(data: dict[str, Any], today: date, score_scale: int = 100) -> di
         average = sum(own) / len(own)
         if cigar is None or average < HIGH_SCORE:
             continue
-        p = pace(data, cigar_id, today)
+        p = pace(data, cigar_id, today, index)
         if not p["sticks"]:
             continue
         threshold = cigar.get("low_stock_threshold")
@@ -155,4 +166,8 @@ def running_out(data: dict[str, Any], today: date, score_scale: int = 100) -> di
 
 def attention(data: dict[str, Any], today: date, score_scale: int = 100) -> dict[str, Any]:
     """Both Stats lists, always "now" (the period does not apply)."""
-    return {"smoke_first": smoke_first(data, today), "running_out": running_out(data, today, score_scale)}
+    index = Index(data)
+    return {
+        "smoke_first": smoke_first(data, today, index),
+        "running_out": running_out(data, today, score_scale, index),
+    }

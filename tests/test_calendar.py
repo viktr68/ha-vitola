@@ -8,7 +8,7 @@ import pytest
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.vitola.calendar import calendar_events
+from custom_components.vitola.calendar import calendar_events, next_event
 from custom_components.vitola.humidification import due_on
 
 CAL = "calendar.vitola"
@@ -184,3 +184,44 @@ async def test_age_sensor_attributes(hass: HomeAssistant, loaded_entry, freezer)
     await hass.async_block_till_done()
     age = hass.states.get("sensor.cabinet_humidification_age")
     assert (age.state, age.attributes["due_on"]) == ("0", "2026-04-09")
+
+
+async def test_next_event_matches_the_whole_list(hass: HomeAssistant, manager, freezer) -> None:
+    """The entity's state writes out only the next day's events; it must agree with the full list."""
+    freezer.move_to(NOON)
+    cabinet = manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidification": "boveda_69", "humidification_changed_on": "2026-02-01"},
+    )
+    cigars = [manager.create("cigars", {"brand": brand}) for brand in ("Zino", "Ashton", "Bolivar")]
+    # Zino and Ashton are ready on the same later day; Bolivar was ready long ago.
+    for cigar, since in zip(cigars, ("2026-03-05", "2026-03-05", "2025-01-01"), strict=True):
+        _stock(manager, cabinet, cigar, into_humidor_on=since, aging_goal=2, aging_goal_unit="weeks", smoke_window=1)
+    everything = calendar_events(manager)
+    assert everything == sorted(everything, key=lambda e: (e.start, e.summary))
+    for today in {date(2024, 1, 1)} | {e.start for e in everything} | {e.end for e in everything}:
+        assert next_event(manager, today) == next((e for e in everything if e.start >= today), None)
+        assert calendar_events(manager, today) == [e for e in everything if e.start >= today]
+        assert calendar_events(manager, None, today) == [e for e in everything if e.start <= today]
+
+
+async def test_lists_over_the_collection_match_each_cigar(hass: HomeAssistant, manager, freezer) -> None:
+    """The one-pass counts behind the sensors, against asking cigar by cigar."""
+    freezer.move_to(NOON)
+    homes = [manager.create("humidors", {"name": name}) for name in ("Desk", "Cabinet")]
+    low = manager.create("cigars", {"brand": "Low", "low_stock_threshold": 4})
+    none_left = manager.create("cigars", {"brand": "None left", "low_stock_threshold": 0})
+    plenty = manager.create("cigars", {"brand": "Plenty", "low_stock_threshold": 1})
+    split = manager.add_purchase(
+        {"cigar_id": low["id"], "quantity": 3, "into_humidor_on": "2026-01-01", "aging_goal": 1},
+        [{"humidor_id": homes[0]["id"], "quantity": 1}, {"humidor_id": homes[1]["id"], "quantity": 2}],
+    )
+    _stock(manager, homes[0], low, 1)
+    _stock(manager, homes[0], plenty, 5)
+    stock = manager.stock_by_cigar()
+    assert {c["id"]: stock.get(c["id"], 0) for c in (low, none_left, plenty)} == {
+        c["id"]: manager.cigar_stock(c["id"]) for c in (low, none_left, plenty)
+    }
+    assert [(row["cigar"], row["remaining"]) for row in manager.low_stock()] == [("Low", 4), ("None left", 0)]
+    (ready,) = manager.ready_to_smoke()
+    assert (ready["purchase_id"], ready["sticks"], ready["humidors"]) == (split["id"], 3, ["Cabinet", "Desk"])

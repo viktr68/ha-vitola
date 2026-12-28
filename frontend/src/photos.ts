@@ -52,6 +52,29 @@ async function toJpeg(file: File): Promise<Blob> {
   );
 }
 
+// A photo asks for its signed path only when it is about to be seen: a page can list
+// thousands of cigars, and each path is a request. One observer serves every photo.
+const NEAR = "600px";
+const near = new WeakMap<Element, () => void>();
+let observer: IntersectionObserver | undefined;
+
+function whenNear(el: Element, seen: () => void) {
+  if (typeof IntersectionObserver === "undefined") return seen();
+  // scrollMargin reaches past a scrolling container too; a browser without it ignores it.
+  observer ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer!.unobserve(entry.target);
+        near.get(entry.target)?.();
+      }
+    },
+    { rootMargin: NEAR, scrollMargin: NEAR } as IntersectionObserverInit,
+  );
+  near.set(el, seen);
+  observer.observe(el);
+}
+
 /** One photo; tap to see it full size. */
 export class VitolaPhoto extends LitElement {
   static properties = {
@@ -60,6 +83,7 @@ export class VitolaPhoto extends LitElement {
     size: {},
     _src: { state: true },
     _full: { state: true },
+    _near: { state: true },
   };
   hass!: Hass;
   photoId!: string;
@@ -67,10 +91,22 @@ export class VitolaPhoto extends LitElement {
   size: "thumb" | "full" = "thumb";
   _src = "";
   _full = "";
+  /** On screen or close to it, at least once. */
+  _near = false;
   private _loaded = "";
 
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this._near) whenNear(this, () => (this._near = true));
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    observer?.unobserve(this);
+  }
+
   protected willUpdate() {
-    if (this.photoId && this._loaded !== this.photoId) {
+    if (this._near && this.photoId && this._loaded !== this.photoId) {
       this._loaded = this.photoId;
       this._src = "";
       photoUrl(this.hass, this.photoId, this.size)

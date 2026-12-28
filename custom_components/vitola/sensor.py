@@ -327,6 +327,8 @@ class TotalSticksSensor(VitolaEntity, SensorEntity):
 
     _attr_translation_key = "total_sticks"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    # The list can be long; history only needs the count.
+    _unrecorded_attributes = frozenset({"low_stock"})
 
     def __init__(self, manager, entry) -> None:
         super().__init__(manager)

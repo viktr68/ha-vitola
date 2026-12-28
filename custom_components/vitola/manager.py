@@ -1010,6 +1010,14 @@ class VitolaManager:
             if self.data["purchases"][h["purchase_id"]]["cigar_id"] == cigar_id
         )
 
+    def stock_by_cigar(self) -> dict[str, int]:
+        """Sticks left per cigar id, in one pass over the holdings."""
+        stock: dict[str, int] = {}
+        for h in self.data["holdings"].values():
+            cigar_id = self.data["purchases"][h["purchase_id"]]["cigar_id"]
+            stock[cigar_id] = stock.get(cigar_id, 0) + h["quantity"]
+        return stock
+
     def total_sticks(self) -> int:
         return sum(h["quantity"] for h in self.data["holdings"].values())
 
@@ -1021,10 +1029,11 @@ class VitolaManager:
 
     def low_stock(self) -> list[dict[str, Any]]:
         out = []
+        stock_of = self.stock_by_cigar()
         for cigar in self.data["cigars"].values():
             threshold = cigar.get("low_stock_threshold")
             if threshold is not None:
-                stock = self.cigar_stock(cigar["id"])
+                stock = stock_of.get(cigar["id"], 0)
                 if stock <= threshold:
                     out.append({"cigar": self.cigar_label(cigar["id"]), "remaining": stock})
         return out
@@ -1079,24 +1088,30 @@ class VitolaManager:
             left[h["purchase_id"]] = left.get(h["purchase_id"], 0) + h["quantity"]
         return left
 
+    def purchase_humidors(self) -> dict[str, list[str]]:
+        """The names of the humidors each purchase's sticks are in, per purchase id."""
+        names: dict[str, set[str]] = {}
+        for h in self.data["holdings"].values():
+            humidor = self.data["humidors"].get(h["humidor_id"])
+            if humidor:
+                names.setdefault(h["purchase_id"], set()).add(humidor["name"])
+        return {purchase_id: sorted(found) for purchase_id, found in names.items()}
+
     def ready_to_smoke(self) -> list[dict[str, Any]]:
         """Purchases with sticks left that have reached their goal, longest ready first."""
         today = self.today()
         left = self.purchase_sticks()
+        humidors = self.purchase_humidors()
         out = []
         for purchase in self.data["purchases"].values():
             if left.get(purchase["id"]) and aging.is_ready(purchase, today):
-                out.append(self._ready_summary(purchase, left[purchase["id"]]))
+                out.append(self._ready_summary(purchase, left[purchase["id"]], humidors))
         return sorted(out, key=lambda r: (r["ready_on"], r["cigar"]))
 
-    def _ready_summary(self, purchase: dict[str, Any], sticks: int) -> dict[str, Any]:
-        humidors = sorted(
-            {
-                self.data["humidors"][h["humidor_id"]]["name"]
-                for h in self.data["holdings"].values()
-                if h["purchase_id"] == purchase["id"] and h["humidor_id"] in self.data["humidors"]
-            }
-        )
+    def _ready_summary(
+        self, purchase: dict[str, Any], sticks: int, humidors: dict[str, list[str]]
+    ) -> dict[str, Any]:
+        """One purchase for the sensor and the events; `humidors` is purchase_humidors()."""
         return {
             "purchase_id": purchase["id"],
             "cigar_id": purchase["cigar_id"],
@@ -1105,7 +1120,7 @@ class VitolaManager:
             "ready_on": ready.isoformat() if (ready := aging.ready_on(purchase)) else None,
             "aging_goal": purchase["aging_goal"],
             "aging_goal_unit": purchase["aging_goal_unit"],
-            "humidors": humidors,
+            "humidors": humidors.get(purchase["id"], []),
         }
 
     def check_ready(self) -> list[dict[str, Any]]:
@@ -1116,13 +1131,14 @@ class VitolaManager:
         """
         today = self.today()
         left = self.purchase_sticks()
+        humidors = self.purchase_humidors()
         fired = []
         for purchase in self.data["purchases"].values():
             if purchase.get("ready_notified") or not left.get(purchase["id"]):
                 continue
             if aging.is_ready(purchase, today):
                 purchase["ready_notified"] = True
-                fired.append(self._ready_summary(purchase, left[purchase["id"]]))
+                fired.append(self._ready_summary(purchase, left[purchase["id"]], humidors))
         if fired:
             self._changed(Change("updated", "purchases"))
             for summary in fired:
@@ -1137,13 +1153,14 @@ class VitolaManager:
         """
         today = self.today()
         left = self.purchase_sticks()
+        humidors = self.purchase_humidors()
         fired = []
         for purchase in self.data["purchases"].values():
             if purchase.get("closing_notified") or not left.get(purchase["id"]):
                 continue
             if aging.is_closing(purchase, today):
                 purchase["closing_notified"] = True
-                summary = self._ready_summary(purchase, left[purchase["id"]])
+                summary = self._ready_summary(purchase, left[purchase["id"]], humidors)
                 fired.append(
                     {
                         key: summary[key]
