@@ -62,6 +62,7 @@ PURCHASES = [
  ("vms", "desk", "Tray", None, 8, "pack", 4, 39.0, 60, (4, "weeks"), ""),
  ("car", "desk", "Bottom", None, 5, "pack", 5, 61.0, 12, (4, "weeks"), ""),
 ]
+BOXED = ("car", "dba")  # kept in the box they came in
 PROFILES = {
  "car": (["black pepper", "cedar", "leather"], ["cedar", "cocoa", "coffee"], ["leather", "black pepper", "espresso"], 91),
  "cac": (["cedar", "almond", "cream"], ["caramel", "cedar", "toast"], ["coffee", "leather", "baking spice"], 88),
@@ -127,6 +128,15 @@ class HA:
                     raise RuntimeError(f"{type_}: {m['error']}")
                 return m["result"]
 
+    async def photo(self, file: Path) -> str:
+        """Upload a cigar's picture (drawn by draw_cigars.py)."""
+        form = aiohttp.FormData()
+        form.add_field("kind", "cigar")
+        form.add_field("file", file.read_bytes(), filename=file.name, content_type="image/jpeg")
+        r = await self.s.post(self.base + "/api/vitola/photos", data=form, headers=self.h)
+        r.raise_for_status()
+        return (await r.json())["id"]
+
     async def post(self, path: str, body: dict):
         r = await self.s.post(self.base + path, json=body, headers=self.h)
         return await r.json()
@@ -191,12 +201,12 @@ async def seed(ha: HA) -> dict:
     cig = {}
     for key, brand, line, vit, shape, ln, rg, wr, country, strength, extra in CIGARS:
         cig[key] = await create("cigar", brand=brand, line=line, vitola_name=vit, shape=shape, length_mm=ln, ring_gauge=rg, wrapper=wr,
-                                country_of_origin=country, strength=strength, **extra)
+                                country_of_origin=country, strength=strength, photo_ids=[await ha.photo(HERE / "photos" / f"{key}.jpg")], **extra)
     for i, (key, h, shelf, comp, qty, pack, size, price, ago, goal, code) in enumerate(PURCHASES):
         purchase = {"cigar_id": cig[key], "store_id": store, "order_number": f"TB-{48210 + i * 37}", "packaging": pack, "pack_size": size, "quantity": qty,
                     "price_total": price, "currency": "EUR", "ordered_on": d(ago + 5), "received_on": d(ago), "into_humidor_on": d(ago),
                     "aging_goal": goal[0], "aging_goal_unit": goal[1], "box_code": code}
-        placement = {"humidor_id": hum[h], "shelf": shelf, "quantity": qty} | ({"compartment": comp} if comp else {})
+        placement = {"humidor_id": hum[h], "shelf": shelf, "quantity": qty} | ({"compartment": comp} if comp else {}) | ({"boxed": True} if key in BOXED and pack == "box" else {})
         await ha.call("vitola/add_purchase", purchase=purchase, placements=[placement])
 
     data = await ha.call("vitola/data")
@@ -276,12 +286,11 @@ async def climate_history(ha: HA) -> None:
 
 async def dashboard(ha: HA, ids: dict) -> None:
     """A dashboard with the seven cards, in four columns."""
-    off = {"show_photos": False}  # the demo has no photos
     columns = [
         [{"type": "custom:vitola-humidor-card", "humidor": ids["humidors"]["cab"], "rows": 6, "show_ratings": True}],
-        [{"type": "custom:vitola-stats-card", "period": "year"}, {"type": "custom:vitola-now-smoking-card", **off}],
-        [{"type": "custom:vitola-pick-card", "minutes": 75, "ready_only": True, **off}, {"type": "custom:vitola-last-review-card", "count": 3, **off}],
-        [{"type": "custom:vitola-wishlist-card", "sort": "rating", **off}, {"type": "custom:vitola-smoke-card", "rows": 3, "sort": "recent", **off}],
+        [{"type": "custom:vitola-stats-card", "period": "year"}, {"type": "custom:vitola-now-smoking-card"}],
+        [{"type": "custom:vitola-pick-card", "minutes": 75, "ready_only": True}, {"type": "custom:vitola-last-review-card", "count": 3}],
+        [{"type": "custom:vitola-wishlist-card", "sort": "rating", "show_photos": False}, {"type": "custom:vitola-smoke-card", "rows": 3, "sort": "recent"}],
     ]
     view = {"title": "Cigars", "path": "cigars", "type": "sections", "max_columns": 4,
             "sections": [{"type": "grid", "cards": [c | {"grid_options": {"columns": "full"}} for c in col]} for col in columns]}
@@ -329,7 +338,14 @@ async def main() -> None:
             ids = await seed(ha)
             await climate_history(ha)
             await dashboard(ha, ids)
-            await asyncio.sleep(5)  # let the recorder take in the statistics
+            for _ in range(300):  # let the recorder take in the statistics (seconds, or minutes on a busy computer)
+                shown = await ha.call("vitola/climate/history", humidor_id=ids["humidors"]["cab"], period="1y")
+                if all((shown[k] or {}).get("points") for k in ("humidity", "temperature")):
+                    break
+                await asyncio.sleep(1)
+            else:
+                raise RuntimeError("the climate history never arrived")
+            await asyncio.sleep(3)
             scroll = "byText('%s').scrollIntoView({block:'start'}); window.scrollBy?.(0,-70);"
             shoot(base, args.out, [
                 {"name": "humidors", "path": "/vitola"},
@@ -351,7 +367,10 @@ async def main() -> None:
             hass.wait()
     finally:
         hass.terminate()
-        hass.wait(timeout=30)
+        try:
+            hass.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            hass.kill()
 
 
 if __name__ == "__main__":

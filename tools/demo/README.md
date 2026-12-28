@@ -20,4 +20,4 @@ Options: `--out DIR` saves somewhere else, `--language CODE` shows everything in
 
 To add or change a screen, edit the two `shoot(...)` lists at the end of `make_screenshots.py`: a name, a path, and optionally a line of JavaScript to click or scroll first. To change the collection, edit the tables at the top.
 
-Every brand, store, magazine and person in the demo is invented. The demo has no photos, so photo spots show as grey squares and the cards are set to hide them.
+Every brand, store, magazine and person in the demo is invented. So are the pictures of the cigars in `photos/`: `draw_cigars.py` draws them, bands and all (run it again only to change them).
