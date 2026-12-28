@@ -6,6 +6,7 @@
 import { define } from "./define";
 import { html, css, nothing } from "lit";
 import type { Index } from "./api";
+import { boxText } from "./boxed.ts";
 import { on, scoresOf, showsYours } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
 import { cigarName, enumLabel, t, textOf, today, whyText } from "./format";
@@ -21,6 +22,8 @@ interface PickCardConfig extends BaseConfig {
   preference?: "liked" | "new";
   include_last?: boolean;
   show_where?: boolean;
+  /** "Box · 14 of 20" when the stick is in its box; off when unset. */
+  show_box?: boolean;
   show_why?: boolean;
   show_another?: boolean;
 }
@@ -64,7 +67,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
   }
 
   static getStubConfig(): Partial<PickCardConfig> {
-    return { show_link: false };
+    return { show_link: false, show_box: true };
   }
 
   protected defaults() {
@@ -120,7 +123,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
 
   // "Another" is kept per day and per filters, so a refresh keeps the place; what the card shows doesn't move it.
   private get key(): string {
-    const { type, title, show_photos, show_link, show_where, show_why, show_another, scores, ...filters } = this._config;
+    const { type, title, show_photos, show_link, show_where, show_box, show_why, show_another, scores, ...filters } = this._config;
     return `vitola-pick-card:${JSON.stringify(filters)}`;
   }
 
@@ -154,6 +157,8 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     const s = list[(first + this._step) % list.length];
     const cigar = index.cigars.get(s.cigar_id);
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
+    const holding = this._config.show_box === true ? index.holdings.get(s.holding_id) : undefined;
+    const box = holding ? boxText(holding, index.purchases.get(holding.purchase_id)) : "";
     const open = () => navigate(this, { view: "cigar", id: s.cigar_id });
     const scores = this.badges(index, cigar, s.average_score);
     // The why line leaves the score to its badge; without the badge it says it.
@@ -170,6 +175,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
         <div class="grow">
           <div class="name">${cigar ? cigarName(cigar) : s.cigar}</div>
           ${on(this._config.show_where) ? html`<div class="muted one">${where}</div>` : nothing}
+          ${box ? html`<div class="muted one">${box}</div>` : nothing}
           ${scores === nothing ? nothing : html`<div class="scores">${scores}</div>`}
         </div>
       </div>
@@ -244,6 +250,7 @@ class VitolaPickCardEditor extends VitolaCardEditor<PickCardConfig> {
       ${this.shows(
         this.check("show_photos", t("card.showPhoto")),
         this.check("show_where", t("card.showWhere")),
+        this.check("show_box", t("card.showBox"), false),
         this.check("show_why", t("card.showWhy")),
         this.check("show_another", t("card.showButton", { name: t("card.pickAnother") })),
         this.linkCheck(),

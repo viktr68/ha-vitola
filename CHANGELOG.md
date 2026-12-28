@@ -2,6 +2,15 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.21.0
+
+- **Find a cigar from a dashboard.** The humidor and Smoke one cards have a new switch, "Find a cigar", that adds a search box. On the humidor card it shows the shelf of every match, also with the shelves switched off; on Smoke one it reaches everything in stock, each with its Smoke button.
+- **Fold shelves on the humidor card.** Switch on "Fold shelves by their name", then tap a shelf to fold it down to its stick count. It is folded on the Humidors page too, on that device.
+- **"Box · 14 of 20" on Tonight's pick and Smoke one** when the stick to take is in its box. Cards you add from now on have it on; switch it on for the ones you have.
+- **Your cards look as before.** Everything new is a switch in the card's "Show" section.
+- **Fixed:** with equal rest, the Smoke one card now takes a loose stick before one in a box, as the rest of Vitola does.
+- No storage change; updating needs nothing.
+
 ## 0.20.0
 
 - **Find a cigar on the Humidors page.** With 10 or more different cigars, a search box shows only the ones that match, with the humidor and shelf they are on. It looks at brand, line, vitola, wrapper, country and tags, and "padron" finds Padrón.

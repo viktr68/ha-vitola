@@ -58,10 +58,10 @@ Vitola adds seven cards to every dashboard. Find them in the card picker under "
 
 **You pick what each card shows.** Every card's editor has a "Show" section with a switch for each part: pictures, scores (published, yours, both or none), where a stick is, the Buy button, each figure on the stats card, the "Vitola" link and so on. A new card starts with the essentials; switch on what you want.
 
-- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf. It can stop after a number of cigars (`rows`) with a link to the rest. Switch on the scores on each line (`scores`), the Ready and Resting badges (`show_aging`) or how much of the last 7 days was in range (`show_in_range`).
+- **Vitola humidor**: one humidor's humidity, temperature, stick count and the cigars on each shelf. It can stop after a number of cigars (`rows`) with a link to the rest. Switch on the scores on each line (`scores`), the Ready and Resting badges (`show_aging`), how much of the last 7 days was in range (`show_in_range`), shelves that fold when you tap their name (`show_fold`), or a **Find a cigar** box (`show_search`). With the search on and the shelves off it is a small "where is it?" card.
 - **Vitola last review**: the newest review (or the last few, yours or everyone's) with the cigar, score, date, place and the first line of the summary. Tap one to open it.
-- **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
-- **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately, by name or by published rating, each with a **Smoke** button that opens Log a smoke for that stick.
+- **Vitola tonight's pick**: one cigar from your stock, from the same picker as "What should I smoke?" with the filters you set in the card, with where it is (and "Box · 14 of 20" when it is in its box) and why. It stays the same all day; **Another** shows the next one and **Smoke this** opens Log a smoke for that stick.
+- **Vitola smoke one**: a short list of what is in stock (one humidor or all), by what you smoked most lately, by name or by published rating, each with a **Smoke** button that opens Log a smoke for that stick. Switch on **Find a cigar** (`show_search`) to reach everything in stock from the card.
 - **Vitola wishlist**: the cigars you still want, by priority, by published rating or newest first, with how many you have, each with a **Buy** button that opens Add purchase.
 - **Vitola stats**: sticks, cigars, smokes, average score and value for the last 12 months, this year or all time, with "Smoke these first" and "Running out" under them.
 - **Vitola now smoking**: the smokes going now, with how long since each was lit and which third it's in. To show it only while someone smokes, set the card's visibility to `binary_sensor.vitola_smoking` being on.
@@ -71,6 +71,14 @@ type: custom:vitola-humidor-card
 rows: 10
 scores: both
 show_aging: true
+show_fold: true
+```
+
+```yaml
+type: custom:vitola-humidor-card
+title: Where is it?
+show_shelves: false
+show_search: true
 ```
 
 ```yaml

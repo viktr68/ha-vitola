@@ -13,6 +13,9 @@ import { api, cigarPhotoId, type Index, type Hass, type Humidor } from "./api";
 import { agingBadge } from "./aging";
 import { agingStyles, attach, cap, cardHead, headStyles, listCard, VitolaCardEditor } from "./card-base";
 import { climateShown, humidorScores, on, showsPublished, showsYours, type Scores } from "./card-options.ts";
+import { searchBox, searchStyles } from "./card-search";
+import { cutShelves, rowLimit, type CutShelf } from "./card-shelves.ts";
+import { cigarMatcher, filterLayout } from "./cigar-search";
 import { climateApi } from "./climate-api";
 import "./card-review";
 import "./card-pick";
@@ -21,10 +24,11 @@ import "./card-wishlist";
 import "./card-stats";
 import "./card-now";
 import { doorOpen } from "./door";
-import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
+import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLayout, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./photos";
 import { badgeStyles, smallBadges } from "./score-badge";
+import { foldKey, readFolded, saveFolded, shelfCount, toggled } from "./shelf-fold";
 
 interface CardConfig {
   type: string;
@@ -40,6 +44,10 @@ interface CardConfig {
   show_in_range?: boolean;
   /** The aging badge on each line (SPEC §4a); off unless switched on. */
   show_aging?: boolean;
+  /** Shelves fold by their name (SPEC §9a); off unless switched on. */
+  show_fold?: boolean;
+  /** A box to find a cigar in this humidor; off unless switched on. */
+  show_search?: boolean;
   show_photos?: boolean;
   show_link?: boolean;
   /** At most this many cigar lines, then "and N more" (SPEC §9a). */
@@ -64,6 +72,8 @@ class VitolaHumidorCard extends LitElement {
     _index: { state: true },
     _error: { state: true },
     _range: { state: true },
+    _q: { state: true },
+    _folded: { state: true },
   };
   hass!: Hass;
   _config!: CardConfig;
@@ -71,6 +81,9 @@ class VitolaHumidorCard extends LitElement {
   _error = "";
   /** The share of the last 7 days in range, with what it was asked for. */
   _range?: { key: string; humidorId: string; percent: number | null };
+  _q = "";
+  /** Folded shelves, as `foldKey`s; null until read from this browser. */
+  _folded: Set<string> | null = null;
   private _detach?: () => void;
 
   static getConfigElement() {
@@ -111,6 +124,7 @@ class VitolaHumidorCard extends LitElement {
     super.disconnectedCallback();
     this._detach?.();
     this._detach = undefined;
+    this._folded = null; // read again when the dashboard is back: the panel may have folded some
   }
 
   protected scheduleUpdate(): void | Promise<unknown> {
@@ -132,6 +146,7 @@ class VitolaHumidorCard extends LitElement {
   }
 
   protected willUpdate() {
+    if (this._config?.show_fold === true && !this._folded && this.hass) this._folded = readFolded(this.hass.user?.id);
     if (this._config?.show_in_range === true && this._index && this.hass) this.askRange(this._index);
   }
 
@@ -199,40 +214,37 @@ class VitolaHumidorCard extends LitElement {
       </div>`
         : nothing}
       ${range != null ? html`<div class="muted range">${t("card.humidorInRange", { percent: Math.round(range) })}</div>` : nothing}
-      ${this._config.show_shelves === false ? nothing : this.renderShelves(h)}
+      ${this.renderShelves(h)}
     </ha-card>`;
   }
 
-  /** Lines left to show under `rows`; Infinity without it. */
-  private _left = Infinity;
-
+  /** What the card lists: the shelves cut to `rows`, or while searching every match. */
   private renderShelves(h: Humidor) {
-    const shelves = humidorLayout(this._index!, h);
-    if (!shelves.some((s) => s.loose.length || s.compartments.some((c) => c.lines.length))) {
-      return html`<div class="pad muted">${t("card.empty")}</div>`;
+    const index = this._index!;
+    const layout = humidorLayout(index, h);
+    if (!layout.some(shelfCount)) {
+      return this._config.show_shelves === false ? nothing : html`<div class="pad muted">${t("card.empty")}</div>`;
     }
-    const total = shelves.reduce((n, s) => n + s.loose.length + s.compartments.reduce((m, c) => m + c.lines.length, 0), 0);
-    const rows = Math.round(Number(this._config.rows));
-    this._left = rows >= 1 ? Math.min(rows, 50) : Infinity;
-    const limit = this._left;
-    const out = html`<div class="shelves">
-      ${shelves.map((s) => {
-        // A shelf past the cut is left out, heading and all (SPEC §9a).
-        if (this._left <= 0) return nothing;
-        return html`
-          ${h.shelves.length ? html`<div class="shelf">${s.name || t("card.noShelf")}</div>` : nothing}
-          ${s.loose.length || !s.compartments.length ? this.renderLines(s.loose) : nothing}
-          ${s.compartments.map((c) =>
-            this._left <= 0
-              ? nothing
-              : html`<div class="compartment">
-                  <div class="sub">${c.name}</div>
-                  ${this.renderLines(c.lines)}
-                </div>`,
-          )}
-        `;
-      })}
-      ${total > limit
+    if (this._config.show_search !== true) return this.renderList(h, layout);
+    // One template for every search text, so the box keeps its focus while typing.
+    const matches = cigarMatcher(this._q);
+    return html`${searchBox(this._q, (q) => (this._q = q))}
+      ${matches ? this.renderFound(h, filterLayout(layout, (line) => matches(index.cigars.get(line.cigarId)))) : this.renderList(h, layout)}`;
+  }
+
+  private renderFound(h: Humidor, found: ShelfLayout[]) {
+    return found.length
+      ? html`<div class="shelves">${found.map((s) => this.renderShelf(h, s, false))}</div>`
+      : html`<div class="pad muted">${t("card.noMatch")}</div>`;
+  }
+
+  private renderList(h: Humidor, layout: ShelfLayout[]) {
+    if (this._config.show_shelves === false) return nothing;
+    const folds = this._config.show_fold === true && h.shelves.length > 0;
+    const { shelves, more } = cutShelves(layout, rowLimit(this._config.rows), (name) => folds && !!this._folded?.has(foldKey(h.id, name)));
+    return html`<div class="shelves">
+      ${shelves.map((s) => this.renderShelf(h, s, folds))}
+      ${more
         ? html`<a
             class="more"
             href="#"
@@ -240,17 +252,46 @@ class VitolaHumidorCard extends LitElement {
               e.preventDefault();
               navigate(this, { view: "humidor", id: h.id });
             }}
-            >${t("card.humidorMore", { count: total - limit })}</a
+            >${t("card.humidorMore", { count: more })}</a
           >`
         : nothing}
     </div>`;
-    return out;
   }
 
-  private renderLines(all: ShelfLine[]) {
-    if (!all.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
-    const lines = all.slice(0, Math.max(0, this._left));
-    this._left -= lines.length;
+  private renderShelf(h: Humidor, s: CutShelf, folds: boolean) {
+    const name = s.name || t("card.noShelf");
+    // An empty shelf has nothing to fold.
+    const head = !h.shelves.length
+      ? nothing
+      : folds && s.sticks
+        ? html`<button class="shelf fold" type="button" aria-expanded=${String(!s.folded)} @click=${() => this.toggleFold(foldKey(h.id, s.name))}>
+            <span class="chevron" aria-hidden="true"></span>
+            <span class="fold-name">${name}</span>
+            ${s.folded ? html`<span class="folded-count">${t("common.sticks", { count: s.sticks })}</span>` : nothing}
+          </button>`
+        : html`<div class="shelf">${name}</div>`;
+    if (s.folded) return head;
+    return html`${head} ${s.loose.length || !s.compartments.length ? this.renderLines(s.loose) : nothing}
+    ${s.compartments.map(
+      (c) => html`<div class="compartment">
+        <div class="sub">${c.name}</div>
+        ${this.renderLines(c.lines)}
+      </div>`,
+    )}`;
+  }
+
+  /** Folds are the Humidors screen's own (SPEC §9); read again first, as another card may have changed them. */
+  private toggleFold(key: string) {
+    const user = this.hass.user?.id;
+    this._folded = toggled(this._folded ?? new Set(), key);
+    const saved = readFolded(user);
+    if (this._folded.has(key)) saved.add(key);
+    else saved.delete(key);
+    saveFolded(saved, user);
+  }
+
+  private renderLines(lines: ShelfLine[]) {
+    if (!lines.length) return html`<div class="muted empty">${t("card.empty")}</div>`;
     const scores = humidorScores(this._config);
     const aging = this._config.show_aging === true;
     const photos = this._config.show_photos !== false;
@@ -281,6 +322,7 @@ class VitolaHumidorCard extends LitElement {
     headStyles,
     badgeStyles,
     agingStyles,
+    searchStyles,
     css`
     .range {
       margin: 0 0 4px;
@@ -347,6 +389,41 @@ class VitolaHumidorCard extends LitElement {
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--secondary-text-color);
+    }
+    .fold {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 40px;
+      margin: 2px 0 0;
+      padding: 0 2px;
+      border: none;
+      background: none;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .fold-name {
+      flex: 1;
+      min-width: 0;
+    }
+    .chevron {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      margin: 0 2px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg);
+    }
+    [aria-expanded="true"] > .chevron {
+      transform: translateY(-2px) rotate(45deg);
+    }
+    .folded-count {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: normal;
     }
     .compartment {
       margin-left: 10px;
@@ -431,6 +508,8 @@ class VitolaHumidorCardEditor extends VitolaCardEditor<CardConfig> {
         this.check("show_sticks", t("card.showCount")),
         this.check("show_in_range", t("card.showInRange"), false),
         this.check("show_shelves", t("card.showShelves")),
+        this.check("show_fold", t("card.showFold"), false),
+        this.check("show_search", t("humidors.search"), false),
         this.check("show_photos", t("card.showPhotos")),
         this.check("show_aging", t("card.showAging"), false),
         this.linkCheck(),

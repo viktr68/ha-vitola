@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-28. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.20.0** (search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-28. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.21.0** (folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -791,6 +791,21 @@ scores: yours
 show_temperature: false
 show_in_range: true
 show_aging: true
+```
+
+**The 0.20 features on the cards (decided 2026-12-28).** Folding, searching and boxes reach the cards where they fit. All of it is read-only, and an unset option still means the card as it was.
+
+- **Humidor, `show_fold`** (off unless switched on): a shelf's name folds it, compartments included, down to its stick count, as on the Humidors screen (§9, screen 1). The folds are the same ones, kept in the browser per user, so a shelf folded in one place is folded in the other on that device. A folded shelf uses none of the `rows`, and "and N more" leaves its cigars out. A shelf past the cut stays left out, folded or not, and its cigars are counted there. A humidor without shelves has nothing to fold.
+- **Humidor and Smoke one, `show_search`** (off unless switched on): a "Find a cigar" box with the Humidors screen's matching. What is typed lasts until the dashboard is left. On the humidor card it shows every matching line with its shelf and compartment, ignoring folds and `rows`, and it works with the shelves switched off: a small card that only answers "where is it?". On Smoke one it searches all that card's stock, not only the rows shown, and lists up to 20 with "and N more".
+- **Tonight's pick and Smoke one, `show_box`** (off when unset, on for a new card): "Box · 14 of 20" on a line of its own when the stick to take is in its box. The humidor card has no switch for it: there the text is what tells a box from loose sticks of the same cigar.
+- **Smoke one takes loose sticks before opening a box** when the rest is equal, as the picker does (§4, Holding). The card had missed that rule.
+- **Not added:** a box on Wishlist (its stock count is there to help decide what to buy), on Stats, or on Last review and Now smoking (those sticks have left the humidor); "Fold all" (a card shows one humidor); a search on Wishlist (a short list, and its screen has the rest).
+
+```yaml
+type: custom:vitola-humidor-card
+humidor: <humidor id>
+show_shelves: false
+show_search: true
 ```
 
 Left out on purpose: no Supplies card (a low supply shows in the panel and the supplies sensors already), no calendar card (Home Assistant's own calendar card shows the Vitola calendar, §6a), and no cards for gatherings, stock counts or Your year, which you start from the panel or use about once a year.
