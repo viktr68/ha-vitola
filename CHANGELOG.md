@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.22.0
 
 - **Cigar lengths in inches or millimeters, your choice.** Settings → "Cigar length" has three choices: same as Home Assistant (the default, as before), millimeters or inches. So a metric Home Assistant can show cigars in inches and keep its temperatures in °C. It applies to everyone, everywhere a cigar's length is shown or typed. Nothing stored changes.
 - **Fixed:** a length typed in eighths of an inch, such as 5.125, no longer turns into 5.126.
