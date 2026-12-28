@@ -193,6 +193,10 @@
           "name": "Compartment",
           "description": "Compartment on that shelf."
         },
+        "in_box": {
+          "name": "In its box",
+          "description": "The sticks are in the box they came in. Only for a purchase packed as a box."
+        },
         "store_id": {
           "name": "Store ID",
           "description": "Where it was bought. Filled from the product link when left out."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Compartment",
           "description": "Compartment on that shelf."
+        },
+        "in_box": {
+          "name": "In its box",
+          "description": "The sticks are in the box they came in. Only for a purchase packed as a box. Left out, a box moved whole stays a box, and sticks taken from it are loose."
         },
         "quantity": {
           "name": "Quantity",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} has no compartment named {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Only a purchase packed as a box can be kept in its box"
+    },
+    "box_whole_spot": {
+      "message": "In one spot, the sticks of a purchase are all in the box or all loose. To take out some, move them to another shelf or compartment"
     },
     "take_mismatch": {
       "message": "There are {there} sticks there, not {quantity}"

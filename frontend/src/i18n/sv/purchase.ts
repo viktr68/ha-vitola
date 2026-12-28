@@ -46,6 +46,7 @@ export default {
   smokeWithin: "Rök inom, räknat från mogen",
   smokeByHint: "Rök senast {date}",
   putThemIn: "Lägg dem i",
+  keepInBox: "Behåll i lådan",
   placed: "{placed} av {quantity} placerade",
   split: "Dela upp",
   giveSomeAway: "Ge bort några",

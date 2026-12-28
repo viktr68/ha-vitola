@@ -193,6 +193,10 @@
           "name": "Scomparto",
           "description": "Scomparto su quel ripiano."
         },
+        "in_box": {
+          "name": "Nella sua scatola",
+          "description": "I sigari sono nella scatola in cui sono arrivati. Solo per un acquisto confezionato in scatola."
+        },
         "store_id": {
           "name": "ID negozio",
           "description": "Dove è stato comprato. Se omesso, viene ricavato dal link al prodotto."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Scomparto",
           "description": "Scomparto su quel ripiano."
+        },
+        "in_box": {
+          "name": "Nella sua scatola",
+          "description": "I sigari sono nella scatola in cui sono arrivati. Solo per un acquisto confezionato in scatola. Se omesso, una scatola spostata intera resta una scatola e i sigari tolti da essa sono sfusi."
         },
         "quantity": {
           "name": "Quantità",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} non ha uno scomparto chiamato {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Solo un acquisto confezionato in scatola può restare nella sua scatola"
+    },
+    "box_whole_spot": {
+      "message": "In uno stesso posto i sigari di un acquisto sono tutti nella scatola o tutti sfusi. Per toglierne alcuni, spostali su un altro ripiano o in un altro scomparto"
     },
     "take_mismatch": {
       "message": "Lì ci sono {there} sigari, non {quantity}"

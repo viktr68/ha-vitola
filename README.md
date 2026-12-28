@@ -4,7 +4,7 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: 0.19, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English (US and UK), Swedish, Spanish, German, French, Dutch and Italian. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
+> **Status: 0.20, before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English (US and UK), Swedish, Spanish, German, French, Dutch and Italian. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
@@ -21,7 +21,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 ## What it does
 
-- **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed.
+- **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed. A box can stay in its box on the shelf, shelves fold, and a search box finds a cigar.
 - **Purchases**, a whole order at a time: the store, order number and dates once, then each cigar in it. Paste the product link and the store fills in; pick or add the cigar; box, packs or singles; price per stick; put the sticks on one or more shelves, or mark some given away (bought two packs and handed one to a friend).
 - **Where every stick is**: smoke one, move some, give some away (and to whom), or fix a count after a hand count. For each purchase, sticks in humidors + smoked + given away + written off always equals what you bought.
 - **Stock count**: stand at the humidor with your phone and go shelf by shelf, ticking what is right and correcting what is not. Nothing changes until you review the differences and say what happened to each (smoked without a review, given away, moved, lost). The latest count can be undone.

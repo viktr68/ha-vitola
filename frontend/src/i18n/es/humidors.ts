@@ -39,8 +39,15 @@ export default {
   temperatureStat: "temperatura",
   climate: "Clima",
   noShelf: "Sin estante",
+  box: "Caja · {count} de {size}",
+  boxes: "{boxes} cajas · {count} de {size}",
   shelf: "Estante",
   emptyShelf: "Vacío",
+  search: "Buscar un puro",
+  foldAll: "Contraer todo",
+  unfoldAll: "Expandir todo",
+  noMatch: "Ningún puro en existencia coincide.",
+  cigars: "Puros",
   addHere: "Agregar puros aquí",
 } satisfies Translated<typeof en>;
 

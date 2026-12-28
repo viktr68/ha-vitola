@@ -39,8 +39,15 @@ export default {
   temperatureStat: "temperatur",
   climate: "Klimat",
   noShelf: "Ingen hylla",
+  box: "Låda · {count} av {size}",
+  boxes: "{boxes} lådor · {count} av {size}",
   shelf: "Hylla",
   emptyShelf: "Tom",
+  search: "Hitta en cigarr",
+  foldAll: "Fäll ihop alla",
+  unfoldAll: "Fäll ut alla",
+  noMatch: "Ingen cigarr i lager matchar.",
+  cigars: "Cigarrer",
   addHere: "Lägg till cigarrer här",
 } satisfies Translated<typeof en>;
 

@@ -217,6 +217,8 @@ export interface Holding {
   shelf: string | null;
   compartment?: string | null;
   quantity: number;
+  /** Still in the box they came in; missing on older records. */
+  boxed?: boolean;
 }
 
 export interface Place extends Base {
@@ -414,6 +416,7 @@ export interface Placement {
   shelf: string | null;
   compartment: string | null;
   quantity: number;
+  boxed?: boolean;
 }
 
 /** One import, kept so it can be undone (SPEC §8a). */
@@ -721,7 +724,8 @@ export const api = {
     shelf: string | null,
     compartment: string | null,
     quantity: number,
-  ) => hass.callWS<Holding>({ type: "vitola/move", holding_id, humidor_id, shelf, compartment, quantity }),
+    boxed: boolean,
+  ) => hass.callWS<Holding>({ type: "vitola/move", holding_id, humidor_id, shelf, compartment, quantity, boxed }),
   takeOut: (hass: Hass, holding_id: string, quantity: number, reason: "smoked" | "given_away", to?: string) =>
     hass.callWS<{ remaining: number }>({
       type: "vitola/remove",

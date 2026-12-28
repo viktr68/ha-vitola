@@ -29,6 +29,7 @@ _PLACEMENT = vol.Schema(
         vol.Optional("shelf"): vol.Any(None, str),
         vol.Optional("compartment"): vol.Any(None, str),
         vol.Required("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional("boxed", default=False): bool,
     }
 )
 
@@ -408,6 +409,7 @@ def ws_add_order(hass, connection, msg, manager: VitolaManager) -> None:
         vol.Optional("shelf"): vol.Any(None, str),
         vol.Optional("compartment"): vol.Any(None, str),
         vol.Optional("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional("boxed"): bool,
     }
 )
 @callback
@@ -420,6 +422,7 @@ def ws_move(hass, connection, msg, manager: VitolaManager) -> None:
         msg.get("shelf"),
         msg.get("quantity"),
         msg.get("compartment"),
+        msg.get("boxed"),
     )
     connection.send_result(msg["id"], holding)
 

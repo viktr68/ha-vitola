@@ -193,6 +193,10 @@
           "name": "Fack",
           "description": "Fack på den hyllan."
         },
+        "in_box": {
+          "name": "I sin låda",
+          "description": "Cigarrerna ligger i lådan de kom i. Bara för ett köp förpackat som låda."
+        },
         "store_id": {
           "name": "Butiks-ID",
           "description": "Var den köptes. Fylls i från produktlänken om den utelämnas."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Fack",
           "description": "Fack på den hyllan."
+        },
+        "in_box": {
+          "name": "I sin låda",
+          "description": "Cigarrerna ligger i lådan de kom i. Bara för ett köp förpackat som låda. Utelämnat förblir en låda som flyttas hel en låda, och cigarrer som tas ur den ligger löst."
         },
         "quantity": {
           "name": "Antal",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} har inget fack som heter {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Bara ett köp förpackat som låda kan ligga i sin låda"
+    },
+    "box_whole_spot": {
+      "message": "På samma plats ligger alla cigarrer från ett köp i lådan eller alla löst. Flytta dem till en annan hylla eller ett annat fack för att ta ut några"
     },
     "take_mismatch": {
       "message": "Där finns {there} cigarrer, inte {quantity}"

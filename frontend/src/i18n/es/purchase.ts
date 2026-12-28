@@ -46,6 +46,7 @@ export default {
   smokeWithin: "Fumar en un plazo de, una vez listo",
   smokeByHint: "Fumar antes del {date}",
   putThemIn: "Guardarlos en",
+  keepInBox: "Dejar en su caja",
   placed: "{placed} de {quantity} ubicados",
   split: "Dividir",
   giveSomeAway: "Regalar algunos",

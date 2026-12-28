@@ -567,7 +567,7 @@ def smoke(
         return Reply(t("smoke_which_place", cigar=label, places=t.limited(items, "or")))
 
     # One place: the longest-resting purchase there, as vitola.smoke picks.
-    holding = min(holdings, key=lambda h: manager.resting_since(h["purchase_id"]))
+    holding = min(holdings, key=lambda h: (manager.resting_since(h["purchase_id"]), bool(h.get("boxed"))))
     place = _place_text(manager, t, places[0][0])
     try:
         result = manager.remove_sticks(holding["id"], 1, "smoked")

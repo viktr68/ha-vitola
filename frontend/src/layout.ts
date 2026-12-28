@@ -3,6 +3,7 @@
 
 import { agingState, bestState, type AgingState } from "./aging";
 import type { Humidor, Index } from "./api";
+import { boxText } from "./boxed.ts";
 import { corrected } from "./calibration";
 import { cigarName } from "./format";
 import { compartmentsOf } from "./spot";
@@ -13,6 +14,8 @@ export interface ShelfLine {
   count: number;
   /** Best aging state among the line's purchases (SPEC §4a); null when none has a goal. */
   aging: AgingState | null;
+  /** "Box · 14 of 20" when these sticks are in their box, which is a line of its own. */
+  box?: string;
 }
 
 export interface ShelfLayout {
@@ -23,7 +26,7 @@ export interface ShelfLayout {
   compartments: { name: string; lines: ShelfLine[] }[];
 }
 
-const sorted = (lines: Map<string, ShelfLine>) => [...lines.values()].sort((a, b) => a.name.localeCompare(b.name));
+const sorted = (lines: Map<string, ShelfLine>) => [...lines.values()].sort((a, b) => a.name.localeCompare(b.name) || Number(!!a.box) - Number(!!b.box));
 
 /** Every shelf in order (empty ones too), then "no shelf" when sticks sit there. */
 export function humidorLayout(index: Index, h: Humidor): ShelfLayout[] {
@@ -38,11 +41,13 @@ export function humidorLayout(index: Index, h: Humidor): ShelfLayout[] {
     if (!cigar) continue;
     const shelf = shelves.get(holding.shelf ?? "") ?? shelves.get("")!;
     const spot = shelf.get(holding.compartment ?? "") ?? shelf.get("")!;
-    const line = spot.get(cigar.id) ?? { cigarId: cigar.id, name: cigarName(cigar), count: 0, aging: null };
-    line.count += holding.quantity;
     const purchase = index.purchases.get(holding.purchase_id);
+    const box = boxText(holding, purchase);
+    const key = box ? `box ${holding.id}` : cigar.id;
+    const line = spot.get(key) ?? { cigarId: cigar.id, name: cigarName(cigar), count: 0, aging: null, ...(box ? { box } : {}) };
+    line.count += holding.quantity;
     line.aging = bestState([line.aging, purchase ? agingState(purchase) : null]);
-    spot.set(cigar.id, line);
+    spot.set(key, line);
   }
   return [...shelves.entries()]
     .filter(([name, spots]) => name !== "" || spots.get("")!.size)

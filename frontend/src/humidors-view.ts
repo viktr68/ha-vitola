@@ -6,19 +6,28 @@ import { api, cigarPhotoId, type Cigar, type Hass, type Humidor, type Index, typ
 import { agingBadge, agingState, isSmokable, readyOn, smokeByOn } from "./aging";
 import { cardLine, climateApi, runningLowText } from "./climate-api";
 import { byPublished, cigarName, dateText, enumLabel, errorText, t } from "./format";
+import { boxText } from "./boxed.ts";
+import { cigarMatcher, filterLayout } from "./cigar-search";
 import { badgeStyles, smallBadges } from "./score-badge";
 import { moveHumidor, sortHumidors, type HumidorSort } from "./humidor-order";
 import { goneCard } from "./gone";
 import { doorOpen } from "./door";
-import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLine } from "./layout";
+import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLayout, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
 import "./count-start";
 import "./photos";
+import { foldKey, readFolded, saveFolded, shelfCount, toggled } from "./shelf-fold";
 import { shared } from "./styles";
 import { isLow, suppliesOf } from "./supplies-api";
 
 /** The "Ready to smoke" list: the end of the window first. */
 const URGENT: (string | null)[] = ["past", "closing", "ready"];
+
+/** With this many different cigars in stock, the search box and "Fold all" show. */
+const SEARCH_FROM = 10;
+
+/** What was searched for, so opening a cigar and coming back keeps it. */
+let lastQuery = "";
 
 export class VitolaHumidorsView extends LitElement {
   static properties = {
@@ -31,6 +40,8 @@ export class VitolaHumidorsView extends LitElement {
     _reordering: { state: true },
     _pending: { state: true },
     _error: { state: true },
+    _q: { state: true },
+    _folded: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -42,8 +53,17 @@ export class VitolaHumidorsView extends LitElement {
   /** Order settings just saved, shown until the new data arrives. */
   _pending: Partial<Settings> | null = null;
   _error = "";
+  _q = lastQuery;
+  /** Folded shelves, as `foldKey`s; null until read from this browser. */
+  _folded: Set<string> | null = null;
 
   protected willUpdate(changed: PropertyValues) {
+    if (!this._folded && this.hass) this._folded = readFolded(this.hass.user?.id);
+    // A label or tag points at this shelf: show what is on it.
+    if (this._folded && this.humidorId && this.shelf != null && (changed.has("humidorId") || changed.has("shelf"))) {
+      const key = foldKey(this.humidorId, this.shelf);
+      if (this._folded.has(key)) this._folded = toggled(this._folded, key);
+    }
     if (!changed.has("index")) return;
     this._pending = null;
     for (const h of this.index.data.humidors) {
@@ -99,6 +119,10 @@ export class VitolaHumidorsView extends LitElement {
     const rated = this.index.data.holdings.some((h) => h.quantity > 0 && this.index.cigarOf(h)?.published_rating != null);
     // A mode whose list has gone (the last rated cigar smoked) falls back to All.
     const mode = this._mode === "rating" && !rated ? "all" : this._mode;
+    const kinds = new Set(this.index.data.holdings.map((h) => this.index.cigarOf(h)?.id)).size;
+    const matches = kinds >= SEARCH_FROM ? cigarMatcher(this._q) : null;
+    const found = <T extends { purchase_id: string }>(list: T[]) =>
+      matches ? list.filter((h) => matches(this.index.cigars.get(this.index.purchases.get(h.purchase_id)?.cigar_id ?? ""))) : list;
     return html`
       <div class="row title-row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
@@ -109,6 +133,7 @@ export class VitolaHumidorsView extends LitElement {
           : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form" })}>${t("humidors.add")}</button>`}
       </div>
       ${total ? html`<button class="pick" @click=${() => navigate(this, { view: "pick" })}>${t("humidors.pick")}</button>` : nothing}
+      ${kinds >= SEARCH_FROM ? this.renderSearch(humidors, mode === "all" && !matches && !this._reordering) : nothing}
       ${goals || rated || mode === "ready"
         ? html`<div class="segmented filter" role="group" aria-label=${t("humidors.filterLabel")}>
             <button aria-pressed=${String(mode === "all")} @click=${() => (this._mode = "all")}>${t("humidors.all")}</button>
@@ -122,16 +147,68 @@ export class VitolaHumidorsView extends LitElement {
               : nothing}
           </div>`
         : nothing}
-      ${mode !== "all" || this.index.readOnly ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
+      ${mode !== "all" || matches || this.index.readOnly ? nothing : this.renderSort(humidors, order.humidor_sort ?? "custom")}
       ${this._error ? html`<div class="error-box">${this._error}</div>` : nothing}
-      ${mode === "ready"
-        ? this.renderReady(ready)
+      ${matches && !found(mode === "ready" ? ready : this.index.data.holdings).length
+        ? html`<div class="card"><p class="muted">${t("humidors.noMatch")}</p></div>`
+        : mode === "ready"
+        ? this.renderReady(found(ready))
         : mode === "rating"
-          ? this.renderRated()
+          ? this.renderRated(found(this.index.data.holdings))
+          : matches
+          ? humidors.map((h) => this.renderFound(h, matches))
           : this._reordering
           ? this.renderReorder(humidors)
           : humidors.map((h) => this.renderHumidor(h))}
     `;
+  }
+
+  /** Find a cigar, and fold or unfold every shelf at once. */
+  private renderSearch(humidors: Humidor[], folds: boolean) {
+    const keys = folds
+      ? humidors.flatMap((h) => humidorLayout(this.index, h).filter(shelfCount).map((s) => foldKey(h.id, s.name)))
+      : [];
+    const allFolded = keys.every((k) => this._folded?.has(k));
+    return html`<div class="row search">
+      <input
+        type="search"
+        class="grow"
+        placeholder=${t("humidors.search")}
+        aria-label=${t("humidors.search")}
+        .value=${this._q}
+        @input=${(e: Event) => (this._q = lastQuery = (e.target as HTMLInputElement).value)}
+      />
+      ${keys.length > 1
+        ? html`<button
+            type="button"
+            class="link"
+            @click=${() => {
+              const next = new Set(this._folded);
+              for (const k of keys) allFolded ? next.delete(k) : next.add(k);
+              this.setFolded(next);
+            }}
+          >
+            ${allFolded ? t("humidors.unfoldAll") : t("humidors.foldAll")}
+          </button>`
+        : nothing}
+    </div>`;
+  }
+
+  private setFolded(folded: Set<string>) {
+    this._folded = folded;
+    saveFolded(folded, this.hass.user?.id);
+  }
+
+  /** One humidor's matches: its name, and the shelves they are on. */
+  private renderFound(h: Humidor, matches: (cigar: Cigar | undefined) => boolean) {
+    const layout = filterLayout(humidorLayout(this.index, h), (line) => matches(this.index.cigars.get(line.cigarId)));
+    if (!layout.length) return nothing;
+    return html`<div class="card">
+      <h2>${h.name}</h2>
+      ${layout.map(
+        (shelf) => html`${h.shelves.length ? html`<h3>${shelf.name || t("humidors.noShelf")}</h3>` : nothing} ${this.renderShelf(shelf)}`,
+      )}
+    </div>`;
   }
 
   private async saveOrder(values: Partial<Settings>) {
@@ -228,7 +305,7 @@ export class VitolaHumidorsView extends LitElement {
     return html`<div class="card">
       ${rows.map(({ h, p, cigar }) => {
         const humidor = this.index.humidors.get(h.humidor_id);
-        const where = [humidor?.name, h.shelf, h.compartment].filter(Boolean).join(" · ");
+        const where = [humidor?.name, h.shelf, h.compartment, boxText(h, p)].filter(Boolean).join(" · ");
         const photo = cigarPhotoId(cigar);
         return html`<div
           class="line"
@@ -262,9 +339,9 @@ export class VitolaHumidorsView extends LitElement {
   }
 
   /** Each cigar in stock with a published rating, highest first, with its sticks and where they are (SPEC §9m). */
-  private renderRated() {
+  private renderRated(holdings: Index["data"]["holdings"]) {
     const byCigar = new Map<string, { cigar: Cigar; sticks: number; where: string[] }>();
-    for (const h of this.index.data.holdings) {
+    for (const h of holdings) {
       const cigar = this.index.cigarOf(h);
       if (!cigar || h.quantity <= 0) continue;
       const row = byCigar.get(cigar.id) ?? { cigar, sticks: 0, where: [] };
@@ -370,26 +447,41 @@ export class VitolaHumidorsView extends LitElement {
       ${this.index.readOnly
         ? nothing
         : html`<vitola-count-start .hass=${this.hass} .index=${this.index} .humidor=${h}></vitola-count-start>`}
-      ${humidorLayout(this.index, h).map(
-        (shelf) => html`
-          ${h.shelves.length
-            ? html`<h3 class=${this.humidorId && this.shelf != null && shelf.name === this.shelf ? "marked" : ""}>${shelf.name || t("humidors.noShelf")}</h3>`
-            : nothing}
-          ${shelf.loose.length || !shelf.compartments.length ? this.renderLines(shelf.loose) : nothing}
-          ${shelf.compartments.map(
-            (c) => html`<div class="compartment">
-              <h4>${c.name}</h4>
-              ${this.renderLines(c.lines)}
-            </div>`,
-          )}
-        `,
-      )}
+      ${humidorLayout(this.index, h).map((shelf) => this.renderFoldable(h, shelf))}
       ${this.index.readOnly
         ? nothing
         : html`<div class="actions">
             <button @click=${() => navigate(this, { view: "purchase", humidorId: h.id })}>${t("humidors.addHere")}</button>
           </div>`}
     </div>`;
+  }
+
+  /** A shelf whose name folds it away; an empty shelf has nothing to fold. */
+  private renderFoldable(h: Humidor, shelf: ShelfLayout) {
+    const marked = this.humidorId && this.shelf != null && shelf.name === this.shelf ? "marked" : "";
+    const name = h.shelves.length ? shelf.name || t("humidors.noShelf") : t("humidors.cigars");
+    const count = shelfCount(shelf);
+    if (!count) return html`${h.shelves.length ? html`<h3 class=${marked}>${name}</h3>` : nothing} ${this.renderShelf(shelf)}`;
+    const key = foldKey(h.id, shelf.name);
+    const folded = !!this._folded?.has(key);
+    return html`<h3 class="fold ${marked}">
+        <button type="button" aria-expanded=${String(!folded)} @click=${() => this.setFolded(toggled(this._folded ?? new Set(), key))}>
+          <span class="chevron" aria-hidden="true"></span>
+          <span class="grow">${name}</span>
+          ${folded ? html`<span class="folded-count">${t("common.sticks", { count })}</span>` : nothing}
+        </button>
+      </h3>
+      ${folded ? nothing : this.renderShelf(shelf)}`;
+  }
+
+  private renderShelf(shelf: ShelfLayout) {
+    return html`${shelf.loose.length || !shelf.compartments.length ? this.renderLines(shelf.loose) : nothing}
+    ${shelf.compartments.map(
+      (c) => html`<div class="compartment">
+        <h4>${c.name}</h4>
+        ${this.renderLines(c.lines)}
+      </div>`,
+    )}`;
   }
 
   /** The cigar's published rating and the household's score, small (SPEC §9m). */
@@ -416,7 +508,7 @@ export class VitolaHumidorsView extends LitElement {
               ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
               : html`<span class="thumb"></span>`
             : nothing}
-          <span class="grow">${line.name} ${agingBadge(line.aging)}</span>${this.badges(this.index.cigars.get(line.cigarId))}<span class="count">${line.count}</span>
+          <span class="grow">${line.name} ${agingBadge(line.aging)}${line.box ? html`<span class="muted sub">${line.box}</span>` : nothing}</span>${this.badges(this.index.cigars.get(line.cigarId))}<span class="count">${line.count}</span>
         </div>`,
       );
   }
@@ -498,6 +590,48 @@ export class VitolaHumidorsView extends LitElement {
         color: var(--primary-color);
         border-left: 4px solid var(--primary-color);
         padding-left: 8px;
+      }
+      .search {
+        margin: 0 4px 12px;
+        gap: 8px;
+      }
+      .search input {
+        min-width: 0;
+      }
+      h3.fold {
+        margin: 4px 0 0;
+      }
+      .fold button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        border-radius: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .chevron {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        margin: 0 2px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+      }
+      [aria-expanded="true"] > .chevron {
+        transform: translateY(-2px) rotate(45deg);
+      }
+      .folded-count {
+        color: var(--secondary-text-color);
+        font-weight: 400;
+        font-size: 14px;
       }
       .notice {
         color: var(--secondary-text-color);

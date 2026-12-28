@@ -269,7 +269,7 @@ class VitolaHumidorCard extends LitElement {
             ? html`<vitola-photo class="thumb" .hass=${this.hass} .photoId=${photo(line)}></vitola-photo>`
             : html`<span class="thumb"></span>`
           : nothing}
-        <span class="name">${line.name}</span>${aging ? agingBadge(line.aging) : nothing}${smallBadges(this._index!.settings, {
+        <span class="name">${line.name}${line.box ? html`<span class="box">${line.box}</span>` : nothing}</span>${aging ? agingBadge(line.aging) : nothing}${smallBadges(this._index!.settings, {
           cigar: showsPublished(scores) ? this._index!.cigars.get(line.cigarId) : undefined,
           yours: showsYours(scores) ? this._index!.averageScore(this._index!.reviewsOf(line.cigarId)) : null,
         })}<span class="count">${line.count}</span>
@@ -378,6 +378,11 @@ class VitolaHumidorCard extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .box {
+      display: block;
+      font-size: 12px;
+      color: var(--secondary-text-color);
     }
     .count {
       font-weight: 500;

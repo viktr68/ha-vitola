@@ -10,6 +10,7 @@ import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, 
 import { badgeStyles, earlierText, largeBadges } from "./score-badge";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
+import { boxText } from "./boxed.ts";
 import { compartmentsOf, spotSelect, spotText } from "./spot";
 import "./cigar-drawing";
 import "./cigar-people";
@@ -44,7 +45,14 @@ export class VitolaCigarView extends LitElement {
   _open: { holdingId: string; action: Action } | null = null;
   _error = "";
   _busy = false;
-  _moveTo = { humidorId: "", shelf: "", compartment: "", quantity: 1 };
+  /** `boxed` null: as it is now for the whole holding, loose for part of it. */
+  _moveTo: { humidorId: string; shelf: string; compartment: string; quantity: number; boxed: boolean | null } = {
+    humidorId: "",
+    shelf: "",
+    compartment: "",
+    quantity: 1,
+    boxed: null,
+  };
   _giveTo = "";
   /** Holding whose "Smoke one" was tapped once; a second tap confirms. */
   _confirmSmoke: string | null = null;
@@ -243,6 +251,7 @@ export class VitolaCigarView extends LitElement {
       <div class="row">
         <div class="grow">
           <div>${humidor?.name ?? "?"}${h.shelf ? html` · ${spotText(h.shelf, h.compartment)}` : nothing}</div>
+          ${h.boxed ? html`<div class="muted">${boxText(h, purchase)}</div>` : nothing}
           <div class="muted">${agingBadge(agingState(purchase))} ${agingText(this.hass, purchase)}</div>
         </div>
         <span class="count">${h.quantity}</span>
@@ -259,13 +268,23 @@ export class VitolaCigarView extends LitElement {
           ? nothing
           : html`<button ?disabled=${this._busy} @click=${() => this.toggle(h, "move")}>${t("cigar.move")}</button>
               <button ?disabled=${this._busy} @click=${() => this.toggle(h, "give")}>${t("cigar.giveAway")}</button>
-              <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>${t("cigar.fixCount")}</button>`}
+              <button ?disabled=${this._busy} @click=${() => this.toggle(h, "count")}>${t("cigar.fixCount")}</button>
+              ${purchase.packaging === "box"
+                ? html`<button ?disabled=${this._busy} @click=${() => this.setBoxed(h, !h.boxed)}>
+                    ${h.boxed ? t("cigar.outOfBox") : t("cigar.intoBox")}
+                  </button>`
+                : nothing}`}
       </div>
       ${open === "start" ? this.renderStart(h) : nothing}
       ${open === "move" ? this.renderMove(h) : nothing}
       ${open === "give" ? this.renderGive(h) : nothing}
       ${open === "count" ? this.renderCount(h) : nothing}
     </div>`;
+  }
+
+  /** The sticks in this spot go in their box, or out of it; nothing moves. */
+  private setBoxed(h: Holding, boxed: boolean) {
+    this.run(() => api.move(this.hass, h.id, h.humidor_id, h.shelf, h.compartment ?? null, h.quantity, boxed));
   }
 
   private smoke(h: Holding) {
@@ -366,7 +385,7 @@ export class VitolaCigarView extends LitElement {
       action === "move"
         ? this.moveTarget(h)
         : { humidorId: h.humidor_id, shelf: h.shelf ?? "", compartment: h.compartment ?? "" };
-    this._moveTo = { ...target, quantity: action === "give" ? 1 : h.quantity };
+    this._moveTo = { ...target, quantity: action === "give" ? 1 : h.quantity, boxed: null };
     this._giveTo = "";
     this._startPlace = this.index.defaultPlace(this.hass.user?.id)?.id ?? "";
     this._startFromLocation = false;
@@ -429,6 +448,13 @@ export class VitolaCigarView extends LitElement {
 
   private renderMove(h: Holding) {
     const target = this.index.humidors.get(this._moveTo.humidorId);
+    const canBox = this.index.purchases.get(h.purchase_id)?.packaging === "box";
+    const boxed = canBox && (this._moveTo.boxed ?? (!!h.boxed && this._moveTo.quantity === h.quantity));
+    // Nothing to do when it already sits there; the box buttons are for that.
+    const here =
+      this._moveTo.humidorId === h.humidor_id &&
+      this._moveTo.shelf === (h.shelf ?? "") &&
+      this._moveTo.compartment === (h.compartment ?? "");
     return html`<div class="drawer fields">
       <label class="field">
         ${t("cigar.toHumidor")}
@@ -440,10 +466,20 @@ export class VitolaCigarView extends LitElement {
       </label>
       ${spotSelect(target, this._moveTo, (spot) => (this._moveTo = { ...this._moveTo, ...spot }))}
       ${this.quantityField(h.quantity)}
+      ${canBox
+        ? html`<label class="check wide">
+            <input
+              type="checkbox"
+              .checked=${boxed}
+              @change=${(e: Event) => (this._moveTo = { ...this._moveTo, boxed: (e.target as HTMLInputElement).checked })}
+            />
+            ${t("cigar.keepInBox")}
+          </label>`
+        : nothing}
       <div class="actions wide">
         <button
           class="primary"
-          ?disabled=${this._busy}
+          ?disabled=${this._busy || here}
           @click=${() =>
             this.run(() =>
               api.move(
@@ -453,6 +489,7 @@ export class VitolaCigarView extends LitElement {
                 this._moveTo.shelf || null,
                 (this._moveTo.shelf && this._moveTo.compartment) || null,
                 this._moveTo.quantity,
+                boxed,
               ),
             )}
         >
@@ -537,6 +574,20 @@ export class VitolaCigarView extends LitElement {
     shared,
     badgeStyles,
     css`
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        min-height: 0;
+        margin: 0;
+        flex: none;
+      }
       .earlier {
         display: block;
         margin: -8px 0 12px;

@@ -48,6 +48,7 @@ export default {
   smokeWithin: "Rauchen innerhalb von, ab Rauchreife",
   smokeByHint: "Rauchen bis {date}",
   putThemIn: "Einlagern in",
+  keepInBox: "In der Kiste lassen",
   placed: "{placed} von {quantity} eingelagert",
   split: "Aufteilen",
   giveSomeAway: "Einige verschenken",

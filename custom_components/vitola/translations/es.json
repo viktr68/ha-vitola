@@ -193,6 +193,10 @@
           "name": "Compartimento",
           "description": "Compartimento de ese estante."
         },
+        "in_box": {
+          "name": "En su caja",
+          "description": "Los puros están en la caja en la que vinieron. Solo para una compra con presentación Caja."
+        },
         "store_id": {
           "name": "ID de la tienda",
           "description": "Dónde se compró. Si se omite, se toma del enlace del producto."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Compartimento",
           "description": "Compartimento de ese estante."
+        },
+        "in_box": {
+          "name": "En su caja",
+          "description": "Los puros están en la caja en la que vinieron. Solo para una compra con presentación Caja. Si se omite, una caja movida entera sigue siendo una caja, y los puros sacados de ella quedan sueltos."
         },
         "quantity": {
           "name": "Cantidad",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} no tiene ningún compartimento llamado {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Solo una compra con presentación Caja puede guardarse en su caja"
+    },
+    "box_whole_spot": {
+      "message": "En un mismo lugar, los puros de una compra están todos en la caja o todos sueltos. Para sacar algunos, muévelos a otro estante o compartimento"
     },
     "take_mismatch": {
       "message": "Ahí hay {there} puros, no {quantity}"

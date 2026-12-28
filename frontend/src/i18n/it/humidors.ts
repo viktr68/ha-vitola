@@ -39,8 +39,15 @@ export default {
   temperatureStat: "temperatura",
   climate: "Clima",
   noShelf: "Senza ripiano",
+  box: "Scatola · {count} di {size}",
+  boxes: "{boxes} scatole · {count} di {size}",
   shelf: "Ripiano",
   emptyShelf: "Vuoto",
+  search: "Cerca un sigaro",
+  foldAll: "Comprimi tutto",
+  unfoldAll: "Espandi tutto",
+  noMatch: "Nessun sigaro in scorta corrisponde.",
+  cigars: "Sigari",
   addHere: "Aggiungi sigari qui",
 } satisfies Translated<typeof en>;
 

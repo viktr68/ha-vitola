@@ -2,6 +2,14 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## 0.20.0
+
+- **Find a cigar on the Humidors page.** With 10 or more different cigars, a search box shows only the ones that match, with the humidor and shelf they are on. It looks at brand, line, vitola, wrapper, country and tags, and "padron" finds Padrón.
+- **Fold shelves.** Tap a shelf's name to fold it down to its stick count; "Fold all" does every shelf at once. Each device remembers what you folded.
+- **Keep a box in the humidor.** A purchase packed as a box can stay in its box: tick "Keep in its box" when you add it, or tap "Put in its box" on the cigar page. It gets its own line on the shelf, such as "Box · 14 of 20", and moves as one. It is optional; everything you have now stays as it is.
+- The `vitola.add_purchase` and `vitola.move` actions have an "In its box" field, and the stock CSV has an `in_box` column.
+- Updating needs nothing.
+
 ## 0.19.1
 
 - **Faster with a large collection.** With thousands of cigars, every change made all of Home Assistant wait while Vitola went through the collection again for each cigar. Low stock, ready to smoke, the calendar and "Smoke these first" on Stats now go through it once.

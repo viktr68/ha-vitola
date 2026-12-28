@@ -60,6 +60,7 @@ interface Place {
   compartment: string;
   quantity: string;
   to: string; // who got them, for GIVEN
+  boxed: boolean; // still in the box they came in
 }
 
 interface Line {
@@ -182,7 +183,7 @@ export class VitolaPurchaseForm extends LitElement {
       box_date: "",
       gifted_by: "",
       notes: "",
-      places: [{ humidor_id: this.defaultHumidor(), shelf: "", compartment: "", quantity: "", to: "" }],
+      places: [{ humidor_id: this.defaultHumidor(), shelf: "", compartment: "", quantity: "", to: "", boxed: false }],
     };
   }
 
@@ -238,7 +239,7 @@ export class VitolaPurchaseForm extends LitElement {
     }
     const humidor = given ? GIVEN : (line.places.find((p) => p.humidor_id !== GIVEN)?.humidor_id ?? this.defaultHumidor());
     this.setLine(i, {
-      places: [...places, { humidor_id: humidor, shelf: "", compartment: "", quantity: rest ? String(rest) : "", to: "" }],
+      places: [...places, { humidor_id: humidor, shelf: "", compartment: "", quantity: rest ? String(rest) : "", to: "", boxed: false }],
     });
   }
 
@@ -642,6 +643,12 @@ export class VitolaPurchaseForm extends LitElement {
       ${count > 1
         ? html`<button class="link danger remove" aria-label=${t("common.remove")} @click=${() => this.removePlace(i, k)}>✕</button>`
         : nothing}
+      ${!given && this._lines[i].packaging === "box"
+        ? html`<label class="check in-box">
+            <input type="checkbox" .checked=${p.boxed} @change=${(e: Event) => this.setPlace(i, k, { boxed: (e.target as HTMLInputElement).checked })} />
+            ${t("purchase.keepInBox")}
+          </label>`
+        : nothing}
     </div>`;
   }
 
@@ -664,6 +671,7 @@ export class VitolaPurchaseForm extends LitElement {
         shelf: p.shelf || null,
         compartment: (p.shelf && p.compartment) || null,
         quantity: int(p.quantity),
+        boxed: line.packaging === "box" && p.boxed,
       }));
     const given = line.places.find((p) => p.humidor_id === GIVEN);
     return {
@@ -780,6 +788,24 @@ export class VitolaPurchaseForm extends LitElement {
         grid-template-columns: 1fr 1fr 80px auto;
         gap: 8px;
         align-items: end;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        min-height: 0;
+        margin: 0;
+        flex: none;
+      }
+      .in-box {
+        grid-column: 1 / -1;
+        margin: -4px 0 8px;
       }
       .remove {
         margin-bottom: 14px;

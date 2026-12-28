@@ -321,6 +321,7 @@ def _stick_key(c: dict[str, Any]) -> tuple:
     return (
         _STATE_RANK[c["aging"]["state"]],
         c["aging"]["resting_since"],
+        bool(h.get("boxed")),  # loose sticks before opening a box
         c["humidor"]["name"].casefold(),
         h.get("shelf") or "",
         h.get("compartment") or "",

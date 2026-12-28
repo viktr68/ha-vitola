@@ -39,8 +39,15 @@ export default {
   temperatureStat: "température",
   climate: "Climat",
   noShelf: "Sans étagère",
+  box: "Boîte · {count} sur {size}",
+  boxes: "{boxes} boîtes · {count} sur {size}",
   shelf: "Étagère",
   emptyShelf: "Vide",
+  search: "Chercher un cigare",
+  foldAll: "Tout replier",
+  unfoldAll: "Tout déplier",
+  noMatch: "Aucun cigare en stock ne correspond.",
+  cigars: "Cigares",
   addHere: "Ajouter des cigares ici",
 } satisfies Translated<typeof en>;
 

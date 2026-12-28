@@ -47,6 +47,7 @@ export default {
   smokeWithin: "Smoke within, after ready",
   smokeByHint: "Smoke by {date}",
   putThemIn: "Put them in",
+  keepInBox: "Keep in its box",
   placed: "{placed} of {quantity} placed",
   split: "Split",
   giveSomeAway: "Give some away",

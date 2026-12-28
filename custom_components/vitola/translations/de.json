@@ -193,6 +193,10 @@
           "name": "Fach",
           "description": "Fach auf dieser Ebene."
         },
+        "in_box": {
+          "name": "In der Kiste",
+          "description": "Die Zigarren liegen in ihrer Kiste. Nur bei einem Kauf mit der Verpackung Kiste."
+        },
         "store_id": {
           "name": "Händler-ID",
           "description": "Wo gekauft wurde. Wird aus dem Produktlink ergänzt, wenn es fehlt."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Fach",
           "description": "Fach auf dieser Ebene."
+        },
+        "in_box": {
+          "name": "In der Kiste",
+          "description": "Die Zigarren liegen in ihrer Kiste. Nur bei einem Kauf mit der Verpackung Kiste. Ohne Angabe bleibt eine ganz umgelagerte Kiste eine Kiste, und einzeln entnommene Zigarren liegen lose."
         },
         "quantity": {
           "name": "Menge",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} hat kein Fach namens {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Nur ein Kauf mit der Verpackung Kiste kann in der Kiste bleiben"
+    },
+    "box_whole_spot": {
+      "message": "An einem Platz liegen alle Zigarren eines Kaufs in der Kiste oder alle lose. Um einige herauszunehmen, lagere sie auf eine andere Ebene oder in ein anderes Fach um"
     },
     "take_mismatch": {
       "message": "Dort liegen {there} Zigarren, nicht {quantity}"

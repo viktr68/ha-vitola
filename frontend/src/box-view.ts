@@ -4,6 +4,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Holding, Index } from "./api";
+import { boxText } from "./boxed.ts";
 import { cigarName, dateText, enumLabel, t } from "./format";
 import { goneCard } from "./gone";
 import { navigate } from "./nav";
@@ -58,7 +59,7 @@ export class VitolaBoxView extends LitElement {
           ? html`<div class="spots">
               ${holdings.map(
                 (h) => html`<div class="row">
-                  <span class="grow">${this.index.humidors.get(h.humidor_id)?.name ?? "?"}${h.shelf ? ` · ${spotText(h.shelf, h.compartment)}` : ""}</span>
+                  <span class="grow">${this.index.humidors.get(h.humidor_id)?.name ?? "?"}${h.shelf ? ` · ${spotText(h.shelf, h.compartment)}` : ""}${h.boxed ? html` <span class="muted">${boxText(h, purchase)}</span>` : nothing}</span>
                   <span class="count">${h.quantity}</span>
                 </div>`,
               )}

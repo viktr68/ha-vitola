@@ -48,6 +48,7 @@ export default {
   smokeWithin: "Rookperiode, vanaf rookklaar",
   smokeByHint: "Roken t/m {date}",
   putThemIn: "Leg ze in",
+  keepInBox: "In de kist laten",
   placed: "{placed} van {quantity} weggelegd",
   split: "Verdeel",
   giveSomeAway: "Geef er een paar weg",

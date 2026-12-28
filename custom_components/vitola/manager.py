@@ -332,6 +332,11 @@ class VitolaManager:
         if collection == "cigars":
             published.derive(record)
         record["updated_at"] = _now()
+        if collection == "purchases" and record["packaging"] != "box":
+            # No longer a box, so nothing is in it.
+            for holding in self.data["holdings"].values():
+                if holding["purchase_id"] == record_id and holding.get("boxed"):
+                    holding["boxed"] = False
         if collection == "purchases" and any(old.get(k) != record.get(k) for k in _AGING_KEYS):
             # The panel sends every field on save; only a real change moves the goal.
             self.settle_ready(record)
@@ -649,7 +654,7 @@ class VitolaManager:
     ) -> dict[str, Any]:
         """Add a purchase and put its sticks in humidors, all or nothing.
 
-        `placements` is [{humidor_id, shelf, compartment, quantity}]; with `given_away`
+        `placements` is [{humidor_id, shelf, compartment, quantity, boxed}]; with `given_away`
         ({quantity, to}) they sum to the purchase quantity. With `new_cigar`
         the cigar is created too.
         """
@@ -702,6 +707,8 @@ class VitolaManager:
             given = _given_away(line.get("given_away"))
             placements = line.get("placements") or []
             placed = self._check_placements(placements, allow_none=given is not None)
+            if any(p.get("boxed") for p in placements):
+                self._check_boxed(clean)
             gone = given["quantity"] if given else 0
             if placed + gone != clean["quantity"]:
                 if gone:
@@ -758,6 +765,7 @@ class VitolaManager:
                 place.get("shelf"),
                 int(place["quantity"]),
                 place.get("compartment"),
+                boxed=bool(place.get("boxed")),
             )
         self._changed(Change("created", "purchases", purchase["id"]))
         wishlist.mark_bought(self, purchase)
@@ -801,6 +809,12 @@ class VitolaManager:
         if compartment not in humidor.get("compartments", {}).get(shelf, []):
             raise VitolaError("invalid", "shelf_no_compartment", shelf=shelf, compartment=compartment)
 
+    @staticmethod
+    def _check_boxed(purchase: dict[str, Any]) -> None:
+        """Only a purchase packed as a box has a box to be kept in (SPEC §4, Holding)."""
+        if purchase.get("packaging", "single") != "box":
+            raise VitolaError("invalid", "only_box_boxed")
+
     def _store_for_url(self, url: str | None, user_id: str | None) -> str | None:
         """Find or create the store for a product link's domain."""
         domain = store_domain(url)
@@ -820,8 +834,14 @@ class VitolaManager:
         shelf: str | None,
         quantity: int,
         compartment: str | None = None,
+        *,
+        boxed: bool = False,
     ) -> dict[str, Any]:
-        """Add sticks to the matching holding, or start a new one."""
+        """Add sticks to the matching holding, or start a new one.
+
+        A purchase's sticks in one spot are all in their box or all loose:
+        when a box and loose sticks of it meet, the sticks go in the box.
+        """
         shelf = shelf or None
         compartment = (compartment or None) if shelf else None
         for holding in self.data["holdings"].values():
@@ -832,6 +852,8 @@ class VitolaManager:
                 and holding.get("compartment") == compartment
             ):
                 holding["quantity"] += quantity
+                if boxed:
+                    holding["boxed"] = True
                 return holding
         holding = {
             "id": _new_id(),
@@ -840,6 +862,7 @@ class VitolaManager:
             "shelf": shelf,
             "compartment": compartment,
             "quantity": quantity,
+            "boxed": boxed,
         }
         self.data["holdings"][holding["id"]] = holding
         return holding
@@ -858,20 +881,35 @@ class VitolaManager:
         shelf: str | None = None,
         quantity: int | None = None,
         compartment: str | None = None,
+        boxed: bool | None = None,
     ) -> dict[str, Any]:
-        """Move some or all sticks of a holding to another humidor, shelf or compartment."""
+        """Move some or all sticks of a holding to another humidor, shelf or compartment.
+
+        `boxed` says whether they are in their box there. Left out, a box moved whole
+        stays a box and sticks taken from it are loose. With the holding's own spot it
+        puts the sticks there in their box, or takes them out.
+        """
         holding = self.get("holdings", holding_id)
         humidor = self.get("humidors", humidor_id)
         self._check_shelf(humidor, shelf, compartment)
+        if boxed:
+            self._check_boxed(self.get("purchases", holding["purchase_id"]))
         quantity = holding["quantity"] if quantity is None else int(quantity)
         if (
             humidor_id == holding["humidor_id"]
             and (shelf or None) == holding["shelf"]
             and (compartment or None) == holding.get("compartment")
         ):
+            if boxed is not None and boxed != bool(holding.get("boxed")):
+                if quantity != holding["quantity"]:
+                    raise VitolaError("invalid", "box_whole_spot")
+                holding["boxed"] = boxed
+                self._changed(Change("stock", "holdings", holding["id"]))
             return holding
+        if boxed is None:
+            boxed = bool(holding.get("boxed")) and quantity == holding["quantity"]
         self._take(holding, quantity)
-        target = self._put(holding["purchase_id"], humidor_id, shelf, quantity, compartment)
+        target = self._put(holding["purchase_id"], humidor_id, shelf, quantity, compartment, boxed=boxed)
         self._changed(Change("stock", "holdings", target["id"]))
         return target
 
@@ -922,7 +960,7 @@ class VitolaManager:
         return result
 
     def pick_holding(self, cigar_id: str, humidor_id: str | None = None) -> str:
-        """Holding to smoke from: the one that has rested longest."""
+        """Holding to smoke from: the one that has rested longest, loose sticks before a box."""
         self.get("cigars", cigar_id)
         candidates = [
             h
@@ -932,7 +970,7 @@ class VitolaManager:
         ]
         if not candidates:
             raise VitolaError("out_of_stock", "none_in_stock", cigar=self.cigar_label(cigar_id))
-        return min(candidates, key=lambda h: self.resting_since(h["purchase_id"]))["id"]
+        return min(candidates, key=lambda h: (self.resting_since(h["purchase_id"]), bool(h.get("boxed"))))["id"]
 
     def adjust(self, holding_id: str, quantity: int) -> dict[str, Any]:
         """Correct a count after a hand count. The purchase quantity follows."""

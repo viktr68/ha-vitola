@@ -43,8 +43,15 @@ export default {
   temperatureStat: "Temperatur",
   climate: "Klima",
   noShelf: "Keine Ebene",
+  box: "Kiste · {count} von {size}",
+  boxes: "{boxes} Kisten · {count} von {size}",
   shelf: "Ebene",
   emptyShelf: "Leer",
+  search: "Zigarre suchen",
+  foldAll: "Alle einklappen",
+  unfoldAll: "Alle ausklappen",
+  noMatch: "Keine Zigarre im Bestand passt dazu.",
+  cigars: "Zigarren",
   addHere: "Zigarren hier hinzufügen",
 } satisfies Translated<typeof en>;
 

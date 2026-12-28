@@ -30,6 +30,7 @@ ADD_PURCHASE_SCHEMA = vol.Schema(
         vol.Required("humidor_id"): cv.string,
         vol.Optional("shelf"): cv.string,
         vol.Optional("compartment"): cv.string,
+        vol.Optional("in_box"): cv.boolean,
         vol.Optional("store_id"): cv.string,
         vol.Optional("product_url"): cv.url,
         vol.Optional("packaging"): vol.In(PACKAGING),
@@ -54,6 +55,7 @@ MOVE_SCHEMA = vol.Schema(
         vol.Required("humidor_id"): cv.string,
         vol.Optional("shelf"): cv.string,
         vol.Optional("compartment"): cv.string,
+        vol.Optional("in_box"): cv.boolean,
         vol.Optional("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1)),
     }
 )
@@ -236,6 +238,7 @@ def _add_purchase(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
         "humidor_id": data.pop("humidor_id"),
         "shelf": data.pop("shelf", None),
         "compartment": data.pop("compartment", None),
+        "boxed": data.pop("in_box", False),
         "quantity": data["quantity"],
     }
     purchase = manager.add_purchase(data, [placement], user_id=call.context.user_id)
@@ -250,6 +253,7 @@ def _move(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
         call.data.get("shelf"),
         call.data.get("quantity"),
         call.data.get("compartment"),
+        call.data.get("in_box"),
     )
     return {"holding_id": holding["id"], "quantity": holding["quantity"]}
 

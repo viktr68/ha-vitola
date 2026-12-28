@@ -21,6 +21,9 @@ add_purchase:
     compartment:
       selector:
         text:
+    in_box:
+      selector:
+        boolean:
     store_id:
       selector:
         text:
@@ -116,6 +119,9 @@ move:
     compartment:
       selector:
         text:
+    in_box:
+      selector:
+        boolean:
     quantity:
       selector:
         number:

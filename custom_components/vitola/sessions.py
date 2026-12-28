@@ -153,6 +153,7 @@ def start(
         "humidor_id": holding["humidor_id"] if holding else None,
         "shelf": holding["shelf"] if holding else None,
         "compartment": holding.get("compartment") if holding else None,
+        "boxed": bool(holding.get("boxed")) if holding else False,
         "place_id": place_id,
         "setting": setting or (place["setting"] if place else None),
         "started_at": clean.get("started_at") or _now(),
@@ -212,7 +213,8 @@ def cancel(manager: VitolaManager, session_id: str) -> dict[str, Any]:
         compartment = session["compartment"]
         if not shelf or compartment not in humidor.get("compartments", {}).get(shelf, []):
             compartment = None
-        manager._put(purchase["id"], humidor["id"], shelf, 1, compartment)  # noqa: SLF001
+        boxed = bool(session.get("boxed")) and purchase["packaging"] == "box"
+        manager._put(purchase["id"], humidor["id"], shelf, 1, compartment, boxed=boxed)  # noqa: SLF001
         purchase["smoked_count"] = max(purchase["smoked_count"] - 1, 0)
         purchase["updated_at"] = _now()
     for photo_id in list(session["photo_ids"]):

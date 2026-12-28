@@ -193,6 +193,10 @@
           "name": "Compartiment",
           "description": "Compartiment de cette étagère."
         },
+        "in_box": {
+          "name": "Dans sa boîte",
+          "description": "Les cigares sont dans leur boîte d'origine. Seulement pour un achat conditionné en boîte."
+        },
         "store_id": {
           "name": "ID de la boutique",
           "description": "Où il a été acheté. Déduit du lien du produit si omis."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Compartiment",
           "description": "Compartiment de cette étagère."
+        },
+        "in_box": {
+          "name": "Dans sa boîte",
+          "description": "Les cigares sont dans leur boîte d'origine. Seulement pour un achat conditionné en boîte. Sans indication, une boîte déplacée entière reste une boîte, et les cigares qu'on en sort sont à l'unité."
         },
         "quantity": {
           "name": "Quantité",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} n'a pas de compartiment nommé {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Seul un achat conditionné en boîte peut rester dans sa boîte"
+    },
+    "box_whole_spot": {
+      "message": "À un même emplacement, les cigares d'un achat sont tous dans la boîte ou tous hors de la boîte. Pour en sortir quelques-uns, déplacez-les vers une autre étagère ou un autre compartiment"
     },
     "take_mismatch": {
       "message": "Il y en a {there} à cet endroit, pas {quantity}"

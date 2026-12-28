@@ -42,8 +42,15 @@ export default {
   temperatureStat: "temperatuur",
   climate: "Klimaat",
   noShelf: "Geen plank",
+  box: "Kist · {count} van {size}",
+  boxes: "{boxes} kisten · {count} van {size}",
   shelf: "Plank",
   emptyShelf: "Leeg",
+  search: "Zoek een sigaar",
+  foldAll: "Alles inklappen",
+  unfoldAll: "Alles uitklappen",
+  noMatch: "Geen sigaar op voorraad komt overeen.",
+  cigars: "Sigaren",
   addHere: "Voeg hier sigaren toe",
 } satisfies Translated<typeof en>;
 

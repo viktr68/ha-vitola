@@ -193,6 +193,10 @@
           "name": "Vak",
           "description": "Vak op die plank."
         },
+        "in_box": {
+          "name": "In de kist",
+          "description": "De sigaren liggen in de kist waarin ze kwamen. Alleen voor een aankoop verpakt als kist."
+        },
         "store_id": {
           "name": "Winkel-ID",
           "description": "Waar de aankoop is gedaan. Wordt uit de productlink gehaald als je dit weglaat."
@@ -274,6 +278,10 @@
         "compartment": {
           "name": "Vak",
           "description": "Vak op die plank."
+        },
+        "in_box": {
+          "name": "In de kist",
+          "description": "De sigaren liggen in de kist waarin ze kwamen. Alleen voor een aankoop verpakt als kist. Zonder keuze blijft een kist die in zijn geheel wordt verplaatst een kist, en liggen sigaren die eruit zijn gehaald los."
         },
         "quantity": {
           "name": "Aantal",
@@ -681,6 +689,12 @@
     },
     "shelf_no_compartment": {
       "message": "{shelf} heeft geen vak met de naam {compartment}"
+    },
+    "only_box_boxed": {
+      "message": "Alleen een aankoop verpakt als kist kan in de kist blijven"
+    },
+    "box_whole_spot": {
+      "message": "Op één plek liggen alle sigaren van een aankoop in de kist of allemaal los. Verplaats ze naar een andere plank of een ander vak om er een paar uit te halen"
     },
     "take_mismatch": {
       "message": "Er liggen daar {there} sigaren, geen {quantity}"

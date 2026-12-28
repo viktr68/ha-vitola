@@ -344,30 +344,44 @@ class _Work:
             and self.purchases[h["purchase_id"]]["cigar_id"] == cigar_id
         ]
 
-    def take_from_spot(self, row: dict[str, Any], n: int) -> list[tuple[str, int]]:
-        """Take n sticks of the row's cigar at its spot, oldest purchase first."""
+    def take_from_spot(self, row: dict[str, Any], n: int) -> list[tuple[str, int, bool]]:
+        """Take n sticks of the row's cigar at its spot, oldest purchase first.
+
+        Each lot is the purchase, how many, and whether that was a whole box."""
         found = sorted(
             self.at(self.humidor["id"], row["shelf"], row["compartment"], row["cigar_id"]),
             key=lambda h: (self.resting(h["purchase_id"]), h["id"]),
         )
         if sum(h["quantity"] for h in found) < n:
             self.fail("no_sticks_to_take", n=n)
-        taken: list[tuple[str, int]] = []
+        taken: list[tuple[str, int, bool]] = []
         for h in found:
             if not n:
                 break
             k = min(n, h["quantity"])
-            self.take(h, k)
-            taken.append((h["purchase_id"], k))
+            taken.append((h["purchase_id"], k, self.take(h, k)))
             n -= k
         return taken
 
-    def take(self, holding: dict[str, Any], n: int) -> None:
+    def take(self, holding: dict[str, Any], n: int) -> bool:
+        """Take n sticks out; True when that was a box with everything in it (it stays a box)."""
+        original = self.manager.data["holdings"].get(holding["id"])
+        whole_box = bool(holding.get("boxed")) and original is not None and original["quantity"] == n
         holding["quantity"] -= n
         if holding["quantity"] == 0:
             del self.holdings[holding["id"]]
+        return whole_box
 
-    def put(self, purchase_id: str, humidor_id: str, shelf: str | None, compartment: str | None, n: int) -> None:
+    def put(
+        self,
+        purchase_id: str,
+        humidor_id: str,
+        shelf: str | None,
+        compartment: str | None,
+        n: int,
+        *,
+        boxed: bool = False,
+    ) -> None:
         for h in self.holdings.values():
             if (
                 h["purchase_id"] == purchase_id
@@ -376,6 +390,8 @@ class _Work:
                 and (h.get("compartment") or None) == compartment
             ):
                 h["quantity"] += n
+                if boxed:
+                    h["boxed"] = True
                 return
         new = {
             "id": _new_id(),
@@ -384,6 +400,7 @@ class _Work:
             "shelf": shelf,
             "compartment": compartment,
             "quantity": n,
+            "boxed": boxed,
         }
         self.holdings[new["id"]] = new
 
@@ -593,7 +610,7 @@ def _fewer(
     work: _Work,
     count: dict[str, Any],
     part: dict[str, Any],
-    lots: list[tuple[str, int]],
+    lots: list[tuple[str, int, bool]],
 ) -> None:
     action = part["action"]
     on = _date(part.get("on")) if action != "moved" else None
@@ -601,7 +618,7 @@ def _fewer(
         target = _target(manager, part)
     if action == "written_off" and (part.get("reason") or "unknown") not in WRITE_OFF_REASONS:
         work.fail("unknown_reason", reason=str(part.get("reason")))
-    for purchase_id, k in lots:
+    for purchase_id, k, whole_box in lots:
         purchase = work.purchases[purchase_id]
         if action == "smoked":
             purchase["smoked_count"] += k
@@ -616,7 +633,7 @@ def _fewer(
                 {"quantity": k, "reason": part.get("reason") or "unknown", "on": on, "count_id": count["id"]}
             )
         else:
-            work.put(purchase_id, *target, k)
+            work.put(purchase_id, *target, k, boxed=whole_box)
 
 
 def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[str, Any], part: dict[str, Any]) -> None:
@@ -633,8 +650,8 @@ def _more(manager: VitolaManager, work: _Work, count: dict[str, Any], row: dict[
             work.fail("other_cigar")
         if source["quantity"] < k:
             work.fail("only_there", n=source["quantity"])
-        work.take(source, k)
-        work.put(source["purchase_id"], *spot, k)
+        whole_box = work.take(source, k)
+        work.put(source["purchase_id"], *spot, k, boxed=whole_box)
         return
     purchase = work.purchase_of_cigar(part.get("purchase_id"), row["cigar_id"])
     if action == "quantity":
@@ -713,6 +730,7 @@ def _totals(holdings: Iterable[dict[str, Any]]) -> dict[tuple[str, str, str | No
 def _diff(manager: VitolaManager, work: _Work) -> dict[str, list[dict[str, Any]]]:
     """Before and after of every holding spot and purchase the count changes."""
     before, after = _totals(manager.data["holdings"].values()), _totals(work.holdings.values())
+    boxes = {_spot_of(h) for h in manager.data["holdings"].values() if h.get("boxed")}
     holdings = [
         {
             "purchase_id": spot[0],
@@ -721,6 +739,7 @@ def _diff(manager: VitolaManager, work: _Work) -> dict[str, list[dict[str, Any]]
             "compartment": spot[3],
             "before": before.get(spot, 0),
             "after": after.get(spot, 0),
+            "boxed": spot in boxes,  # before the count, so an undo puts the box back
         }
         for spot in sorted(set(before) | set(after), key=str)
         if before.get(spot, 0) != after.get(spot, 0)
@@ -793,6 +812,9 @@ def undo(manager: VitolaManager, count_id: str) -> dict[str, Any]:
     if problems:
         raise cant_undo(problems)
 
+    def boxable(purchase_id: str) -> bool:
+        return data["purchases"][purchase_id]["packaging"] == "box"
+
     stamp = _now()
     for change in changes["purchases"]:
         purchase = data["purchases"][change["purchase_id"]]
@@ -808,6 +830,8 @@ def undo(manager: VitolaManager, count_id: str) -> dict[str, Any]:
                 del data["holdings"][matching[0]["id"]]
         elif matching:
             matching[0]["quantity"] = change["before"]
+            if "boxed" in change:
+                matching[0]["boxed"] = change["boxed"] and boxable(change["purchase_id"])
         else:
             holding = {
                 "id": _new_id(),
@@ -816,6 +840,7 @@ def undo(manager: VitolaManager, count_id: str) -> dict[str, Any]:
                 "shelf": spot[2],
                 "compartment": spot[3],
                 "quantity": change["before"],
+                "boxed": bool(change.get("boxed")) and boxable(change["purchase_id"]),
             }
             data["holdings"][holding["id"]] = holding
     count["status"] = UNDONE
