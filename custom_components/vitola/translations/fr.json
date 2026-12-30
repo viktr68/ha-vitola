@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Alerte d'humidité"
+        "name": "Alerte d'humidité",
+        "state_attributes": {
+          "paused": {
+            "name": "Suspendue",
+            "state": {
+              "true": "Oui",
+              "false": "Non"
+            }
+          },
+          "paused_until": {
+            "name": "Suspendue jusqu'à"
+          },
+          "pause_reason": {
+            "name": "Raison de la suspension",
+            "state": {
+              "seasoning": "Préparation",
+              "calibrating": "Étalonnage",
+              "cleaning": "Nettoyage",
+              "other": "Autre"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Porte restée ouverte",
@@ -99,7 +120,9 @@
               "stock_counted": "Inventaire fait",
               "gathering_logged": "Rencontre ajoutée",
               "humidification_low": "Humidification bientôt épuisée",
-              "window_closing": "Fin de période idéale proche"
+              "window_closing": "Fin de période idéale proche",
+              "alerts_paused": "Alerte d'humidité suspendue",
+              "alerts_resumed": "Alerte d'humidité reprise"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Semaines",
         "months": "Mois",
         "years": "Ans"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Préparation",
+        "calibrating": "Étalonnage",
+        "cleaning": "Nettoyage",
+        "other": "Autre"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "Entité Tâche d'IA",
           "description": "Par défaut, celle choisie dans les paramètres de Vitola, sinon l'entité préférée de Home Assistant."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Suspendre les alertes",
+      "description": "Garde l'alerte d'humidité d'une cave désactivée un certain temps, par exemple pendant sa préparation ou l'étalonnage de son capteur. Cette période ne compte pas dans ses chiffres. Suspendre une cave déjà suspendue change la fin et la raison. Indiquez des heures, des jours ou une fin ; sans rien, la durée habituelle pour la raison.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID de la cave",
+          "description": "La cave dont l'alerte est à suspendre."
+        },
+        "hours": {
+          "name": "Heures",
+          "description": "Combien de temps, en heures : de 1 heure à 60 jours."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Combien de temps, en jours, 60 au maximum."
+        },
+        "until": {
+          "name": "Jusqu'à",
+          "description": "Quand la suspension prend fin, au lieu d'une durée."
+        },
+        "reason": {
+          "name": "Raison",
+          "description": "Pourquoi. Par défaut, autre."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Reprendre les alertes",
+      "description": "Met fin maintenant à la suspension de l'alerte d'humidité d'une cave. Ne fait rien si elle n'est pas suspendue.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID de la cave",
+          "description": "La cave dont l'alerte est à reprendre."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Seul un administrateur de Home Assistant peut choisir qui est en lecture seule"
+    },
+    "pause_length": {
+      "message": "Une suspension dure au moins 1 heure et au plus 60 jours"
     }
   }
 }

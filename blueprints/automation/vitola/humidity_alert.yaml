@@ -142,13 +142,15 @@ actions:
             at: !input quiet_end
   # Here, not inside the wait: a condition in an if's "then" would only end that branch.
   # After quiet hours: an alert that cleared meanwhile is dropped, and so is an all-clear
-  # whose alert was itself held back (it began after the quiet hours did).
+  # whose alert was itself held back (it began after the quiet hours did). Pausing a
+  # humidor's alerts turns its alert off too; that is not back in range, so no all-clear.
   - alias: Still worth saying
     condition: template
     value_template: >-
       {% set began = today_at(quiet_start) %}{% set began = began if began <= now() else began - timedelta(days=1) %}
       {{ is_state(entity, 'on' if alerting else 'off')
-         and (alerting or not held or trigger.from_state.last_changed < began) }}
+         and (alerting or not held or trigger.from_state.last_changed < began)
+         and (alerting or not (trigger.to_state.attributes.get('paused') or state_attr(entity, 'paused'))) }}
   - variables:
       reading: "{{ state_attr(entity, 'humidity') }}"
       low: "{{ state_attr(entity, 'target_min') }}"

@@ -3,13 +3,15 @@
 // Behind the line: the target band (humidity) and the lowest–highest envelope;
 // a dashed marker for the day the humidification was changed. Tap or hover
 // for the reading at that time. Door openings, when the humidor has a door
-// sensor, as light bands over the time the door was open (SPEC §5a).
+// sensor, as light bands over the time the door was open (SPEC §5a). The time the
+// alerts were paused is shaded and named (SPEC §13.2).
 
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing, type PropertyValues } from "lit";
 import type { ClimatePeriod, ClimatePoint } from "./climate-api";
 import { valueText } from "./climate-api";
-import { t } from "./i18n/index.ts";
+import { enumLabel, t } from "./i18n/index.ts";
+import { reasonWord, type PauseReason } from "./pause";
 
 const HEIGHT = 180;
 const PAD = { left: 40, right: 10, top: 10, bottom: 24 };
@@ -38,6 +40,7 @@ export class VitolaClimateGraph extends LitElement {
     band: { attribute: false },
     marker: { attribute: false },
     openings: { attribute: false },
+    pauses: { attribute: false },
     locale: { attribute: false },
     color: { attribute: false },
     label: { attribute: false },
@@ -55,6 +58,8 @@ export class VitolaClimateGraph extends LitElement {
   marker: string | null = null;
   /** Door openings, [opened ms, closed ms]. */
   openings: [number, number][] = [];
+  /** Stretches the humidor's alerts were paused, [from ms, until ms, reason] (SPEC §13.2). */
+  pauses: [number, number, PauseReason][] = [];
   locale = "en";
   color = "var(--primary-color)";
   label = "";
@@ -143,6 +148,9 @@ export class VitolaClimateGraph extends LitElement {
     const doorOpenAt = (p: ClimatePoint) =>
       this.openings.some(([a, b]) => a < p[0] + 2 * half && b > p[0]);
 
+    const pausedAt = (p: ClimatePoint) => this.pauses.find(([a, b]) => a < p[0] + 2 * half && b > p[0]);
+    const pausedPick = picked && pausedAt(picked);
+
     return html`
       <div class="readout" aria-live="polite">
         ${picked
@@ -151,7 +159,8 @@ export class VitolaClimateGraph extends LitElement {
               ${picked[2] !== picked[3]
                 ? html`<span class="muted">${valueText(picked[2], this.unit)}–${valueText(picked[3], this.unit)}</span>`
                 : nothing}
-              ${doorOpenAt(picked) ? html`<span class="door-text">${t("door.graphOpen")}</span>` : nothing}`
+              ${doorOpenAt(picked) ? html`<span class="door-text">${t("door.graphOpen")}</span>` : nothing}
+              ${pausedPick ? html`<span class="door-text">${t("pause.graph", { reason: reasonWord(pausedPick[2]) })}</span>` : nothing}`
           : html`<span class="muted">${this.label}</span>`}
       </div>
       <svg
@@ -167,6 +176,16 @@ export class VitolaClimateGraph extends LitElement {
           ? svg`<rect class="band" x=${PAD.left} width=${innerW}
               y=${y(this.band.max)} height=${Math.max(y(this.band.min) - y(this.band.max), 0)}></rect>`
           : nothing}
+        ${this.pauses.map(([a, b, reason]) => {
+          const left = x(Math.max(a, t0));
+          const right = x(Math.min(b, t1));
+          const name = enumLabel("pauseReason", reason);
+          // The name only where it fits; the readout and the text below say it too.
+          return svg`<rect class="paused" x=${left} width=${Math.max(right - left, 1.5)} y=${PAD.top} height=${innerH}></rect>
+            ${right - left > name.length * 6.5 + 8
+              ? svg`<text class="marker-text" x=${(left + right) / 2} y=${HEIGHT - PAD.bottom - 8} text-anchor="middle">${name}</text>`
+              : nothing}`;
+        })}
         ${this.openings.map(([a, b]) => {
           const left = x(Math.max(a, t0));
           const right = x(Math.min(b, t1));
@@ -299,6 +318,10 @@ export class VitolaClimateGraph extends LitElement {
     .door {
       fill: var(--secondary-text-color);
       opacity: 0.14;
+    }
+    .paused {
+      fill: var(--warning-color, #ff9800);
+      opacity: 0.16;
     }
     .door-tick {
       fill: var(--secondary-text-color);

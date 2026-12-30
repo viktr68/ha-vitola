@@ -32,12 +32,14 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
-from . import calibration
+from . import calibration, pauses
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
 
 HOUR = timedelta(hours=1)
+# The latest hour of statistics is written a little after the hour, so allow one missing.
+MAX_GAP = timedelta(hours=2)
 SWING_WINDOW = 24  # hours
 
 # period: (length, preferred source, bucket size for the graph)
@@ -400,7 +402,10 @@ async def async_sensor_climate(
     humidor: dict[str, Any] | None = None,
     quantity: calibration.Quantity = "humidity",
 ) -> dict[str, Any]:
-    """One sensor's figures (and graph points), corrected by the humidor's calibration (§5b)."""
+    """One sensor's figures (and graph points), corrected by the humidor's calibration (§5b).
+
+    The figures leave out the time the humidor's alerts were paused; the points don't (§13.2).
+    """
     status, used, segments = await async_read(hass, entity_id, start, end, source)
     segments = calibration.correct_segments(segments, humidor, quantity)
     out: dict[str, Any] = {
@@ -408,9 +413,10 @@ async def async_sensor_climate(
         "unit": _unit(hass, entity_id),
         "status": status,
         "source": used,
-        "figures": figures(segments, band),
+        "figures": figures(pauses.cut(segments, humidor), band),
     }
-    if out["figures"] is None and status == OK:
+    # Readings, but all of them paused: still a graph to draw, so not "no data".
+    if status == OK and not sum(s.seconds for s in segments):
         out["status"] = NO_DATA
     if bucket is not None:
         out["points"] = buckets(segments, start, end, bucket)
@@ -443,6 +449,13 @@ async def async_humidor_history(
         "humidity": None,
         "temperature": None,
         "door": None,
+        # The paused stretches, for the graph, and what the figures leave out (SPEC §13.2).
+        "pauses": [
+            [int(p.start.timestamp() * 1000), int(p.until.timestamp() * 1000), p.reason]
+            for p in pauses.within(humidor, start, end)
+        ],
+        "paused": pauses.left_out(humidor, start, end),
+        "in_target_since": None,
     }
     entities = {"humidity": humidor.get("humidity_entity"), "temperature": humidor.get("temperature_entity")}
     door = humidor.get("door_entity")
@@ -469,7 +482,41 @@ async def async_humidor_history(
                 humidor,
                 key,  # type: ignore[arg-type]
             )
+    running = pauses.paused_at(humidor, end)
+    if series and running and running.reason == pauses.SEASONING and entities["humidity"]:
+        out["in_target_since"] = await async_in_target_since(hass, humidor, running.start, end)
     return out
+
+
+def in_target_since(segments: list[Segment], band: tuple[float, float], end: datetime) -> datetime | None:
+    """Since when every reading up to `end` was inside the band, or None when the latest is not.
+
+    A long gap without a reading is a break: nobody knows what happened in it.
+    """
+    since: datetime | None = None
+    edge = end
+    for seg in reversed(segments):
+        if edge - seg.end > MAX_GAP or not (band[0] <= seg.low and seg.high <= band[1]):
+            break
+        since = edge = seg.start
+    return since
+
+
+async def async_in_target_since(
+    hass: HomeAssistant, humidor: dict[str, Any], start: datetime, end: datetime
+) -> str | None:
+    """How long a humidor being seasoned has held its target, whatever period is on screen (SPEC §13.2)."""
+    entity_id = humidor["humidity_entity"]
+    _, used, segments = await async_read(hass, entity_id, start, end, "history")
+    if used == "history" and segments and segments[0].start - start > MAX_GAP:
+        # Seasoning can take longer than the recorder keeps its history: the hours before it from statistics.
+        first = segments[0].start
+        _, _, hours = await async_read(hass, entity_id, start, first, "statistics")
+        segments = [s for s in hours if s.start < first] + segments
+    segments = calibration.correct_segments(segments, humidor, "humidity")
+    band = (float(humidor["target_humidity_min"]), float(humidor["target_humidity_max"]))
+    since = in_target_since(segments, band, end)
+    return since.isoformat() if since else None
 
 
 def _purchase_humidors(manager: VitolaManager, purchase_id: str) -> list[str]:
@@ -550,6 +597,7 @@ async def async_cigar_purchases(
                 continue
             status, segments = read[entity_id]
             segments = calibration.correct_segments(segments, humidor, key)  # type: ignore[arg-type]
+            segments = pauses.cut(segments, humidor)
             average = _average_since(segments, since) if status == OK else None
             entry[key] = {
                 "entity_id": entity_id,

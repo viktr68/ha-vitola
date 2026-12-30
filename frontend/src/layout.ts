@@ -6,6 +6,7 @@ import type { Humidor, Index } from "./api";
 import { boxText } from "./boxed.ts";
 import { corrected } from "./calibration";
 import { cigarName } from "./format";
+import { pauseOf } from "./pause.ts";
 import { compartmentsOf } from "./spot";
 
 export interface ShelfLine {
@@ -62,11 +63,11 @@ export function humidorLayout(index: Index, h: Humidor): ShelfLayout[] {
 export const humidorCount = (index: Index, h: Humidor): number =>
   index.holdingsIn(h.id).reduce((n, x) => n + x.quantity, 0);
 
-/** Humidity reading (corrected) and whether it is outside the humidor's target range. */
+/** Humidity reading (corrected) and whether it is outside the humidor's target range; never while its alerts are paused. */
 export function humidityOf(states: Record<string, { state: string }>, h: Humidor): { value: number; out: boolean } | null {
   if (!h.humidity_entity) return null;
   const value = corrected(states[h.humidity_entity]?.state, h.humidity_offset, true);
-  return { value, out: !isNaN(value) && (value < h.target_humidity_min || value > h.target_humidity_max) };
+  return { value, out: !isNaN(value) && !pauseOf(h) && (value < h.target_humidity_min || value > h.target_humidity_max) };
 }
 
 export function temperatureOf(

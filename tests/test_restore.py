@@ -7,6 +7,7 @@ hand in the shape an older Vitola exported; never a real export.
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import timedelta
 import io
 import json
 from pathlib import Path
@@ -15,16 +16,18 @@ import zipfile
 
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.vitola import (
     const,
     export,
     gatherings,
     importer,
+    pausing,
     restore,
     sessions,
     stockcount,
@@ -564,6 +567,38 @@ async def test_older_export_is_migrated(hass: HomeAssistant, hass_client, hass_w
     assert list(data["places"]) == ["p" * 32]  # the file's places replace the defaults
     assert data["wishlist"] == {} and data["sessions"] == {}
     assert manager.check_stock() == []
+
+
+async def test_pauses_come_along(
+    hass: HomeAssistant, hass_storage, hass_client, hass_ws_client, tmp_path: Path, freezer
+) -> None:
+    """A running pause ends at its time; one that ran out since the export is over, and nobody is told (SPEC §13.2)."""
+    old_entry = await _install(hass, tmp_path / "old")
+    old = old_entry.runtime_data.manager
+    running = old.create("humidors", {"name": "Cabinet"})["id"]
+    over = old.create("humidors", {"name": "Desk"})["id"]
+    pausing.pause(old, running, reason="seasoning", days=10)
+    pausing.pause(old, over, reason="cleaning", hours=1, now=dt_util.utcnow() - timedelta(hours=5))
+    stored = {i: deepcopy(old.data["humidors"][i]["pauses"]) for i in (running, over)}
+    zip_path = _export(old, tmp_path / "vitola.zip")
+    entry = await _fresh(hass, hass_storage, old_entry, tmp_path / "new")
+    manager = entry.runtime_data.manager
+    fired: list[tuple[str, dict]] = []
+    manager.async_add_event_listener(lambda t, d: fired.append((t, d)))
+    ws = await hass_ws_client(hass)
+    session = await _upload(hass, hass_client, ws, zip_path)
+    assert (await _call(ws, type="vitola/restore/preview", session=session))["result"]["ok"]
+    assert (await _call(ws, type="vitola/restore/apply", session=session))["success"]
+    await hass.async_block_till_done()
+    humidors = manager.data["humidors"]
+    assert humidors[running]["pauses"] == stored[running]
+    assert humidors[over]["pauses"] == [stored[over][0] | {"ended": "expired"}]
+    assert fired == []
+    # The running one is watched here too.
+    freezer.tick(timedelta(days=10))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert [(k, d["ended"]) for k, d in fired if k == "alerts_resumed"] == [("alerts_resumed", "expired")]
 
 
 # ----- refusals --------------------------------------------------------------------------------

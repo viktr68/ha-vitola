@@ -102,7 +102,7 @@ async def test_every_shared_command_refuses_a_read_only_user(hass: HomeAssistant
         "vitola/create", "vitola/add_purchase", "vitola/add_order", "vitola/move", "vitola/adjust",
         "vitola/settings", "vitola/import/commit", "vitola/import/undo", "vitola/restore/apply",
         "vitola/wishlist/add", "vitola/count/apply", "vitola/gathering/log", "vitola/guest/delete",
-        "vitola/tag_link", "vitola/link_image",
+        "vitola/tag_link", "vitola/link_image", "vitola/humidors/pause", "vitola/humidors/resume",
     } <= set(shared)
     before = _snapshot(manager)
     for command, handler in shared.items():
@@ -124,7 +124,7 @@ async def test_every_shared_action_refuses_a_read_only_caller(hass: HomeAssistan
     user, _client = reader
     actions = hass.services.async_services_for_domain(DOMAIN)
     shared = {n: s for n, s in actions.items() if access.access_of(s.job.target) == access.SHARED}
-    assert {"add_purchase", "move", "add_to_wishlist", "remove_from_wishlist"} <= set(shared)
+    assert {"add_purchase", "move", "add_to_wishlist", "remove_from_wishlist", "pause_alerts", "resume_alerts"} <= set(shared)
     before = _snapshot(manager)
     for name, service in shared.items():
         call = ServiceCall(hass, DOMAIN, name, {}, Context(user_id=user.id))

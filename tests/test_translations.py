@@ -190,6 +190,7 @@ SAME_TRANSLATIONS = {
     },
     "es": {
         "entity.sensor.humidification_age.state_attributes.humidification_low.state.false",  # No
+        "entity.binary_sensor.humidity_alert.state_attributes.paused.state.false",  # No
         "selector.would_buy_again.options.no",
         "selector.packaging.options.sampler",
         "selector.wishlist_priority.options.normal",
@@ -211,6 +212,7 @@ SAME_TRANSLATIONS = {
     },
     "it": {
         "entity.sensor.humidification_age.state_attributes.humidification_low.state.false",  # No
+        "entity.binary_sensor.humidity_alert.state_attributes.paused.state.false",  # No
         "selector.packaging.options.sampler",
         "selector.would_buy_again.options.no",
     },

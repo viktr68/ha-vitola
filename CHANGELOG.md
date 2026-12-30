@@ -2,6 +2,16 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Pause a humidor's alerts.** Seasoning a new humidor, testing the hygrometer or cleaning? Tap "Pause alerts" on the humidor and say why and for how long (1 hour to 60 days). The humidity alert stays off until then and comes back by itself; "Resume now" ends it early. A door left open is still told.
+- **That time doesn't count.** The paused stretch is left out of time in range, the average, lowest and highest, "running low", the climate a purchase rested in and the humidity on a new review. The graph still shows it, shaded and named.
+- **While a humidor is being seasoned,** its Climate screen says how long it has stayed inside your target without a break.
+- **Calibrate** offers to pause the alerts while the sensor is in the test, and ends the pause 2 hours after you save.
+- **For automations:** the actions `vitola.pause_alerts` and `vitola.resume_alerts`, the events `alerts_paused` and `alerts_resumed` on the activity event, and `paused`, `paused_until` and `pause_reason` on the humidity alert. Assist says when alerts are paused.
+- **If you use the Humidity alert blueprint, re-import it.** Otherwise pausing a humidor that is out of range sends "back in range" when you have that message turned on.
+- No storage change.
+
 ## 0.22.0
 
 - **Cigar lengths in inches or millimeters, your choice.** Settings → "Cigar length" has three choices: same as Home Assistant (the default, as before), millimeters or inches. So a metric Home Assistant can show cigars in inches and keep its temperatures in °C. It applies to everyone, everywhere a cigar's length is shown or typed. Nothing stored changes.

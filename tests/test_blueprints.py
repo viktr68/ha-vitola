@@ -27,7 +27,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
 
-from custom_components.vitola import humidification_low
+from custom_components.vitola import humidification_low, pausing
 from custom_components.vitola import supplies
 from custom_components.vitola.const import DOMAIN
 
@@ -487,3 +487,58 @@ async def test_ready_to_smoke_all_humidors(hass: HomeAssistant, loaded_entry, ca
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
     assert _messages(calls) == ["Padron 1964 is ready to smoke: 1 stick in Desk."]
+
+
+async def test_humidity_alert_paused_is_not_back_in_range(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """Pausing turns the alert off; that is not an all-clear (SPEC §13.2)."""
+    freezer.move_to(NOON)
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    humidor = manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidity_entity": "sensor.cabinet_rh", "out_of_range_minutes": 0},
+    )
+    await hass.async_block_till_done()
+    alert = "binary_sensor.cabinet_humidity_alert"
+    await _automate(hass, "humidity_alert", humidors=[alert], repeat_minutes=60)
+    await _set(hass, "sensor.cabinet_rh", "61")
+    assert _messages(calls) == ["Cabinet: humidity is 61%, outside the 65–72% target."]
+
+    pausing.pause(manager, humidor["id"], reason="cleaning", hours=5)
+    await _settle(hass)
+    assert hass.states.get(alert).state == "off"
+    await _tick(hass, freezer, hours=2)
+    assert len(calls) == 1  # no all-clear, no repeat
+
+    # Over, still out: told as a new alert, then its all-clear as ever.
+    await _tick(hass, freezer, hours=3)
+    assert _messages(calls)[1:] == ["Cabinet: humidity is 61%, outside the 65–72% target."]
+    await _set(hass, "sensor.cabinet_rh", "68")
+    assert _messages(calls)[2:] == ["Cabinet: humidity is back in range at 68%."]
+
+
+async def test_humidity_alert_paused_in_quiet_hours(hass: HomeAssistant, loaded_entry, calls, freezer) -> None:
+    """A pause that starts and ends in quiet hours is no all-clear in the morning either."""
+    freezer.move_to("2026-03-10 18:00:00")  # 11:00 Pacific
+    manager = loaded_entry.runtime_data.manager
+    hass.states.async_set("sensor.cabinet_rh", "70")
+    humidor = manager.create(
+        "humidors",
+        {"name": "Cabinet", "humidity_entity": "sensor.cabinet_rh", "out_of_range_minutes": 600},
+    )
+    await hass.async_block_till_done()
+    await _automate(
+        hass, "humidity_alert", humidors=["binary_sensor.cabinet_humidity_alert"], quiet_enabled=True
+    )
+    await _set(hass, "sensor.cabinet_rh", "75")
+    await _tick(hass, freezer, hours=10)
+    assert len(calls) == 1  # 21:00: the alert
+    await _tick(hass, freezer, hours=2)
+    pausing.pause(manager, humidor["id"], hours=2)
+    await _settle(hass)
+    await _tick(hass, freezer, hours=2)
+    # 07:00: off and no longer paused, as the ten hours' wait runs again; still not back in range.
+    await _tick(hass, freezer, hours=6)
+    state = hass.states.get("binary_sensor.cabinet_humidity_alert")
+    assert state.state == "off" and state.attributes["paused"] is False
+    assert len(calls) == 1

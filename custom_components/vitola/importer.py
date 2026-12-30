@@ -15,6 +15,7 @@ The flow, driven by the panel:
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import timedelta
 from http import HTTPStatus
@@ -31,7 +32,7 @@ from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistant
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import access, aging, calibration, myhumidor, published
+from . import access, aging, calibration, myhumidor, pauses, published
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -422,7 +423,7 @@ def _build(
                 {"name": name, "capacity": (box.size or None) if box else None},
             )
             humidor = defaults(FIELDS_BY_COLLECTION["humidors"]) | values
-            humidor |= {k: (list(v) if isinstance(v, list) else v) for k, v in calibration.DEFAULTS.items()}
+            humidor |= deepcopy(calibration.DEFAULTS | pauses.DEFAULTS)
             record = _stamp(humidor, user_id, import_id)
             plan.humidors.append(record)
             humidor_for_box[key] = record["id"]

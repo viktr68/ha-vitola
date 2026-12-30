@@ -26,7 +26,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
-from . import calibration, openmeteo
+from . import calibration, climate, openmeteo, pauses
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -122,6 +122,7 @@ async def humidor_average(
     """Time-weighted average humidity over the 7 days before `until`, with min and max.
 
     Each reading is corrected by the humidor's calibration in effect at its time (SPEC §5b).
+    Time its alerts were paused is left out; None when that is all of it (SPEC §13.2).
     """
     if not _recorder_loaded(hass):
         return None
@@ -156,13 +157,16 @@ async def humidor_average(
             points.append((on, held[-1]))
     points.sort(key=lambda p: p[0])
     points = [(at, calibration.correct(value, humidor, "humidity", at)) for at, value in points]
-    total = weighted = 0.0
-    for (at, value), (next_at, _) in zip(points, [*points[1:], (until, 0.0)]):
-        seconds = max((next_at - at).total_seconds(), 0.0)
-        weighted += value * seconds
-        total += seconds
-    values = [v for _, v in points]
-    average = weighted / total if total else values[-1]
+    held_for = [
+        climate.Segment(at, max(next_at, at), value, value, value)
+        for (at, value), (next_at, _) in zip(points, [*points[1:], (until, 0.0)])
+    ]
+    held_for = pauses.cut(held_for, humidor)
+    if not held_for:
+        return None
+    total = sum(s.seconds for s in held_for)
+    values = [s.mean for s in held_for]
+    average = sum(s.mean * s.seconds for s in held_for) / total if total else values[-1]
     unit = states[-1].attributes.get(ATTR_UNIT_OF_MEASUREMENT) if states else None
     return {
         "value": round(average, 1),

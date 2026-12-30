@@ -7,6 +7,7 @@ import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
 import type { Supply } from "./supplies-api";
+import type { Pause } from "./pause";
 
 export interface HassEntity {
   entity_id: string;
@@ -84,6 +85,8 @@ export interface Humidor extends Base {
   temperature_offset?: number;
   /** Every calibration, oldest first; the offset in effect is the latest before a moment. */
   calibrations?: Calibration[];
+  /** Times the humidity alert was paused, oldest first; set only by pausing and resuming (SPEC §13.2). */
+  pauses?: Pause[];
   /** Remind to calibrate every N months on the Vitola calendar; null = off. */
   calibration_reminder_months?: number | null;
   /** Set by Vitola when the readings say the packs or beads look like running low (SPEC §5c). */

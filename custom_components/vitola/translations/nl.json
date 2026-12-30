@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Vochtigheidsalarm"
+        "name": "Vochtigheidsalarm",
+        "state_attributes": {
+          "paused": {
+            "name": "Gepauzeerd",
+            "state": {
+              "true": "Ja",
+              "false": "Nee"
+            }
+          },
+          "paused_until": {
+            "name": "Gepauzeerd tot"
+          },
+          "pause_reason": {
+            "name": "Reden van de pauze",
+            "state": {
+              "seasoning": "Acclimatiseren",
+              "calibrating": "Kalibreren",
+              "cleaning": "Schoonmaken",
+              "other": "Anders"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Deur open blijven staan",
@@ -99,7 +120,9 @@
               "stock_counted": "Voorraad geteld",
               "gathering_logged": "Rookavond genoteerd",
               "humidification_low": "Bevochtiging raakt uitgewerkt",
-              "window_closing": "Rookperiode loopt af"
+              "window_closing": "Rookperiode loopt af",
+              "alerts_paused": "Vochtigheidsalarm gepauzeerd",
+              "alerts_resumed": "Vochtigheidsalarm hervat"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Weken",
         "months": "Maanden",
         "years": "Jaar"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Acclimatiseren",
+        "calibrating": "Kalibreren",
+        "cleaning": "Schoonmaken",
+        "other": "Anders"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "AI-taakentiteit",
           "description": "Standaard die uit de instellingen van Vitola, anders de voorkeur van Home Assistant."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Pauzeer alarm",
+      "description": "Houdt het vochtigheidsalarm van een humidor een tijd uit, bijvoorbeeld tijdens het acclimatiseren of terwijl de sensor wordt gekalibreerd. Die tijd telt niet mee in de cijfers. Een gepauzeerde humidor pauzeren wijzigt het einde en de reden. Geef uren, dagen of een eindtijd op; zonder geldt de gebruikelijke duur voor de reden.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "De humidor waarvan het alarm moet pauzeren."
+        },
+        "hours": {
+          "name": "Uren",
+          "description": "Hoe lang, in uren: 1 uur tot 60 dagen."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Hoe lang, in dagen, hoogstens 60."
+        },
+        "until": {
+          "name": "Tot",
+          "description": "Wanneer de pauze eindigt, in plaats van een duur."
+        },
+        "reason": {
+          "name": "Reden",
+          "description": "Waarom. Standaard anders."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Hervat alarm",
+      "description": "Beëindigt nu de pauze van het vochtigheidsalarm van een humidor. Doet niets als het niet gepauzeerd is.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "De humidor waarvan het alarm moet hervatten."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Alleen een beheerder van Home Assistant kan kiezen wie alleen-lezen heeft"
+    },
+    "pause_length": {
+      "message": "Een pauze duurt minstens 1 uur en hoogstens 60 dagen"
     }
   }
 }

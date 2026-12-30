@@ -15,7 +15,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STA
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from . import access, calibration, climate
+from . import access, calibration, climate, pausing
 from .const import DOMAIN
 from .manager import Change, VitolaError, VitolaManager
 from .websocket_api import _with_manager, _with_manager_async
@@ -83,6 +83,7 @@ def save(
     humidor[f"{quantity}_offset"] = offset
     humidor["updated_at"] = dt_util.utcnow().isoformat()
     manager._changed(Change("updated", "humidors", humidor_id))  # noqa: SLF001
+    pausing.calibrated(manager, humidor_id, now=now)
     return humidor
 
 

@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Luftfuktighetslarm"
+        "name": "Luftfuktighetslarm",
+        "state_attributes": {
+          "paused": {
+            "name": "Pausat",
+            "state": {
+              "true": "Ja",
+              "false": "Nej"
+            }
+          },
+          "paused_until": {
+            "name": "Pausat till"
+          },
+          "pause_reason": {
+            "name": "Skäl till pausen",
+            "state": {
+              "seasoning": "Konditionering",
+              "calibrating": "Kalibrering",
+              "cleaning": "Rengöring",
+              "other": "Annat"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Dörr lämnad öppen",
@@ -99,7 +120,9 @@
               "stock_counted": "Lager inventerat",
               "gathering_logged": "Sällskap loggat",
               "humidification_low": "Befuktningen håller på att ta slut",
-              "window_closing": "Rökfönstret stänger"
+              "window_closing": "Rökfönstret stänger",
+              "alerts_paused": "Luftfuktighetslarm pausat",
+              "alerts_resumed": "Luftfuktighetslarm återupptaget"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Veckor",
         "months": "Månader",
         "years": "År"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Konditionering",
+        "calibrating": "Kalibrering",
+        "cleaning": "Rengöring",
+        "other": "Annat"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "AI Task-entitet",
           "description": "Standard är den som valts i Vitolas inställningar, annars Home Assistants föredragna."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Pausa larm",
+      "description": "Håller en humidors fuktlarm avstängt en tid, till exempel medan den konditioneras eller dess sensor kalibreras. Den tiden räknas inte med i humidorns siffror. Att pausa en redan pausad humidor ändrar slutet och skälet. Ange antingen timmar, dagar eller en sluttid; utan någon av dem gäller den vanliga längden för skälet.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Humidorn vars larm ska pausas."
+        },
+        "hours": {
+          "name": "Timmar",
+          "description": "Hur länge, i timmar: 1 timme till 60 dagar."
+        },
+        "days": {
+          "name": "Dagar",
+          "description": "Hur länge, i dagar, högst 60."
+        },
+        "until": {
+          "name": "Till",
+          "description": "När pausen slutar, i stället för en längd."
+        },
+        "reason": {
+          "name": "Skäl",
+          "description": "Varför. Standard är annat."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Återuppta larm",
+      "description": "Avslutar pausen av en humidors fuktlarm nu. Gör ingenting när det inte är pausat.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Humidorn vars larm ska återupptas."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Bara en administratör i Home Assistant kan välja vem som bara får läsa"
+    },
+    "pause_length": {
+      "message": "En paus är minst 1 timme och högst 60 dagar"
     }
   }
 }

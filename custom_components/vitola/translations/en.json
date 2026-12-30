@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Humidity alert"
+        "name": "Humidity alert",
+        "state_attributes": {
+          "paused": {
+            "name": "Paused",
+            "state": {
+              "true": "Yes",
+              "false": "No"
+            }
+          },
+          "paused_until": {
+            "name": "Paused until"
+          },
+          "pause_reason": {
+            "name": "Reason for the pause",
+            "state": {
+              "seasoning": "Seasoning",
+              "calibrating": "Calibrating",
+              "cleaning": "Cleaning",
+              "other": "Other"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Door left open",
@@ -99,7 +120,9 @@
               "stock_counted": "Stock counted",
               "gathering_logged": "Gathering logged",
               "humidification_low": "Humidification running low",
-              "window_closing": "Smoke-by window closing"
+              "window_closing": "Smoke-by window closing",
+              "alerts_paused": "Humidity alert paused",
+              "alerts_resumed": "Humidity alert resumed"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Weeks",
         "months": "Months",
         "years": "Years"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Seasoning",
+        "calibrating": "Calibrating",
+        "cleaning": "Cleaning",
+        "other": "Other"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "AI Task entity",
           "description": "Defaults to the one picked in Vitola's settings, else Home Assistant's preferred one."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Pause alerts",
+      "description": "Keeps a humidor's humidity alert off for a while, such as while it is seasoned or its sensor is being calibrated. That time is left out of its figures. Pausing a paused humidor changes the end and the reason. Give one of hours, days or until; with none, the usual length for the reason.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "The humidor whose alert to pause."
+        },
+        "hours": {
+          "name": "Hours",
+          "description": "How long, in hours: 1 hour to 60 days."
+        },
+        "days": {
+          "name": "Days",
+          "description": "How long, in days, at most 60."
+        },
+        "until": {
+          "name": "Until",
+          "description": "When the pause ends, instead of a length."
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "Why. Defaults to other."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Resume alerts",
+      "description": "Ends the pause of a humidor's humidity alert now. Does nothing when it is not paused.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor ID",
+          "description": "The humidor whose alert to resume."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Only a Home Assistant admin can choose who is read-only"
+    },
+    "pause_length": {
+      "message": "A pause lasts at least 1 hour and at most 60 days"
     }
   }
 }

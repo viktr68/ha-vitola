@@ -23,7 +23,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import calibration, climate
+from . import calibration, climate, pauses
 from .const import DOMAIN
 from .humidification import NOTHING_TO_CHANGE
 from .manager import Change, VitolaManager
@@ -54,8 +54,8 @@ def eligible(humidor: dict[str, Any]) -> bool:
 def window_start(humidor: dict[str, Any], today: date) -> date:
     """The first day the fit may use.
 
-    Fourteen days back, but never the day of (or before) a humidification change
-    or a humidity calibration: new packs take a while to settle, and a
+    Fourteen days back, but never the day of (or before) a humidification change,
+    a humidity calibration or the end of a pause (SPEC §13.2): new packs take a while to settle, and a
     calibration's offset starts that day, so the corrected history steps there
     and the day before it the sensor sat in the test (salt, a Boveda pack).
     """
@@ -66,6 +66,9 @@ def window_start(humidor: dict[str, Any], today: date) -> date:
     found = calibration.changes(humidor, "humidity")
     if found:
         start = max(start, dt_util.as_local(found[-1][0]).date() + timedelta(days=1))
+    ended = pauses.last_end(humidor)
+    if ended:
+        start = max(start, dt_util.as_local(ended).date() + timedelta(days=1))
     return start
 
 
@@ -117,8 +120,8 @@ def judge(humidor: dict[str, Any], days: list[tuple[date, float]], today: date) 
 
 
 async def async_judge(hass: HomeAssistant, humidor: dict[str, Any], today: date) -> dict[str, Any] | None:
-    """Read the statistics and judge one humidor. None without statistics."""
-    if not eligible(humidor) or not climate.recorder_loaded(hass):
+    """Read the statistics and judge one humidor. None without statistics, or while paused."""
+    if not eligible(humidor) or pauses.paused_at(humidor) or not climate.recorder_loaded(hass):
         return None
     first = window_start(humidor, today)
     if (today - first).days < MIN_DAYS:
@@ -170,6 +173,8 @@ class HumidificationWatch:
             humidor.get("humidification_changed_on"),
             repr(calibration.changes(humidor, "humidity")),
             calibration.current_offset(humidor, "humidity"),
+            pauses.paused_at(humidor),
+            pauses.last_end(humidor),
         )
 
     @callback

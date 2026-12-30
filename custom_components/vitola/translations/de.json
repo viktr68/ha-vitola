@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Feuchtigkeitsalarm"
+        "name": "Feuchtigkeitsalarm",
+        "state_attributes": {
+          "paused": {
+            "name": "Pausiert",
+            "state": {
+              "true": "Ja",
+              "false": "Nein"
+            }
+          },
+          "paused_until": {
+            "name": "Pausiert bis"
+          },
+          "pause_reason": {
+            "name": "Grund der Pause",
+            "state": {
+              "seasoning": "Erstbefeuchtung",
+              "calibrating": "Kalibrierung",
+              "cleaning": "Reinigung",
+              "other": "Sonstiges"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Tür offen gelassen",
@@ -99,7 +120,9 @@
               "stock_counted": "Bestand gezählt",
               "gathering_logged": "Runde eingetragen",
               "humidification_low": "Befeuchtung geht zur Neige",
-              "window_closing": "Rauchfenster schließt sich"
+              "window_closing": "Rauchfenster schließt sich",
+              "alerts_paused": "Feuchtigkeitsalarm pausiert",
+              "alerts_resumed": "Feuchtigkeitsalarm fortgesetzt"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Wochen",
         "months": "Monate",
         "years": "Jahre"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Erstbefeuchtung",
+        "calibrating": "Kalibrierung",
+        "cleaning": "Reinigung",
+        "other": "Sonstiges"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "AI-Task-Entität",
           "description": "Standard ist die in den Vitola-Einstellungen gewählte, sonst die bevorzugte von Home Assistant."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Alarm pausieren",
+      "description": "Hält den Feuchtigkeitsalarm eines Humidors eine Zeit lang aus, zum Beispiel bei der Erstbefeuchtung oder während sein Sensor kalibriert wird. Diese Zeit zählt nicht in seinen Werten. Einen pausierten Humidor zu pausieren ändert Ende und Grund. Gib Stunden, Tage oder ein Ende an; ohne Angabe gilt die übliche Dauer für den Grund.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Der Humidor, dessen Alarm pausiert werden soll."
+        },
+        "hours": {
+          "name": "Stunden",
+          "description": "Wie lange, in Stunden: 1 Stunde bis 60 Tage."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Wie lange, in Tagen, höchstens 60."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Wann die Pause endet, anstelle einer Dauer."
+        },
+        "reason": {
+          "name": "Grund",
+          "description": "Warum. Standard ist Sonstiges."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Alarm fortsetzen",
+      "description": "Beendet die Pause des Feuchtigkeitsalarms eines Humidors sofort. Tut nichts, wenn er nicht pausiert ist.",
+      "fields": {
+        "humidor_id": {
+          "name": "Humidor-ID",
+          "description": "Der Humidor, dessen Alarm fortgesetzt werden soll."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Nur ein Home-Assistant-Administrator kann festlegen, wer nur lesen darf"
+    },
+    "pause_length": {
+      "message": "Eine Pause dauert mindestens 1 Stunde und höchstens 60 Tage"
     }
   }
 }

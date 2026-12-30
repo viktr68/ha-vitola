@@ -362,6 +362,49 @@ remove_from_wishlist:
       selector:
         text:
 
+pause_alerts:
+  fields:
+    humidor_id:
+      required: true
+      selector:
+        text:
+    hours:
+      selector:
+        number:
+          min: 1
+          max: 1440
+          step: any
+          mode: box
+          unit_of_measurement: h
+    days:
+      selector:
+        number:
+          min: 1
+          max: 60
+          step: any
+          mode: box
+          unit_of_measurement: d
+    until:
+      selector:
+        datetime:
+    reason:
+      default: other
+      selector:
+        select:
+          translation_key: pause_reason
+          options:
+            - seasoning
+            - calibrating
+            - cleaning
+            - other
+
+resume_alerts:
+  fields:
+    humidor_id:
+      required: true
+      selector:
+        text:
+
 scan_band:
   fields:
     photo_id:

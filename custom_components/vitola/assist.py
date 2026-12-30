@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from . import calibration
+from . import calibration, pauses
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager
 from .models import hidden
@@ -406,6 +406,31 @@ def _range_word(humidor: dict[str, Any], humidity: float) -> str:
     return "in"
 
 
+def _until(t: Texts, until: datetime) -> str:
+    """When a pause ends, as said: "14:00", "tomorrow", "Friday", "12 January"."""
+    end = dt_util.as_local(until)
+    days = (end.date() - dt_util.now().date()).days
+    if days <= 0:
+        return t("until_today", time=f"{end:%H:%M}")
+    if days == 1:
+        return t("until_tomorrow")
+    if days < 7:
+        return t.table["weekdays"][end.weekday()]
+    return t("until_date", day=end.day, month=t.table["months"][end.month - 1])
+
+
+def _paused(t: Texts, humidor: dict[str, Any], humidity: float) -> str | None:
+    """What to say instead of "out of range" while the humidor's alerts are paused (SPEC §13.2)."""
+    if _range_word(humidor, humidity) == "in":
+        return None
+    if (pause := pauses.paused_at(humidor)) is None:
+        return None
+    until = _until(t, pause.until)
+    if pause.reason == pauses.OTHER:
+        return t("status_paused_other", until=until)
+    return t("status_paused", until=until, reason=t(f"pause_{pause.reason}"))
+
+
 def humidor_status(manager: VitolaManager, t: Texts, humidor: str | None = None) -> Reply:
     """Humidity and temperature against the target range; humidification age."""
     hass = manager.hass
@@ -424,7 +449,7 @@ def humidor_status(manager: VitolaManager, t: Texts, humidor: str | None = None)
             if reading is None:
                 lines.append(t("status_short_none", Humidor=ref))
                 continue
-            state = t(f"status_short_{_range_word(hum, reading[0])}")
+            state = _paused(t, hum, reading[0]) or t(f"status_short_{_range_word(hum, reading[0])}")
             lines.append(t("status_short", Humidor=ref, humidity=number(reading[0]), state=state))
         return Reply(" ".join(lines))
 
@@ -451,7 +476,7 @@ def humidor_status(manager: VitolaManager, t: Texts, humidor: str | None = None)
                 Humidor=_capital(ref),
                 humidity=number(reading[0]),
                 temperature=temperature,
-                range=t(f"status_{_range_word(hum, reading[0])}", **bounds),
+                range=_paused(t, hum, reading[0]) or t(f"status_{_range_word(hum, reading[0])}", **bounds),
             )
         )
     changed = hum.get("humidification_changed_on")

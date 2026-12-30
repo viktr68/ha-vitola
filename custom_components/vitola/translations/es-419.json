@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Alerta de humedad"
+        "name": "Alerta de humedad",
+        "state_attributes": {
+          "paused": {
+            "name": "En pausa",
+            "state": {
+              "true": "Sí",
+              "false": "No"
+            }
+          },
+          "paused_until": {
+            "name": "En pausa hasta"
+          },
+          "pause_reason": {
+            "name": "Motivo de la pausa",
+            "state": {
+              "seasoning": "Curado",
+              "calibrating": "Calibración",
+              "cleaning": "Limpieza",
+              "other": "Otro"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "La puerta quedó abierta",
@@ -99,7 +120,9 @@
               "stock_counted": "Inventario realizado",
               "gathering_logged": "Tertulia registrada",
               "humidification_low": "Humidificación por agotarse",
-              "window_closing": "Fumar pronto"
+              "window_closing": "Fumar pronto",
+              "alerts_paused": "Alerta de humedad en pausa",
+              "alerts_resumed": "Alerta de humedad reanudada"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Semanas",
         "months": "Meses",
         "years": "Años"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Curado",
+        "calibrating": "Calibración",
+        "cleaning": "Limpieza",
+        "other": "Otro"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "Entidad de AI Task",
           "description": "Por defecto, la elegida en la configuración de Vitola o, si no hay, la preferida de Home Assistant."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Pausar alertas",
+      "description": "Mantiene apagada la alerta de humedad de un humidor por un tiempo, por ejemplo mientras se cura o se calibra su sensor. Ese tiempo no cuenta en sus cifras. Pausar un humidor ya en pausa cambia el final y el motivo. Indica horas, días o una hora de fin; sin ninguno, la duración habitual para el motivo.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "El humidor cuya alerta quieres pausar."
+        },
+        "hours": {
+          "name": "Horas",
+          "description": "Cuánto tiempo, en horas: de 1 hora a 60 días."
+        },
+        "days": {
+          "name": "Días",
+          "description": "Cuánto tiempo, en días, 60 como máximo."
+        },
+        "until": {
+          "name": "Hasta",
+          "description": "Cuándo termina la pausa, en lugar de una duración."
+        },
+        "reason": {
+          "name": "Motivo",
+          "description": "Por qué. Por defecto, otro."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Reanudar alertas",
+      "description": "Termina ahora la pausa de la alerta de humedad de un humidor. No hace nada si no está en pausa.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID del humidor",
+          "description": "El humidor cuya alerta quieres reanudar."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Solo un administrador de Home Assistant puede elegir quién queda en solo lectura"
+    },
+    "pause_length": {
+      "message": "Una pausa dura como mínimo 1 hora y como máximo 60 días"
     }
   }
 }

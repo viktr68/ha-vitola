@@ -22,7 +22,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from . import aging, calibration, published
+from . import aging, calibration, pauses, published
 from .const import DOMAIN
 from .humidification import LOW_DEFAULTS
 from .messages import Items, Msg, error_parts, plural
@@ -171,6 +171,8 @@ _MANAGED_KEYS = {
     *calibration.DEFAULTS,
     # Judged from the readings (SPEC §5c).
     *LOW_DEFAULTS,
+    # Set only by pausing and resuming (SPEC §13.2).
+    *pauses.DEFAULTS,
     "closing_notified",
     # The latest published rating, copied from the history (SPEC §9m).
     *published.DERIVED,
@@ -224,7 +226,7 @@ class VitolaManager:
             if collection == "purchases":
                 base |= PURCHASE_MANAGED
             if collection == "humidors":
-                base |= calibration.DEFAULTS | LOW_DEFAULTS
+                base |= calibration.DEFAULTS | LOW_DEFAULTS | pauses.DEFAULTS
             for record in self.data[collection].values():
                 if collection == "cigars":
                     published.migrate(record)
@@ -279,7 +281,7 @@ class VitolaManager:
         clean = _validate(CREATE_SCHEMAS[collection], values)
         record = defaults(FIELDS_BY_COLLECTION[collection]) | clean
         if collection == "humidors":
-            record |= deepcopy(calibration.DEFAULTS | LOW_DEFAULTS)
+            record |= deepcopy(calibration.DEFAULTS | LOW_DEFAULTS | pauses.DEFAULTS)
         if collection == "cigars":
             published.derive(record)
         self._check_record(collection, record)

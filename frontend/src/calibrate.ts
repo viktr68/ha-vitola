@@ -6,6 +6,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, type Calibration, type Hass, type Humidor } from "./api";
 import { valueText } from "./climate-api";
 import { errorText, t } from "./format";
+import { pauseApi, pauseLine, pauseOf, TEST_HOURS } from "./pause";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -53,6 +54,7 @@ export class VitolaCalibrate extends LitElement {
     _reading: { state: true },
     _offset: { state: true },
     _busy: { state: true },
+    _pause: { state: true },
     _error: { state: true },
   };
   hass!: Hass;
@@ -64,6 +66,8 @@ export class VitolaCalibrate extends LitElement {
   _reading: Reading | null = null;
   _offset = "";
   _busy = false;
+  /** "Pause alerts while the sensor is in the test" (SPEC §13.2). */
+  _pause = true;
   _error = "";
 
   private unit(quantity: Quantity): string | null {
@@ -127,6 +131,18 @@ export class VitolaCalibrate extends LitElement {
         quantity: this._quantity,
       });
       this.suggest();
+    } catch (err) {
+      this._error = errorText(err);
+    } finally {
+      this._busy = false;
+    }
+  };
+
+  private startTest = async () => {
+    this._busy = true;
+    this._error = "";
+    try {
+      await pauseApi.pause(this.hass, this.humidor.id, "calibrating", { hours: TEST_HOURS });
     } catch (err) {
       this._error = errorText(err);
     } finally {
@@ -287,7 +303,7 @@ export class VitolaCalibrate extends LitElement {
       <p class="note">${t("calibration.appCorrects")}</p>
       <p>${how}</p>
       ${this._quantity === "humidity" && !this.typedOffset ? html`<p class="muted small">${t("calibration.bovedaBetter")}</p>` : nothing}
-      ${!this.typedOffset ? html`<p class="muted small">${t("calibration.duringTest")}</p>` : nothing}
+      ${this.typedOffset ? nothing : this.renderPause()}
       ${!this.typedOffset
         ? html`<div class="fields">
             ${needsReference
@@ -343,6 +359,24 @@ export class VitolaCalibrate extends LitElement {
         </button>
       </div>
     </div>`;
+  }
+
+  /** The alert during the test: paused, or the offer to. */
+  private renderPause() {
+    const h = this.humidor;
+    const during = html`<p class="muted small">${t("calibration.duringTest")}</p>`;
+    if (!h.humidity_entity) return nothing;
+    const running = pauseOf(h);
+    if (running) return html`<p>${pauseLine(this.hass, running)}</p>`;
+    return html`${during}
+      <div class="row wrap">
+        <label class="check grow">
+          <input type="checkbox" .checked=${this._pause} @change=${(e: Event) => (this._pause = (e.target as HTMLInputElement).checked)} />
+          ${t("pause.duringTest")}
+        </label>
+        ${this._pause ? html`<button ?disabled=${this._busy} @click=${this.startTest}>${t("pause.startTest")}</button>` : nothing}
+      </div>
+      ${this._pause ? html`<p class="muted small">${t("pause.testHelp")}</p>` : nothing}`;
   }
 
   static styles = [

@@ -68,7 +68,28 @@
     },
     "binary_sensor": {
       "humidity_alert": {
-        "name": "Avviso di umidità"
+        "name": "Avviso di umidità",
+        "state_attributes": {
+          "paused": {
+            "name": "Sospeso",
+            "state": {
+              "true": "Sì",
+              "false": "No"
+            }
+          },
+          "paused_until": {
+            "name": "Sospeso fino a"
+          },
+          "pause_reason": {
+            "name": "Motivo della sospensione",
+            "state": {
+              "seasoning": "Condizionamento",
+              "calibrating": "Calibrazione",
+              "cleaning": "Pulizia",
+              "other": "Altro"
+            }
+          }
+        }
       },
       "door_left_open": {
         "name": "Sportello lasciato aperto",
@@ -99,7 +120,9 @@
               "stock_counted": "Inventario fatto",
               "gathering_logged": "Ritrovo registrato",
               "humidification_low": "Umidificazione in esaurimento",
-              "window_closing": "Da fumare presto"
+              "window_closing": "Da fumare presto",
+              "alerts_paused": "Avviso di umidità sospeso",
+              "alerts_resumed": "Avviso di umidità ripreso"
             }
           }
         }
@@ -165,6 +188,14 @@
         "weeks": "Settimane",
         "months": "Mesi",
         "years": "Anni"
+      }
+    },
+    "pause_reason": {
+      "options": {
+        "seasoning": "Condizionamento",
+        "calibrating": "Calibrazione",
+        "cleaning": "Pulizia",
+        "other": "Altro"
       }
     }
   },
@@ -532,6 +563,42 @@
         "entity_id": {
           "name": "Entità AI Task",
           "description": "Se omessa, quella scelta nelle impostazioni di Vitola o, in mancanza, quella preferita di Home Assistant."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Sospendi avvisi",
+      "description": "Tiene spento per un po' l'avviso di umidità di un humidor, per esempio durante il condizionamento o la calibrazione del sensore. Quel tempo non conta nei suoi valori. Sospendere un humidor già sospeso cambia la fine e il motivo. Indica ore, giorni o una fine; senza, vale la durata abituale per il motivo.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID humidor",
+          "description": "L'humidor di cui sospendere l'avviso."
+        },
+        "hours": {
+          "name": "Ore",
+          "description": "Per quanto, in ore: da 1 ora a 60 giorni."
+        },
+        "days": {
+          "name": "Giorni",
+          "description": "Per quanto, in giorni, al massimo 60."
+        },
+        "until": {
+          "name": "Fino a",
+          "description": "Quando termina la sospensione, al posto di una durata."
+        },
+        "reason": {
+          "name": "Motivo",
+          "description": "Perché. Se omesso, altro."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Riprendi avvisi",
+      "description": "Termina ora la sospensione dell'avviso di umidità di un humidor. Non fa nulla se non è sospeso.",
+      "fields": {
+        "humidor_id": {
+          "name": "ID humidor",
+          "description": "L'humidor di cui riprendere l'avviso."
         }
       }
     }
@@ -1049,6 +1116,9 @@
     },
     "admins_only": {
       "message": "Solo un amministratore di Home Assistant può scegliere chi ha la sola lettura"
+    },
+    "pause_length": {
+      "message": "Una sospensione dura almeno 1 ora e al massimo 60 giorni"
     }
   }
 }

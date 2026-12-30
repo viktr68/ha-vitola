@@ -20,6 +20,8 @@ import "./climate-graph";
 import { doorText } from "./door";
 import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
+import { leftOutText, pauseOf, pausesKey, steadyText } from "./pause";
+import { canPause } from "./pause-sheet";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -32,6 +34,7 @@ export class VitolaClimateView extends LitElement {
     _climate: { state: true },
     _error: { state: true },
     _loading: { state: true },
+    _pausing: { state: true },
   };
   hass!: Hass;
   index!: Index;
@@ -40,6 +43,8 @@ export class VitolaClimateView extends LitElement {
   _climate: HumidorClimate | null = null;
   _error = "";
   _loading = false;
+  /** The pause sheet is open. */
+  _pausing = false;
   private _loadedKey = "";
   private _request = 0;
 
@@ -47,7 +52,7 @@ export class VitolaClimateView extends LitElement {
     // Reload when the period, the humidor or its sensors and target change; not on every state update.
     const h = this.index?.humidors.get(this.humidorId);
     const key = h
-      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on, h.calibrations?.length ?? 0, h.door_entity].join("|")
+      ? [h.id, this._period, h.humidity_entity, h.temperature_entity, h.target_humidity_min, h.target_humidity_max, h.humidification_changed_on, h.calibrations?.length ?? 0, pausesKey(h), h.door_entity].join("|")
       : "";
     if (key && key !== this._loadedKey && (changed.has("index") || changed.has("_period") || changed.has("humidorId"))) {
       this._loadedKey = key;
@@ -73,14 +78,30 @@ export class VitolaClimateView extends LitElement {
     const humidor = this.index.humidors.get(this.humidorId);
     if (!humidor) return html`<div class="card">${t("climate.deleted")}</div>`;
     const climate = this._climate?.period === this._period && this._climate.humidor_id === humidor.id ? this._climate : null;
+    const running = pauseOf(humidor);
     return html`
       <div class="card">
         <div class="row">
           <h2 class="grow">${humidor.name}</h2>
+          ${canPause(humidor, this.index.readOnly) && !running
+            ? html`<button class="link" aria-expanded=${this._pausing ? "true" : "false"} @click=${() => (this._pausing = !this._pausing)}>
+                ${t("pause.pause")}
+              </button>`
+            : nothing}
           ${this.index.readOnly
             ? nothing
             : html`<button class="link" @click=${() => navigate(this, { view: "humidor-form", id: humidor.id })}>${t("common.edit")}</button>`}
         </div>
+        <vitola-pause
+          .hass=${this.hass}
+          .humidor=${humidor}
+          .readOnly=${this.index.readOnly}
+          .open=${this._pausing}
+          @vitola-pause-closed=${() => (this._pausing = false)}
+        ></vitola-pause>
+        ${running?.reason === "seasoning" && climate?.in_target_since
+          ? html`<p class="figure steady">${steadyText(climate.in_target_since)}</p>`
+          : nothing}
         ${segmented(CLIMATE_PERIODS, this._period, (p) => p && (this._period = p), {
           clearable: false,
           label: (p) => periodLabel(p),
@@ -109,6 +130,9 @@ export class VitolaClimateView extends LitElement {
     return html`
       ${climate.humidity ? this.renderSensor(climate, climate.humidity, "humidity") : nothing}
       ${climate.temperature ? this.renderSensor(climate, climate.temperature, "temperature") : nothing}
+      ${climate.paused && [climate.humidity, climate.temperature].some((s) => s?.figures)
+        ? html`<p class="muted small">${leftOutText(climate.paused)}</p>`
+        : nothing}
       ${climate.door
         ? html`<h3>${t("door.title")}</h3>
             <p class="figure">
@@ -138,7 +162,7 @@ export class VitolaClimateView extends LitElement {
 
   private renderSensor(climate: HumidorClimate, sensor: SensorClimate, kind: "humidity" | "temperature") {
     const title = kind === "humidity" ? t("climate.humidity") : t("climate.temperature");
-    if (!sensor.figures || !sensor.points?.length) {
+    if (!sensor.points?.length) {
       return html`<h3>${title}</h3>
         <p class="muted">${sensorProblem(sensor, climate.period) || t("climate.noHistoryYet", { entity: sensor.entity_id })}</p>`;
     }
@@ -153,6 +177,7 @@ export class VitolaClimateView extends LitElement {
         .band=${kind === "humidity" ? climate.target : null}
         .marker=${kind === "humidity" ? climate.humidification_changed_on : null}
         .openings=${climate.door?.openings ?? []}
+        .pauses=${climate.pauses ?? []}
         .locale=${this.hass.locale?.language || this.hass.language}
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
         .label=${kind === "humidity"
@@ -162,7 +187,7 @@ export class VitolaClimateView extends LitElement {
             : t("climate.graphLabel")}
         .heading=${title}
       ></vitola-climate-graph>
-      <p class="figure">${stabilityText(this.hass, climate, sensor, kind)}</p>
+      <p class="figure">${sensor.figures ? stabilityText(this.hass, climate, sensor, kind) : climate.paused ? t("pause.allPaused") : ""}</p>
     `;
   }
 

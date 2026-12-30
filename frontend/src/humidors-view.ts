@@ -14,6 +14,8 @@ import { goneCard } from "./gone";
 import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLayout, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
+import { pauseOf, pausesKey } from "./pause";
+import { canPause } from "./pause-sheet";
 import "./count-start";
 import "./photos";
 import { foldKey, readFolded, saveFolded, shelfCount, toggled } from "./shelf-fold";
@@ -36,6 +38,7 @@ export class VitolaHumidorsView extends LitElement {
     humidorId: { attribute: false },
     shelf: { attribute: false },
     _climate: { state: true },
+    _pausing: { state: true },
     _mode: { state: true },
     _reordering: { state: true },
     _pending: { state: true },
@@ -47,6 +50,8 @@ export class VitolaHumidorsView extends LitElement {
   index!: Index;
   /** The 7-day stability line per humidor, keyed by what it depends on (SPEC §5a). */
   _climate = new Map<string, { key: string; line: string }>();
+  /** The humidor whose pause sheet is open. */
+  _pausing: string | null = null;
 
   /** Reorder mode: the humidors as a short list with Up and Down buttons. */
   _reordering = false;
@@ -68,7 +73,7 @@ export class VitolaHumidorsView extends LitElement {
     this._pending = null;
     for (const h of this.index.data.humidors) {
       if (h.archived || !h.humidity_entity) continue;
-      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0].join("|");
+      const key = [h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0, pausesKey(h)].join("|");
       if (this._climate.get(h.id)?.key === key) continue;
       this._climate.set(h.id, { key, line: "" });
       climateApi
@@ -441,8 +446,20 @@ export class VitolaHumidorsView extends LitElement {
       ${h.humidity_entity || h.temperature_entity || h.door_entity
         ? html`<div class="row climate">
             <span class="muted grow">${this._climate.get(h.id)?.line ?? ""}</span>
+            ${canPause(h, this.index.readOnly) && !pauseOf(h)
+              ? html`<button class="link" aria-expanded=${this._pausing === h.id ? "true" : "false"} @click=${() => (this._pausing = this._pausing === h.id ? null : h.id)}>
+                  ${t("pause.pause")}
+                </button>`
+              : nothing}
             <button class="link" @click=${() => navigate(this, { view: "climate", id: h.id })}>${t("humidors.climate")}</button>
-          </div>`
+          </div>
+          <vitola-pause
+            .hass=${this.hass}
+            .humidor=${h}
+            .readOnly=${this.index.readOnly}
+            .open=${this._pausing === h.id}
+            @vitola-pause-closed=${() => (this._pausing = null)}
+          ></vitola-pause>`
         : nothing}
       ${this.index.readOnly
         ? nothing

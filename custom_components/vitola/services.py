@@ -21,6 +21,7 @@ from .messages import NOT_LOADED, plain
 from . import picker
 from .aging import GOAL_UNITS, WINDOW_UNITS
 from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
+from .services_pauses import PAUSE_ACTIONS
 from .services_wishlist import WISHLIST_ACTIONS
 
 ADD_PURCHASE_SCHEMA = vol.Schema(
@@ -381,6 +382,7 @@ def async_register(hass: HomeAssistant) -> None:
         ("finish_smoke", _finish_smoke, FINISH_SMOKE_SCHEMA),
         ("cancel_smoke", _cancel_smoke, CANCEL_SMOKE_SCHEMA),
         *WISHLIST_ACTIONS,
+        *PAUSE_ACTIONS,
     ):
         hass.services.async_register(
             DOMAIN, name, _run(func), schema=schema, supports_response=SupportsResponse.OPTIONAL

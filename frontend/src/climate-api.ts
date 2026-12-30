@@ -3,6 +3,7 @@
 import type { Hass, Humidor } from "./api";
 import type { DoorClimate } from "./door";
 import { t, type Key } from "./i18n/index.ts";
+import type { PausedTime, PauseReason } from "./pause.ts";
 
 export type ClimatePeriod = "24h" | "7d" | "30d" | "1y";
 export const CLIMATE_PERIODS: readonly ClimatePeriod[] = ["24h", "7d", "30d", "1y"];
@@ -48,6 +49,12 @@ export interface HumidorClimate {
   temperature: SensorClimate | null;
   /** Openings of the linked door; null without one (or for the card's figures-only answer). */
   door?: DoorClimate | null;
+  /** Paused stretches in the period, [from ms, until ms, reason]; drawn, but left out of the figures (SPEC §13.2). */
+  pauses?: [number, number, PauseReason][];
+  /** How much the figures leave out; null when nothing was paused. */
+  paused?: PausedTime | null;
+  /** While a seasoning pause runs: since when the humidity has been inside the target without a break. */
+  in_target_since?: string | null;
 }
 
 export interface RestedValue {
@@ -156,13 +163,14 @@ export function stabilityText(
   return parts.join(" ");
 }
 
-/** One short line for the humidor's card: "7 days: 94% in range". */
+/** One short line for the humidor's card: "7 days: 94% in range", and that paused time is left out. */
 export function cardLine(climate: HumidorClimate): string {
   const h = climate.humidity?.figures;
   if (!h) return "";
-  if (h.in_range != null) return t("climate.cardInRange", { percent: Math.round(h.in_range) });
+  const left = climate.paused ? ` · ${t("pause.leftOutShort")}` : "";
+  if (h.in_range != null) return t("climate.cardInRange", { percent: Math.round(h.in_range) }) + left;
   const unit = climate.humidity!.unit;
-  return t("climate.cardRange", { range: `${valueText(h.min, unit, 0)}–${valueText(h.max, unit, 0)}` });
+  return t("climate.cardRange", { range: `${valueText(h.min, unit, 0)}–${valueText(h.max, unit, 0)}` }) + left;
 }
 
 /** Why a sensor has nothing to show, in words. */

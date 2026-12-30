@@ -39,7 +39,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from . import aging, importer, published
+from . import aging, importer, pausing, published
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .export import FORMAT
 from .manager import _SINGULAR, Change, VitolaError, VitolaManager
@@ -797,6 +797,10 @@ async def async_check(
         # Nor does a window that is already closing (`window_closing`).
         if not purchase.get("closing_notified"):
             purchase["closing_notified"] = aging.is_closing(purchase, today)
+
+    # A pause that ran out since the export is over, without an event (SPEC §13.2).
+    for humidor in data["humidors"].values():
+        pausing.settle(humidor)
 
     regenerated = 0
     used_files: set[str] = set()

@@ -26,6 +26,7 @@ import "./card-now";
 import { doorOpen } from "./door";
 import { humidityOf, humidorCount, humidorLayout, temperatureOf, type ShelfLayout, type ShelfLine } from "./layout";
 import { navigate } from "./nav";
+import { pauseLine, pauseOf, pausesKey } from "./pause";
 import "./photos";
 import { badgeStyles, smallBadges } from "./score-badge";
 import { foldKey, readFolded, saveFolded, shelfCount, toggled } from "./shelf-fold";
@@ -80,7 +81,7 @@ class VitolaHumidorCard extends LitElement {
   _index?: Index;
   _error = "";
   /** The share of the last 7 days in range, with what it was asked for. */
-  _range?: { key: string; humidorId: string; percent: number | null };
+  _range?: { key: string; humidorId: string; percent: number | null; paused: boolean };
   _q = "";
   /** Folded shelves, as `foldKey`s; null until read from this browser. */
   _folded: Set<string> | null = null;
@@ -155,14 +156,14 @@ class VitolaHumidorCard extends LitElement {
     const h = pick(index, this._config);
     if (!h?.humidity_entity) return;
     const hour = Math.floor(Date.now() / 3_600_000);
-    const key = [h.id, h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0, hour].join("|");
+    const key = [h.id, h.humidity_entity, h.target_humidity_min, h.target_humidity_max, h.calibrations?.length ?? 0, pausesKey(h), hour].join("|");
     if (this._range?.key === key) return;
     const before = this._range?.humidorId === h.id ? this._range.percent : null;
-    this._range = { key, humidorId: h.id, percent: before };
+    this._range = { key, humidorId: h.id, percent: before, paused: false };
     climateApi
       .history(this.hass, h.id, "7d", false)
       .then((c) => {
-        if (this._range?.key === key) this._range = { key, humidorId: h.id, percent: c.humidity?.figures?.in_range ?? null };
+        if (this._range?.key === key) this._range = { key, humidorId: h.id, percent: c.humidity?.figures?.in_range ?? null, paused: Boolean(c.paused) };
       })
       .catch(() => undefined); // the line is a nice-to-have
   }
@@ -188,6 +189,8 @@ class VitolaHumidorCard extends LitElement {
     const open = (shown.humidity || shown.temperature) && doorOpen(this.hass.states, h);
     const sticks = on(this._config.show_sticks);
     const range = this._config.show_in_range === true && this._range?.humidorId === h.id ? this._range.percent : null;
+    // Said with the humidity it explains; resuming is in the panel, as no card writes anything (SPEC §9a).
+    const pause = shown.humidity && h.humidity_entity ? pauseOf(h) : null;
     return html`<ha-card>
       ${cardHead(this, this._config.title || h.name, { view: "humidor", id: h.id }, on(this._config.show_link))}
       ${humidity || temperature || sticks || open
@@ -213,7 +216,13 @@ class VitolaHumidorCard extends LitElement {
         ${open ? html`<span class="door-open">${t("door.cardOpen")}</span>` : nothing}
       </div>`
         : nothing}
-      ${range != null ? html`<div class="muted range">${t("card.humidorInRange", { percent: Math.round(range) })}</div>` : nothing}
+      ${pause
+        ? html`<a class="paused" href="#" @click=${(e: Event) => {
+            e.preventDefault();
+            navigate(this, { view: "climate", id: h.id });
+          }}>${pauseLine(this.hass, pause)}</a>`
+        : nothing}
+      ${range != null ? html`<div class="muted range">${t("card.humidorInRange", { percent: Math.round(range) })}${this._range?.paused ? ` · ${t("pause.leftOutShort")}` : ""}</div>` : nothing}
       ${this.renderShelves(h)}
     </ha-card>`;
   }
@@ -324,6 +333,13 @@ class VitolaHumidorCard extends LitElement {
     agingStyles,
     searchStyles,
     css`
+    .paused {
+      display: block;
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: var(--primary-text-color);
+      text-decoration: none;
+    }
     .range {
       margin: 0 0 4px;
     }

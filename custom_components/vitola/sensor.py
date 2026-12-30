@@ -18,7 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry, calibration, climate
+from . import VitolaConfigEntry, calibration, climate, pauses
 from .const import DOMAIN
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .humidification import due_on, interval_days
@@ -269,6 +269,8 @@ class HumidityInRangeSensor(HumidorEntity, SensorEntity):
             # A new calibration changes the corrected readings (SPEC §5b).
             repr(calibration.changes(humidor, "humidity")),
             calibration.current_offset(humidor, "humidity"),
+            # Paused time is left out (SPEC §13.2).
+            repr(pauses.stretches(humidor)),
         )
 
     async def async_added_to_hass(self) -> None:

@@ -12,6 +12,7 @@ import flavor from "./en/flavor.ts";
 import humidors from "./en/humidors.ts";
 import pace from "./en/pace.ts";
 import panel from "./en/panel.ts";
+import pause from "./en/pause.ts";
 import photos from "./en/photos.ts";
 import { loadWith, setLanguageCode } from "./index.ts";
 import type { CARD_AREAS, CARD_SECTIONS } from "./languages.ts";
@@ -21,7 +22,7 @@ import type { Area } from "./types.ts";
 
 // `satisfies`: the same lists the other languages' card files are built from.
 register("en", {
-  areas: { aging, card, common, door, enum: enums, flavor, humidors, pace, panel, photos } satisfies Record<(typeof CARD_AREAS)[number], Area>,
+  areas: { aging, card, common, door, enum: enums, flavor, humidors, pace, panel, pause, photos } satisfies Record<(typeof CARD_AREAS)[number], Area>,
   exceptions,
   strings: { photo, picker } satisfies Record<(typeof CARD_SECTIONS)[number], Record<string, string>>,
 });

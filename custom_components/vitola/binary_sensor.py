@@ -1,7 +1,8 @@
 """Humidity alert per humidor (SPEC §6).
 
 On when the linked humidity sensor has been outside the humidor's target
-range for `out_of_range_minutes`; off as soon as it is back in range.
+range for `out_of_range_minutes`; off as soon as it is back in range, and
+while the humidor's alerts are paused (SPEC §13.2).
 Unavailable when no humidity sensor is linked or it has no reading.
 
 Door left open per humidor: on when the linked door sensor has been open
@@ -21,7 +22,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import VitolaConfigEntry, calibration
+from . import VitolaConfigEntry, calibration, pauses
 from .entity import HumidorEntity, VitolaEntity, add_per_humidor, collection_device
 from .manager import Change
 from .sessions import running, summary
@@ -147,6 +148,8 @@ class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):
                 raw = None
         # The corrected reading is the one compared with the range (SPEC §5b).
         self._reading = calibration.correct(raw, self.humidor, "humidity")
+        now = dt_util.utcnow()
+        paused = pauses.paused_at(self.humidor, now)
         self._attr_extra_state_attributes = {
             "humidor": self.humidor["name"] if self.humidor else None,
             "humidity": self._reading,
@@ -155,6 +158,9 @@ class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):
             "target_min": self.humidor["target_humidity_min"] if self.humidor else None,
             "target_max": self.humidor["target_humidity_max"] if self.humidor else None,
             "source": self._source,
+            "paused": paused is not None,
+            "paused_until": paused.until.isoformat() if paused else None,
+            "pause_reason": paused.reason if paused else None,
         }
         if self._reading is None or self.humidor is None:
             self._cancel_timer()
@@ -162,16 +168,18 @@ class HumidityAlertSensor(HumidorEntity, BinarySensorEntity):
             return
 
         low, high = self.humidor["target_humidity_min"], self.humidor["target_humidity_max"]
-        if low <= self._reading <= high:
+        if paused or low <= self._reading <= high:
             self._out_since = None
             self._cancel_timer()
             self._attr_is_on = False
             return
 
-        now = dt_util.utcnow()
         if self._out_since is None:
             # After a restart, the reading has been this value since last_changed.
-            self._out_since = state.last_changed if initial and state else now
+            since = state.last_changed if initial and state else now
+            # The wait starts when a pause ends, as if the reading had just left the range.
+            ended = pauses.last_end(self.humidor, now)
+            self._out_since = max(since, ended) if ended else since
         delay = timedelta(minutes=self.humidor["out_of_range_minutes"])
         due = self._out_since + delay
         if now >= due:
