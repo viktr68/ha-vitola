@@ -43,7 +43,8 @@
     "counts": "inventario",
     "gatherings": "tertulia",
     "guests": "invitado",
-    "supplies": "accesorio"
+    "supplies": "accesorio",
+    "drinks": "bebida"
   },
   "collection": {
     "humidors": "humidores",
@@ -60,7 +61,8 @@
     "counts": "inventarios",
     "gatherings": "tertulias",
     "guests": "invitados",
-    "supplies": "accesorios"
+    "supplies": "accesorios",
+    "drinks": "bebidas"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -92,7 +94,9 @@
     "counts_other": "{count} inventarios",
     "gatherings_other": "{count} tertulias",
     "guests_other": "{count} invitados",
-    "supplies_other": "{count} accesorios"
+    "supplies_other": "{count} accesorios",
+    "drinks_one": "{count} bebida",
+    "drinks_other": "{count} bebidas"
   },
   "undo": {
     "review_of": "la reseña de {cigar}",
@@ -349,5 +353,68 @@
     "mint": "menta",
     "salt": "sal",
     "mineral": "mineral"
+  },
+  "drink": {
+    "white_rum": "ron blanco",
+    "aged_rum": "ron añejo",
+    "bourbon": "bourbon",
+    "rye": "whisky de centeno",
+    "scotch": "whisky escocés o de malta",
+    "peated_whisky": "whisky ahumado",
+    "irish_whiskey": "whiskey irlandés",
+    "cognac": "coñac o brandy",
+    "aged_tequila": "tequila añejo o mezcal",
+    "gin": "ginebra",
+    "port": "oporto",
+    "sherry": "jerez",
+    "red_wine": "vino tinto",
+    "white_wine": "vino blanco",
+    "sparkling_wine": "vino espumoso",
+    "dessert_wine": "vino dulce",
+    "lager": "cerveza lager",
+    "ale": "cerveza ale",
+    "stout": "stout o porter",
+    "ipa": "IPA",
+    "strong_cocktail": "cóctel fuerte",
+    "long_drink": "trago largo",
+    "espresso": "espresso",
+    "coffee": "café",
+    "coffee_milk": "café con leche",
+    "black_tea": "té negro",
+    "smoked_tea": "té ahumado",
+    "green_tea": "té verde",
+    "mate": "mate",
+    "hot_chocolate": "chocolate caliente",
+    "cola": "refresco de cola",
+    "root_beer": "root beer",
+    "ginger_beer": "cerveza de jengibre",
+    "alcohol_free_beer": "cerveza sin alcohol",
+    "sparkling_water": "agua con gas",
+    "other": "otra",
+    "family_spirits": "destilados",
+    "family_wine": "vino",
+    "family_beer": "cerveza",
+    "family_cocktails": "cócteles",
+    "family_no_alcohol": "sin alcohol"
+  },
+  "pairing": {
+    "unknown": "Agrega una fortaleza o una capa para ver qué le va bien.",
+    "water": "Agua, con o sin gas, junto a cualquiera.",
+    "how_strength_smokes": "Según la fortaleza del puro y los sabores de sus reseñas.",
+    "how_strength_wrapper": "Según la fortaleza del puro y el tono de su capa.",
+    "how_strength": "Solo según la fortaleza del puro. Una capa, o una reseña con sabores, diría más.",
+    "how_smokes": "Solo según los sabores de las reseñas del puro. Su fortaleza diría más.",
+    "how_wrapper": "Solo según el tono de la capa del puro. Su fortaleza diría más.",
+    "as_light": "{kind}: la misma ligereza que el puro",
+    "as_medium": "{kind}: de intensidad media, como el puro",
+    "as_full": "{kind}: la misma intensidad que el puro",
+    "near_weight": "{kind}: una intensidad cercana a la del puro",
+    "meets": "{kind}: acompaña las notas de {flavors}",
+    "meets_groups": "{kind}: acompaña los sabores del puro ({flavors})",
+    "rounds_pepper": "{kind}: su dulzor redondea la pimienta",
+    "bubbles_clear": "{kind}: las burbujas limpian el paladar",
+    "fresh_clears": "{kind}: su frescura limpia el paladar",
+    "own_this": "{kind}: {score} en promedio en tus {count} fumadas de este puro",
+    "own_alike": "{kind}: {score} en promedio en tus {count} fumadas de puros parecidos"
   }
 }

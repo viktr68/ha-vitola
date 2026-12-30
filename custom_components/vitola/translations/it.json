@@ -601,6 +601,20 @@
           "description": "L'humidor di cui riprendere l'avviso."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Suggerisci un abbinamento",
+      "description": "Suggerisce cosa bere con un sigaro: fino a tre tipi di bevanda, ciascuno con il perché, in base a forza, aromi e fascia del sigaro. Prima viene ciò a cui tu stesso hai dato un buon punteggio. Non modifica nulla.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID sigaro",
+          "description": "Quale sigaro."
+        },
+        "alcohol": {
+          "name": "Con alcol",
+          "description": "Disattiva per avere solo bevande senza alcol. Se l'impostazione della casa esclude l'alcol, attivarla qui non lo riporta."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "Una sospensione dura almeno 1 ora e al massimo 60 giorni"
+    },
+    "no_drink": {
+      "message": "Nessuna bevanda {id}"
+    },
+    "drink_exists": {
+      "message": "{name} è già nell'elenco; unisci invece le due"
+    },
+    "pick_two_drinks": {
+      "message": "Scegli due bevande diverse"
     }
   }
 }

@@ -10,6 +10,7 @@ import { boxText } from "./boxed.ts";
 import { on, scoresOf, showsYours } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
 import { cigarName, enumLabel, t, textOf, today, whyText } from "./format";
+import { drinksApi, kindName, twoOf } from "./drinks-api.ts";
 import { badgeStyles } from "./score-badge";
 import { navigate, type Route } from "./nav";
 import type { Suggestion } from "./pick-view";
@@ -26,6 +27,8 @@ interface PickCardConfig extends BaseConfig {
   show_box?: boolean;
   show_why?: boolean;
   show_another?: boolean;
+  /** "With: aged rum or espresso" (SPEC §13.3); off when unset. */
+  show_pairing?: boolean;
 }
 
 interface SuggestResult {
@@ -56,7 +59,10 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     _result: { state: true },
     _askError: { state: true },
     _step: { state: true },
+    _pairing: { state: true },
   };
+  /** What goes with the cigar shown. */
+  _pairing: { cigar: string; kinds: string[] } = { cigar: "", kinds: [] };
   _result?: SuggestResult;
   _askError = "";
   _step = 0;
@@ -109,6 +115,38 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     };
   }
 
+  /** The cigar shown now: the day's pick, or what "Another" stepped to. */
+  private get shown(): Suggestion | undefined {
+    const list = this._result?.suggestions ?? [];
+    if (!list.length) return undefined;
+    const first = hash(`${today()}|${this.key}`) % Math.min(TOP, list.length);
+    return list[(first + this._step) % list.length];
+  }
+
+  protected updated(changed: Map<string, unknown>) {
+    super.updated(changed);
+    const cigar = this._config?.show_pairing === true ? this.shown?.cigar_id : undefined;
+    // A new answer of the picker comes with every change in Vitola, so the drinks follow it.
+    if (cigar && (cigar !== this._pairing.cigar || changed.has("_result"))) void this.askPairing(cigar);
+  }
+
+  private async askPairing(cigar: string) {
+    if (cigar !== this._pairing.cigar) this._pairing = { cigar, kinds: [] };
+    try {
+      const found = await drinksApi.suggest(this.hass, cigar);
+      const kinds = twoOf(found.suggestions);
+      if (this._pairing.cigar === cigar && kinds.join() !== this._pairing.kinds.join()) this._pairing = { cigar, kinds };
+    } catch {
+      // Only an extra line: the pick stands without it.
+    }
+  }
+
+  private pairingLine(cigar: string) {
+    const [a, b] = this._pairing.cigar === cigar ? this._pairing.kinds.map(kindName) : [];
+    if (!a || this._config.show_pairing !== true) return nothing;
+    return html`<div class="why">${b ? t("card.pairingTwo", { a, b }) : t("card.pairingOne", { a })}</div>`;
+  }
+
   private async ask() {
     const ask = ++this._ask;
     try {
@@ -123,7 +161,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
 
   // "Another" is kept per day and per filters, so a refresh keeps the place; what the card shows doesn't move it.
   private get key(): string {
-    const { type, title, show_photos, show_link, show_where, show_box, show_why, show_another, scores, ...filters } = this._config;
+    const { type, title, show_photos, show_link, show_where, show_box, show_why, show_another, show_pairing, scores, ...filters } = this._config;
     return `vitola-pick-card:${JSON.stringify(filters)}`;
   }
 
@@ -153,8 +191,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
     if (!list.length) {
       return html`<div class="muted">${result.in_stock ? textOf(result.message) || t("card.pickNothingFits") : t("card.pickNothingInStock")}</div>`;
     }
-    const first = hash(`${today()}|${this.key}`) % Math.min(TOP, list.length);
-    const s = list[(first + this._step) % list.length];
+    const s = this.shown!;
     const cigar = index.cigars.get(s.cigar_id);
     const where = [s.humidor, s.shelf, s.compartment].filter(Boolean).join(" · ");
     const holding = this._config.show_box === true ? index.holdings.get(s.holding_id) : undefined;
@@ -180,6 +217,7 @@ class VitolaPickCard extends VitolaCard<PickCardConfig> {
         </div>
       </div>
       ${on(this._config.show_why) ? html`<div class="why">${why}</div>` : nothing}
+      ${this.pairingLine(s.cigar_id)}
       <div class="buttons">
         ${more ? html`<button @click=${() => this.another()}>${t("card.pickAnother")}</button>` : nothing}
         <button class="primary" @click=${() => navigate(this, { view: "review-form", holdingId: s.holding_id })}>
@@ -252,6 +290,7 @@ class VitolaPickCardEditor extends VitolaCardEditor<PickCardConfig> {
         this.check("show_where", t("card.showWhere")),
         this.check("show_box", t("card.showBox"), false),
         this.check("show_why", t("card.showWhy")),
+        this.check("show_pairing", t("card.showPairing"), false),
         this.check("show_another", t("card.showButton", { name: t("card.pickAnother") })),
         this.linkCheck(),
       )}

@@ -112,6 +112,7 @@ export default {
   field_score_scale: "Scala del punteggio",
   field_duration: "Minuti",
   field_drink: "Bevanda",
+  field_drink_kind: "Tipo di bevanda",
   field_place: "Luogo",
   field_would_buy_again: "Da ricomprare",
   field_favorite: "Preferito",

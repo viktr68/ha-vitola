@@ -460,6 +460,8 @@ SESSION_FIELDS: Fields = {
     "thirds_at": (_thirds_at, None),
     "thirds": (_thirds, None),
     "photo_ids": (_str_list, []),
+    # Goes on to the review when it is finished (SPEC §13.3).
+    "pairing_drink": (_text, ""),
 }
 SESSION_UPDATE_SCHEMA = vol.Schema(
     {vol.Optional(key): v for key, (v, _) in SESSION_FIELDS.items()}
@@ -516,6 +518,8 @@ SETTINGS_FIELDS: Fields = {
     "humidor_order": (_str_list, []),
     # HA users who may only read what the household shares; admins never are (SPEC §3a).
     "read_only_users": (_str_list, []),
+    # Off: nothing Vitola suggests has alcohol in it, anywhere (SPEC §13.3).
+    "suggest_alcohol": (cv.boolean, True),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

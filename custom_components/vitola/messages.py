@@ -41,6 +41,11 @@ TRANSLATIONS: dict[str, dict[str, Any]] = _load("translations")
 STRINGS: dict[str, dict[str, Any]] = _load("strings")
 
 
+def capital(text: str) -> str:
+    """A text that starts a line: drinks' names are kept as they stand inside a sentence."""
+    return text[:1].upper() + text[1:]
+
+
 def languages() -> list[str]:
     return sorted(set(TRANSLATIONS) | set(STRINGS))
 

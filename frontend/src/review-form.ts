@@ -29,6 +29,8 @@ import {
   t,
   toLocalInput,
 } from "./format";
+import "./drink-field";
+import type { VitolaDrinkField } from "./drink-field";
 import { goneCard } from "./gone";
 import { back, navigate, type ReviewFormRoute } from "./nav";
 import { gatheringApi, gatheringOf, gatheringTitle, isHidden, sharedConditions, type User } from "./gathering-api";
@@ -50,20 +52,6 @@ const FIRMNESS = ["flaky", "medium", "firm"] as const;
 const BUY_AGAIN = ["yes", "maybe", "no"] as const;
 const ONE_TO_FIVE = [1, 2, 3, 4, 5] as const;
 const DRAW = ["reviewForm.draw1", "reviewForm.draw2", "reviewForm.draw3", "reviewForm.draw4", "reviewForm.draw5"] as const;
-const DRINKS = [
-  "reviewForm.drinkCoffee",
-  "reviewForm.drinkEspresso",
-  "reviewForm.drinkWhisky",
-  "reviewForm.drinkBourbon",
-  "reviewForm.drinkRum",
-  "reviewForm.drinkCognac",
-  "reviewForm.drinkPort",
-  "reviewForm.drinkBeer",
-  "reviewForm.drinkWine",
-  "reviewForm.drinkTea",
-  "reviewForm.drinkWater",
-  "reviewForm.drinkSoda",
-] as const;
 const NEW = "new";
 
 type Values = Omit<Review, "id" | "created_at" | "updated_at" | "created_by" | "smoked_by" | "started_at" | "live">;
@@ -506,11 +494,14 @@ export class VitolaReviewForm extends LitElement {
       <details class="card">
         <summary><h3>${t("reviewForm.pairing")}</h3></summary>
         <div class="fields">
-          <label class="field">
-            ${t("reviewForm.drink")}
-            <input list="drinks" .value=${v.pairing_drink} @input=${(e: InputEvent) => this.set("pairing_drink", (e.target as HTMLInputElement).value)} />
-            <datalist id="drinks">${DRINKS.map((d) => html`<option value=${t(d)}></option>`)}</datalist>
-          </label>
+          <vitola-drink-field
+            class="wide"
+            .hass=${this.hass}
+            .index=${this.index}
+            .value=${v.pairing_drink}
+            .cigarId=${this.cigarId}
+            @drink-changed=${(e: CustomEvent<string>) => this.set("pairing_drink", e.detail)}
+          ></vitola-drink-field>
           ${this.text("pairing_notes", t("reviewForm.pairingNotes"))}
         </div>
         <div class="field-label">${t("reviewForm.cut")}</div>
@@ -680,6 +671,7 @@ export class VitolaReviewForm extends LitElement {
         ...(holdingId ? { holding_id: holdingId } : this._source === NEW ? { new_cigar: this._newCigar as Record<string, unknown> } : { cigar_id: this.cigarId }),
         place_id: this._v.place_id,
         setting: this._v.setting,
+        pairing_drink: this._v.pairing_drink.trim(),
       });
       navigate(this, { view: "smoke", id: session.id }, true);
     } catch (err) {
@@ -735,6 +727,11 @@ export class VitolaReviewForm extends LitElement {
 
   // ----- save ---------------------------------------------------------------------
 
+  /** "What kind of drink is it?" is asked before a smoke with a new drink is saved (SPEC §13.3). */
+  private async drinkSettled(): Promise<boolean> {
+    return (await this.renderRoot.querySelector<VitolaDrinkField>("vitola-drink-field")?.settle()) ?? true;
+  }
+
   private save = async () => {
     this._error = "";
     const scale = Number(this.index.settings.score_scale);
@@ -744,6 +741,7 @@ export class VitolaReviewForm extends LitElement {
     if (!this.editing && !this.cigarId && this._source !== NEW) return void (this._error = t("reviewForm.errPick"));
     if (this._source === NEW && !this._newCigar.brand?.trim()) return void (this._error = t("reviewForm.errBrand"));
     if (!this._started) return void (this._error = t("reviewForm.errWhen"));
+    if (!(await this.drinkSettled())) return;
 
     const { cigar_id, purchase_id, humidor_id, ...rest } = this._v;
     const values: Record<string, unknown> = {

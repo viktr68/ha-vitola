@@ -43,7 +43,8 @@
     "counts": "inventaire",
     "gatherings": "rencontre",
     "guests": "invité",
-    "supplies": "accessoire"
+    "supplies": "accessoire",
+    "drinks": "boisson"
   },
   "collection": {
     "humidors": "caves",
@@ -60,7 +61,8 @@
     "counts": "inventaires",
     "gatherings": "rencontres",
     "guests": "invités",
-    "supplies": "accessoires"
+    "supplies": "accessoires",
+    "drinks": "boissons"
   },
   "records": {
     "humidors_one": "{count} cave",
@@ -92,7 +94,9 @@
     "counts_other": "{count} inventaires",
     "gatherings_other": "{count} rencontres",
     "guests_other": "{count} invités",
-    "supplies_other": "{count} accessoires"
+    "supplies_other": "{count} accessoires",
+    "drinks_one": "{count} boisson",
+    "drinks_other": "{count} boissons"
   },
   "undo": {
     "review_of": "l'avis sur {cigar}",
@@ -349,5 +353,68 @@
     "mint": "menthe",
     "salt": "sel",
     "mineral": "minéral"
+  },
+  "drink": {
+    "white_rum": "rhum blanc",
+    "aged_rum": "rhum vieux",
+    "bourbon": "bourbon",
+    "rye": "whiskey de seigle",
+    "scotch": "scotch ou whisky de malt",
+    "peated_whisky": "whisky tourbé",
+    "irish_whiskey": "whiskey irlandais",
+    "cognac": "cognac ou brandy",
+    "aged_tequila": "tequila añejo ou mezcal",
+    "gin": "gin",
+    "port": "porto",
+    "sherry": "xérès",
+    "red_wine": "vin rouge",
+    "white_wine": "vin blanc",
+    "sparkling_wine": "vin effervescent",
+    "dessert_wine": "vin doux",
+    "lager": "bière lager",
+    "ale": "bière ale",
+    "stout": "stout ou porter",
+    "ipa": "IPA",
+    "strong_cocktail": "cocktail corsé",
+    "long_drink": "long drink",
+    "espresso": "espresso",
+    "coffee": "café",
+    "coffee_milk": "café au lait",
+    "black_tea": "thé noir",
+    "smoked_tea": "thé fumé",
+    "green_tea": "thé vert",
+    "mate": "maté",
+    "hot_chocolate": "chocolat chaud",
+    "cola": "cola",
+    "root_beer": "root beer",
+    "ginger_beer": "ginger beer",
+    "alcohol_free_beer": "bière sans alcool",
+    "sparkling_water": "eau gazeuse",
+    "other": "autre",
+    "family_spirits": "spiritueux",
+    "family_wine": "vin",
+    "family_beer": "bière",
+    "family_cocktails": "cocktails",
+    "family_no_alcohol": "sans alcool"
+  },
+  "pairing": {
+    "unknown": "Ajoutez une force ou une cape pour voir ce qui l'accompagne bien.",
+    "water": "De l'eau, plate ou gazeuse, à côté de chacune.",
+    "how_strength_smokes": "Choisi selon la force du cigare et les arômes de ses avis.",
+    "how_strength_wrapper": "Choisi selon la force du cigare et la couleur de sa cape.",
+    "how_strength": "Choisi selon la seule force du cigare. Une cape, ou un avis avec des arômes, en dirait plus.",
+    "how_smokes": "Choisi selon les seuls arômes des avis du cigare. Sa force en dirait plus.",
+    "how_wrapper": "Choisi selon la seule couleur de la cape du cigare. Sa force en dirait plus.",
+    "as_light": "{kind} : la même légèreté que le cigare",
+    "as_medium": "{kind} : une intensité moyenne, comme le cigare",
+    "as_full": "{kind} : la même intensité que le cigare",
+    "near_weight": "{kind} : une intensité proche de celle du cigare",
+    "meets": "{kind} : répond aux arômes du cigare ({flavors})",
+    "meets_groups": "{kind} : dans le même registre que le cigare ({flavors})",
+    "rounds_pepper": "{kind} : sa douceur arrondit le poivre",
+    "bubbles_clear": "{kind} : les bulles nettoient le palais",
+    "fresh_clears": "{kind} : sa fraîcheur nettoie le palais",
+    "own_this": "{kind} : {score} en moyenne sur vos {count} dégustations de ce cigare",
+    "own_alike": "{kind} : {score} en moyenne sur vos {count} dégustations de cigares proches"
   }
 }

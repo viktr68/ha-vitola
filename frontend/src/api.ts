@@ -6,6 +6,7 @@ import { t } from "./i18n/index.ts";
 import type { WishlistEntry } from "./wishlist-api";
 import type { StockCount } from "./count-api";
 import type { Gathering, Guest } from "./gathering-api";
+import type { Drink, DrinkKind } from "./drinks-api";
 import type { Supply } from "./supplies-api";
 import type { Pause } from "./pause";
 
@@ -318,6 +319,7 @@ export interface Session extends Base {
   thirds_at: { second: string | null; final: string | null };
   thirds: Record<ThirdName, Third>;
   photo_ids: string[];
+  pairing_drink?: string;
 }
 
 export interface Photo {
@@ -362,6 +364,8 @@ export interface Settings {
   humidor_order?: string[];
   /** HA users who may only read what the household shares (SPEC §3a); admins only change it. */
   read_only_users?: string[];
+  /** Off: every suggested drink is without alcohol (SPEC §13.3). */
+  suggest_alcohol?: boolean;
 }
 
 export interface TagLink {
@@ -405,6 +409,9 @@ export interface VitolaData {
   wishlist?: WishlistEntry[];
   /** Packs, beads, butane… (SPEC §4d). Older servers send none. */
   supplies?: Supply[];
+  /** The drinks on the smokes, most used first, and the kinds there are (SPEC §13.3). Older servers send none. */
+  drinks?: Drink[];
+  drink_kinds?: DrinkKind[];
   counts: StockCount[];
   gatherings?: Gathering[];
   guests?: Guest[];
@@ -630,7 +637,13 @@ export interface Stats {
     series: { key: string; smokes: number; average_score: number | null }[];
     places: { key: string; label: string; smokes: number }[];
     settings: { key: string; smokes: number }[];
-    pairings: { key: string; label: string; smokes: number }[];
+    /** By kind of drink (null: none yet), each with its drinks as typed. */
+    pairings: {
+      kind: string | null;
+      smokes: number;
+      average_score: number | null;
+      drinks: { key: string; label: string; smokes: number; average_score: number | null }[];
+    }[];
   };
   taste: {
     reviews_with_flavors: number;
@@ -644,6 +657,8 @@ export interface Stats {
       cigars: number;
       average_gap: number | null;
     };
+    /** Average score by kind of drink against strength and wrapper shade; a cell needs two smokes. */
+    pairing?: Record<"strength" | "shade", PairingTable>;
   };
   money: {
     currencies: string[];
@@ -671,6 +686,11 @@ export interface Stats {
     smoke_first: { items: SmokeFirst[]; total: number };
     running_out: { items: RunningOut[]; total: number };
   };
+}
+
+export interface PairingTable {
+  columns: string[];
+  rows: { kind: string; cells: ({ average_score: number; smokes: number } | null)[] }[];
 }
 
 export interface SmokeFirst {
@@ -774,6 +794,7 @@ export const api = {
       new_cigar?: Record<string, unknown>;
       place_id?: string | null;
       setting?: string | null;
+      pairing_drink?: string;
     },
   ) => hass.callWS<Session>({ type: "vitola/smoke/start", ...q }),
   smokeUpdate: (hass: Hass, session_id: string, values: Record<string, unknown>) =>

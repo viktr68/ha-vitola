@@ -4,6 +4,8 @@
 // Everything is in millimetres. x runs from the foot (0) to the head (length); y = 0 is
 // the cigar's axis. The radius at each x comes from the shape; the outline is sampled.
 
+import shades from "../../custom_components/vitola/wrapper_shades.json" with { type: "json" };
+
 /** The fields of a cigar the drawing reads. */
 export interface CigarSize {
   shape?: string | null;
@@ -218,20 +220,11 @@ export function bandSpan(pr: Profile): [number, number] | null {
 // Wrapper shades, light to dark. Real tobacco colours: they read on light and dark themes alike.
 export const SHADES = ["#7d8c4a", "#cfa66b", "#b07a44", "#8d5a2f", "#6c4126", "#4b2d1b", "#2f1d13"];
 /** The neutral middle, for a wrapper that names no shade. */
-export const NEUTRAL_SHADE = 3;
+export const NEUTRAL_SHADE = shades.neutral;
 
-// First match wins, so longer phrases come first ("Connecticut Broadleaf" is dark).
-const SHADE_WORDS: [RegExp, number][] = [
-  [/\b(double maduro|oscuro)\b/, 6],
-  [/\b(candela|double claro|claro claro|jade)\b/, 0],
-  [/\bcolorado maduro\b/, 4],
-  [/\bcolorado claro\b/, 2],
-  [/\b(broadleaf|san andres|maduro)\b/, 5],
-  [/\bcolorado\b/, 3],
-  [/\b(claro|connecticut|shade)\b/, 1],
-  [/\b(natural|cameroon)\b/, 2],
-  [/\b(habano|corojo|criollo|sumatra|rosado)\b/, 3],
-];
+// The words that tell a shade, in one list with the server, which needs them for what goes with a cigar
+// (SPEC §13.3). First match wins, so longer phrases come first ("Connecticut Broadleaf" is dark).
+const SHADE_WORDS: [RegExp, number][] = shades.words.map(({ shade, words }) => [new RegExp(`\\b(${words.join("|")})\\b`), shade]);
 
 /** Where the wrapper text sits on the light→dark scale; `known` is false for the neutral guess. */
 export function wrapperShade(wrapper: string | null | undefined): { index: number; known: boolean } {

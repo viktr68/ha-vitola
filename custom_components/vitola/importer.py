@@ -32,7 +32,7 @@ from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistant
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import access, aging, calibration, myhumidor, pauses, published
+from . import access, aging, calibration, drinks, myhumidor, pauses, published
 from .manager import Change, VitolaError, VitolaManager, _new_id, _now, _validate, cant_undo
 from .messages import NOT_LOADED, Items, Msg, error_body
 from .models import (
@@ -283,6 +283,7 @@ class _Plan:
     holdings: list[dict[str, Any]] = field(default_factory=list)
     reviews: list[dict[str, Any]] = field(default_factory=list)
     photos: list[dict[str, Any]] = field(default_factory=list)
+    drinks: list[dict[str, Any]] = field(default_factory=list)
     fills: list[dict[str, Any]] = field(default_factory=list)  # {collection, id, field, value}
 
 
@@ -624,7 +625,7 @@ async def async_commit(
     return record
 
 
-PLAN_COLLECTIONS = ("humidors", "stores", "places", "cigars", "purchases", "holdings", "reviews", "photos")
+PLAN_COLLECTIONS = ("humidors", "stores", "places", "cigars", "purchases", "holdings", "reviews", "photos", "drinks")
 
 
 def write_plan(
@@ -774,7 +775,8 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
             continue
         if record.get(f["field"]) == f["value"]:
             # Back to the field's empty value: "" for text, None for the rest.
-            record[f["field"]] = defaults(FIELDS_BY_COLLECTION[f["collection"]]).get(f["field"])
+            fields = drinks.DRINK_FIELDS if f["collection"] == "drinks" else FIELDS_BY_COLLECTION[f["collection"]]
+            record[f["field"]] = defaults(fields).get(f["field"])
     for photo_id in records["photos"]:
         if photo_id in data["photos"]:
             manager.delete_photo(photo_id)
@@ -784,6 +786,12 @@ def undo(manager: VitolaManager, import_id: str) -> dict[str, Any]:
         for record_id in records[collection]:
             if data[collection].pop(record_id, None) is not None:
                 manager._changed(Change("deleted", collection, record_id))  # noqa: SLF001
+    # A drink it added goes too, unless it was sorted or renamed since, or another smoke has it.
+    for drink_id in records["drinks"]:
+        drink = data["drinks"].get(drink_id)
+        if drink is None or drink["updated_at"] != drink["created_at"] or drinks.in_use(manager, drink):
+            continue
+        drinks.remove(manager, drink_id)
     entry["undone_at"] = _now()
     manager._changed(Change("updated", "imports", import_id))  # noqa: SLF001
     return entry

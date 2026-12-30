@@ -74,6 +74,11 @@ export default {
   noPlace: "Geen plek",
   indoorOutdoor: "Binnen of buiten",
   pairings: "Drankjes erbij",
+  byDrinkTitle: "Score per drankje",
+  byDrinkSub: "De gemiddelde score met elke soort drank. Een vakje heeft minstens twee smokes met een score nodig.",
+  shadeLight: "Licht",
+  shadeMedium: "Medium",
+  shadeDark: "Donker",
   noSmokes: "Geen smokes in deze periode.",
   taste: "Smaak",
   flavorsTitle: "Smaken die je het vaakst noteerde",
@@ -110,4 +115,4 @@ export default {
   noScoredFromHumidors: "Geen smokes met een score uit je humidors in deze periode.",
 } satisfies Translated<typeof en>;
 
-export const same: string[] = ["daysShort", "smokes", "readout", "tileSmokes"];
+export const same: string[] = ["shadeMedium", "daysShort", "smokes", "readout", "tileSmokes"];

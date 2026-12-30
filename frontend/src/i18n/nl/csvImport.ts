@@ -113,6 +113,7 @@ export default {
   field_score_scale: "Schaal van de score",
   field_duration: "Minuten",
   field_drink: "Drankje",
+  field_drink_kind: "Soort drank",
   field_place: "Plek",
   field_would_buy_again: "Zou ik weer kopen",
   field_favorite: "Favoriet",

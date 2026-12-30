@@ -601,6 +601,20 @@
           "description": "Der Humidor, dessen Alarm fortgesetzt werden soll."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Ein Getränk vorschlagen",
+      "description": "Schlägt vor, was zu einer Zigarre passt: bis zu drei Getränkearten mit Begründung, nach Stärke, Aromen und Deckblatt der Zigarre. Was du selbst dazu gut bewertet hast, steht zuerst. Ändert nichts.",
+      "fields": {
+        "cigar_id": {
+          "name": "Zigarren-ID",
+          "description": "Welche Zigarre."
+        },
+        "alcohol": {
+          "name": "Mit Alkohol",
+          "description": "Ausschalten, um nur Getränke ohne Alkohol zu bekommen. Ist Alkohol in der Einstellung des Haushalts ausgeschaltet, bringt ihn dieser Schalter nicht zurück."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "Eine Pause dauert mindestens 1 Stunde und höchstens 60 Tage"
+    },
+    "no_drink": {
+      "message": "Kein Getränk {id}"
+    },
+    "drink_exists": {
+      "message": "{name} steht schon auf der Liste; führe die beiden stattdessen zusammen"
+    },
+    "pick_two_drinks": {
+      "message": "Wähle zwei verschiedene Getränke"
     }
   }
 }

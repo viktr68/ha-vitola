@@ -601,6 +601,20 @@
           "description": "El humidor cuya alerta quieres reanudar."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Sugerir un maridaje",
+      "description": "Sugiere qué tomar con un puro: hasta tres tipos de bebida, cada uno con su porqué, según la fortaleza, los sabores y la capa del puro. Primero, lo que tú mismo has puntuado bien con él. No cambia nada.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID del puro",
+          "description": "Qué puro."
+        },
+        "alcohol": {
+          "name": "Con alcohol",
+          "description": "Desactívalo para recibir solo bebidas sin alcohol. Si la configuración del hogar ya excluye el alcohol, activarlo aquí no lo recupera."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "Una pausa dura como mínimo 1 hora y como máximo 60 días"
+    },
+    "no_drink": {
+      "message": "No existe la bebida {id}"
+    },
+    "drink_exists": {
+      "message": "{name} ya está en la lista; mejor combínalas"
+    },
+    "pick_two_drinks": {
+      "message": "Elige dos bebidas distintas"
     }
   }
 }

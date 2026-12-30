@@ -5,6 +5,8 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { readOnlyCard } from "./access";
 import { api, THIRDS, type Hass, type Index, type Session, type Third, type ThirdName } from "./api";
+import "./drink-field";
+import type { VitolaDrinkField } from "./drink-field";
 import { cigarName, enumLabel, errorText, fromLocalInput, t, toLocalInput } from "./format";
 import { navigate } from "./nav";
 import "./photos";
@@ -137,13 +139,25 @@ export class VitolaSmokeView extends LitElement {
     });
   }
 
-  private finish = () =>
-    this.run(async () => {
+  private finish = async () => {
+    // A new drink's kind is asked before its smoke is saved (SPEC §13.3).
+    if (!((await this.renderRoot.querySelector<VitolaDrinkField>("vitola-drink-field")?.settle()) ?? true)) return;
+    return this.run(async () => {
       await this.saveThirds();
       const review = await api.smokeFinish(this.hass, this.sessionId);
       // The review exists now; the form fills in the rest.
       navigate(this, { view: "review-form", id: review.id }, true);
     });
+  };
+
+  /** Without `run`: a busy Finish button would miss the tap that ended the typing. */
+  private async saveDrink(pairing_drink: string) {
+    try {
+      await api.smokeUpdate(this.hass, this.sessionId, { pairing_drink: pairing_drink.trim() });
+    } catch (err) {
+      this._error = errorText(err);
+    }
+  }
 
   private cancel = () => {
     const s = this.session;
@@ -218,6 +232,16 @@ export class VitolaSmokeView extends LitElement {
             ${thirdFields(this.index, this._thirds[this._tab], (change) => this.changeThird(this._tab, change))}
           </div>`
         : nothing}
+
+      <div class="card drink">
+        <vitola-drink-field
+          .hass=${this.hass}
+          .index=${this.index}
+          .value=${s.pairing_drink ?? ""}
+          .cigarId=${s.cigar_id}
+          @drink-settled=${(e: CustomEvent<string>) => this.saveDrink(e.detail)}
+        ></vitola-drink-field>
+      </div>
 
       <div class="card">
         <h3>${t("smoke.photos")}</h3>

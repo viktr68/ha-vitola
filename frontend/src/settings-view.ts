@@ -12,6 +12,7 @@ import { dateTimeText, enumLabel, errorText, t } from "./format";
 import { navigate } from "./nav";
 import "./restore-card";
 import { segmented } from "./segmented";
+import "./drink-list";
 import "./guest-list";
 import { shared } from "./styles";
 
@@ -296,6 +297,7 @@ export class VitolaSettingsView extends LitElement {
       </div>
 
       <vitola-guest-list .hass=${this.hass} .index=${this.index}></vitola-guest-list>
+      <vitola-drink-list .hass=${this.hass} .index=${this.index}></vitola-drink-list>
 
       ${this.renderExport()}
 

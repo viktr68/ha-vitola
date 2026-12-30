@@ -187,7 +187,9 @@ def populate(hass: HomeAssistant, manager: VitolaManager) -> dict[str, str]:
     manager.log_review({"cigar_id": plain["id"], "score": 40, "summary": "At a lounge"}, user_id=OLD_USER)
     manager.adjust(holdings[(second["id"], None)]["id"], 4)
     # A smoke still going when the export is made, with a photo.
-    session = sessions.start(manager, holding_id=left["id"], place_id=terrace["id"], user_id=OLD_USER)
+    session = sessions.start(
+        manager, holding_id=left["id"], place_id=terrace["id"], user_id=OLD_USER, pairing_drink="Rum"
+    )
     sessions.mark(manager, session["id"], "second")
     sessions.update(manager, session["id"], {"photo_ids": [_photo(manager, "smoke", (10, 10, 10))]})
     # The history of an import (records it made were deleted since).
@@ -366,6 +368,7 @@ async def test_round_trip(hass: HomeAssistant, hass_storage, hass_client, hass_w
     assert closed["live"]["second_at"] == old_session["thirds_at"]["second"]
     assert closed["duration_min"] is None and closed["purchase_id"] == ids["first"]
     assert closed["photo_ids"] == old_session["photo_ids"]
+    assert closed["pairing_drink"] == "Rum" and [d["kind"] for d in data["drinks"].values()] == ["aged_rum"]
     for photo_id, photo in source["photos"].items():
         expected = dict(photo)
         if photo["parent_collection"] == "sessions":

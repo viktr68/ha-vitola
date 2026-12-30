@@ -103,6 +103,7 @@ async def test_every_shared_command_refuses_a_read_only_user(hass: HomeAssistant
         "vitola/settings", "vitola/import/commit", "vitola/import/undo", "vitola/restore/apply",
         "vitola/wishlist/add", "vitola/count/apply", "vitola/gathering/log", "vitola/guest/delete",
         "vitola/tag_link", "vitola/link_image", "vitola/humidors/pause", "vitola/humidors/resume",
+        "vitola/drinks/update", "vitola/drinks/merge", "vitola/drinks/remove",
     } <= set(shared)
     before = _snapshot(manager)
     for command, handler in shared.items():

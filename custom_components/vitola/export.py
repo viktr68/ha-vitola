@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 from .const import COLLECTIONS, DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from . import aging, gatherings
 from .manager import VitolaManager
+from .pairings import drink_key, kinds_of
 
 EXPORT_URL = "/api/vitola/export/{kind}"
 KINDS = ("zip", "zip-no-photos", "stock.csv", "journal.csv")
@@ -134,7 +135,7 @@ def stock_csv(manager: VitolaManager) -> bytes:
 
 JOURNAL_COLUMNS = [
     "smoked_at", "brand", "line", "vitola_name", "score", "score_scale", "place", "setting",
-    "duration_min", "pairing_drink", "would_buy_again", "favorite", "first_third",
+    "duration_min", "pairing_drink", "pairing_kind", "would_buy_again", "favorite", "first_third",
     "second_third", "final_third", "flavors", "summary", "smoked_by", "gathering", "with",
 ]
 
@@ -147,6 +148,7 @@ def journal_csv(manager: VitolaManager, names: dict[str, str] | None = None) -> 
     names = names or {}
     data = manager.data
     scale = int(manager.settings["score_scale"])
+    kinds = kinds_of(data)
     rows = []
     for review in sorted(data["reviews"].values(), key=lambda r: r["started_at"] or ""):
         cigar = data["cigars"].get(review["cigar_id"], {})
@@ -168,6 +170,7 @@ def journal_csv(manager: VitolaManager, names: dict[str, str] | None = None) -> 
                 "setting": review.get("setting") or "",
                 "duration_min": review.get("duration_min") or "",
                 "pairing_drink": review.get("pairing_drink") or "",
+                "pairing_kind": kinds.get(drink_key(review.get("pairing_drink") or ""), ""),
                 "would_buy_again": review.get("would_buy_again") or "",
                 "favorite": "yes" if review.get("favorite") else "",
                 "first_third": (thirds.get("first") or {}).get("notes", ""),

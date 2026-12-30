@@ -98,6 +98,7 @@ def async_register(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, handler)
     websocket_wishlist.async_register(hass)
     websocket_supplies.async_register(hass)
+    websocket_drinks.async_register(hass)
     websocket_stockcount.async_register(hass)
     websocket_gatherings.async_register(hass)
     websocket_restore.async_register(hass)
@@ -208,6 +209,8 @@ def ws_data(hass, connection, msg, manager: VitolaManager) -> None:
             "gatherings": [gatherings.for_user(g, connection.user.id) for g in data["gatherings"].values()],
             "guests": list(data["guests"].values()),
             "supplies": list(data["supplies"].values()),
+            "drinks": drinks.listed(manager),
+            "drink_kinds": drinks.kinds_for_panel(),
             "settings": manager.settings,
             "flavor_wheel": FLAVOR_WHEEL,
             "recorder": "recorder" in hass.config.components,
@@ -843,6 +846,7 @@ def ws_suggest(hass, connection, msg, manager: VitolaManager) -> None:
         vol.Optional("place_id"): vol.Any(None, str),
         vol.Optional("setting"): vol.Any(None, str),
         vol.Optional("started_at"): vol.Any(None, str),
+        vol.Optional("pairing_drink"): vol.Any(None, str),
     }
 )
 @callback
@@ -864,6 +868,7 @@ def ws_smoke_start(hass, connection, msg, manager: VitolaManager) -> None:
         place_id=msg.get("place_id"),
         setting=msg.get("setting"),
         started_at=msg.get("started_at"),
+        pairing_drink=msg.get("pairing_drink"),
         user_id=user_id,
     )
     connection.send_result(msg["id"], session)
@@ -880,7 +885,7 @@ def ws_smoke_start(hass, connection, msg, manager: VitolaManager) -> None:
 @access.own
 @_with_manager
 def ws_smoke_update(hass, connection, msg, manager: VitolaManager) -> None:
-    """Change the place, start time, thirds or photos while it burns."""
+    """Change the place, start time, thirds, photos or drink while it burns."""
     _check_session(manager, connection, msg["session_id"])
     connection.send_result(msg["id"], sessions.update(manager, msg["session_id"], msg["values"]))
 
@@ -967,3 +972,4 @@ from . import websocket_pauses  # noqa: E402  (imports this module's helpers)
 from . import websocket_palate  # noqa: E402
 from . import websocket_year  # noqa: E402
 from . import websocket_supplies  # noqa: E402
+from . import drinks, websocket_drinks  # noqa: E402

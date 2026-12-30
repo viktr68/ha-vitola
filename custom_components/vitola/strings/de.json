@@ -43,7 +43,8 @@
     "counts": "Inventur",
     "gatherings": "Runde",
     "guests": "Gast",
-    "supplies": "Vorrat"
+    "supplies": "Vorrat",
+    "drinks": "Getränk"
   },
   "collection": {
     "humidors": "Humidore",
@@ -60,7 +61,8 @@
     "counts": "Inventuren",
     "gatherings": "Runden",
     "guests": "Gäste",
-    "supplies": "Vorräte"
+    "supplies": "Vorräte",
+    "drinks": "Getränke"
   },
   "records": {
     "humidors_one": "{count} Humidor",
@@ -92,7 +94,9 @@
     "counts_other": "{count} Inventuren",
     "gatherings_other": "{count} Runden",
     "guests_other": "{count} Gäste",
-    "supplies_other": "{count} Vorräte"
+    "supplies_other": "{count} Vorräte",
+    "drinks_one": "{count} Getränk",
+    "drinks_other": "{count} Getränke"
   },
   "undo": {
     "review_of": "die Bewertung von {cigar}",
@@ -349,5 +353,68 @@
     "mint": "Minze",
     "salt": "Salz",
     "mineral": "Mineralien"
+  },
+  "drink": {
+    "white_rum": "weißer Rum",
+    "aged_rum": "gereifter Rum",
+    "bourbon": "Bourbon",
+    "rye": "Rye Whiskey",
+    "scotch": "Scotch oder Malt Whisky",
+    "peated_whisky": "rauchiger Whisky",
+    "irish_whiskey": "irischer Whiskey",
+    "cognac": "Cognac oder Brandy",
+    "aged_tequila": "gereifter Tequila oder Mezcal",
+    "gin": "Gin",
+    "port": "Portwein",
+    "sherry": "Sherry",
+    "red_wine": "Rotwein",
+    "white_wine": "Weißwein",
+    "sparkling_wine": "Schaumwein",
+    "dessert_wine": "Dessertwein",
+    "lager": "Lagerbier",
+    "ale": "Ale",
+    "stout": "Stout oder Porter",
+    "ipa": "IPA",
+    "strong_cocktail": "starker Cocktail",
+    "long_drink": "Longdrink",
+    "espresso": "Espresso",
+    "coffee": "Kaffee",
+    "coffee_milk": "Kaffee mit Milch",
+    "black_tea": "Schwarztee",
+    "smoked_tea": "Rauchtee",
+    "green_tea": "Grüntee",
+    "mate": "Mate",
+    "hot_chocolate": "heiße Schokolade",
+    "cola": "Cola",
+    "root_beer": "Root Beer",
+    "ginger_beer": "Ginger Beer",
+    "alcohol_free_beer": "alkoholfreies Bier",
+    "sparkling_water": "Sprudelwasser",
+    "other": "Anderes",
+    "family_spirits": "Spirituosen",
+    "family_wine": "Wein",
+    "family_beer": "Bier",
+    "family_cocktails": "Cocktails",
+    "family_no_alcohol": "ohne Alkohol"
+  },
+  "pairing": {
+    "unknown": "Trage eine Stärke oder ein Deckblatt ein, um zu sehen, was dazu passt.",
+    "water": "Wasser, still oder mit Kohlensäure, passt zu allen.",
+    "how_strength_smokes": "Ausgewählt nach der Stärke der Zigarre und den Aromen aus ihren Bewertungen.",
+    "how_strength_wrapper": "Ausgewählt nach der Stärke der Zigarre und der Farbe ihres Deckblatts.",
+    "how_strength": "Nur nach der Stärke der Zigarre ausgewählt. Ein Deckblatt oder eine Bewertung mit Aromen würde mehr verraten.",
+    "how_smokes": "Nur nach den Aromen aus den Bewertungen der Zigarre ausgewählt. Ihre Stärke würde mehr verraten.",
+    "how_wrapper": "Nur nach der Farbe des Deckblatts ausgewählt. Die Stärke der Zigarre würde mehr verraten.",
+    "as_light": "{kind}: so leicht wie die Zigarre",
+    "as_medium": "{kind}: mittelkräftig wie die Zigarre",
+    "as_full": "{kind}: so kräftig wie die Zigarre",
+    "near_weight": "{kind}: ähnlich kräftig wie die Zigarre",
+    "meets": "{kind}: trifft die Aromen der Zigarre ({flavors})",
+    "meets_groups": "{kind}: passt, weil die Zigarre {flavors} schmeckt",
+    "rounds_pepper": "{kind}: die Süße rundet den Pfeffer ab",
+    "bubbles_clear": "{kind}: die Kohlensäure macht den Gaumen frei",
+    "fresh_clears": "{kind}: die Frische macht den Gaumen frei",
+    "own_this": "{kind}: im Schnitt {score} bei deinen {count} Smokes dieser Zigarre",
+    "own_alike": "{kind}: im Schnitt {score} bei deinen {count} Smokes ähnlicher Zigarren"
   }
 }

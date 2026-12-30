@@ -22,6 +22,9 @@
           "description": "A cigar ID: only cigars alike enough to it (by flavour profile, wrapper, strength, country, shape and size), most alike first. Never the cigar itself."
         }
       }
+    },
+    "suggest_pairing": {
+      "description": "Suggests what to drink with a cigar: up to three kinds of drink, each with why, from the cigar's strength, flavours and wrapper. What you have scored well with it yourself comes first. Changes nothing."
     }
   }
 }

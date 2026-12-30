@@ -39,7 +39,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from . import aging, importer, pausing, published
+from . import aging, drinks, importer, pausing, published
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .export import FORMAT
 from .manager import _SINGULAR, Change, VitolaError, VitolaManager
@@ -518,6 +518,7 @@ def _close_sessions(data: dict[str, Any]) -> None:
             "thirds": session.get("thirds") or empty_thirds(),
             "conditions": {},
             "photo_ids": list(session.get("photo_ids") or []),
+            "pairing_drink": str(session.get("pairing_drink") or ""),
             "live": {
                 "second_at": thirds_at.get("second"),
                 "final_at": thirds_at.get("final"),
@@ -779,7 +780,11 @@ async def async_check(
         return result
     data = scratch.data
     running = len(data["sessions"])
+    burning = list(data["sessions"])
     _close_sessions(data)
+    for session_id in burning:
+        # Its drink gets a record, as when any smoke is logged (SPEC §13.3).
+        drinks.remember(scratch, data["reviews"][session_id]["pairing_drink"])
 
     # Photos whose file isn't in the zip (an export without photos) are dropped.
     missing = {pid for pid, p in data["photos"].items() if p.get("file") not in zip_photos}

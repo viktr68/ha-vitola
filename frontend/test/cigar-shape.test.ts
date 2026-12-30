@@ -1,6 +1,7 @@
 // Drawn to scale (SPEC §9l): the geometry behind the drawing. Run: npm test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   FRAME_MM,
   bandSpan,
@@ -160,6 +161,14 @@ test("the band sits behind the head, and leaves out where there is no room", () 
   assert.ok(bandSpan(torpedo)![1] <= torpedo.headStart);
   // A stubby cigar has no room for a band.
   assert.equal(bandSpan(profile(cigar("robusto", 25, 60))), null);
+});
+
+test("the drawing and the server tell the same shade (tests/test_pairing.py has the same cases)", () => {
+  const cases = JSON.parse(readFileSync(new URL("../../tests/wrapper_shade_cases.json", import.meta.url), "utf8")) as Record<string, number | null>;
+  assert.ok(Object.keys(cases).length > 10);
+  for (const [wrapper, shade] of Object.entries(cases)) {
+    assert.deepEqual(wrapperShade(wrapper), shade == null ? { index: 3, known: false } : { index: shade, known: true }, wrapper);
+  }
 });
 
 test("wrapper shade from the words in the wrapper text, light to dark; unknown is the middle", () => {

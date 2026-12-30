@@ -112,6 +112,7 @@ export default {
   field_score_scale: "Betygsskala",
   field_duration: "Minuter",
   field_drink: "Dryck till",
+  field_drink_kind: "Sorts dryck",
   field_place: "Plats",
   field_would_buy_again: "Köpa igen",
   field_favorite: "Favorit",

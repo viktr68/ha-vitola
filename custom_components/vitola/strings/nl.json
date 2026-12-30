@@ -43,7 +43,8 @@
     "counts": "telling",
     "gatherings": "rookavond",
     "guests": "gast",
-    "supplies": "accessoire"
+    "supplies": "accessoire",
+    "drinks": "drankje"
   },
   "collection": {
     "humidors": "humidors",
@@ -60,7 +61,8 @@
     "counts": "tellingen",
     "gatherings": "rookavonden",
     "guests": "gasten",
-    "supplies": "accessoires"
+    "supplies": "accessoires",
+    "drinks": "drankjes"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -92,7 +94,9 @@
     "counts_other": "{count} tellingen",
     "gatherings_other": "{count} rookavonden",
     "guests_other": "{count} gasten",
-    "supplies_other": "{count} accessoires"
+    "supplies_other": "{count} accessoires",
+    "drinks_one": "{count} drankje",
+    "drinks_other": "{count} drankjes"
   },
   "undo": {
     "review_of": "de beoordeling van {cigar}",
@@ -349,5 +353,68 @@
     "mint": "munt",
     "salt": "zout",
     "mineral": "mineralen"
+  },
+  "drink": {
+    "white_rum": "witte rum",
+    "aged_rum": "gerijpte rum",
+    "bourbon": "bourbon",
+    "rye": "roggewhiskey",
+    "scotch": "Schotse whisky of maltwhisky",
+    "peated_whisky": "rokerige whisky",
+    "irish_whiskey": "Ierse whiskey",
+    "cognac": "cognac of brandy",
+    "aged_tequila": "gerijpte tequila of mezcal",
+    "gin": "gin",
+    "port": "port",
+    "sherry": "sherry",
+    "red_wine": "rode wijn",
+    "white_wine": "witte wijn",
+    "sparkling_wine": "mousserende wijn",
+    "dessert_wine": "dessertwijn",
+    "lager": "pils",
+    "ale": "ale",
+    "stout": "stout of porter",
+    "ipa": "IPA",
+    "strong_cocktail": "sterke cocktail",
+    "long_drink": "longdrink",
+    "espresso": "espresso",
+    "coffee": "koffie",
+    "coffee_milk": "koffie met melk",
+    "black_tea": "zwarte thee",
+    "smoked_tea": "gerookte thee",
+    "green_tea": "groene thee",
+    "mate": "mate",
+    "hot_chocolate": "warme chocolademelk",
+    "cola": "cola",
+    "root_beer": "root beer",
+    "ginger_beer": "gemberbier",
+    "alcohol_free_beer": "alcoholvrij bier",
+    "sparkling_water": "bruiswater",
+    "other": "iets anders",
+    "family_spirits": "sterkedrank",
+    "family_wine": "wijn",
+    "family_beer": "bier",
+    "family_cocktails": "cocktails",
+    "family_no_alcohol": "zonder alcohol"
+  },
+  "pairing": {
+    "unknown": "Vul een sterkte of een dekblad in om te zien wat erbij past.",
+    "water": "Water, met of zonder bubbels, past overal bij.",
+    "how_strength_smokes": "Gekozen op de sterkte van de sigaar en de smaken in de beoordelingen.",
+    "how_strength_wrapper": "Gekozen op de sterkte van de sigaar en de kleur van het dekblad.",
+    "how_strength": "Alleen gekozen op de sterkte van de sigaar. Een dekblad, of een beoordeling met smaken, zegt meer.",
+    "how_smokes": "Alleen gekozen op de smaken in de beoordelingen van de sigaar. De sterkte zegt meer.",
+    "how_wrapper": "Alleen gekozen op de kleur van het dekblad. De sterkte van de sigaar zegt meer.",
+    "as_light": "{kind}: net zo licht als de sigaar",
+    "as_medium": "{kind}: medium, net als de sigaar",
+    "as_full": "{kind}: net zo krachtig als de sigaar",
+    "near_weight": "{kind}: ongeveer even krachtig als de sigaar",
+    "meets": "{kind}: past bij de smaken van de sigaar ({flavors})",
+    "meets_groups": "{kind}: past bij een sigaar die {flavors} smaakt",
+    "rounds_pepper": "{kind}: het zoet rondt de peper af",
+    "bubbles_clear": "{kind}: de bubbels maken je mond weer fris",
+    "fresh_clears": "{kind}: de frisheid maakt je mond weer schoon",
+    "own_this": "{kind}: gemiddeld {score} bij je {count} smokes van deze sigaar",
+    "own_alike": "{kind}: gemiddeld {score} bij je {count} smokes van sigaren die erop lijken"
   }
 }

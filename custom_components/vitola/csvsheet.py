@@ -17,6 +17,7 @@ from typing import Any
 
 from . import myhumidor
 from .models import STRENGTHS
+from .pairings import kind_from_text
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 5000
@@ -52,7 +53,7 @@ STOCK_FIELDS = (
     "smoke_by", "smoke_window", "smoke_window_unit", "notes",
 )
 JOURNAL_FIELDS = (
-    "smoked_at", "score", "score_scale", "notes", "duration", "drink", "place",
+    "smoked_at", "score", "score_scale", "notes", "duration", "drink", "drink_kind", "place",
     "would_buy_again", "favorite", "first_third", "second_third", "final_third",
 )
 
@@ -129,6 +130,7 @@ _JOURNAL = {
     ],
     "duration": ["duration", "duration min", "minutes", "smoking time", "time", "minuter", "roktid", "langd min"],
     "drink": ["pairing drink", "drink", "pairing", "dryck", "dryck till", "dryckesval"],
+    "drink_kind": ["pairing kind", "drink kind", "kind of drink", "drink type", "dryckessort", "sorts dryck", "typ av dryck"],
     "place": ["place", "location", "where", "plats", "var"],
     "would_buy_again": ["would buy again", "buy again", "kopa igen", "kopa igen"],
     "favorite": ["favorite", "favourite", "fav", "favorit"],
@@ -671,6 +673,11 @@ def _journal(row: Row, get, options: Options, drop) -> None:
             v["duration_min"] = mins
     v["notes"] = get("notes")
     v["drink"] = get("drink")
+    v["drink_kind"] = None
+    if get("drink_kind"):
+        v["drink_kind"] = kind_from_text(get("drink_kind"))
+        if v["drink_kind"] is None:
+            drop("drink_kind")
     v["place"] = get("place")
     v["would_buy_again"] = None
     if get("would_buy_again"):

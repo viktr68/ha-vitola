@@ -111,6 +111,7 @@ _SINGULAR = {
     "gatherings": "gathering",
     "guests": "guest",
     "supplies": "supply",
+    "drinks": "drink",
 }
 
 # Unattached uploads (picked in a form that was never saved) are removed
@@ -212,6 +213,7 @@ class VitolaManager:
         wishlist.fill_defaults(self)
         gatherings.fill_defaults(self)
         supplies.fill_defaults(self)
+        drinks.fill_defaults(self)
 
     # ----- plumbing -------------------------------------------------------
 
@@ -347,6 +349,8 @@ class VitolaManager:
         self._sync_photos(collection, record_id, old, record)
         self._changed(Change("updated", collection, record_id))
         if collection == "reviews":
+            if clean.get("pairing_drink"):
+                drinks.remember(self, clean["pairing_drink"], record["smoked_by"])
             gatherings.review_changed(self, record)
         return record
 
@@ -569,6 +573,7 @@ class VitolaManager:
         self._sync_photos("reviews", review["id"], {}, review)
         self._changed(Change("created", "reviews", review["id"]))
         self._fire(EVENT_REVIEW_LOGGED, self.review_summary(review))
+        drinks.remember(self, review["pairing_drink"], user_id)
         gatherings.review_changed(self, review)
         return review
 
@@ -1239,3 +1244,4 @@ from . import wishlist  # noqa: E402
 # Last: gatherings imports this module (SPEC §4c).
 from . import gatherings  # noqa: E402
 from . import supplies  # noqa: E402  (imports this module, SPEC §4d)
+from . import drinks  # noqa: E402  (imports this module, SPEC §13.3)

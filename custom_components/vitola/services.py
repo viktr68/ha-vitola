@@ -13,11 +13,11 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from . import access, bandscan, gatherings, sessions
+from . import access, bandscan, drinks, gatherings, sessions
 from .conditions import async_conditions
 from .const import DOMAIN
 from .manager import VitolaError, VitolaManager, not_found
-from .messages import NOT_LOADED, plain
+from .messages import NOT_LOADED, capital, plain, render
 from . import picker
 from .aging import GOAL_UNITS, WINDOW_UNITS
 from .models import BUY_AGAIN, PACKAGING, SETTINGS, STRENGTHS
@@ -117,6 +117,11 @@ SUGGEST_FIELDS = {
     vol.Optional("offset", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
 }
 SUGGEST_SCHEMA = vol.Schema(SUGGEST_FIELDS)
+
+# What goes with a cigar (SPEC §13.3).
+SUGGEST_PAIRING_SCHEMA = vol.Schema(
+    {vol.Required("cigar_id"): cv.string, vol.Optional("alcohol"): cv.boolean}
+)
 
 
 def suggest(manager: VitolaManager, values: dict[str, Any]) -> dict[str, Any]:
@@ -306,6 +311,24 @@ async def _log_review(manager: VitolaManager, call: ServiceCall) -> dict[str, An
 def _suggest_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     # Automations and voice read the texts: plain text in the server's language.
     return plain(suggest(manager, dict(call.data)), manager.hass.config.language)
+
+
+@access.reads
+def _suggest_pairing(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
+    """What goes with a cigar, in the server's language; the caller's own smokes first."""
+    lang = manager.hass.config.language
+    result = plain(
+        drinks.suggest(
+            manager, call.data["cigar_id"], user_id=call.context.user_id, alcohol=call.data.get("alcohol")
+        ),
+        lang,
+    )
+    for row in result["suggestions"]:
+        row["name"] = capital(render(f"drink.{row['kind']}", lang))
+        row["reason"] = capital(row["reason"])
+    return {"cigar_id": call.data["cigar_id"], "cigar": manager.cigar_label(call.data["cigar_id"])} | result
+
+
 @access.own
 def _start_smoke(manager: VitolaManager, call: ServiceCall) -> dict[str, Any]:
     holding_id = call.data.get("holding_id")
@@ -393,6 +416,13 @@ def async_register(hass: HomeAssistant) -> None:
         "suggest_smoke",
         _run(_suggest_smoke),
         schema=SUGGEST_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "suggest_pairing",
+        _run(_suggest_pairing),
+        schema=SUGGEST_PAIRING_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     # Only answers; it saves nothing, so a call without a response is pointless.

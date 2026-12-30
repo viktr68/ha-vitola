@@ -29,6 +29,7 @@ COLLECTIONS: Final = (
     "gatherings",  # smoking with others (SPEC §4c)
     "guests",  # remembered guest names, names only (SPEC §4c)
     "supplies",  # packs, beads, butane and other consumables (SPEC §4d)
+    "drinks",  # the household's drinks and each one's kind (SPEC §13.3)
 )
 
 # Sidebar panel (SPEC §2, §9).

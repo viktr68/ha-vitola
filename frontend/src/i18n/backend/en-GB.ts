@@ -4,6 +4,8 @@
 export const exceptions: Record<string, string> = {};
 const strings_picker: Record<string, string> = {"favorite":"a favourite"};
 export { strings_picker as picker };
+const strings_pairing: Record<string, string> = {"how_strength_smokes":"Chosen by the cigar's strength and the flavours in its reviews.","how_strength":"Chosen by the cigar's strength alone. A wrapper, or a review with flavours, would say more.","how_smokes":"Chosen by the flavours in the cigar's reviews alone. Its strength would say more."};
+export { strings_pairing as pairing };
 const strings_calendar: Record<string, string> = {};
 export { strings_calendar as calendar };
 const strings_notification: Record<string, string> = {};
@@ -38,3 +40,5 @@ const strings_like: Record<string, string> = {};
 export { strings_like as like };
 const strings_flavor: Record<string, string> = {};
 export { strings_flavor as flavor };
+const strings_drink: Record<string, string> = {};
+export { strings_drink as drink };

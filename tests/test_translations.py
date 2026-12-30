@@ -24,6 +24,7 @@ from custom_components.vitola.linkreader import LinkError
 from custom_components.vitola.manager import _SINGULAR, VitolaError, cant_undo, not_found
 from custom_components.vitola.messages import Items, Msg, plain, plural, render, wire
 from custom_components.vitola.models import STRENGTHS
+from custom_components.vitola.pairings import FAMILIES, KINDS
 from custom_components.vitola.photos import PhotoError
 
 INTEGRATION = Path(__file__).parent.parent / "custom_components" / "vitola"
@@ -135,6 +136,19 @@ SAME_STRINGS = {
         "flavor.espresso",
         "flavor.salt",
         "flavor.mineral",
+        # Drink words that are the same.
+        "drink.bourbon",
+        "drink.gin",
+        "drink.sherry",
+        "drink.lager",
+        "drink.ale",
+        "drink.ipa",
+        "drink.espresso",
+        "drink.mate",
+        "drink.cola",
+        "drink.root_beer",
+        "drink.ginger_beer",
+        "drink.family_cocktails",
     },
     "es": {
         "record.humidors",
@@ -146,8 +160,18 @@ SAME_STRINGS = {
         "flavor.espresso",
         "flavor.floral",
         "flavor.mineral",
+        # Drink words that are the same.
+        "drink.bourbon",
+        "drink.ipa",
+        "drink.espresso",
+        "drink.mate",
+        "drink.root_beer",
     },
-    "de": {"picker.strength_mild"},
+    "de": {
+        "picker.strength_mild",
+        # Drink words that are the same.
+        "drink.ipa",
+    },
     "fr": {
         "record.photos",
         "collection.photos",
@@ -155,6 +179,16 @@ SAME_STRINGS = {
         "records.photos_other",
         "flavor.caramel",
         "flavor.espresso",
+        # Drink words that are the same.
+        "drink.bourbon",
+        "drink.gin",
+        "drink.ipa",
+        "drink.long_drink",
+        "drink.espresso",
+        "drink.cola",
+        "drink.root_beer",
+        "drink.ginger_beer",
+        "drink.family_cocktails",
     },
     "nl": {
         "notification.tag_open",  # "Open {name} in Vitola"
@@ -174,8 +208,33 @@ SAME_STRINGS = {
         "flavor.cashew",
         "flavor.citrus",
         "flavor.espresso",
+        # Drink words that are the same.
+        "drink.bourbon",
+        "drink.gin",
+        "drink.port",
+        "drink.sherry",
+        "drink.ale",
+        "drink.ipa",
+        "drink.espresso",
+        "drink.mate",
+        "drink.cola",
+        "drink.root_beer",
+        "drink.family_cocktails",
     },
-    "it": {"record.humidors", "records.humidors_one", "import.files_one", "picker.answer_humidors", "flavor.espresso"},
+    "it": {
+        "record.humidors", "records.humidors_one", "import.files_one", "picker.answer_humidors", "flavor.espresso",
+        # Drink words that are the same.
+        "drink.bourbon",
+        "drink.gin",
+        "drink.sherry",
+        "drink.ipa",
+        "drink.long_drink",
+        "drink.espresso",
+        "drink.mate",
+        "drink.cola",
+        "drink.root_beer",
+        "drink.ginger_beer",
+    },
 }
 SAME_EXCEPTIONS = {"message", "row_error", "count_row_error"}
 SAME_EXCEPTIONS_IN = {"sv": {"person_line"}, "es": set(), "de": {"person_line"}, "fr": set(), "nl": set(), "it": set()}
@@ -380,7 +439,10 @@ def _dynamic_keys() -> set[str]:
     keys |= {f"flavor.{tag.replace(' ', '_')}" for tags in FLAVOR_WHEEL.values() for tag in tags}  # like.py
     keys |= {f"flavor.group_{group}" for group in FLAVOR_WHEEL}
     keys |= {f"calendar.{base}_{form}" for base in ("sticks", "goal_days", "goal_weeks", "goal_months", "calibration_every") for form in ("one", "other")}
+    keys |= {f"drink.{kind}" for kind in KINDS} | {f"drink.family_{family}" for family in FAMILIES}
+    keys |= {f"pairing.how_{by}" for by in ("smokes", "wrapper", "strength_smokes", "strength_wrapper")}
     # Picked by a condition, or passed on by a class.
+    keys |= {"pairing.as_medium", "pairing.as_full", "pairing.own_this", "pairing.own_alike"}
     keys |= {"count.misfit_missing", "count.misfit_extra", "link.not_page", "link.not_picture"}
     keys |= {"picker.answer_liked", "picker.answer_new", "picker.minutes", "picker.minutes_own"}
     keys |= {"band_scan_failed", "message"}

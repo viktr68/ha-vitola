@@ -43,7 +43,8 @@
     "counts": "inventario",
     "gatherings": "ritrovo",
     "guests": "ospite",
-    "supplies": "accessorio"
+    "supplies": "accessorio",
+    "drinks": "bevanda"
   },
   "collection": {
     "humidors": "humidor",
@@ -60,7 +61,8 @@
     "counts": "inventari",
     "gatherings": "ritrovi",
     "guests": "ospiti",
-    "supplies": "accessori"
+    "supplies": "accessori",
+    "drinks": "bevande"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -92,7 +94,9 @@
     "counts_other": "{count} inventari",
     "gatherings_other": "{count} ritrovi",
     "guests_other": "{count} ospiti",
-    "supplies_other": "{count} accessori"
+    "supplies_other": "{count} accessori",
+    "drinks_one": "{count} bevanda",
+    "drinks_other": "{count} bevande"
   },
   "undo": {
     "review_of": "la recensione di {cigar}",
@@ -349,5 +353,68 @@
     "mint": "menta",
     "salt": "sale",
     "mineral": "minerale"
+  },
+  "drink": {
+    "white_rum": "rum bianco",
+    "aged_rum": "rum invecchiato",
+    "bourbon": "bourbon",
+    "rye": "whiskey di segale",
+    "scotch": "scotch o whisky di malto",
+    "peated_whisky": "whisky torbato",
+    "irish_whiskey": "whiskey irlandese",
+    "cognac": "cognac o brandy",
+    "aged_tequila": "tequila invecchiata o mezcal",
+    "gin": "gin",
+    "port": "porto",
+    "sherry": "sherry",
+    "red_wine": "vino rosso",
+    "white_wine": "vino bianco",
+    "sparkling_wine": "spumante",
+    "dessert_wine": "vino dolce",
+    "lager": "birra lager",
+    "ale": "birra ale",
+    "stout": "stout o porter",
+    "ipa": "IPA",
+    "strong_cocktail": "cocktail forte",
+    "long_drink": "long drink",
+    "espresso": "espresso",
+    "coffee": "caffè lungo",
+    "coffee_milk": "caffè con latte",
+    "black_tea": "tè nero",
+    "smoked_tea": "tè affumicato",
+    "green_tea": "tè verde",
+    "mate": "mate",
+    "hot_chocolate": "cioccolata calda",
+    "cola": "cola",
+    "root_beer": "root beer",
+    "ginger_beer": "ginger beer",
+    "alcohol_free_beer": "birra analcolica",
+    "sparkling_water": "acqua frizzante",
+    "other": "altro",
+    "family_spirits": "distillati",
+    "family_wine": "vino",
+    "family_beer": "birra",
+    "family_cocktails": "cocktail",
+    "family_no_alcohol": "senza alcol"
+  },
+  "pairing": {
+    "unknown": "Aggiungi una forza o una fascia per vedere cosa ci sta bene.",
+    "water": "Acqua, liscia o frizzante, accanto a tutte.",
+    "how_strength_smokes": "In base alla forza del sigaro e agli aromi delle sue recensioni.",
+    "how_strength_wrapper": "In base alla forza del sigaro e al colore della sua fascia.",
+    "how_strength": "In base alla sola forza del sigaro. Una fascia, o una recensione con aromi, direbbe di più.",
+    "how_smokes": "In base ai soli aromi delle recensioni del sigaro. La sua forza direbbe di più.",
+    "how_wrapper": "In base al solo colore della fascia del sigaro. La sua forza direbbe di più.",
+    "as_light": "{kind}: la stessa leggerezza del sigaro",
+    "as_medium": "{kind}: di media intensità, come il sigaro",
+    "as_full": "{kind}: la stessa intensità del sigaro",
+    "near_weight": "{kind}: un'intensità vicina a quella del sigaro",
+    "meets": "{kind}: richiama gli aromi del sigaro ({flavors})",
+    "meets_groups": "{kind}: ha lo stesso carattere del sigaro ({flavors})",
+    "rounds_pepper": "{kind}: la dolcezza smussa il pepe",
+    "bubbles_clear": "{kind}: le bollicine puliscono il palato",
+    "fresh_clears": "{kind}: la freschezza pulisce il palato",
+    "own_this": "{kind}: in media {score} nelle tue {count} fumate di questo sigaro",
+    "own_alike": "{kind}: in media {score} nelle tue {count} fumate di sigari simili"
   }
 }

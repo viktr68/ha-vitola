@@ -601,6 +601,20 @@
           "description": "La cave dont l'alerte est à reprendre."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Proposer un accord",
+      "description": "Propose quoi boire avec un cigare : jusqu'à trois types de boisson, chacun avec sa raison, selon la force, les arômes et la cape du cigare. Ce que vous avez vous-même bien noté avec lui passe d'abord. Ne modifie rien.",
+      "fields": {
+        "cigar_id": {
+          "name": "ID du cigare",
+          "description": "Quel cigare."
+        },
+        "alcohol": {
+          "name": "Avec alcool",
+          "description": "Désactivez pour n'avoir que des boissons sans alcool. Si le réglage du foyer exclut l'alcool, l'activer ici ne le rétablit pas."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "Une suspension dure au moins 1 heure et au plus 60 jours"
+    },
+    "no_drink": {
+      "message": "Aucune boisson {id}"
+    },
+    "drink_exists": {
+      "message": "{name} est déjà dans la liste ; fusionnez-les plutôt"
+    },
+    "pick_two_drinks": {
+      "message": "Choisissez deux boissons différentes"
     }
   }
 }

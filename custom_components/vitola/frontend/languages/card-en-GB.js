@@ -1,1 +1,1 @@
-var s={},t={favorite:"a favourite"};var r={};var i={areas:{},exceptions:s,strings:{photo:r,picker:t}};export{i as default};
+var s={},r={favorite:"a favourite"};var t={};var n={};var e={areas:{},exceptions:s,strings:{drink:n,photo:t,picker:r}};export{e as default};

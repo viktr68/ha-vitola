@@ -44,6 +44,7 @@ import nav from "./nav.ts";
 import where from "./where.ts";
 import palate from "./palate.ts";
 import like from "./like.ts";
+import pairing from "./pairing.ts";
 import compare from "./compare.ts";
 import scale from "./scale.ts";
 import smokeCalendar from "./smokeCalendar.ts";
@@ -93,6 +94,7 @@ export const en = {
   where,
   palate,
   like,
+  pairing,
   compare,
   scale,
   smokeCalendar,

@@ -125,6 +125,7 @@ def start(
     place_id: str | None = None,
     setting: str | None = None,
     started_at: Any = None,
+    pairing_drink: str | None = None,
     user_id: str | None = None,
 ) -> dict[str, Any]:
     """Light one. With a holding the stick leaves stock now."""
@@ -160,6 +161,7 @@ def start(
         "thirds_at": dict.fromkeys(LIVE_MARKS),
         "thirds": empty_thirds(),
         "photo_ids": [],
+        "pairing_drink": (pairing_drink or "").strip(),
     }
     if holding is not None:
         manager.remove_sticks(holding["id"], 1, "smoked")
@@ -171,7 +173,7 @@ def start(
 
 
 def update(manager: VitolaManager, session_id: str, values: dict[str, Any]) -> dict[str, Any]:
-    """Change the place, start time, thirds or photos of a running session."""
+    """Change the place, start time, thirds, photos or drink of a running session."""
     session = manager.get("sessions", session_id)
     clean = _clean(values)
     if clean.get("place_id"):
@@ -282,6 +284,8 @@ async def async_finish(
         "duration_min": duration,
         "thirds": session["thirds"],
         "photo_ids": list(session["photo_ids"]),
+        # A smoke lit before this field existed has none.
+        "pairing_drink": session.get("pairing_drink") or "",
         "conditions": conditions,
         "live": {
             "second_at": session["thirds_at"].get("second"),

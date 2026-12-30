@@ -601,6 +601,20 @@
           "description": "The humidor whose alert to resume."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Suggest a pairing",
+      "description": "Suggests what to drink with a cigar: up to three kinds of drink, each with why, from the cigar's strength, flavors and wrapper. What you have scored well with it yourself comes first. Changes nothing.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigar ID",
+          "description": "Which cigar."
+        },
+        "alcohol": {
+          "name": "With alcohol",
+          "description": "Turn off for only drinks without alcohol. When the household's own setting has alcohol off, turning this on does not bring it back."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "A pause lasts at least 1 hour and at most 60 days"
+    },
+    "no_drink": {
+      "message": "No drink {id}"
+    },
+    "drink_exists": {
+      "message": "{name} is already on the list; merge the two instead"
+    },
+    "pick_two_drinks": {
+      "message": "Pick two different drinks"
     }
   }
 }

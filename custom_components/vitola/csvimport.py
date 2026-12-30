@@ -15,7 +15,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import aging, csvsheet, myhumidor, published
+from . import aging, csvsheet, drinks, myhumidor, published
 from .importer import (
     _Plan,
     _stamp,
@@ -27,6 +27,7 @@ from .importer import (
 from .manager import VitolaError, VitolaManager, _new_id, _validate
 from .messages import Items
 from .models import CREATE_SCHEMAS, FIELDS_BY_COLLECTION, PURCHASE_MANAGED, defaults, empty_thirds
+from .pairings import drink_key, guess
 
 SOURCE_CSV = "csv"
 # Fields a CSV import may fill on an existing cigar, and only when empty.
@@ -150,7 +151,8 @@ def build_preview(
             if v["place"] and myhumidor.name_key(v["place"]) not in places:
                 new_places.setdefault(myhumidor.name_key(v["place"]), v["place"])
             out |= {k: v[k] for k in (
-                "smoked_on", "score", "duration_min", "place", "notes", "drink", "would_buy_again", "favorite")}
+                "smoked_on", "score", "duration_min", "place", "notes", "drink", "drink_kind",
+                "would_buy_again", "favorite")}
             out["smoked_at"] = _local_iso(v["smoked_on"], v["smoked_time"]) if v["smoked_on"] else None
         out_rows.append(out)
 
@@ -311,6 +313,7 @@ def _build(
         _stock(manager, plan, chosen, choices, cigar_for_key, named, currency, row_error, import_id, user_id)
     else:
         _journal(plan, chosen, cigar_for_key, named, row_error, user_id, import_id)
+        _drinks(manager, plan, chosen, fill, user_id, import_id)
     return plan
 
 
@@ -421,6 +424,26 @@ def _journal(plan, chosen, cigar_for_key, named, row_error, user_id, import_id) 
         review = _stamp(defaults(FIELDS_BY_COLLECTION["reviews"]) | clean, user_id, import_id)
         review["smoked_by"] = user_id
         plan.reviews.append(review)
+
+
+def _drinks(manager, plan, chosen, fill, user_id, import_id) -> None:
+    """Each drink's record (SPEC §13.3): a new name gets the file's kind, else the guessed one; a
+    remembered drink takes the file's kind only when it has none."""
+    made: dict[str, dict[str, Any]] = {}
+    for row in chosen:
+        name, kind = row.values["drink"], row.values["drink_kind"]
+        if not name:
+            continue
+        key = drink_key(name)
+        if key in made:
+            made[key]["kind"] = made[key]["kind"] or kind
+        elif existing := drinks.find(manager, name):
+            fill("drinks", existing, "kind", kind)
+        else:
+            made[key] = _stamp(drinks.new_record(name, kind), user_id, import_id)
+    for record in made.values():
+        record["kind"] = record["kind"] or guess(record["name"])
+    plan.drinks.extend(made.values())
 
 
 async def async_commit(

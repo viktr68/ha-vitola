@@ -140,8 +140,15 @@ def test_smoking_and_period(filled) -> None:
     assert series["2026-12"]["smokes"] == 2
     assert series["2026-12"]["average_score"] == 75.0
     assert series["2026-05"]["smokes"] == 0 and series["2026-05"]["average_score"] is None
-    # Pairings match ignoring case and spaces.
-    assert s["pairings"] == [{"key": "rum", "label": "Rum", "smokes": 2}]
+    # Pairings match ignoring case and spaces, under their kind (SPEC §13.3).
+    assert s["pairings"] == [
+        {
+            "kind": "aged_rum",
+            "smokes": 2,
+            "average_score": 80.0,
+            "drinks": [{"key": "rum", "label": "Rum", "smokes": 2, "average_score": 80.0}],
+        }
+    ]
     assert s["places"][0]["smokes"] == 2 and s["places"][0]["key"] == ""
 
     everything = _compute(m, "all")

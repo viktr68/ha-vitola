@@ -44,18 +44,6 @@ export default {
   draw3: "Lagom",
   draw4: "Lätt",
   draw5: "Löst",
-  drinkCoffee: "Kaffe",
-  drinkEspresso: "Espresso",
-  drinkWhisky: "Whisky",
-  drinkBourbon: "Bourbon",
-  drinkRum: "Rom",
-  drinkCognac: "Konjak",
-  drinkPort: "Portvin",
-  drinkBeer: "Öl",
-  drinkWine: "Vin",
-  drinkTea: "Te",
-  drinkWater: "Vatten",
-  drinkSoda: "Läsk",
   saveEveryone: "Spara för alla",
   saveTakeStock: "Spara och ta ur lagret",
   saveReview: "Spara omdöme",
@@ -111,4 +99,4 @@ export default {
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */
-export const same: string[] = ["retrohale", "weatherAfter", "strength1", "drinkEspresso", "drinkWhisky", "drinkBourbon"];
+export const same: string[] = ["retrohale", "weatherAfter", "strength1"];

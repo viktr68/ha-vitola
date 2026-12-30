@@ -16,6 +16,7 @@ import "./cigar-drawing";
 import "./cigar-people";
 import "./cigar-palate";
 import "./cigar-like";
+import "./cigar-pairing";
 import "./photos";
 import "./wishlist-toggle";
 import { shared } from "./styles";
@@ -198,6 +199,7 @@ export class VitolaCigarView extends LitElement {
       <vitola-cigar-people .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-people>
       <vitola-cigar-palate .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-palate>
       <vitola-cigar-like .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-like>
+      <vitola-cigar-pairing .hass=${this.hass} .index=${this.index} .cigarId=${cigar.id}></vitola-cigar-pairing>
 
       <div class="card">
         <h3>${t("cigar.purchases")}</h3>

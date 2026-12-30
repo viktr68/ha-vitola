@@ -10,4 +10,4 @@ export const identifier = (code: string): string => code.replaceAll("-", "");
 /** The areas the dashboard cards use; their language files hold only these. */
 export const CARD_AREAS = ["aging", "card", "common", "door", "enum", "flavor", "humidors", "pace", "panel", "pause", "photos"] as const;
 /** The strings/<lang>.json sections the dashboard cards use. */
-export const CARD_SECTIONS = ["photo", "picker"] as const;
+export const CARD_SECTIONS = ["drink", "photo", "picker"] as const;

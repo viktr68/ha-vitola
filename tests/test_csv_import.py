@@ -346,7 +346,7 @@ async def test_round_trip(hass: HomeAssistant, hass_client, hass_ws_client, mana
     assert mapping == {
         "brand": "brand", "line": "line", "vitola_name": "vitola_name", "smoked_at": "smoked_at",
         "score": "score", "score_scale": "score_scale", "notes": "summary", "duration": "duration_min",
-        "drink": "pairing_drink", "place": "place", "would_buy_again": "would_buy_again",
+        "drink": "pairing_drink", "drink_kind": "pairing_kind", "place": "place", "would_buy_again": "would_buy_again",
         "favorite": "favorite", "first_third": "first_third", "second_third": "second_third",
         "final_third": "final_third",
     }

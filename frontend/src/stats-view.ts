@@ -3,13 +3,15 @@
 
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
-import { api, type Hass, type Index, type Stats, type StatsGroup, type StatsPeriod } from "./api";
+import { api, type Hass, type Index, type PairingTable, type Stats, type StatsGroup, type StatsPeriod } from "./api";
 import { barRows, barStyles, type BarRow, type ChartPoint } from "./charts";
 import "./charts";
 import "./palate-stats";
 import "./stats-attention";
 import "./stats-calendar";
+import { kindTitle } from "./drinks-api";
 import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
+import type { Key } from "./i18n/index.ts";
 import { navigate } from "./nav";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -297,13 +299,56 @@ export class VitolaStatsView extends LitElement {
                   )}`
               : nothing}
             <h3>${t("stats.pairings")}</h3>
-            ${this.top(
-              "pairings",
-              sm.pairings.map((p) => ({ label: p.label, value: p.smokes, text: smokes(p.smokes) })),
-            )}
+            ${this.renderPairings(s)}
           `
         : html`<p class="muted">${t("stats.noSmokes")}</p>`}
     </section>`;
+  }
+
+  /** Smokes by kind of drink, each opening to its drinks as typed (SPEC §13.3). */
+  private renderPairings(s: Stats) {
+    const kinds = s.smoking.pairings;
+    if (!kinds.length) return html`<p class="muted">${t("stats.nothingYet")}</p>`;
+    const text = (r: { smokes: number; average_score: number | null }) =>
+      r.average_score == null ? smokes(r.smokes) : `${this.score(r.average_score)} · ${smokes(r.smokes)}`;
+    const most = Math.max(...kinds.map((k) => k.smokes));
+    const open = this._open.has("pairings");
+    return html`${(open ? kinds : kinds.slice(0, TOP)).map(
+        (k) => html`<details class="kind">
+          <summary>${barRows([{ label: k.kind ? kindTitle(k.kind) : t("pairing.noKind"), value: k.smokes, text: text(k) }], most)}</summary>
+          ${k.drinks.map((d) => html`<div class="row drink"><span class="grow">${d.label}</span><span class="muted">${text(d)}</span></div>`)}
+        </details>`,
+      )}
+      ${kinds.length > TOP
+        ? html`<button class="link more" @click=${() => this.toggle("pairings")}>
+            ${open ? t("stats.showFewer") : t("stats.showAll", { count: kinds.length })}
+          </button>`
+        : nothing}`;
+  }
+
+  /** What was scored with which drink, by the cigar's strength and its wrapper's shade (SPEC §13.3). */
+  private renderPairingTables(s: Stats) {
+    const tables = s.taste.pairing;
+    if (!tables || !(tables.strength.rows.length || tables.shade.rows.length)) return nothing;
+    const shades: Record<string, Key> = { light: "stats.shadeLight", medium: "stats.shadeMedium", dark: "stats.shadeDark" };
+    const table = (of: PairingTable, title: string, column: (key: string) => string) =>
+      of.rows.length
+        ? html`<div class="scroll"><table class="blind by-drink">
+            <thead><tr><th>${title}</th>${of.columns.map((c) => html`<th>${column(c)}</th>`)}</tr></thead>
+            <tbody>
+              ${of.rows.map(
+                (r) => html`<tr>
+                  <td>${kindTitle(r.kind)}</td>
+                  ${r.cells.map((c) => html`<td>${c ? html`${this.score(c.average_score)}<div class="muted">${smokes(c.smokes)}</div>` : "–"}</td>`)}
+                </tr>`,
+              )}
+            </tbody>
+          </table></div>`
+        : nothing;
+    return html`<h3>${t("stats.byDrinkTitle")}</h3>
+      <p class="muted sub">${t("stats.byDrinkSub")}</p>
+      ${table(tables.strength, t("stats.groupStrength"), (c) => enumLabel("strength", c))}
+      ${table(tables.shade, t("stats.groupWrapper"), (c) => t(shades[c]))}`;
   }
 
   /** A score axis from a little below the lowest score to the top of the scale, so differences show. */
@@ -388,6 +433,7 @@ export class VitolaStatsView extends LitElement {
               </tbody>
             </table>`
         : nothing}
+      ${this.renderPairingTables(s)}
       ${this.renderPublished(s)}
     </section>`;
   }
@@ -547,6 +593,29 @@ export class VitolaStatsView extends LitElement {
       table.blind td {
         padding: 4px 6px;
         border-top: 1px solid var(--divider-color);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .scroll + .scroll {
+        margin-top: 12px;
+      }
+      table.by-drink td {
+        vertical-align: top;
+      }
+      table.by-drink td .muted {
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      details.kind summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      details.kind summary::-webkit-details-marker {
+        display: none;
+      }
+      details.kind .drink {
+        padding: 4px 0 4px 14px;
       }
       .filters {
         display: flex;

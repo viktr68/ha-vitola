@@ -601,6 +601,20 @@
           "description": "De humidor waarvan het alarm moet hervatten."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Stel een drankje voor",
+      "description": "Stelt voor wat je bij een sigaar kunt drinken: tot drie soorten drank, elk met waarom, op basis van de sterkte, smaken en het dekblad van de sigaar. Wat je er zelf een goede score mee gaf, komt eerst. Verandert niets.",
+      "fields": {
+        "cigar_id": {
+          "name": "Sigaar-ID",
+          "description": "Welke sigaar."
+        },
+        "alcohol": {
+          "name": "Met alcohol",
+          "description": "Zet uit voor alleen drankjes zonder alcohol. Staat alcohol uit in de instelling van het huishouden, dan komt het hiermee niet terug."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "Een pauze duurt minstens 1 uur en hoogstens 60 dagen"
+    },
+    "no_drink": {
+      "message": "Geen drankje {id}"
+    },
+    "drink_exists": {
+      "message": "{name} staat al in de lijst; voeg ze in plaats daarvan samen"
+    },
+    "pick_two_drinks": {
+      "message": "Kies twee verschillende drankjes"
     }
   }
 }

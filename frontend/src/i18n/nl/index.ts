@@ -44,6 +44,7 @@ import nav, { same as navSame } from "./nav.ts";
 import where, { same as whereSame } from "./where.ts";
 import palate, { same as palateSame } from "./palate.ts";
 import like, { same as likeSame } from "./like.ts";
+import pairing, { same as pairingSame } from "./pairing.ts";
 import compare, { same as compareSame } from "./compare.ts";
 import scale, { same as scaleSame } from "./scale.ts";
 import smokeCalendar, { same as smokeCalendarSame } from "./smokeCalendar.ts";
@@ -93,6 +94,7 @@ export const nl = {
   where,
   palate,
   like,
+  pairing,
   compare,
   scale,
   smokeCalendar,
@@ -144,6 +146,7 @@ export const same: Record<string, string[]> = {
   where: whereSame,
   palate: palateSame,
   like: likeSame,
+  pairing: pairingSame,
   compare: compareSame,
   scale: scaleSame,
   smokeCalendar: smokeCalendarSame,

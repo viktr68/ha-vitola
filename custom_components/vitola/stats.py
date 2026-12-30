@@ -15,6 +15,8 @@ from homeassistant.util import dt as dt_util
 
 from .messages import Msg
 from .models import STRENGTHS, THIRDS, hidden
+from .pairings import KINDS, drink_key, kinds_of
+from .shades import GROUPS as SHADE_GROUPS, shade_group
 
 PERIODS = ["12m", "year", "all"]
 
@@ -246,8 +248,6 @@ def compute(
     month_scores: dict[str, _Avg] = defaultdict(_Avg)
     place_counts: Counter[str] = Counter()
     setting_counts: Counter[str] = Counter()
-    pairings: Counter[str] = Counter()
-    pairing_label: dict[str, str] = {}
     from_stock = 0
     for r, when in reviews:
         key = bucket(when)
@@ -256,11 +256,6 @@ def compute(
             month_scores[key].add(r["score"])
         place_counts[r.get("place_id") or ""] += 1
         setting_counts[r.get("setting") or ""] += 1
-        drink = (r.get("pairing_drink") or "").strip()
-        if drink:
-            norm = " ".join(drink.lower().split())
-            pairings[norm] += 1
-            pairing_label.setdefault(norm, drink)
         if r.get("purchase_id"):
             from_stock += 1
 
@@ -288,10 +283,7 @@ def compute(
             for pid, n in place_counts.most_common()
         ],
         "settings": [{"key": k, "smokes": n} for k, n in setting_counts.most_common()],
-        "pairings": [
-            {"key": norm, "label": pairing_label[norm], "smokes": n}
-            for norm, n in sorted(pairings.items(), key=lambda kv: (-kv[1], kv[0]))
-        ],
+        "pairings": _pairings(data, [r for r, _ in reviews], score),
     }
 
     # ----- taste ----------------------------------------------------------------
@@ -340,6 +332,7 @@ def compute(
         "score_by": {name: finish_scores(name) for name in score_by},
         "blind": _blind_vs_known(data["reviews"].values(), [r for r, _ in reviews], score),
         "published": _vs_published(cigars, reviews, score),
+        "pairing": _pairing_tables(data, [r for r, _ in reviews], score),
     }
 
     # ----- money ----------------------------------------------------------------
@@ -480,6 +473,86 @@ def _blind_vs_known(all_reviews, period_reviews, score) -> list[dict[str, Any]]:
     ]
     rows.sort(key=lambda r: (-r["blind_smokes"], -(r["blind_score"] or 0)))
     return rows
+
+
+def _pairings(data, reviews, score) -> list[dict[str, Any]]:
+    """The smokes with a drink, by its kind, each with the drinks as typed (SPEC §13.3). Most
+    smokes first; drinks without a kind come last, under None."""
+    names = {drink_key(d["name"]): d["name"] for d in data.get("drinks", {}).values()}
+    kinds = kinds_of(data)
+    by_kind: dict[str | None, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for r in reviews:
+        drink = (r.get("pairing_drink") or "").strip()
+        if not drink:
+            continue
+        key = drink_key(drink)
+        row = by_kind[kinds.get(key)].setdefault(
+            key, {"key": key, "label": names.get(key, drink), "smokes": 0, "avg": _Avg()}
+        )
+        row["smokes"] += 1
+        if r.get("score") is not None:
+            row["avg"].add(r["score"])
+
+    out = []
+    for kind, drinks in by_kind.items():
+        whole = _Avg()
+        for row in drinks.values():
+            whole.total += row["avg"].total
+            whole.n += row["avg"].n
+        out.append(
+            {
+                "kind": kind,
+                "smokes": sum(row["smokes"] for row in drinks.values()),
+                "average_score": score(whole.value),
+                "drinks": [
+                    {k: row[k] for k in ("key", "label", "smokes")} | {"average_score": score(row["avg"].value)}
+                    for row in sorted(drinks.values(), key=lambda d: (-d["smokes"], d["key"]))
+                ],
+            }
+        )
+    order = {kind: i for i, kind in enumerate(KINDS)}
+    return sorted(out, key=lambda row: (row["kind"] is None, -row["smokes"], order.get(row["kind"], 0)))
+
+
+# A cell of the pairing table is empty under this many scored smokes: one is only that smoke.
+PAIRING_CELL_MIN = 2
+
+
+def _pairing_tables(data, reviews, score) -> dict[str, Any]:
+    """Average score by kind of drink against the cigar's strength and its wrapper's shade
+    (SPEC §13.3). Rows and columns with nothing in them are left out."""
+    kinds = kinds_of(data)
+    cells: dict[str, dict[tuple[str, str], _Avg]] = {"strength": defaultdict(_Avg), "shade": defaultdict(_Avg)}
+    for r in reviews:
+        kind = kinds.get(drink_key(r.get("pairing_drink") or ""))
+        cigar = data["cigars"].get(r.get("cigar_id"))
+        if kind is None or cigar is None or r.get("score") is None:
+            continue
+        for name, column in (("strength", cigar.get("strength")), ("shade", shade_group(cigar.get("wrapper")))):
+            if column:
+                cells[name][kind, column].add(r["score"])
+
+    out = {}
+    for name, order in (("strength", STRENGTHS), ("shade", SHADE_GROUPS)):
+        full = {at: avg for at, avg in cells[name].items() if avg.n >= PAIRING_CELL_MIN}
+        columns = [c for c in order if any(at[1] == c for at in full)]
+        out[name] = {
+            "columns": columns,
+            "rows": [
+                {
+                    "kind": kind,
+                    "cells": [
+                        {"average_score": score(full[kind, c].value), "smokes": full[kind, c].n}
+                        if (kind, c) in full
+                        else None
+                        for c in columns
+                    ],
+                }
+                for kind in KINDS
+                if any(at[0] == kind for at in full)
+            ],
+        }
+    return out
 
 
 # At most this many cigars in "You and the published ratings" (SPEC §9b, §9m).

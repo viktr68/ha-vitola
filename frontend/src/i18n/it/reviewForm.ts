@@ -44,18 +44,6 @@ export default {
   draw3: "Giusto",
   draw4: "Facile",
   draw5: "Aperto",
-  drinkCoffee: "Caffè",
-  drinkEspresso: "Espresso",
-  drinkWhisky: "Whisky",
-  drinkBourbon: "Bourbon",
-  drinkRum: "Rum",
-  drinkCognac: "Cognac",
-  drinkPort: "Porto",
-  drinkBeer: "Birra",
-  drinkWine: "Vino",
-  drinkTea: "Tè",
-  drinkWater: "Acqua",
-  drinkSoda: "Bibita",
   saveEveryone: "Salva per tutti",
   saveTakeStock: "Salva e togli dalle scorte",
   saveReview: "Salva recensione",
@@ -111,4 +99,4 @@ export default {
 } satisfies Translated<typeof en>;
 
 /** Keys whose Italian is intentionally the same as the English. */
-export const same: string[] = ["drinkEspresso", "drinkWhisky", "drinkBourbon", "drinkRum", "drinkCognac"];
+export const same: string[] = [];

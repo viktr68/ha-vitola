@@ -1,5 +1,10 @@
 {
   "picker": {
     "favorite": "a favourite"
+  },
+  "pairing": {
+    "how_strength_smokes": "Chosen by the cigar's strength and the flavours in its reviews.",
+    "how_strength": "Chosen by the cigar's strength alone. A wrapper, or a review with flavours, would say more.",
+    "how_smokes": "Chosen by the flavours in the cigar's reviews alone. Its strength would say more."
   }
 }

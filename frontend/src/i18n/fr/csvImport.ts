@@ -112,6 +112,7 @@ export default {
   field_score_scale: "Échelle de notation",
   field_duration: "Minutes",
   field_drink: "Boisson",
+  field_drink_kind: "Type de boisson",
   field_place: "Lieu",
   field_would_buy_again: "À racheter",
   field_favorite: "Favori",

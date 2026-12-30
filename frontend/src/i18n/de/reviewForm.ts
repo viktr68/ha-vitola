@@ -46,18 +46,6 @@ export default {
   draw3: "Richtig",
   draw4: "Leicht",
   draw5: "Locker",
-  drinkCoffee: "Kaffee",
-  drinkEspresso: "Espresso",
-  drinkWhisky: "Whisky",
-  drinkBourbon: "Bourbon",
-  drinkRum: "Rum",
-  drinkCognac: "Cognac",
-  drinkPort: "Portwein",
-  drinkBeer: "Bier",
-  drinkWine: "Wein",
-  drinkTea: "Tee",
-  drinkWater: "Wasser",
-  drinkSoda: "Limonade",
   saveEveryone: "Für alle speichern",
   saveTakeStock: "Speichern und aus dem Bestand nehmen",
   saveReview: "Bewertung speichern",
@@ -115,6 +103,4 @@ export default {
   body5: "Voll",
 } satisfies Translated<typeof en>;
 
-export const same: string[] = [
-  "retrohale", "weatherAfter", "strength1", "drinkEspresso", "drinkWhisky", "drinkBourbon", "drinkRum", "drinkCognac",
-];
+export const same: string[] = ["retrohale", "weatherAfter", "strength1"];

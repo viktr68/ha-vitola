@@ -1,0 +1,15 @@
+{
+  "neutral": 3,
+  "groups": ["light", "light", "medium", "medium", "medium", "dark", "dark"],
+  "words": [
+    { "shade": 6, "words": ["double maduro", "oscuro"] },
+    { "shade": 0, "words": ["candela", "double claro", "claro claro", "jade"] },
+    { "shade": 4, "words": ["colorado maduro"] },
+    { "shade": 2, "words": ["colorado claro"] },
+    { "shade": 5, "words": ["broadleaf", "san andres", "maduro"] },
+    { "shade": 3, "words": ["colorado"] },
+    { "shade": 1, "words": ["claro", "connecticut", "shade"] },
+    { "shade": 2, "words": ["natural", "cameroon"] },
+    { "shade": 3, "words": ["habano", "corojo", "criollo", "sumatra", "rosado"] }
+  ]
+}

@@ -601,6 +601,20 @@
           "description": "Humidorn vars larm ska återupptas."
         }
       }
+    },
+    "suggest_pairing": {
+      "name": "Föreslå en dryck",
+      "description": "Föreslår vad du kan dricka till en cigarr: upp till tre sorters dryck, var och en med varför, utifrån cigarrens styrka, smaker och täckblad. Det du själv har gett bra betyg till den kommer först. Ändrar ingenting.",
+      "fields": {
+        "cigar_id": {
+          "name": "Cigarr-ID",
+          "description": "Vilken cigarr."
+        },
+        "alcohol": {
+          "name": "Med alkohol",
+          "description": "Stäng av för bara drycker utan alkohol. Är alkohol avstängt i hushållets egen inställning kommer det inte tillbaka för att detta är på."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1119,6 +1133,15 @@
     },
     "pause_length": {
       "message": "En paus är minst 1 timme och högst 60 dagar"
+    },
+    "no_drink": {
+      "message": "Ingen dryck {id}"
+    },
+    "drink_exists": {
+      "message": "{name} finns redan i listan; slå ihop dem i stället"
+    },
+    "pick_two_drinks": {
+      "message": "Välj två olika drycker"
     }
   }
 }

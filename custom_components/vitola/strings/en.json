@@ -43,7 +43,8 @@
     "counts": "count",
     "gatherings": "gathering",
     "guests": "guest",
-    "supplies": "supply"
+    "supplies": "supply",
+    "drinks": "drink"
   },
   "collection": {
     "humidors": "humidors",
@@ -60,7 +61,8 @@
     "counts": "counts",
     "gatherings": "gatherings",
     "guests": "guests",
-    "supplies": "supplies"
+    "supplies": "supplies",
+    "drinks": "drinks"
   },
   "records": {
     "humidors_one": "{count} humidor",
@@ -92,7 +94,9 @@
     "counts_other": "{count} counts",
     "gatherings_other": "{count} gatherings",
     "guests_other": "{count} guests",
-    "supplies_other": "{count} supplies"
+    "supplies_other": "{count} supplies",
+    "drinks_one": "{count} drink",
+    "drinks_other": "{count} drinks"
   },
   "undo": {
     "review_of": "the review of {cigar}",
@@ -349,5 +353,68 @@
     "mint": "mint",
     "salt": "salt",
     "mineral": "mineral"
+  },
+  "drink": {
+    "white_rum": "white rum",
+    "aged_rum": "aged rum",
+    "bourbon": "bourbon",
+    "rye": "rye whiskey",
+    "scotch": "Scotch or malt whisky",
+    "peated_whisky": "peated whisky",
+    "irish_whiskey": "Irish whiskey",
+    "cognac": "cognac or brandy",
+    "aged_tequila": "aged tequila or mezcal",
+    "gin": "gin",
+    "port": "port",
+    "sherry": "sherry",
+    "red_wine": "red wine",
+    "white_wine": "white wine",
+    "sparkling_wine": "sparkling wine",
+    "dessert_wine": "dessert wine",
+    "lager": "lager",
+    "ale": "ale",
+    "stout": "stout or porter",
+    "ipa": "IPA",
+    "strong_cocktail": "strong cocktail",
+    "long_drink": "long drink",
+    "espresso": "espresso",
+    "coffee": "coffee",
+    "coffee_milk": "coffee with milk",
+    "black_tea": "black tea",
+    "smoked_tea": "smoked tea",
+    "green_tea": "green tea",
+    "mate": "mate",
+    "hot_chocolate": "hot chocolate",
+    "cola": "cola",
+    "root_beer": "root beer",
+    "ginger_beer": "ginger beer",
+    "alcohol_free_beer": "alcohol-free beer",
+    "sparkling_water": "sparkling water",
+    "other": "other",
+    "family_spirits": "spirits",
+    "family_wine": "wine",
+    "family_beer": "beer",
+    "family_cocktails": "cocktails",
+    "family_no_alcohol": "without alcohol"
+  },
+  "pairing": {
+    "unknown": "Add a strength or a wrapper to see what goes with it.",
+    "water": "Water or sparkling water beside any of them.",
+    "how_strength_smokes": "Chosen by the cigar's strength and the flavors in its reviews.",
+    "how_strength_wrapper": "Chosen by the cigar's strength and the shade of its wrapper.",
+    "how_strength": "Chosen by the cigar's strength alone. A wrapper, or a review with flavors, would say more.",
+    "how_smokes": "Chosen by the flavors in the cigar's reviews alone. Its strength would say more.",
+    "how_wrapper": "Chosen by the shade of the cigar's wrapper alone. Its strength would say more.",
+    "as_light": "{kind}: as light as the cigar",
+    "as_medium": "{kind}: medium, like the cigar",
+    "as_full": "{kind}: as full as the cigar",
+    "near_weight": "{kind}: close to the cigar in weight",
+    "meets": "{kind}: meets the {flavors}",
+    "meets_groups": "{kind}: meets the cigar's {flavors} notes",
+    "rounds_pepper": "{kind}: its sweetness rounds off the pepper",
+    "bubbles_clear": "{kind}: the bubbles clear the palate",
+    "fresh_clears": "{kind}: its freshness clears the palate",
+    "own_this": "{kind}: your {count} smokes of this with it averaged {score}",
+    "own_alike": "{kind}: your {count} smokes of cigars like this with it averaged {score}"
   }
 }
