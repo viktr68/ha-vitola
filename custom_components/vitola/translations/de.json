@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Luftfeuchtigkeit im Zielbereich"
       },
+      "recovery_time": {
+        "name": "Erholungszeit"
+      },
       "total_sticks": {
         "name": "Zigarren gesamt",
         "unit_of_measurement": "Zigarren"

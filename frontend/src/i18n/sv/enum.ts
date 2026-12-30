@@ -49,7 +49,7 @@ export default {
   "humidification.boveda_72": "Boveda 72",
   "humidification.beads": "Fuktpärlor",
   "humidification.active": "Aktiv befuktare",
-  "supplyKind.humidity_pack": "Fuktpaket",
+  "supplyKind.humidity_pack": "Fuktpåse",
   "supplyKind.beads": "Fuktpärlor",
   "supplyKind.butane": "Butan",
   "supplyKind.matches": "Tändstickor",

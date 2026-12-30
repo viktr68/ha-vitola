@@ -3,8 +3,9 @@
 // Behind the line: the target band (humidity) and the lowest–highest envelope;
 // a dashed marker for the day the humidification was changed. Tap or hover
 // for the reading at that time. Door openings, when the humidor has a door
-// sensor, as light bands over the time the door was open (SPEC §5a). The time the
-// alerts were paused is shaded and named (SPEC §13.2).
+// sensor, as light bands over the time the door was open (SPEC §5a); tapping one says
+// what the visit did to the humidity (SPEC §13.1). The time the alerts were paused is
+// shaded and named (SPEC §13.2).
 
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing, type PropertyValues } from "lit";
@@ -12,8 +13,11 @@ import type { ClimatePeriod, ClimatePoint } from "./climate-api";
 import { valueText } from "./climate-api";
 import { enumLabel, t } from "./i18n/index.ts";
 import { reasonWord, type PauseReason } from "./pause";
+import { openingNear, visitOf, visitText, type Visit } from "./recovery";
 
 const HEIGHT = 180;
+/** How close to an opening a tap has to be to mean it. */
+const REACH_PX = 5;
 const PAD = { left: 40, right: 10, top: 10, bottom: 24 };
 
 // Bucket size per period (as the server sends it), to break the line over gaps.
@@ -40,6 +44,7 @@ export class VitolaClimateGraph extends LitElement {
     band: { attribute: false },
     marker: { attribute: false },
     openings: { attribute: false },
+    visits: { attribute: false },
     pauses: { attribute: false },
     locale: { attribute: false },
     color: { attribute: false },
@@ -47,6 +52,7 @@ export class VitolaClimateGraph extends LitElement {
     heading: { attribute: false },
     _width: { state: true },
     _picked: { state: true },
+    _opening: { state: true },
   };
   points: ClimatePoint[] = [];
   period: ClimatePeriod = "7d";
@@ -58,6 +64,8 @@ export class VitolaClimateGraph extends LitElement {
   marker: string | null = null;
   /** Door openings, [opened ms, closed ms]. */
   openings: [number, number][] = [];
+  /** What the openings did to the humidity. */
+  visits: Visit[] = [];
   /** Stretches the humidor's alerts were paused, [from ms, until ms, reason] (SPEC §13.2). */
   pauses: [number, number, PauseReason][] = [];
   locale = "en";
@@ -67,6 +75,8 @@ export class VitolaClimateGraph extends LitElement {
   heading = "";
   _width = 0;
   _picked: number | null = null;
+  /** The opening that was tapped, or that the reading tapped falls in. */
+  _opening: [number, number] | null = null;
   private _observer?: ResizeObserver;
 
   connectedCallback() {
@@ -84,7 +94,7 @@ export class VitolaClimateGraph extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("points") || changed.has("period")) this._picked = null;
+    if (changed.has("points") || changed.has("period")) this._picked = this._opening = null;
   }
 
   render() {
@@ -145,8 +155,8 @@ export class VitolaClimateGraph extends LitElement {
     const xTicks = this.xTicks(t0, t1);
     const markerT = this.marker ? new Date(this.marker + "T00:00:00").getTime() : NaN;
     const picked = this._picked != null ? pts[this._picked] : null;
-    const doorOpenAt = (p: ClimatePoint) =>
-      this.openings.some(([a, b]) => a < p[0] + 2 * half && b > p[0]);
+    const opening = picked && this._opening;
+    const visit = opening && visitOf(this.visits, opening);
 
     const pausedAt = (p: ClimatePoint) => this.pauses.find(([a, b]) => a < p[0] + 2 * half && b > p[0]);
     const pausedPick = picked && pausedAt(picked);
@@ -159,7 +169,7 @@ export class VitolaClimateGraph extends LitElement {
               ${picked[2] !== picked[3]
                 ? html`<span class="muted">${valueText(picked[2], this.unit)}–${valueText(picked[3], this.unit)}</span>`
                 : nothing}
-              ${doorOpenAt(picked) ? html`<span class="door-text">${t("door.graphOpen")}</span>` : nothing}
+              ${opening ? html`<span class="door-text">${visit ? visitText(visit) : t("door.graphOpen")}</span>` : nothing}
               ${pausedPick ? html`<span class="door-text">${t("pause.graph", { reason: reasonWord(pausedPick[2]) })}</span>` : nothing}`
           : html`<span class="muted">${this.label}</span>`}
       </div>
@@ -226,9 +236,16 @@ export class VitolaClimateGraph extends LitElement {
     const t0 = new Date(this.start).getTime();
     const t1 = new Date(this.end).getTime();
     const t = t0 + ((e.clientX - rect.left - PAD.left) / (rect.width - PAD.left - PAD.right)) * (t1 - t0);
-    let best = 0;
-    for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - t) < Math.abs(pts[best][0] - t)) best = i;
-    this._picked = best;
+    const nearest = (time: number) => {
+      let best = 0;
+      for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - time) < Math.abs(pts[best][0] - time)) best = i;
+      return best;
+    };
+    const step = STEP_MS[this.period];
+    const reach = Math.max((REACH_PX / (rect.width - PAD.left - PAD.right)) * (t1 - t0), step / 2);
+    this._opening = openingNear(this.openings, t, reach);
+    // A tapped opening shows the reading it started in, so the time shown is the opening's.
+    this._picked = nearest(this._opening ? this._opening[0] - step / 2 : t);
   }
 
   private when(t: number): string {
@@ -285,6 +302,7 @@ export class VitolaClimateGraph extends LitElement {
     }
     .readout {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       align-items: baseline;
       min-height: 22px;

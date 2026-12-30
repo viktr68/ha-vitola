@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Humedad dentro del rango"
       },
+      "recovery_time": {
+        "name": "Tiempo de recuperación"
+      },
       "total_sticks": {
         "name": "Total de puros",
         "unit_of_measurement": "puros"

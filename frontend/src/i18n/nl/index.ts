@@ -9,6 +9,7 @@ import climate, { same as climateSame } from "./climate.ts";
 import calibration, { same as calibrationSame } from "./calibration.ts";
 import door, { same as doorSame } from "./door.ts";
 import pause, { same as pauseSame } from "./pause.ts";
+import recovery, { same as recoverySame } from "./recovery.ts";
 import box, { same as boxSame } from "./box.ts";
 import card, { same as cardSame } from "./card.ts";
 import cigar, { same as cigarSame } from "./cigar.ts";
@@ -60,6 +61,7 @@ export const nl = {
   calibration,
   door,
   pause,
+  recovery,
   box,
   card,
   cigar,
@@ -112,6 +114,7 @@ export const same: Record<string, string[]> = {
   calibration: calibrationSame,
   door: doorSame,
   pause: pauseSame,
+  recovery: recoverySame,
   box: boxSame,
   card: cardSame,
   cigar: cigarSame,

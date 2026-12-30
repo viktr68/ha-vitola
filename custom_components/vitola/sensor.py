@@ -1,8 +1,10 @@
-"""Stick counts, humidification age, humidity stability, corrected readings and ready to smoke (SPEC §6)."""
+"""Stick counts, humidification age, humidity stability, recovery, corrected readings, ready to smoke (SPEC §6)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, timedelta
+from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import (
@@ -34,6 +36,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     manager = entry.runtime_data.manager
+    recent: dict[str, RecentClimate] = {}
+
+    def recent_of(humidor_id: str) -> RecentClimate:
+        if humidor_id not in recent:
+            recent[humidor_id] = RecentClimate(hass, manager, humidor_id)
+        return recent[humidor_id]
+
     async_add_entities(
         [
             TotalSticksSensor(manager, entry),
@@ -51,22 +60,32 @@ async def async_setup_entry(
         lambda hid: [
             HumidorSticksSensor(manager, entry, hid, "sticks"),
             HumidificationAgeSensor(manager, entry, hid, "humidification_age"),
-            HumidityInRangeSensor(manager, entry, hid, "humidity_in_range"),
+            HumidityInRangeSensor(manager, entry, hid, recent_of(hid)),
         ],
     )
-    add_corrected(hass, manager, entry, async_add_entities)
+    add_linked(hass, manager, entry, async_add_entities, recent_of)
 
 
-def add_corrected(
+def add_linked(
     hass: HomeAssistant,
     manager,
     entry: VitolaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
+    recent_of: Callable[[str], RecentClimate],
 ) -> None:
-    """The corrected humidity and temperature sensors, only while a sensor is linked (SPEC §5b).
+    """The sensors that exist only while the ones they read are linked.
 
-    Linking a sensor adds the entity; unlinking it removes it from the registry.
+    Corrected humidity and temperature need theirs (SPEC §5b), recovery time a door and a
+    humidity sensor (SPEC §13.1). Linking adds the entity; unlinking removes it from the registry.
     """
+    kinds: dict[str, tuple[tuple[str, ...], Callable[[str], SensorEntity]]] = {
+        "humidity": (("humidity_entity",), lambda hid: CorrectedSensor(manager, entry, hid, "humidity")),
+        "temperature": (("temperature_entity",), lambda hid: CorrectedSensor(manager, entry, hid, "temperature")),
+        "recovery_time": (
+            ("door_entity", "humidity_entity"),
+            lambda hid: RecoveryTimeSensor(manager, entry, hid, recent_of(hid)),
+        ),
+    }
     known: set[tuple[str, str]] = set()
 
     @callback
@@ -78,15 +97,15 @@ def add_corrected(
         for key in [k for k in known if k[0] not in manager.data["humidors"]]:
             known.discard(key)  # the device's removal takes its entities
         for humidor_id, humidor in manager.data["humidors"].items():
-            for quantity in calibration.QUANTITIES:
-                key = (humidor_id, quantity)
-                if humidor.get(f"{quantity}_entity"):
+            for kind, (needs, create) in kinds.items():
+                key = (humidor_id, kind)
+                if all(humidor.get(field) for field in needs):
                     if key not in known:
                         known.add(key)
-                        new.append(CorrectedSensor(manager, entry, humidor_id, quantity))
+                        new.append(create(humidor_id))
                     continue
                 known.discard(key)
-                if entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{humidor_id}_{quantity}"):
+                if entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{humidor_id}_{kind}"):
                     registry.async_remove(entity_id)
         if new:
             async_add_entities(new)
@@ -239,27 +258,52 @@ class HumidificationAgeSensor(HumidorEntity, SensorEntity):
         self._attr_native_value = (today - date.fromisoformat(changed)).days
 
 
-class HumidityInRangeSensor(HumidorEntity, SensorEntity):
-    """Share of the last 7 days the humidor's humidity was inside its target range (SPEC §5a)."""
+class RecentClimate:
+    """A humidor's recent humidity history, read once an hour for every sensor that is judged from it.
 
-    _attr_native_unit_of_measurement = PERCENTAGE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 0
-    _attr_native_value: float | None = None
+    Runs only while an entity listens, and reads again at once when something the figures
+    depend on changes.
+    """
 
-    def __init__(self, manager, entry, humidor_id: str, key: str) -> None:
-        super().__init__(manager, entry, humidor_id, key)
+    def __init__(self, hass: HomeAssistant, manager, humidor_id: str) -> None:
+        self.hass = hass
+        self.manager = manager
+        self.humidor_id = humidor_id
+        # The last 7 days' figures, and recovery's (None without a door, or without history).
+        self.figures: dict[str, Any] | None = None
+        self.recovery: dict[str, Any] | None = None
         self._inputs: tuple | None = None
-        self._has_figures = False
-        self._alive = False
-        self._attr_extra_state_attributes = {}
+        self._reads = 0
+        self._listeners: list[CALLBACK_TYPE] = []
+        self._stops: list[CALLBACK_TYPE] = []
 
-    @property
-    def available(self) -> bool:
-        return super().available and self._has_figures
+    @callback
+    def async_add_listener(self, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        self._listeners.append(listener)
+        if len(self._listeners) == 1:
+
+            async def tick(_now=None) -> None:
+                await self._async_refresh()
+
+            self._stops = [
+                async_track_time_interval(self.hass, tick, timedelta(hours=1)),
+                self.manager.async_add_listener(self._handle_change),
+            ]
+            self._inputs = self._current_inputs()
+            self._read_soon()
+
+        @callback
+        def remove() -> None:
+            self._listeners.remove(listener)
+            if not self._listeners:
+                self._reads += 1  # a read still going tells nobody
+                while self._stops:
+                    self._stops.pop()()
+
+        return remove
 
     def _current_inputs(self) -> tuple | None:
-        humidor = self.humidor
+        humidor = self.manager.data["humidors"].get(self.humidor_id)
         if humidor is None or not humidor["humidity_entity"]:
             return None
         return (
@@ -271,57 +315,128 @@ class HumidityInRangeSensor(HumidorEntity, SensorEntity):
             calibration.current_offset(humidor, "humidity"),
             # Paused time is left out (SPEC §13.2).
             repr(pauses.stretches(humidor)),
+            # Recovery (SPEC §13.1): the door, and the day it doesn't measure.
+            humidor.get("door_entity"),
+            humidor.get("humidification_changed_on"),
         )
+
+    @callback
+    def _handle_change(self, _change: Change) -> None:
+        # Only what the figures depend on; a stick count is not.
+        inputs = self._current_inputs()
+        if inputs != self._inputs:
+            self._inputs = inputs
+            self._read_soon()
+
+    @callback
+    def _read_soon(self) -> None:
+        self.hass.async_create_task(self._async_refresh(), eager_start=False)
+
+    async def _async_refresh(self) -> None:
+        self._reads += 1
+        read = self._reads
+        figures = recovery = None
+        if self._current_inputs() is not None and climate.recorder_loaded(self.hass):
+            humidor = self.manager.data["humidors"][self.humidor_id]
+            figures, recovery = await climate.async_recent(self.hass, humidor, dt_util.utcnow())
+        if read != self._reads:
+            return  # a newer read is on its way, or nobody listens any more
+        self.figures, self.recovery = figures, recovery
+        for listener in list(self._listeners):
+            listener()
+
+
+class RecentClimateSensor(HumidorEntity, SensorEntity):
+    """A sensor whose state comes from `RecentClimate`."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_native_value: float | None = None
+
+    def __init__(self, manager, entry, humidor_id: str, key: str, recent: RecentClimate) -> None:
+        super().__init__(manager, entry, humidor_id, key)
+        self.recent = recent
+        self._attr_extra_state_attributes = {}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        self._alive = True
-
-        async def tick(_now=None) -> None:
-            await self._async_update_figures()
-
-        self.async_on_remove(async_track_time_interval(self.hass, tick, timedelta(hours=1)))
-        self.hass.async_create_task(tick(), eager_start=False)
+        self.async_on_remove(self.recent.async_add_listener(self._read))
 
     @callback
-    def _handle_change(self, change) -> None:
-        # Only a new sensor or target range changes the figure; a stick count does not.
-        if self._current_inputs() != self._inputs:
-            self.hass.async_create_task(self._async_update_figures(), eager_start=False)
+    def _handle_change(self, change: Change) -> None:
+        """`RecentClimate` tells when there is something new."""
 
-    async def _async_update_figures(self) -> None:
-        inputs = self._current_inputs()
-        self._inputs = inputs
-        result = None
-        if inputs is not None and climate.recorder_loaded(self.hass):
-            entity_id, low, high = inputs[:3]
-            length, source, _ = climate.PERIODS["7d"]
-            end = dt_util.utcnow()
-            data = await climate.async_sensor_climate(
-                self.hass, entity_id, end - length, end, source, None, (float(low), float(high)), self.humidor
-            )
-            result = data["figures"]
-        self._has_figures = result is not None
+    @callback
+    def _read(self) -> None:
+        self._refresh()
+        self.async_write_ha_state()
+
+
+class HumidityInRangeSensor(RecentClimateSensor):
+    """Share of the last 7 days the humidor's humidity was inside its target range (SPEC §5a)."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+
+    def __init__(self, manager, entry, humidor_id: str, recent: RecentClimate) -> None:
+        super().__init__(manager, entry, humidor_id, "humidity_in_range", recent)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.recent.figures is not None
+
+    @callback
+    def _refresh(self) -> None:
+        result = self.recent.figures
         if result is None:
             self._attr_native_value = None
             self._attr_extra_state_attributes = {}
-        else:
-            swing = result["swing"] or {}
-            self._attr_native_value = result["in_range"]
-            self._attr_extra_state_attributes = {
-                "average": result["average"],
-                "min": result["min"],
-                "max": result["max"],
-                "largest_swing": swing.get("value"),
-                "largest_swing_at": swing.get("at"),
-                "data_from": result["data_from"],
-            }
-        if self._alive:
-            self.async_write_ha_state()
+            return
+        swing = result["swing"] or {}
+        self._attr_native_value = result["in_range"]
+        self._attr_extra_state_attributes = {
+            "average": result["average"],
+            "min": result["min"],
+            "max": result["max"],
+            "largest_swing": swing.get("value"),
+            "largest_swing_at": swing.get("at"),
+            "data_from": result["data_from"],
+        }
 
-    async def async_will_remove_from_hass(self) -> None:
-        self._alive = False
-        await super().async_will_remove_from_hass()
+
+class RecoveryTimeSensor(RecentClimateSensor):
+    """How long after its door closed the humidor usually has its humidity back (SPEC §13.1).
+
+    Unknown until enough visits are measured. Its long-term statistics are the trend the
+    Climate screen compares with.
+    """
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+
+    def __init__(self, manager, entry, humidor_id: str, recent: RecentClimate) -> None:
+        super().__init__(manager, entry, humidor_id, "recovery_time", recent)
+
+    @property
+    def available(self) -> bool:
+        return super().available and climate.recorder_loaded(self.hass)
+
+    @callback
+    def _refresh(self) -> None:
+        result = self.recent.recovery
+        if result is None:
+            self._attr_native_value = None
+            self._attr_extra_state_attributes = {}
+            return
+        self._attr_native_value = result["minutes"]
+        self._attr_extra_state_attributes = {
+            "visits": result["visits"],
+            "measured": result["measured"],
+            "no_mark": result["not_measured"].get("no_mark", 0),
+            "not_back": result["not_back"],
+            "typical_change": result["typical_change"],
+            "slowest": result["slowest"],
+            "data_from": result["data_from"],
+        }
 
 
 class TotalSticksSensor(VitolaEntity, SensorEntity):

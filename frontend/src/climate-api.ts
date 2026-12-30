@@ -2,6 +2,7 @@
 
 import type { Hass, Humidor } from "./api";
 import type { DoorClimate } from "./door";
+import { unitText } from "./format.ts";
 import { t, type Key } from "./i18n/index.ts";
 import type { PausedTime, PauseReason } from "./pause.ts";
 
@@ -93,7 +94,6 @@ const PERIOD_LABEL: Record<ClimatePeriod, Key> = {
 /** The period's name on its button: "7 days". */
 export const periodLabel = (period: ClimatePeriod): string => t(PERIOD_LABEL[period]);
 
-/** 68% and 18.2°C as the live readings show them; other units after a space. */
 /** "Looks like it is running low", in words, or "" (SPEC §5c). Never "is": it is a hint. */
 export function runningLowText(h: Humidor, long = false): string {
   const low = h.humidification_low;
@@ -107,12 +107,13 @@ export function runningLowText(h: Humidor, long = false): string {
   });
 }
 
+/** 68% (68 % where the language wants it) and 18.2°C as the live readings show them; other units after a space. */
 export function valueText(value: number | null | undefined, unit: string | null, places = 1): string {
   if (value == null || isNaN(value)) return "—";
   const f = 10 ** places;
   const n = Math.round(value * f) / f;
   if (!unit) return String(n);
-  return unit === "%" || unit.startsWith("°") ? `${n}${unit}` : `${n} ${unit}`;
+  return `${n}${unitText(unit)}`;
 }
 
 const lang = (hass: Hass) => hass.locale?.language || hass.language;

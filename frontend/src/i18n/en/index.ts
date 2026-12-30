@@ -9,6 +9,7 @@ import climate from "./climate.ts";
 import calibration from "./calibration.ts";
 import door from "./door.ts";
 import pause from "./pause.ts";
+import recovery from "./recovery.ts";
 import box from "./box.ts";
 import card from "./card.ts";
 import cigar from "./cigar.ts";
@@ -60,6 +61,7 @@ export const en = {
   calibration,
   door,
   pause,
+  recovery,
   box,
   card,
   cigar,

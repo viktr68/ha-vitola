@@ -14,7 +14,7 @@ export default {
   fillCapacity: "capacidad {value}",
   fillsIn: "Completa: {list}",
   nothingChanges: "No cambia nada en él.",
-  sending: "Enviando la copia de seguridad… {pct}%",
+  sending: "Enviando la copia de seguridad… {pct} %",
   pickTitle: "Elige la copia de seguridad",
   pickBefore: "En My Humidor, haz una copia de seguridad con fotos y guárdala en Archivos. Luego elige",
   pickAll: "todos",

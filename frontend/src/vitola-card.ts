@@ -16,7 +16,7 @@ import { climateShown, humidorScores, on, showsPublished, showsYours, type Score
 import { searchBox, searchStyles } from "./card-search";
 import { cutShelves, rowLimit, type CutShelf } from "./card-shelves.ts";
 import { cigarMatcher, filterLayout } from "./cigar-search";
-import { climateApi } from "./climate-api";
+import { climateApi, valueText } from "./climate-api";
 import "./card-review";
 import "./card-pick";
 import "./card-smoke";
@@ -197,7 +197,7 @@ class VitolaHumidorCard extends LitElement {
         ? html`<div class="stats">
         ${humidity
           ? html`<div class="stat">
-              <span class="value ${humidity.out && count > 0 ? "bad" : ""}">${isNaN(humidity.value) ? "—" : `${Math.round(humidity.value)}%`}</span>
+              <span class="value ${humidity.out && count > 0 ? "bad" : ""}">${isNaN(humidity.value) ? "—" : valueText(humidity.value, "%", 0)}</span>
               <span class="muted">${t("card.humidity")}</span>
             </div>`
           : nothing}

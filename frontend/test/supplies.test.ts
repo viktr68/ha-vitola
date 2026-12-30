@@ -30,7 +30,7 @@ test("the count reads with the supply's unit, else a word for its kind", () => {
   assert.equal(countText(supply("a", { kind: "matches", count: 2, unit: "boxes of 50" })), "2 boxes of 50");
   setLanguageCode("sv");
   assert.equal(countText(supply("a", { kind: "beads", count: 2 })), "2 burkar");
-  assert.equal(countText(supply("a", { kind: "humidity_pack", count: 5 })), "5 paket");
+  assert.equal(countText(supply("a", { kind: "humidity_pack", count: 5 })), "5 påsar");
   setLanguageCode("en");
 });
 

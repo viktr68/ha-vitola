@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Humidité dans la plage"
       },
+      "recovery_time": {
+        "name": "Temps de récupération"
+      },
       "total_sticks": {
         "name": "Total de cigares",
         "unit_of_measurement": "cigares"

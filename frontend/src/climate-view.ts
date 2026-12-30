@@ -22,6 +22,7 @@ import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
 import { leftOutText, pauseOf, pausesKey, steadyText } from "./pause";
 import { canPause } from "./pause-sheet";
+import { recoveryNotes, recoveryText } from "./recovery";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -145,6 +146,11 @@ export class VitolaClimateView extends LitElement {
               )}
             </p>`
         : nothing}
+      ${climate.door?.recovery
+        ? html`<h3>${t("recovery.title")}</h3>
+            <p class="figure">${recoveryText(climate.door.recovery)}</p>
+            <p class="muted small">${recoveryNotes(climate.door.recovery, climate.door.figures?.data_from)}</p>`
+        : nothing}
       ${changed
         ? html`<p class="muted small">
             ${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
@@ -177,6 +183,7 @@ export class VitolaClimateView extends LitElement {
         .band=${kind === "humidity" ? climate.target : null}
         .marker=${kind === "humidity" ? climate.humidification_changed_on : null}
         .openings=${climate.door?.openings ?? []}
+        .visits=${climate.door?.visits ?? []}
         .pauses=${climate.pauses ?? []}
         .locale=${this.hass.locale?.language || this.hass.language}
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}

@@ -36,7 +36,7 @@ export default {
   runningLow:
     "Befuktningen ser ut att ta slut: dygnsmedelvärdet har sjunkit ungefär {rate} i veckan under {days} dagar, till {latest} (målet börjar på {min}).",
   runningLowMaybe:
-    "En dörr som öppnats ofta, en värmebölja eller en humidor som fortfarande sätter sig kan se likadan ut. Det försvinner när du byter Bovedapåsarna eller fuktpärlorna (och anger \"Senast bytt\" på humidorn).",
+    "En dörr som öppnats ofta, en värmebölja eller en humidor som fortfarande sätter sig kan se likadan ut. Det försvinner när du byter fuktpåsarna eller fuktpärlorna (och anger \"Senast bytt\" på humidorn).",
   humidity: "Luftfuktighet",
   temperature: "Temperatur",
   graphLabelTarget: "Målet {min}–{max} % är skuggat. Tryck för ett mätvärde.",

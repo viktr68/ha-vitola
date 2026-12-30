@@ -18,7 +18,7 @@ The recorder is only in `after_dependencies`: without it every answer says
 from __future__ import annotations
 
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 import logging
 from typing import Any
@@ -28,11 +28,14 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from . import calibration, pauses
+from . import calibration, pauses, recovery
+from .const import DOMAIN
 from .manager import VitolaManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -120,9 +123,7 @@ def segments_from_statistics(rows: list[dict[str, Any]]) -> list[Segment]:
     return out
 
 
-async def _raw_segments(
-    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
-) -> list[Segment]:
+async def _raw_states(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> list[State]:
     from homeassistant.components.recorder import get_instance, history  # noqa: PLC0415
 
     found = await get_instance(hass).async_add_executor_job(
@@ -136,12 +137,26 @@ async def _raw_segments(
             no_attributes=True,
         )
     )
-    states = [s for s in found.get(entity_id, []) if isinstance(s, State)]
-    return segments_from_states(states, start, end)
+    return [s for s in found.get(entity_id, []) if isinstance(s, State)]
+
+
+async def _raw_segments(
+    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+) -> list[Segment]:
+    return segments_from_states(await _raw_states(hass, entity_id, start, end), start, end)
+
+
+def clip(segments: list[Segment], start: datetime) -> list[Segment]:
+    """The part of raw history from `start` on, as if it had been read from there."""
+    return [replace(s, start=max(s.start, start)) for s in segments if s.end > start]
 
 
 async def _statistics_segments(
-    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+    hass: HomeAssistant,
+    entity_id: str,
+    start: datetime,
+    end: datetime,
+    units: dict[str, str] | None = None,
 ) -> list[Segment]:
     from homeassistant.components.recorder import get_instance  # noqa: PLC0415
     from homeassistant.components.recorder.statistics import (  # noqa: PLC0415
@@ -155,7 +170,7 @@ async def _statistics_segments(
         end,
         {entity_id},
         "hour",
-        None,
+        units,
         {"mean", "min", "max"},
     )
     return segments_from_statistics(found.get(entity_id, []))
@@ -244,38 +259,32 @@ def door_figures(
     }
 
 
-async def _raw_states(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> list[State]:
-    from homeassistant.components.recorder import get_instance, history  # noqa: PLC0415
-
-    found = await get_instance(hass).async_add_executor_job(
-        lambda: history.get_significant_states(
-            hass,
-            start,
-            end,
-            [entity_id],
-            include_start_time_state=True,
-            significant_changes_only=False,
-            no_attributes=True,
-        )
-    )
-    return [s for s in found.get(entity_id, []) if isinstance(s, State)]
+async def _door_states(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> list[State]:
+    """The door's raw history. Never raises."""
+    if not recorder_loaded(hass):
+        return []
+    try:
+        return await _raw_states(hass, entity_id, start, end)
+    except Exception:  # noqa: BLE001 - history is a nice-to-have; never fail the panel
+        _LOGGER.exception("Could not read the history of %s", entity_id)
+        return []
 
 
-async def async_door(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> dict[str, Any]:
-    """How often the door was opened in the period, from raw history only. Never raises.
+def door_climate(entity_id: str, states: list[State], start: datetime, end: datetime) -> dict[str, Any]:
+    """How often the door was opened in the period, from raw history only.
 
     Binary sensors keep no long-term statistics, so a long period gets what the
     recorder still holds, and `data_from` says from when.
     """
-    out: dict[str, Any] = {"entity_id": entity_id, "status": OK, "openings": [], "figures": None}
-    if not recorder_loaded(hass):
-        out["status"] = NO_RECORDER
-        return out
-    try:
-        states = await _raw_states(hass, entity_id, start, end)
-    except Exception:  # noqa: BLE001 - history is a nice-to-have; never fail the panel
-        _LOGGER.exception("Could not read the history of %s", entity_id)
-        states = []
+    out: dict[str, Any] = {
+        "entity_id": entity_id,
+        "status": OK,
+        "openings": [],
+        "figures": None,
+        # Filled in when the humidor has a humidity sensor too (SPEC §13.1).
+        "visits": [],
+        "recovery": None,
+    }
     openings, data_from = door_openings(states, start, end)
     if data_from is None or data_from >= end:
         out["status"] = NO_DATA
@@ -286,6 +295,74 @@ async def async_door(hass: HomeAssistant, entity_id: str, start: datetime, end: 
         for a, b, _ in openings[-MAX_OPENINGS:]
     ]
     return out
+
+
+# --- Recovery ----------------------------------------------------------------
+
+
+def door_recovery(
+    states: list[State], raw: list[Segment], humidor: dict[str, Any], start: datetime, end: datetime
+) -> tuple[list[recovery.Visit], dict[str, Any]] | None:
+    """(the visits judged, their figures) from the door's and the humidity's raw history.
+
+    Both are read from `recovery.LEAD` before `start`; visits that began before `start`
+    are judged too, but not in the figures. None when one of them has no history.
+    """
+    openings, door_from = door_openings(states, start - recovery.LEAD, end)
+    if door_from is None or door_from >= end or not raw:
+        return None
+    # One already open where the read starts has no beginning to measure from.
+    found = recovery.visits([(a, b) for a, b, counted in openings if counted])
+    recovery.judge(found, calibration.correct_segments(raw, humidor, "humidity"), humidor, end)
+    figures_from = max(start, door_from, raw[0].start)
+    return found, recovery.recovery([v for v in found if v.opened > start], figures_from)
+
+
+def _visit_answer(visit: recovery.Visit) -> dict[str, Any]:
+    return {
+        "from": int(visit.opened.timestamp() * 1000),
+        "until": int(visit.closed.timestamp() * 1000),
+        "open_seconds": round(visit.open_time.total_seconds()),
+        "result": visit.result,
+        "change": visit.change,
+        "minutes": visit.minutes,
+    }
+
+
+async def async_recovery_past(hass: HomeAssistant, humidor_id: str, end: datetime) -> float | None:
+    """The recovery time's own average a month ago (minutes), from its sensor's long-term statistics."""
+    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{humidor_id}_recovery_time")
+    if not entity_id or not recorder_loaded(hass):
+        return None
+    first, last = (end - ago for ago in recovery.PAST)
+    try:
+        # The user may have the sensor shown in hours; its statistics are in that unit too.
+        hours = await _statistics_segments(hass, entity_id, first, last, {"duration": UnitOfTime.MINUTES})
+    except Exception:  # noqa: BLE001 - history is a nice-to-have; never fail the panel
+        _LOGGER.exception("Could not read the statistics of %s", entity_id)
+        return None
+    return round(sum(s.mean for s in hours) / len(hours), 1) if hours else None
+
+
+async def async_recent(
+    hass: HomeAssistant, humidor: dict[str, Any], end: datetime
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """(the last 7 days' humidity figures, recovery's figures) for the humidor's sensors, from one history read."""
+    length, source, _ = PERIODS["7d"]
+    start = end - length
+    band = (float(humidor["target_humidity_min"]), float(humidor["target_humidity_max"]))
+    entity_id, door = humidor["humidity_entity"], humidor.get("door_entity")
+    raw: list[Segment] = []
+    found = None
+    if door:
+        since = end - recovery.LOOK_BACK
+        _, used, raw = await async_read(hass, entity_id, since - recovery.LEAD, end, source)
+        raw = raw if used == "history" else []
+        found = door_recovery(
+            await _door_states(hass, door, since - recovery.LEAD, end), raw, humidor, since, end
+        )
+    data = await async_sensor_climate(hass, entity_id, start, end, source, None, band, humidor, raw=raw)
+    return data["figures"], found[1] if found else None
 
 
 # --- Figures -----------------------------------------------------------------
@@ -401,12 +478,17 @@ async def async_sensor_climate(
     band: tuple[float, float] | None = None,
     humidor: dict[str, Any] | None = None,
     quantity: calibration.Quantity = "humidity",
+    raw: list[Segment] | None = None,
 ) -> dict[str, Any]:
     """One sensor's figures (and graph points), corrected by the humidor's calibration (§5b).
 
     The figures leave out the time the humidor's alerts were paused; the points don't (§13.2).
+    `raw` is the sensor's raw history up to `end` when it was read already, from `start` or before.
     """
-    status, used, segments = await async_read(hass, entity_id, start, end, source)
+    if source == "history" and (segments := clip(raw or [], start)):
+        status, used = OK, source
+    else:
+        status, used, segments = await async_read(hass, entity_id, start, end, source)
     segments = calibration.correct_segments(segments, humidor, quantity)
     out: dict[str, Any] = {
         "entity_id": entity_id,
@@ -466,9 +548,23 @@ async def async_humidor_history(
         out["status"] = NO_RECORDER
         return out
     out["status"] = OK
+    raw: list[Segment] = []
     if door and series:
         # Only for the graph screen: the card's 7-day line doesn't need it (SPEC §5a).
-        out["door"] = await async_door(hass, door, start, end)
+        states = await _door_states(hass, door, start - recovery.LEAD, end)
+        out["door"] = door_climate(door, states, start, end)
+        if entities["humidity"] and out["door"]["figures"]:
+            since = max(start, end - recovery.LOOK_BACK)
+            _, used, raw = await async_read(hass, entities["humidity"], since - recovery.LEAD, end, "history")
+            raw = raw if used == "history" else []
+            if found := door_recovery(states, raw, humidor, since, end):
+                out["door"]["visits"] = [_visit_answer(v) for v in found[0] if v.closed > since]
+                past = await async_recovery_past(hass, humidor_id, end) if found[1]["minutes"] is not None else None
+                out["door"]["recovery"] = {
+                    **found[1],
+                    "month_ago": past,
+                    "trend": recovery.trend(found[1]["minutes"], past),
+                }
     for key, entity_id in entities.items():
         if entity_id:
             out[key] = await async_sensor_climate(
@@ -481,6 +577,7 @@ async def async_humidor_history(
                 band if key == "humidity" else None,
                 humidor,
                 key,  # type: ignore[arg-type]
+                raw if key == "humidity" else None,
             )
     running = pauses.paused_at(humidor, end)
     if series and running and running.reason == pauses.SEASONING and entities["humidity"]:

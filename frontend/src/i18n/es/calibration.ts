@@ -11,19 +11,19 @@ export default {
   appCorrects:
     "Si la app de tu sensor ya lo corrige (SwitchBot, por ejemplo), deja esto en 0, o lo corregirás dos veces.",
   bovedaBetter:
-    "Un sobre Boveda cercano a tu objetivo es mejor referencia que la sal (75%): el error de un sensor barato cambia a lo largo de su rango.",
+    "Un sobre Boveda cercano a tu objetivo es mejor referencia que la sal (75 %): el error de un sensor barato cambia a lo largo de su rango.",
   calibrate: "Calibrar",
   which: "Qué calibrar",
   test: "Prueba",
-  kindSalt: "Sal (75%)",
-  kindBoveda: "Boveda {percent}%",
+  kindSalt: "Sal (75 %)",
+  kindBoveda: "Boveda {percent} %",
   kindReference: "Higrómetro de referencia",
   kindManual: "Escribir una corrección",
   kindThermometer: "Termómetro de referencia",
   kindTemperature: "Temperatura",
   howSalt:
     "Pon el sensor en una bolsa o caja sellada con un poco de sal húmeda (sal con unas gotas de agua, sin disolver) durante 24 horas. Luego presiona Leer ahora.",
-  howBoveda: "Pon el sensor en una bolsa sellada con un sobre Boveda nuevo de {percent}% durante 24 horas. Luego presiona Leer ahora.",
+  howBoveda: "Pon el sensor en una bolsa sellada con un sobre Boveda nuevo de {percent} % durante 24 horas. Luego presiona Leer ahora.",
   howReference: "Pon el sensor junto a tu higrómetro de referencia durante 2 horas. Escribe lo que marca la referencia y luego presiona Leer ahora.",
   howThermometer: "Pon el sensor junto a un termómetro de referencia durante 2 horas. Escribe lo que marca el termómetro y luego presiona Leer ahora.",
   howManual: "Escribe cuánto sumar a cada lectura; un número negativo resta.",
