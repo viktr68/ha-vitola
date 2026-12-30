@@ -2,7 +2,7 @@
 // HA's own mechanism) and other messages (strings/<lang>.json). Both are copied from the
 // integration's files at build time (backend/<lang>.ts, generated), so there is one copy of each (SPEC §6c).
 
-import { language, type Message } from "./index.ts";
+import { language, type Message, paramText } from "./index.ts";
 import { store } from "./store.ts";
 
 function template(lang: string, key: string): string | undefined {
@@ -21,7 +21,7 @@ function value(v: unknown): string {
     const list = v as { items: unknown[]; sep?: string };
     return list.items.map(value).join(list.sep ?? "; ");
   }
-  return String(v);
+  return typeof v === "number" ? paramText("", v) : String(v);
 }
 
 /** A backend message in the current language (English when the language lacks it). */

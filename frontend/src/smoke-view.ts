@@ -1,6 +1,7 @@
 // A live smoke (SPEC §9d): the timer, third marks, notes as you go, photos, Finish.
 // The session lives on the server, so this screen can be closed and opened anywhere.
 
+import { shortTime } from "./climate-api";
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { readOnlyCard } from "./access";
@@ -191,8 +192,7 @@ export class VitolaSmokeView extends LitElement {
     const now = Date.now();
     const place = s.place_id ? this.index.places.get(s.place_id) : undefined;
     const current = currentThird(s);
-    const time = (iso: string | null) =>
-      iso ? new Date(iso).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" }) : "";
+    const time = (iso: string | null) => (iso ? shortTime(this.hass, iso) : "");
     const limitHours = Math.round(this.index.data.session_limit_min / 60);
 
     return html`

@@ -5,8 +5,9 @@ import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Calibration, type Hass, type Humidor } from "./api";
 import { valueText } from "./climate-api";
-import { errorText, t } from "./format";
+import { dateText, errorText, t } from "./format";
 import { pauseApi, pauseLine, pauseOf, TEST_HOURS } from "./pause";
+import { dayOf, profileOf } from "./profile.ts";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -192,11 +193,7 @@ export class VitolaCalibrate extends LitElement {
   }
 
   private when(iso: string): string {
-    return new Date(iso).toLocaleDateString(this.hass.locale?.language || this.hass.language, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return dateText(this.hass, dayOf(iso, profileOf(this.hass)));
   }
 
   private status(quantity: Quantity) {

@@ -3,7 +3,8 @@
 
 import { css, html, nothing } from "lit";
 import type { Cigar, Settings } from "./api";
-import { round, t } from "./format.ts";
+import { scoreNumber, t } from "./format.ts";
+import { numberText } from "./profile.ts";
 
 export interface BadgeScores {
   /** The cigar, for its latest published rating. */
@@ -15,8 +16,7 @@ export interface BadgeScores {
 /** The household's score in the user's scale: [number, unit]. */
 function yoursParts(settings: Settings, score: number): [string, string] {
   const scale = Number(settings.score_scale) || 100;
-  const value = round((score * scale) / 100, scale === 100 ? 0 : 1);
-  return [String(value), scale === 100 ? t("common.badgePoints") : t("common.badgeOf", { scale })];
+  return [scoreNumber((score * scale) / 100, scale), scale === 100 ? t("common.badgePoints") : t("common.badgeOf", { scale })];
 }
 
 /** Small badges for the right end of a list row; nothing when the cigar has neither score. */
@@ -32,8 +32,8 @@ export function smallBadges(settings: Settings, s: BadgeScores) {
           .join(" · ");
   return html`<span class="badges">
     ${published != null
-      ? html`<span class="badge small pub" title=${pubLabel} aria-label=${`${pubLabel} ${published}`}
-          ><b>${published}</b><i aria-hidden="true">${t("common.badgeMarkPublished")}</i></span
+      ? html`<span class="badge small pub" title=${pubLabel} aria-label=${`${pubLabel} ${numberText(published)}`}
+          ><b>${numberText(published)}</b><i aria-hidden="true">${t("common.badgeMarkPublished")}</i></span
         >`
       : nothing}
     ${yours != null
@@ -48,6 +48,8 @@ export function smallBadges(settings: Settings, s: BadgeScores) {
   </span>`;
 }
 
+const score = (r: { score: number | null }): string => (r.score == null ? "" : numberText(r.score));
+
 /** Earlier published ratings, newest first: "91 · 2022, Cigar Journal 94 · 2019" (SPEC §9m). */
 export function earlierText(c: Cigar): string {
   const history = c.published_ratings ?? [];
@@ -58,7 +60,7 @@ export function earlierText(c: Cigar): string {
     .filter(({ r }) => !(r.score === c.published_rating && r.source === latestSource && r.year === c.published_rating_year))
     .sort((a, b) => (b.r.year ?? 0) - (a.r.year ?? 0) || b.i - a.i)
     .map(({ r }) =>
-      [r.source && r.source !== latestSource ? `${r.source} ${r.score}` : String(r.score), r.year]
+      [r.source && r.source !== latestSource ? `${r.source} ${score(r)}` : score(r), r.year]
         .filter((p) => p != null && p !== "")
         .join(" · "),
     );
@@ -74,7 +76,7 @@ export function largeBadges(settings: Settings, c: Cigar, yours: number | null, 
     ${published != null
       ? html`<div class="badge-col">
           <span class="badge-label">${t("common.badgePublished")}</span>
-          <span class="badge big pub"><b>${published}</b><span>${t("common.badgePoints")}</span></span>
+          <span class="badge big pub"><b>${numberText(published)}</b><span>${t("common.badgePoints")}</span></span>
           ${source ? html`<span class="badge-sub">${source}</span>` : nothing}
         </div>`
       : nothing}

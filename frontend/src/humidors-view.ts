@@ -546,7 +546,7 @@ export class VitolaHumidorsView extends LitElement {
     if (!temperature) return nothing;
     const { value, unit } = temperature;
     return html`<div class="stat">
-      <span class="value">${isNaN(value) ? "—" : `${Math.round(value * 10) / 10}${unit}`}</span>
+      <span class="value">${isNaN(value) ? "—" : valueText(value, unit)}</span>
       <span class="muted">${t("humidors.temperatureStat")}</span>
     </div>`;
   }

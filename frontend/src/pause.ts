@@ -3,6 +3,7 @@
 
 import type { Hass, Humidor } from "./api";
 import { enumLabel, t, type Key } from "./i18n/index.ts";
+import { dayOf, momentText, profileOf } from "./profile.ts";
 
 export type PauseReason = "seasoning" | "calibrating" | "cleaning" | "other";
 export const PAUSE_REASONS: readonly PauseReason[] = ["seasoning", "calibrating", "cleaning", "other"];
@@ -59,15 +60,16 @@ export function pausesKey(h: Pick<Humidor, "pauses">): string {
 
 /** "14:00" today, "Fri 14:00" within a week, else "Jan 12, 14:00". */
 export function untilText(hass: Hass, iso: string, now = Date.now()): string {
+  const p = profileOf(hass);
   const until = new Date(iso);
   const time: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
   const day: Intl.DateTimeFormatOptions =
-    until.toDateString() === new Date(now).toDateString()
+    dayOf(until, p) === dayOf(now, p)
       ? {}
       : until.getTime() - now < 6 * 24 * HOUR
         ? { weekday: "short" }
         : { month: "short", day: "numeric" };
-  return until.toLocaleString(hass.locale?.language || hass.language, { ...day, ...time });
+  return momentText(until, { ...day, ...time }, p);
 }
 
 /** "Alerts paused until Fri 14:00 · Seasoning" */

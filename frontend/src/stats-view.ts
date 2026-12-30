@@ -10,9 +10,10 @@ import "./palate-stats";
 import "./stats-attention";
 import "./stats-calendar";
 import { kindTitle } from "./drinks-api";
-import { cigarName, enumLabel, errorText, flavorLabel, money, round, t } from "./format";
+import { cigarName, enumLabel, errorText, flavorLabel, money, round, scoreNumber, scoreOnScale, t } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { navigate } from "./nav";
+import { monthText, numberText } from "./profile.ts";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 import { yearsFromReviews } from "./year-api";
@@ -95,27 +96,21 @@ export class VitolaStatsView extends LitElement {
   private score(v: number | null | undefined): string {
     if (v == null) return "–";
     const scale = this._stats?.score_scale ?? 100;
-    const text = scale === 100 ? String(Math.round(v)) : String(round(v, 1));
-    return scale === 5 ? `${text} ★` : text;
+    return scoreOnScale(v, scale);
   }
 
   private money(amount: number, currency: string): string {
     return money(this.hass, amount, currency);
   }
 
-  private get locale(): string {
-    return this.hass.locale?.language || this.hass.language;
-  }
-
   /** Axis label and readout name of a time bucket ("2026-03" or "2026"). */
   private bucketNames(key: string, manyYears = false): { short: string; long: string; major: boolean } {
     if (!key.includes("-")) return { short: key, long: key, major: false };
     const [y, m] = key.split("-").map(Number);
-    const d = new Date(y, m - 1, 1);
     return {
       // Over more than a year, January carries the year so the axis can be read.
-      short: manyYears && m === 1 ? String(y) : d.toLocaleDateString(this.locale, { month: "short" }),
-      long: d.toLocaleDateString(this.locale, { month: "long", year: "numeric" }),
+      short: manyYears && m === 1 ? String(y) : monthText(m),
+      long: monthText(m, "long", y),
       major: manyYears && m === 1,
     };
   }
@@ -272,7 +267,7 @@ export class VitolaStatsView extends LitElement {
       ${sm.smokes
         ? html`
             <h3>${yearly ? t("stats.smokesPerYear") : t("stats.smokesPerMonth")}</h3>
-            <vitola-chart kind="columns" .points=${perBucket} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>
+            <vitola-chart kind="columns" .points=${perBucket} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
             <h3>${t("smokeCalendar.title")}</h3>
             <vitola-smoke-calendar .hass=${this.hass} .index=${this.index} period=${this._period}></vitola-smoke-calendar>
             ${sm.scored
@@ -356,7 +351,7 @@ export class VitolaStatsView extends LitElement {
     const scale = this._stats!.score_scale;
     const step = scale / 10;
     const lo = values.length ? Math.max(0, Math.floor((Math.min(...values) - step) / step) * step) : 0;
-    return { yMin: lo, yMax: scale, yFormat: (n: number) => String(round(n, scale === 100 ? 0 : 1)) };
+    return { yMin: lo, yMax: scale, yFormat: (n: number) => scoreNumber(n, scale) };
   }
 
   /** Averages are dots on a line, not columns: their axis does not start at 0. */
@@ -378,7 +373,7 @@ export class VitolaStatsView extends LitElement {
       kind="dots"
       hint=${hint}
       .dots=${dots}
-      .xFormat=${xFormat ?? ((n: number) => String(round(n, 1)))}
+      .xFormat=${xFormat ?? ((n: number) => numberText(n, 1))}
       .yMin=${axis.yMin}
       .yMax=${axis.yMax}
       .yFormat=${axis.yFormat}
@@ -443,7 +438,7 @@ export class VitolaStatsView extends LitElement {
     const p = s.taste.published;
     if (!p?.rows.length) return nothing;
     const gap = p.average_gap;
-    const points = gap == null ? "" : String(Math.round(Math.abs(gap)));
+    const points = gap == null ? "" : numberText(Math.abs(gap), 0);
     const line =
       gap == null
         ? ""
@@ -550,7 +545,7 @@ export class VitolaStatsView extends LitElement {
                   ${t("stats.median", { median: daysText(a.median_days), oldest: daysText(a.oldest_days ?? 0) })}
                 </p>`
               : nothing}
-            <vitola-chart kind="columns" .points=${stock} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>`
+            <vitola-chart kind="columns" .points=${stock} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>`
         : html`<p class="muted">${t("stats.noSticks")}</p>`}
       <h3>${t("stats.scoreByRest")}</h3>
       ${scored

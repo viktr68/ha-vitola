@@ -1,6 +1,7 @@
 // Now smoking card (SPEC §9a): the smokes going now (§9d), with the time since
 // each was lit and the third being smoked. A row opens the smoke in the panel.
 
+import { shortTime } from "./climate-api";
 import { define } from "./define";
 import { html, css, nothing } from "lit";
 import { cigarPhotoId, type Hass, type Index, type Session } from "./api";
@@ -83,13 +84,11 @@ class VitolaNowSmokingCard extends VitolaCard<NowCardConfig> {
     if (!sessions.length) return html`<div class="muted">${t("card.nowNothing")}</div>`;
     const people = new Set(sessions.map((s) => s.smoked_by ?? "")).size > 1;
     const now = Date.now();
-    const language = this.hass.locale?.language || this.hass.language;
     return sessions.map((s) => {
       const open = () => navigate(this, { view: "smoke", id: s.id });
-      const lit = new Date(s.started_at);
       const facts = [
         people ? personName(this.hass, s.smoked_by) : "",
-        on(this._config.show_lit) ? t("card.nowLit", { time: lit.toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" }) }) : "",
+        on(this._config.show_lit) ? t("card.nowLit", { time: shortTime(this.hass, s.started_at) }) : "",
         on(this._config.show_third) ? t("card.nowThird", { third: enumLabel("third", thirdOf(s)) }) : "",
       ].filter(Boolean);
       return html`<div
@@ -104,7 +103,7 @@ class VitolaNowSmokingCard extends VitolaCard<NowCardConfig> {
           <div class="name">${cigarName(index.cigars.get(s.cigar_id))}</div>
           ${facts.length ? html`<div class="muted one">${facts.join(" · ")}</div>` : nothing}
         </div>
-        <span class="score">${elapsed(now - lit.getTime())}</span>
+        <span class="score">${elapsed(now - new Date(s.started_at).getTime())}</span>
       </div>`;
     });
   }

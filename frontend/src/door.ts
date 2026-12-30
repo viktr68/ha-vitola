@@ -3,6 +3,7 @@
 import type { Hass, Humidor } from "./api";
 import type { ClimatePeriod, ClimateStatus } from "./climate-api";
 import { t, type Key } from "./i18n/index.ts";
+import { numberText, profileOf, shortDayText } from "./profile.ts";
 import type { Recovery, Visit } from "./recovery";
 
 export interface DoorFigures {
@@ -53,17 +54,14 @@ export function doorText(
 ): string {
   const f = door.figures;
   if (!f) return t("door.noHistory", { entity: door.entity_id });
-  const lang = hass.locale?.language || hass.language;
   const late = new Date(f.data_from).getTime() - new Date(start).getTime() > 2 * 3_600_000;
   const span = late
-    ? t("door.spanSince", { date: new Date(f.data_from).toLocaleDateString(lang, { month: "short", day: "numeric" }) })
+    ? t("door.spanSince", { date: shortDayText(f.data_from, profileOf(hass)) })
     : t(PERIOD_WORDS[period]);
   if (!f.count) return t("door.notOpened", { span });
   const parts = [t("door.opened", { count: f.count, span })];
   if (f.days >= 2) {
-    const perDay = new Intl.NumberFormat(lang, { maximumFractionDigits: f.count / f.days < 10 ? 1 : 0 }).format(
-      f.count / f.days,
-    );
+    const perDay = numberText(f.count / f.days, f.count / f.days < 10 ? 1 : 0, profileOf(hass));
     parts.push(t("door.perDay", { perDay }));
   }
   if (f.longest_seconds > 0) parts.push(t("door.longest", { duration: durationText(f.longest_seconds) }));

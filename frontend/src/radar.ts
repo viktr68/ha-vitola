@@ -6,6 +6,7 @@
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing } from "lit";
 import { t } from "./i18n/index.ts";
+import { numberText } from "./profile.ts";
 
 export interface RadarSeries {
   /** Shown in the legend and the readout when there are two. */
@@ -27,7 +28,7 @@ export class VitolaRadar extends LitElement {
   };
   axes: string[] = [];
   series: RadarSeries[] = [];
-  format: (v: number) => string = (v) => String(Math.round(v * 100) / 100);
+  format: (v: number) => string = (v) => numberText(v);
   hint?: string;
   _width = 0;
   _sel: number | null = null;

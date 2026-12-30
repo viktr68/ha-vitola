@@ -20,6 +20,7 @@ import { goalText } from "./aging";
 import { cigarName, dateText, enumLabel, errorText, lengthText, money, t } from "./format";
 import { tMaybe } from "./i18n/index.ts";
 import { navigate } from "./nav";
+import { homeDay } from "./profile.ts";
 import { shared } from "./styles";
 
 type Cigar = CsvPreview["cigars"][number];
@@ -30,10 +31,6 @@ type BoxChoice = { humidorId: string | null; shelf: string | null; name: string 
 const MAX_MB = 5;
 /** Rows drawn at once; the rest are still imported as ticked. */
 const SHOWN = 300;
-
-function localDate(hass: Hass, iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: hass.config.time_zone }).format(new Date(iso));
-}
 
 const fieldLabel = (f: string): string => tMaybe(`csvImport.field_${f}`) ?? f;
 
@@ -164,8 +161,8 @@ export class VitolaCsvImportView extends LitElement {
       return this.index.stock(id) > 0 ? t("importer.alreadyStock", { cigar: cigarName(this.index.cigars.get(id)) }) : "";
     }
     if (!row.smoked_at) return "";
-    const day = localDate(this.hass, row.smoked_at);
-    const same = this.index.reviewsOf(id).some((r) => r.started_at && localDate(this.hass, r.started_at) === day);
+    const day = homeDay(this.hass, row.smoked_at);
+    const same = this.index.reviewsOf(id).some((r) => r.started_at && homeDay(this.hass, r.started_at) === day);
     return same ? t("importer.alreadyReview") : "";
   }
 

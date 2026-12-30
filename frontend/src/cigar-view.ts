@@ -7,6 +7,7 @@ import { climateApi, shortDate, startsLate, valueText, type PurchaseClimate } fr
 import { agingBadge, agingState, agingText, bestState, goalText } from "./aging";
 import { pace, paceText } from "./pace";
 import { cigarName, dateText, enumLabel, errorText, money, scoreText, sizeText, t } from "./format";
+import { numberText } from "./profile.ts";
 import { badgeStyles, earlierText, largeBadges } from "./score-badge";
 import { goneCard } from "./gone";
 import { back, navigate } from "./nav";
@@ -323,7 +324,7 @@ export class VitolaCigarView extends LitElement {
             <caption class="muted">${t("common.publishedHistory")}</caption>
             <tbody>
               ${history.map(
-                ({ r }) => html`<tr><td>${r.score}</td><td>${r.source}</td><td>${r.year ?? ""}</td></tr>`,
+                ({ r }) => html`<tr><td>${r.score == null ? "" : numberText(r.score)}</td><td>${r.source}</td><td>${r.year ?? ""}</td></tr>`,
               )}
             </tbody>
           </table>`

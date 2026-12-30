@@ -5,6 +5,7 @@ import type { DoorClimate } from "./door";
 import { unitText } from "./format.ts";
 import { t, type Key } from "./i18n/index.ts";
 import type { PausedTime, PauseReason } from "./pause.ts";
+import { numberText, profileOf, shortDayText, timeText } from "./profile.ts";
 
 export type ClimatePeriod = "24h" | "7d" | "30d" | "1y";
 export const CLIMATE_PERIODS: readonly ClimatePeriod[] = ["24h", "7d", "30d", "1y"];
@@ -110,21 +111,12 @@ export function runningLowText(h: Humidor, long = false): string {
 /** 68% (68 % where the language wants it) and 18.2°C as the live readings show them; other units after a space. */
 export function valueText(value: number | null | undefined, unit: string | null, places = 1): string {
   if (value == null || isNaN(value)) return "—";
-  const f = 10 ** places;
-  const n = Math.round(value * f) / f;
-  if (!unit) return String(n);
-  return `${n}${unitText(unit)}`;
+  return `${numberText(value, places)}${unit ? unitText(unit) : ""}`;
 }
 
-const lang = (hass: Hass) => hass.locale?.language || hass.language;
+export const shortDate = (hass: Hass, iso: string): string => shortDayText(iso, profileOf(hass));
 
-export function shortDate(hass: Hass, iso: string): string {
-  return new Date(iso).toLocaleDateString(lang(hass), { month: "short", day: "numeric" });
-}
-
-export function shortTime(hass: Hass, iso: string): string {
-  return new Date(iso).toLocaleTimeString(lang(hass), { hour: "numeric", minute: "2-digit" });
-}
+export const shortTime = (hass: Hass, iso: string): string => timeText(iso, profileOf(hass));
 
 /** Whether history starts noticeably after the period (or the purchase) does. */
 export function startsLate(dataFrom: string | undefined, start: string, slackHours = 2): boolean {

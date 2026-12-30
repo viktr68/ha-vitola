@@ -204,7 +204,7 @@ class VitolaHumidorCard extends LitElement {
           : nothing}
         ${temperature
           ? html`<div class="stat">
-              <span class="value">${isNaN(temperature.value) ? "—" : `${Math.round(temperature.value * 10) / 10}${temperature.unit}`}</span>
+              <span class="value">${isNaN(temperature.value) ? "—" : valueText(temperature.value, temperature.unit)}</span>
               <span class="muted">${t("card.temperature")}</span>
             </div>`
           : nothing}

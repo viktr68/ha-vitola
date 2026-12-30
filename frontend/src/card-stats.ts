@@ -5,12 +5,13 @@
 import { define } from "./define";
 import { html, css, nothing, type PropertyDeclarations } from "lit";
 import { api, type Index, type Stats, type StatsPeriod } from "./api";
-import { firstWhy, outWhy, scoreOnScale } from "./attention-text";
+import { firstWhy, outWhy } from "./attention-text";
 import { STATS_TILES, statsTiles, type StatsTile, type StatsTileConfig } from "./card-options.ts";
 import { cap, VitolaCard, VitolaCardEditor, errorOf, type BaseConfig } from "./card-base";
-import { cigarName, money, t } from "./format";
+import { cigarName, money, scoreOnScale, t } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { navigate, type Route } from "./nav";
+import { currencyText, numberText, profileOf } from "./profile.ts";
 
 interface StatsCardConfig extends BaseConfig, StatsTileConfig {
   period?: StatsPeriod;
@@ -124,9 +125,9 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
     const value = s.collection.value[0];
     const score = s.smoking.average_score;
     const all: Record<StatsTile, [string, string] | undefined> = {
-      sticks: [String(s.collection.sticks), t("card.statsSticks")],
-      cigars: [String(s.collection.cigars), t("card.statsCigars")],
-      smokes: [String(s.smoking.smokes), t(`card.statsSmokes_${this.period}`)],
+      sticks: [numberText(s.collection.sticks), t("card.statsSticks")],
+      cigars: [numberText(s.collection.cigars), t("card.statsCigars")],
+      smokes: [numberText(s.smoking.smokes), t(`card.statsSmokes_${this.period}`)],
       average: [score == null ? "–" : scoreOnScale(score, s.score_scale), t("card.statsAverage")],
       value: value ? [this.whole(value.amount, value.currency), t("card.statsValue")] : undefined,
     };
@@ -147,11 +148,7 @@ class VitolaStatsCard extends VitolaCard<StatsCardConfig> {
   /** "$1,460": the value without cents, so the tile stays short. */
   private whole(amount: number, currency: string): string {
     try {
-      return new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, {
-        style: "currency",
-        currency,
-        maximumFractionDigits: 0,
-      }).format(amount);
+      return currencyText(amount, currency, 0, profileOf(this.hass));
     } catch {
       return money(this.hass, Math.round(amount), currency);
     }

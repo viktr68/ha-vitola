@@ -6,10 +6,11 @@ import { LitElement, html, css, nothing } from "lit";
 import type { Hass, Index } from "./api";
 import { barRows, barStyles, type ChartPoint } from "./charts";
 import "./charts";
-import { cigarName, errorText, flavorLabel, round, t } from "./format";
+import { cigarName, errorText, flavorLabel, scoreOnScale, t } from "./format";
 import { gatheringApi, namesText, type User } from "./gathering-api";
 import type { Key } from "./i18n/index.ts";
 import { navigate } from "./nav";
+import { monthText, numberText } from "./profile.ts";
 import { segmented } from "./segmented";
 import { cardBlob, type CardShape, type CardStyle } from "./share-card";
 import { daysText } from "./stats-view";
@@ -115,22 +116,17 @@ export class VitolaYearView extends LitElement {
 
   // ----- formatting -----------------------------------------------------------
 
-  private get locale(): string {
-    return this.hass.locale?.language || this.hass.language;
-  }
-
   private score(v: number): string {
     const scale = this._data?.score_scale ?? 100;
-    const text = scale === 100 ? String(Math.round(v)) : this.number(round(v, 1));
-    return scale === 5 ? `${text} ★` : text;
+    return scoreOnScale(v, scale);
   }
 
   private number(n: number): string {
-    return new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(n);
+    return numberText(n, 1);
   }
 
   private month(m: number, style: "long" | "short" = "long"): string {
-    return new Date(2000, m - 1, 1).toLocaleDateString(this.locale, { month: style });
+    return monthText(m, style);
   }
 
   private person(p: YearPerson): string {
@@ -306,7 +302,7 @@ export class VitolaYearView extends LitElement {
 
       <section class="card">
         <h2>${t("year.perMonth")}</h2>
-        <vitola-chart kind="columns" .points=${months} .yFormat=${(n: number) => String(Math.round(n))}></vitola-chart>
+        <vitola-chart kind="columns" .points=${months} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
       </section>
 
       ${d.flavors?.length

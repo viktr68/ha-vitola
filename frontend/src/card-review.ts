@@ -6,7 +6,8 @@ import { html, nothing } from "lit";
 import { cigarPhotoId, type Index, type Review } from "./api";
 import { on } from "./card-options.ts";
 import { VitolaCard, VitolaCardEditor, type BaseConfig } from "./card-base";
-import { cigarName, t } from "./format";
+import { cigarName, dateText, t } from "./format";
+import { dayOf, profileOf } from "./profile.ts";
 import { badgeStyles, smallBadges } from "./score-badge";
 import { navigate, type Route } from "./nav";
 
@@ -73,8 +74,7 @@ class VitolaLastReviewCard extends VitolaCard<ReviewCardConfig> {
   private row(index: Index, r: Review) {
     const cigar = index.cigars.get(r.cigar_id ?? "");
     const open = () => navigate(this, { view: "review", id: r.id });
-    const lang = this.hass.locale?.language || this.hass.language;
-    const date = new Date(r.started_at).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
+    const date = dateText(this.hass, dayOf(r.started_at, profileOf(this.hass)));
     const place = r.place_id ? index.places.get(r.place_id)?.name : undefined;
     const summary = on(this._config.show_summary) ? r.summary.trim().split("\n")[0] : "";
     const facts = [on(this._config.show_date) ? date : "", on(this._config.show_place) ? place : ""].filter(Boolean);
