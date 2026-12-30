@@ -39,6 +39,8 @@ export default {
   remoteCheck: "Tillåt gästsidan på den externa adressen",
   remoteText:
     "Av: länken fungerar bara hemma. På: den som startar en gästsida kan välja att länken ska fungera från internet. Då ser alla som har länken menyn utan inloggning, tills sidan avslutas. Bara en administratör kan ändra det här.",
+  proxyText:
+    "Når du Home Assistant genom en egen proxy eller tunnel? Se då till att den skickar vidare besökarens adress. Annars ser alla ut att vara hemma, och länken fungerar från internet även när det här är av.",
   noRemote: "Home Assistant har ingen extern adress inställd, så det finns inget att använda än.",
 } satisfies Translated<typeof en>;
 

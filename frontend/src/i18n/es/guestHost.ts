@@ -39,6 +39,8 @@ export default {
   remoteCheck: "Permitir la página de invitados en la URL externa",
   remoteText:
     "Desactivado, el enlace solo funciona en casa. Activado, quien inicie una página de invitados puede elegir que el enlace funcione desde internet: cualquiera que lo tenga verá el menú sin iniciar sesión, hasta que la página termine. Solo un administrador puede cambiarlo.",
+  proxyText:
+    "Si accedes a Home Assistant a través de tu propio proxy o túnel, asegúrate de que transmite la dirección del visitante. Si no, todos parecen estar en casa y el enlace funciona desde internet aunque esto esté desactivado.",
   noRemote: "Home Assistant no tiene una URL externa configurada, así que aún no hay nada que usar.",
 } satisfies Translated<typeof en>;
 

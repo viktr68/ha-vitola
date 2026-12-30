@@ -40,6 +40,8 @@ export default {
   remoteCheck: "Gästeseite über die externe URL erlauben",
   remoteText:
     "Aus: Der Link funktioniert nur zu Hause. An: Wer eine Gästeseite startet, kann den Link auch aus dem Internet erreichbar machen. Dann sehen alle, die ihn haben, die Karte ohne Anmeldung, bis die Seite endet. Nur ein Administrator kann das ändern.",
+  proxyText:
+    "Wenn du Home Assistant über einen eigenen Proxy oder Tunnel erreichst, achte darauf, dass er die Adresse des Besuchers weitergibt. Sonst sieht es so aus, als wären alle zu Hause, und der Link funktioniert auch aus dem Internet, selbst wenn das hier aus ist.",
   noRemote: "In Home Assistant ist keine externe URL eingestellt, also gibt es noch nichts zu nutzen.",
 } satisfies Translated<typeof en>;
 
