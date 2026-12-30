@@ -36,5 +36,7 @@ export default {
   remoteCheck: "Allow the guest page on the remote address",
   remoteText:
     "Off, the link only works at home. On, whoever starts a guest page can choose to let its link work from the internet: anyone who has the link then sees the menu without a login, until the page ends. Only an admin can change this.",
+  proxyText:
+    "If you reach Home Assistant through your own proxy or tunnel, make sure it passes on the visitor's address. Otherwise everyone looks as if they were at home, and the link works from the internet even when this is off.",
   noRemote: "Home Assistant has no remote address set, so there is nothing to use yet.",
 };

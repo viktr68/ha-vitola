@@ -38,6 +38,8 @@ export default {
   remoteCheck: "Consenti la pagina degli ospiti sull'URL esterno",
   remoteText:
     "Se disattivato, il link funziona solo in casa. Se attivato, chi avvia una pagina degli ospiti può scegliere che il link funzioni anche da internet: chiunque lo abbia vede il menu senza accesso, finché la pagina non termina. Solo un amministratore può cambiarlo.",
+  proxyText:
+    "Se raggiungi Home Assistant tramite un tuo proxy o tunnel, assicurati che trasmetta l'indirizzo del visitatore. Altrimenti tutti sembrano essere in casa e il link funziona da internet anche se questa opzione è disattivata.",
   noRemote: "In Home Assistant non è impostato un URL esterno, quindi non c'è ancora nulla da usare.",
 } satisfies Translated<typeof en>;
 

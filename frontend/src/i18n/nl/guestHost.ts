@@ -40,6 +40,8 @@ export default {
   remoteCheck: "Sta de gastenpagina toe op de externe URL",
   remoteText:
     "Uit: de link werkt alleen thuis. Aan: wie een gastenpagina start, kan kiezen dat de link ook vanaf internet werkt. Iedereen met de link ziet dan de kaart zonder login, tot de pagina stopt. Alleen een beheerder kan dit wijzigen.",
+  proxyText:
+    "Bereik je Home Assistant via een eigen proxy of tunnel? Zorg dan dat die het adres van de bezoeker doorgeeft. Anders lijkt iedereen thuis te zijn en werkt de link ook vanaf internet, zelfs als dit uit staat.",
   noRemote: "In Home Assistant is geen externe URL ingesteld, dus er is nog niets te gebruiken.",
 } satisfies Translated<typeof en>;
 

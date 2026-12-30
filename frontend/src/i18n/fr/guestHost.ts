@@ -41,6 +41,8 @@ export default {
   remoteCheck: "Autoriser la page des invités sur l'URL externe",
   remoteText:
     "Désactivé, le lien ne fonctionne qu'à la maison. Activé, la personne qui démarre une page des invités peut choisir que le lien fonctionne depuis Internet : toute personne qui l'a voit alors la carte sans connexion, jusqu'à la fin de la page. Seul un administrateur peut changer ce réglage.",
+  proxyText:
+    "Si vous accédez à Home Assistant par votre propre proxy ou tunnel, vérifiez qu'il transmet l'adresse du visiteur. Sinon, tout le monde semble être à la maison et le lien fonctionne depuis Internet même si ce réglage est désactivé.",
   noRemote:
     "Aucune URL externe n'est définie dans Home Assistant ; il n'y a donc encore rien à utiliser.",
 } satisfies Translated<typeof en>;

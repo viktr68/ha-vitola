@@ -155,7 +155,8 @@ export class VitolaSettingsView extends LitElement {
               />
               ${t("guestHost.remoteCheck")}
             </label>
-            <p class="muted">${t("guestHost.remoteText")}</p>`
+            <p class="muted">${t("guestHost.remoteText")}</p>
+            <p class="muted">${t("guestHost.proxyText")}</p>`
         : nothing}
     </div>`;
   }
