@@ -2,7 +2,8 @@
 
 import type { Hass, Index, Review } from "./api";
 import type { StatsPeriod } from "./api";
-import { flavorGroupLabel, flavorLabel, language } from "./i18n/index.ts";
+import { flavorGroupLabel, flavorLabel } from "./i18n/index.ts";
+import { numberText, percentSign } from "./profile.ts";
 
 export interface PalateTag {
   /** The stored tag, lower-cased. */
@@ -39,8 +40,7 @@ export const palateApi = {
 };
 
 /** "34 %" in the current language. */
-export const percent = (share: number): string =>
-  new Intl.NumberFormat(language(), { style: "percent", maximumFractionDigits: 0 }).format(share);
+export const percent = (share: number): string => `${numberText(share * 100, 0)}${percentSign()}`;
 
 /** A tag as it shows: the wheel's translated, the user's own as first typed. */
 export function tagLabel(tag: PalateTag): string {

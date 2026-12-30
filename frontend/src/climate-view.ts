@@ -22,6 +22,7 @@ import { dateText, errorText, t } from "./format";
 import { navigate } from "./nav";
 import { leftOutText, pauseOf, pausesKey, steadyText } from "./pause";
 import { canPause } from "./pause-sheet";
+import { dayStart } from "./profile.ts";
 import { recoveryNotes, recoveryText } from "./recovery";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
@@ -153,7 +154,7 @@ export class VitolaClimateView extends LitElement {
         : nothing}
       ${changed
         ? html`<p class="muted small">
-            ${new Date(changed + "T00:00:00").getTime() >= new Date(climate.start).getTime()
+            ${dayStart(changed) >= new Date(climate.start).getTime()
               ? t("climate.humidificationChangedMarked", { date: dateText(this.hass, changed) })
               : t("climate.humidificationChanged", { date: dateText(this.hass, changed) })}
           </p>`
@@ -185,7 +186,6 @@ export class VitolaClimateView extends LitElement {
         .openings=${climate.door?.openings ?? []}
         .visits=${climate.door?.visits ?? []}
         .pauses=${climate.pauses ?? []}
-        .locale=${this.hass.locale?.language || this.hass.language}
         .color=${kind === "humidity" ? "var(--primary-color)" : "var(--warning-color, #ff9800)"}
         .label=${kind === "humidity"
           ? t("climate.graphLabelTarget", { min: climate.target.min, max: climate.target.max })

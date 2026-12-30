@@ -11,6 +11,8 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **It ends** when you end it, or by itself after 3, 6, 12 or 24 hours (12 unless you change it), and the link is dead from then on. It works only at home unless an admin allows the remote address in Settings. Many guest Wi-Fi networks can't reach Home Assistant, so try the link on yours first.
 - **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
 - **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
+- **Numbers, dates and times follow your Home Assistant profile.** Pick a 24-hour clock, a number format, a date format or the home's time zone in your profile, and Vitola's screens and cards now use it too, each person their own. Before, only the language counted. Pick a date format and full dates are in digits ("14/9/2025"); without one they stay as they were.
+- **Decimals in your language:** humidity, temperature, scores and lengths said "68.4 %" also in Swedish, Spanish, German, French, Dutch and Italian. Now "68,4 %".
 - **English percentages have no space, everywhere.** "More like this" and "Something like…" said "62 % alike", and a humidity pack was "Boveda 69 %"; now "62% alike" and "Boveda 69%". A supply you already saved keeps its name.
 
 ## 0.23.0

@@ -1,5 +1,6 @@
 // One review: score, when and where, conditions, thirds, photos.
 
+import { shortTime } from "./climate-api";
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { api, THIRDS, type Hass, type Index, type Review } from "./api";
@@ -131,7 +132,7 @@ export class VitolaReviewView extends LitElement {
               ];
               const from = name === "second" ? r.live?.second_at : name === "final" ? r.live?.final_at : null;
               return html`<div class="third">
-                <h3>${thirdTitle(name)}${from ? html` <span class="since">· ${t("review.thirdFrom", { time: new Date(from).toLocaleTimeString(this.hass.locale?.language || this.hass.language, { hour: "numeric", minute: "2-digit" }) })}</span>` : nothing}</h3>
+                <h3>${thirdTitle(name)}${from ? html` <span class="since">· ${t("review.thirdFrom", { time: shortTime(this.hass, from) })}</span>` : nothing}</h3>
                 <div class="flavors">
                   ${[...third.flavors]
                     .sort((a, b) => b.intensity - a.intensity)

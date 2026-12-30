@@ -17,6 +17,7 @@ import {
   type LengthUnit,
   type PauseReason,
 } from "./pause";
+import { localInputTime } from "./profile.ts";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -86,7 +87,7 @@ export class VitolaPause extends LitElement {
   }
 
   private lengthMs(): number {
-    if (this._unit === "until") return new Date(this._until).getTime() - Date.now();
+    if (this._unit === "until") return localInputTime(this._until) - Date.now();
     return parseFloat(this._n.replace(",", ".")) * (this._unit === "days" ? 86_400_000 : 3_600_000);
   }
 

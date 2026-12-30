@@ -5,6 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing } from "lit";
 import { t } from "./i18n/index.ts";
+import { numberText } from "./profile.ts";
 
 export interface ChartPoint {
   /** Short axis label ("Mar"). */
@@ -36,10 +37,10 @@ export function niceMax(value: number): number {
 
 const compact = (n: number): string =>
   Math.abs(n) >= 10_000
-    ? `${Math.round(n / 1000)}k`
+    ? `${numberText(n / 1000, 0)}k`
     : Math.abs(n) >= 1000
-      ? `${Math.round(n / 100) / 10}k`
-      : String(Math.round(n * 10) / 10);
+      ? `${numberText(n / 1000, 1)}k`
+      : numberText(n, 1);
 
 export class VitolaChart extends LitElement {
   static properties = {

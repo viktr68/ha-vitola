@@ -3,13 +3,7 @@
 
 import type { Hass, RunningOut, SmokeFirst } from "./api";
 import { spanText } from "./aging";
-import { dateText, t } from "./format";
-
-/** An average already on the user's scale: "92", "9.2", "4.6 ★". */
-export function scoreOnScale(score: number, scale: number): string {
-  const value = scale === 100 ? String(Math.round(score)) : String(Math.round(score * 10) / 10);
-  return scale === 5 ? `${value} ★` : value;
-}
+import { dateText, scoreOnScale, t } from "./format";
 
 export function firstWhy(hass: Hass, i: SmokeFirst): string {
   const left = t("pace.sticksLeft", { count: i.sticks });

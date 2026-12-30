@@ -6,6 +6,7 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { cigarSvg, frameFor } from "./cigar-shape.ts";
 import type { MenuData, MenuEntry } from "./guest-picker.ts";
 import { t, tMaybe } from "./i18n/index.ts";
+import { numberText } from "./profile.ts";
 
 export const ENTRY_CSS = `
 .brand { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
@@ -27,12 +28,10 @@ export const plainSvg = (svg: string): string =>
       .join(""),
   );
 
-const round = (n: number, places: number): number => Math.round(n * 10 ** places) / 10 ** places;
-
 export function sizeLine(entry: MenuEntry, inches: boolean): string {
   const { length_mm: length, ring_gauge: gauge } = entry;
   return [
-    length == null ? "" : inches ? `${round(length / 25.4, 2)}″` : `${round(length, 0)} mm`,
+    length == null ? "" : inches ? `${numberText(length / 25.4, 2)}″` : `${numberText(length, 0)} mm`,
     gauge == null ? "" : t("guestMenu.ring", { gauge }),
   ]
     .filter(Boolean)
@@ -43,15 +42,15 @@ export const strengthName = (strength: string | null): string => (strength ? (tM
 
 /** 0–100 on the household's scale: "92", "9.2", "4.5 ★". */
 export function scoreLine(score: number, scale: string): string {
-  const value = round((score * Number(scale)) / 100, scale === "100" ? 0 : 1);
-  return scale === "5" ? `${value} ★` : String(value);
+  const value = numberText((score * Number(scale)) / 100, scale === "100" ? 0 : 1);
+  return scale === "5" ? `${value} ★` : value;
 }
 
 function scores(entry: MenuEntry, data: MenuData): string {
   const p = entry.published;
   return [
     entry.score == null ? "" : t("guestMenu.ourScore", { score: scoreLine(entry.score, data.score_scale) }),
-    p ? [`${p.source || t("guestMenu.published")} ${p.score}`, p.year ? `(${p.year})` : ""].filter(Boolean).join(" ") : "",
+    p ? [`${p.source || t("guestMenu.published")} ${numberText(p.score)}`, p.year ? `(${p.year})` : ""].filter(Boolean).join(" ") : "",
   ]
     .filter(Boolean)
     .join(" · ");

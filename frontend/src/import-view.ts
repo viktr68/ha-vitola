@@ -8,16 +8,12 @@ import { SHAPES } from "./cigar-fields";
 import { goalText } from "./aging";
 import { cigarName, dateText, enumLabel, errorText, lengthText, money, t } from "./format";
 import { navigate } from "./nav";
+import { homeDay, numberText } from "./profile.ts";
 import { shared } from "./styles";
 
 type Cigar = ImportPreview["cigars"][number];
 type CigarChoice = { cigarId: string | null; brand: string; line: string; vitolaName: string; shape: string | null };
 type BoxChoice = { humidorId: string | null; shelf: string | null };
-
-/** YYYY-MM-DD of a moment in HA's time zone. */
-function localDate(hass: Hass, iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: hass.config.time_zone }).format(new Date(iso));
-}
 
 export class VitolaImportView extends LitElement {
   static properties = {
@@ -104,8 +100,8 @@ export class VitolaImportView extends LitElement {
   private smokeReason(row: ImportPreview["smokes"][number]): string {
     const id = this._cigars[row.cigar]?.cigarId;
     if (!id || !row.smoked_at) return "";
-    const day = localDate(this.hass, row.smoked_at);
-    const same = this.index.reviewsOf(id).some((r) => r.started_at && localDate(this.hass, r.started_at) === day);
+    const day = homeDay(this.hass, row.smoked_at);
+    const same = this.index.reviewsOf(id).some((r) => r.started_at && homeDay(this.hass, r.started_at) === day);
     return same ? t("importer.alreadyReview") : "";
   }
 
@@ -331,7 +327,7 @@ export class VitolaImportView extends LitElement {
         ${p.smokes.map((r) =>
           this.tickRow(r.key, this.smokeReason(r), false, html`
             <span class="grow">${r.name}</span>
-            <span class="muted">${r.smoked_on ? dateText(this.hass, r.smoked_on) : ""}${r.score != null ? ` · ${r.score}` : ""}${r.photos ? ` · ${t("importer.photo")}` : ""}</span>
+            <span class="muted">${r.smoked_on ? dateText(this.hass, r.smoked_on) : ""}${r.score != null ? ` · ${numberText(r.score)}` : ""}${r.photos ? ` · ${t("importer.photo")}` : ""}</span>
           `),
         )}
       </div>

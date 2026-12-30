@@ -7,6 +7,7 @@ import { api, type Hass, type Index, type StatsCalendar, type StatsPeriod } from
 import { calendarGrid, firstWeekday, level } from "./calendar-grid";
 import { cigarName, dateText, errorText, scoreText, t } from "./format";
 import { navigate } from "./nav";
+import { monthText, weekdayText } from "./profile.ts";
 import { segmented } from "./segmented";
 import { shared } from "./styles";
 
@@ -114,18 +115,15 @@ export class VitolaSmokeCalendar extends LitElement {
     const cell = step - gap;
     const height = TOP + 7 * step;
     const y = (row: number) => TOP + row * step;
-    const monthName = (yr: number, m: number) => new Date(yr, m - 1, 1).toLocaleDateString(this.locale, { month: "short" });
-    // 1 January 2024 was a Monday, so day `wd` (1 = Monday) of that week names it.
-    const dayName = (wd: number) => new Date(2024, 0, wd).toLocaleDateString(this.locale, { weekday: "short" });
     return html`<div class="grid">
       <svg class="weekdays" width=${LEFT} height=${height} aria-hidden="true">
         ${g.rows.map((wd, r) =>
-          r % 2 === 1 ? nothing : svg`<text class="label" x="0" y=${y(r) + cell - 2}>${dayName(wd)}</text>`,
+          r % 2 === 1 ? nothing : svg`<text class="label" x="0" y=${y(r) + cell - 2}>${weekdayText(wd)}</text>`,
         )}
       </svg>
       <div class="scroll">
         <svg width=${g.weeks * step} height=${height} role="group" aria-label=${t("smokeCalendar.title")}>
-          ${g.months.map((m) => svg`<text class="label" x=${m.col * step} y=${TOP - 5}>${monthName(m.year, m.month)}</text>`)}
+          ${g.months.map((m) => svg`<text class="label" x=${m.col * step} y=${TOP - 5}>${monthText(m.month)}</text>`)}
           ${g.days.map((d) => {
             const count = cal.days[d.date]?.length ?? 0;
             const title = t("smokeCalendar.dayTitle", { date: dateText(this.hass, d.date), smokes: t("stats.smokes", { count }) });

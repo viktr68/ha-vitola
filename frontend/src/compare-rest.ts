@@ -3,6 +3,7 @@
 
 import type { Flavor, Purchase, Review, Third } from "./api";
 import { restingSince } from "./format.ts";
+import { dayOf } from "./profile.ts";
 
 export interface RestColumn {
   review: Review;
@@ -13,13 +14,10 @@ export interface RestColumn {
 }
 
 const DAY = 86_400_000;
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The local calendar date (YYYY-MM-DD) of a stored UTC time. */
 export function localDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return dayOf(iso) || iso.slice(0, 10);
 }
 
 /** Whole days from one date (YYYY-MM-DD) to another, never below 0. */

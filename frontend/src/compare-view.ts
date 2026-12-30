@@ -5,7 +5,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing, type TemplateResult } from "lit";
 import { THIRDS, type Hass, type Index, type ThirdName } from "./api";
 import { spanText } from "./aging";
-import { dateText, enumLabel, flavorLabel, round, scoreText, scoreToScale, t } from "./format";
+import { dateText, enumLabel, flavorLabel, scoreNumber, scoreText, scoreToScale, t } from "./format";
 import { firstLine, localDate, restColumns, reviewers, scorePoints, topFlavors, type RestColumn } from "./compare-rest.ts";
 import { gatheringApi, userName, type User } from "./gathering-api";
 import { navigate } from "./nav";
@@ -101,7 +101,7 @@ export class VitolaCompareView extends LitElement {
         .xFormat=${(n: number) => t("stats.daysShort", { count: Math.round(n) })}
         .yMin=${lo}
         .yMax=${scale}
-        .yFormat=${(n: number) => String(round(n, scale === 100 ? 0 : 1))}
+        .yFormat=${(n: number) => scoreNumber(n, scale)}
       ></vitola-chart>`;
   }
 

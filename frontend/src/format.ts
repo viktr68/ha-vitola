@@ -1,7 +1,9 @@
 import type { Cigar, Condition, Hass, Purchase, Settings } from "./api";
-import { enumLabel, language, prettify, t, type Key } from "./i18n/index.ts";
+import { enumLabel, prettify, t, type Key } from "./i18n/index.ts";
+import { currencyText, dayStart, dayText, dayTimeText, numberText, percentSign, profileOf, today } from "./profile.ts";
 
 export { errorText, messageText, textOf, whyText } from "./i18n/messages.ts";
+export { fromLocalInput, percentSign, toLocalInput, today } from "./profile.ts";
 export { enumLabel, flavorLabel, flavorGroupLabel, setLanguage, t } from "./i18n/index.ts";
 
 export const cigarName = (c: Cigar | undefined): string =>
@@ -28,7 +30,7 @@ export function lengthFromInput(raw: string, inches: boolean): number | null {
 
 export function lengthText(hass: Hass, settings: Settings, mm: number | null): string {
   if (mm == null) return "";
-  return usesInches(hass, settings) ? `${round(mm / 25.4, 2)}″` : `${round(mm, 0)} mm`;
+  return usesInches(hass, settings) ? `${numberText(mm / 25.4, 2)}″` : `${numberText(mm, 0)} mm`;
 }
 
 export function sizeText(hass: Hass, settings: Settings, c: Cigar): string {
@@ -47,8 +49,7 @@ export function restingSince(p: Purchase): string {
 
 /** "resting 14 months", "resting 3 weeks", "resting 2 days" */
 export function restingText(p: Purchase): string {
-  const since = new Date(restingSince(p) + "T00:00:00");
-  const days = Math.max(0, Math.floor((Date.now() - since.getTime()) / 86_400_000));
+  const days = Math.max(0, Math.round((dayStart(today()) - dayStart(restingSince(p))) / 86_400_000));
   if (days >= 365 * 2) return t("common.restingYears", { count: Math.floor(days / 365) });
   if (days >= 60) return t("common.restingMonths", { count: Math.floor(days / 30.44) });
   if (days >= 14) return t("common.restingWeeks", { count: Math.floor(days / 7) });
@@ -59,29 +60,14 @@ export function restingText(p: Purchase): string {
 export function money(hass: Hass, amount: number | null, currency: string | null): string {
   if (amount == null) return "";
   try {
-    return new Intl.NumberFormat(hass.locale?.language || hass.language, {
-      style: "currency",
-      currency: currency || hass.config.currency || "USD",
-    }).format(amount);
+    return currencyText(amount, currency || hass.config.currency || "USD", undefined, profileOf(hass));
   } catch {
-    return `${amount} ${currency ?? ""}`.trim();
+    return `${numberText(amount, 2, profileOf(hass))} ${currency ?? ""}`.trim();
   }
 }
 
-export function dateText(hass: Hass, iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso + "T00:00:00").toLocaleDateString(hass.locale?.language || hass.language, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-export const today = (): string => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+/** A stored calendar day (YYYY-MM-DD): "Sep 14, 2025". */
+export const dateText = (hass: Hass, day: string | null): string => (day ? dayText(day, profileOf(hass)) : "");
 
 export const domainOf = (url: string): string | null => {
   try {
@@ -95,9 +81,15 @@ export const domainOf = (url: string): string | null => {
 export function scoreText(settings: Settings, score: number | null | undefined): string {
   if (score == null) return "";
   const scale = Number(settings.score_scale);
-  const value = round((score * scale) / 100, scale === 100 ? 0 : 1);
-  return scale === 5 ? `${value} ★` : String(value);
+  return scoreOnScale((score * scale) / 100, scale);
 }
+
+/** A score already on the user's scale, without its star: "92", "9.2", "4.5". */
+export const scoreNumber = (value: number, scale: number): string => numberText(value, scale === 100 ? 0 : 1);
+
+/** A score already on the user's scale: "92", "9.2", "4.5 ★". */
+export const scoreOnScale = (value: number, scale: number): string =>
+  scale === 5 ? `${scoreNumber(value, scale)} ★` : scoreNumber(value, scale);
 
 export const scoreToScale = (settings: Settings, score: number | null): number | null =>
   score == null ? null : round((score * Number(settings.score_scale)) / 100, 1);
@@ -105,27 +97,8 @@ export const scoreToScale = (settings: Settings, score: number | null): number |
 export const scoreFromScale = (settings: Settings, value: number | null): number | null =>
   value == null ? null : (value * 100) / Number(settings.score_scale);
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** ISO (UTC) -> value for <input type="datetime-local"> in the browser's time zone. */
-export function toLocalInput(iso: string | null): string {
-  const d = iso ? new Date(iso) : new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** <input type="datetime-local"> value -> ISO with time zone. */
-export const fromLocalInput = (value: string): string => new Date(value).toISOString();
-
-export function dateTimeText(hass: Hass, iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString(hass.locale?.language || hass.language, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+/** A stored moment: "Sep 14, 2025, 8:15 PM". */
+export const dateTimeText = (hass: Hass, iso: string | null): string => (iso ? dayTimeText(iso, profileOf(hass)) : "");
 
 const CONDITION_KEYS: Record<string, Key> = {
   temperature: "common.conditionTemperature",
@@ -146,14 +119,6 @@ export const CONDITION_ORDER = Object.keys(CONDITION_KEYS);
 /** A condition's name ("Dew point"). */
 export const conditionLabel = (key: string): string => (CONDITION_KEYS[key] ? t(CONDITION_KEYS[key]) : prettify(key));
 
-/** The percent sign as the texts' language writes it after a number: "%", or " %" (French, German, Spanish, Swedish). */
-export const percentSign = (): string =>
-  new Intl.NumberFormat(language(), { style: "percent" })
-    .formatToParts(0)
-    .filter((part) => part.type === "literal" || part.type === "percentSign")
-    .map((part) => part.value)
-    .join("");
-
 /** A unit as it follows a number: "%" as the language writes it, "°C" close to it, others after a space. */
 export const unitText = (unit: string): string =>
   unit === "%" ? percentSign() : unit.startsWith("°") ? unit : ` ${unit}`;
@@ -161,7 +126,8 @@ export const unitText = (unit: string): string =>
 export function conditionText(key: string, c: Condition): string {
   if (c.value == null || c.value === "") return "";
   if (key === "condition") return enumLabel("weather", String(c.value));
-  let text = `${c.value}${c.unit ? unitText(c.unit) : ""}`;
-  if (c.min != null && c.max != null && c.min !== c.max) text += ` (${c.min}–${c.max})`;
+  const shown = (v: string | number): string => (typeof v === "number" ? numberText(v) : v);
+  let text = `${shown(c.value)}${c.unit ? unitText(c.unit) : ""}`;
+  if (c.min != null && c.max != null && c.min !== c.max) text += ` (${shown(c.min)}–${shown(c.max)})`;
   return text;
 }

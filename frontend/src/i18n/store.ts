@@ -2,6 +2,7 @@
 // i18n code but share elements (whichever bundle loads first defines them), so the texts and the current
 // language live on globalThis: an element finds them whichever bundle fetched them.
 
+import type { Profile } from "../profile.ts";
 import type { Area } from "./types.ts";
 
 export interface Texts {
@@ -15,6 +16,8 @@ export interface Texts {
 interface Store {
   language: string;
   texts: Record<string, Texts>;
+  /** How this user writes numbers, dates and times (profile.ts). */
+  profile?: Profile;
 }
 
 const shared = globalThis as unknown as { __vitolaI18n?: Store };

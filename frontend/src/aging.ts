@@ -5,6 +5,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import type { Cigar, Hass, Purchase, Settings, WindowUnit } from "./api";
 import { dateText, enumLabel, restingText, t } from "./format.ts";
 import type { Key } from "./i18n/index.ts";
+import { dayOf } from "./profile.ts";
 
 export const GOAL_UNITS = ["days", "weeks", "months"] as const;
 export type GoalUnit = (typeof GOAL_UNITS)[number];
@@ -26,7 +27,7 @@ const parse = (iso: string): Date => new Date(iso + "T00:00:00");
 const iso = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const daysBetween = (a: Date, b: Date): number => Math.round((b.getTime() - a.getTime()) / DAY);
-const today = (): Date => parse(iso(new Date()));
+const today = (): Date => parse(dayOf(Date.now()));
 
 /** start + goal. Months are calendar months, clamped to the month's end. */
 export function addGoal(start: Date, amount: number, unit: string): Date {

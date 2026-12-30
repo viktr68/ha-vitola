@@ -9,6 +9,7 @@
 // Each bundle registers the English areas it uses first thing (panel.ts, cards.ts) and fetches the user's
 // language when it is another one (load.ts).
 
+import { followProfile, languageTag, numberText, profileOf, type ProfileSource } from "../profile.ts";
 import type { en } from "./en/index.ts";
 import { CODES } from "./languages.ts";
 import type { Loader } from "./load.ts";
@@ -43,15 +44,19 @@ export function loadWith(l: Loader): void {
 }
 
 /**
- * Follow Home Assistant's language for this user. Returns a promise while that language's file is on
+ * Follow Home Assistant's language and the profile's number, date and time settings for this user. Returns a promise while that language's file is on
  * the way; an element waits for it before drawing (`scheduleUpdate`), so no English flashes by.
  */
-export function setLanguage(hass: { locale?: { language?: string }; language?: string } | undefined): Promise<void> | undefined {
-  return hass ? setLanguageCode(hass.locale?.language || hass.language) : undefined;
+export function setLanguage(hass: ProfileSource | undefined): Promise<void> | undefined {
+  if (!hass) return undefined;
+  const wait = setLanguageCode(hass.locale?.language || hass.language);
+  followProfile(profileOf(hass));
+  return wait;
 }
 
 export function setLanguageCode(tag: string | null | undefined): Promise<void> | undefined {
   const lang = pickLanguage(tag);
+  followProfile({ language: languageTag(tag) });
   if (loader) return loader.use(lang);
   store.language = lang;
   return undefined;
@@ -66,11 +71,15 @@ function find(lang: string, key: string): Text | undefined {
   return store.texts[lang]?.areas[key.slice(0, dot)]?.[key.slice(dot + 1)];
 }
 
+/** A param as it reads in a sentence: a number the profile's way, but a year as it is ("2026", not "2,026"). */
+export const paramText = (name: string, value: string | number): string =>
+  typeof value === "number" && name !== "year" ? numberText(value) : String(value);
+
 function fill(text: string, params?: Params): string {
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = params[name];
-    return value == null ? whole : String(value);
+    return value == null ? whole : paramText(name, value);
   });
 }
 

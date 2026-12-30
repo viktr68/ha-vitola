@@ -5,7 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, css, nothing } from "lit";
 import { THIRDS, type Hass, type Index, type Review } from "./api";
-import { cigarName, conditionText, dateText, enumLabel, errorText, flavorLabel, round, sizeText, t } from "./format";
+import { cigarName, conditionText, dateText, enumLabel, errorText, flavorLabel, scoreNumber, sizeText, t } from "./format";
 import type { Key } from "./i18n/index.ts";
 import { photoUrl } from "./photos";
 import { segmented } from "./segmented";
@@ -152,7 +152,7 @@ export class VitolaShareView extends LitElement {
     const scale = Number(this.index.settings.score_scale);
     return {
       scale: scale === 5 ? "★ / 5" : `/ ${scale}`,
-      score: (s) => (s == null ? "" : String(round((s * scale) / 100, scale === 100 ? 0 : 1))),
+      score: (s) => (s == null ? "" : scoreNumber((s * scale) / 100, scale)),
     };
   }
 

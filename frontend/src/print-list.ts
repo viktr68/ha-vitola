@@ -7,6 +7,7 @@ import type { Cigar, Hass, Holding, Index, Purchase } from "./api";
 import { cigarSvg, frameFor, type CigarSize } from "./cigar-shape";
 import { cigarName, dateText, enumLabel, money, restingSince, scoreText, sizeText, t } from "./format";
 import { language, type Key } from "./i18n/index.ts";
+import { dayOf, dayStart } from "./profile.ts";
 import { spotText } from "./spot";
 
 export type Grouping = "location" | "brand" | "menu";
@@ -129,7 +130,7 @@ const cigarCount = (n: number) => t("print.cigarKinds", { count: n });
 
 /** "14 months" for a date, the same steps as the cigar page's "resting 14 months". */
 export function restedFor(since: string, now = Date.now()): string {
-  const days = Math.max(0, Math.floor((now - new Date(since + "T00:00:00").getTime()) / 86_400_000));
+  const days = Math.max(0, Math.round((dayStart(dayOf(now)) - dayStart(since)) / 86_400_000));
   if (days >= 365 * 2) return t("print.restedYears", { count: Math.floor(days / 365) });
   if (days >= 60) return t("print.restedMonths", { count: Math.floor(days / 30.44) });
   if (days >= 14) return t("print.restedWeeks", { count: Math.floor(days / 7) });
@@ -272,7 +273,7 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
   }
   return {
     title: o.title.trim() || defaultTitle(o.grouping),
-    dateLine: o.dateLine ? dateText(hass, isoDay(now)) : "",
+    dateLine: o.dateLine ? dateText(hass, dayOf(now)) : "",
     grouping: o.grouping,
     columns,
     groups,
@@ -285,11 +286,6 @@ export function buildPrintList(hass: Hass, index: Index, o: PrintOptions, now = 
   };
 }
 
-function isoDay(ms: number): string {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ESC[c]);

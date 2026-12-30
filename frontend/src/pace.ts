@@ -4,14 +4,13 @@
 import type { VitolaData } from "./api";
 import { restStart, spanText } from "./aging.ts";
 import { t } from "./format.ts";
+import { dayOf } from "./profile.ts";
 
 /** Smokes are counted over the last 12 months, or since the cigar's first stock, at least 30 days. */
 const PACE_DAYS = 365;
 const MIN_PACE_DAYS = 30;
 const DAY = 86_400_000;
 
-const localIso = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dayNumber = (iso: string): number => Math.round(new Date(iso + "T00:00:00").getTime() / DAY);
 
 export interface Pace {
@@ -27,7 +26,7 @@ export function pace(
   cigarId: string,
   now: Date = new Date(),
 ): Pace {
-  const today = dayNumber(localIso(now));
+  const today = dayNumber(dayOf(now));
   const purchases = data.purchases.filter((p) => p.cigar_id === cigarId);
   const ids = new Set(purchases.map((p) => p.id));
   const sticks = data.holdings.filter((h) => ids.has(h.purchase_id)).reduce((n, h) => n + h.quantity, 0);
@@ -40,7 +39,7 @@ export function pace(
     if (r.cigar_id !== cigarId || !r.purchase_id) return false;
     const when = r.started_at || r.created_at;
     if (!when) return false;
-    const day = dayNumber(when.length === 10 ? when : localIso(new Date(when)));
+    const day = dayNumber(when.length === 10 ? when : dayOf(when));
     return day > today - spanDays && day <= today;
   }).length;
   const daysLeft = smokes && sticks ? Math.round((sticks * spanDays) / smokes) : null;

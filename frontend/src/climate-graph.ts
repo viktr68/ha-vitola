@@ -13,6 +13,7 @@ import type { ClimatePeriod, ClimatePoint } from "./climate-api";
 import { valueText } from "./climate-api";
 import { enumLabel, t } from "./i18n/index.ts";
 import { reasonWord, type PauseReason } from "./pause";
+import { dayStart, fromWallClock, hourText, momentText, shortDayText, wallClock } from "./profile.ts";
 import { openingNear, visitOf, visitText, type Visit } from "./recovery";
 
 const HEIGHT = 180;
@@ -46,7 +47,6 @@ export class VitolaClimateGraph extends LitElement {
     openings: { attribute: false },
     visits: { attribute: false },
     pauses: { attribute: false },
-    locale: { attribute: false },
     color: { attribute: false },
     label: { attribute: false },
     heading: { attribute: false },
@@ -68,7 +68,6 @@ export class VitolaClimateGraph extends LitElement {
   visits: Visit[] = [];
   /** Stretches the humidor's alerts were paused, [from ms, until ms, reason] (SPEC §13.2). */
   pauses: [number, number, PauseReason][] = [];
-  locale = "en";
   color = "var(--primary-color)";
   label = "";
   /** What the graph shows, for screen readers. */
@@ -153,7 +152,7 @@ export class VitolaClimateGraph extends LitElement {
     const yTicks: number[] = [];
     for (let v = lo; v <= hi + 1e-9; v += step) yTicks.push(Math.round(v * 100) / 100);
     const xTicks = this.xTicks(t0, t1);
-    const markerT = this.marker ? new Date(this.marker + "T00:00:00").getTime() : NaN;
+    const markerT = this.marker ? dayStart(this.marker) : NaN;
     const picked = this._picked != null ? pts[this._picked] : null;
     const opening = picked && this._opening;
     const visit = opening && visitOf(this.visits, opening);
@@ -248,45 +247,39 @@ export class VitolaClimateGraph extends LitElement {
     this._picked = nearest(this._opening ? this._opening[0] - step / 2 : t);
   }
 
-  private when(t: number): string {
-    const d = new Date(t);
-    if (this.period === "1y") return d.toLocaleDateString(this.locale, { month: "short", day: "numeric" });
-    return d.toLocaleString(this.locale, {
-      weekday: this.period === "30d" ? undefined : "short",
-      month: this.period === "30d" ? "short" : undefined,
-      day: this.period === "30d" ? "numeric" : undefined,
-      hour: "numeric",
-      minute: "2-digit",
-    });
+  private when(at: number): string {
+    if (this.period === "1y") return shortDayText(at);
+    const day: Intl.DateTimeFormatOptions = this.period === "30d" ? { month: "short", day: "numeric" } : { weekday: "short" };
+    return momentText(at, { ...day, hour: "numeric", minute: "2-digit" });
   }
 
+  /** Where the axis is marked: every 6 hours, or at midnight every day, week or month, by the profile's clock. */
   private xTicks(t0: number, t1: number): [number, string][] {
     const out: [number, string][] = [];
-    const d = new Date(t0);
-    const fmt = (opts: Intl.DateTimeFormatOptions) => (t: number) => new Date(t).toLocaleString(this.locale, opts);
+    // The wall clock's reading, stepped as if it were UTC, so a change of the clocks moves no mark.
+    const d = new Date(wallClock(t0));
     let label: (t: number) => string;
-    let next: (d: Date) => void;
+    let next: () => void;
     if (this.period === "24h") {
-      d.setMinutes(0, 0, 0);
-      d.setHours(Math.ceil(d.getHours() / 6) * 6);
-      label = fmt({ hour: "numeric" });
-      next = (d) => d.setHours(d.getHours() + 6);
+      d.setUTCHours(Math.ceil(d.getUTCHours() / 6) * 6, 0, 0, 0);
+      label = hourText;
+      next = () => d.setUTCHours(d.getUTCHours() + 6);
     } else if (this.period === "7d") {
-      d.setHours(24, 0, 0, 0);
-      label = fmt({ weekday: "short" });
-      next = (d) => d.setDate(d.getDate() + 1);
+      d.setUTCHours(24, 0, 0, 0);
+      label = (t) => momentText(t, { weekday: "short" });
+      next = () => d.setUTCDate(d.getUTCDate() + 1);
     } else if (this.period === "30d") {
-      d.setHours(24, 0, 0, 0);
-      label = fmt({ month: "short", day: "numeric" });
-      next = (d) => d.setDate(d.getDate() + 7);
+      d.setUTCHours(24, 0, 0, 0);
+      label = shortDayText;
+      next = () => d.setUTCDate(d.getUTCDate() + 7);
     } else {
-      d.setHours(0, 0, 0, 0);
-      d.setDate(1);
-      d.setMonth(d.getMonth() + 1);
-      label = fmt({ month: "short" });
-      next = (d) => d.setMonth(d.getMonth() + (this._width < 500 ? 2 : 1));
+      d.setUTCHours(0, 0, 0, 0);
+      d.setUTCDate(1);
+      d.setUTCMonth(d.getUTCMonth() + 1);
+      label = (t) => momentText(t, { month: "short" });
+      next = () => d.setUTCMonth(d.getUTCMonth() + (this._width < 500 ? 2 : 1));
     }
-    for (; d.getTime() < t1; next(d)) if (d.getTime() > t0) out.push([d.getTime(), label(d.getTime())]);
+    for (let at = fromWallClock(d.getTime()); at < t1; next(), at = fromWallClock(d.getTime())) if (at > t0) out.push([at, label(at)]);
     return out;
   }
 
