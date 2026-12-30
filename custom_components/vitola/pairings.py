@@ -23,6 +23,8 @@ FAMILIES = ("spirits", "wine", "beer", "cocktails", NO_ALCOHOL)
 
 OTHER = "other"
 SPARKLING_WATER = "sparkling_water"
+ALCOHOL_FREE_BEER = "alcohol_free_beer"
+ALCOHOL_FREE_COCKTAIL = "alcohol_free_cocktail"
 # Never suggested: water is in the fixed line under every suggestion, "other" says nothing.
 NEVER_SUGGESTED = (SPARKLING_WATER, OTHER)
 
@@ -114,7 +116,7 @@ KINDS: dict[str, Kind] = {
     )),
     "ale": Kind("beer", 3, ("sweet", "fruit", "spice"), (BUBBLES,), branch="beer", words=(
         "ale", "brown ale", "amber ale", "red ale", "scotch ale", "belgian ale", "dubbel", "tripel", "quadrupel",
-        "trappist", "trappiste", "barley wine", "barleywine", "bock", "doppelbock",
+        "trappist", "trappiste", "barley wine", "barleywine", "bock", "doppelbock", "sour beer", "sour ale",
     )),
     "stout": Kind("beer", 4, ("roast", "sweet", "cream"), branch="beer", words=("stout", "porter", "imperial stout")),
     "ipa": Kind("beer", 3, ("fruit", "floral_herbal"), (BITTER,), branch="beer", words=(
@@ -123,15 +125,18 @@ KINDS: dict[str, Kind] = {
     # Cocktails
     "strong_cocktail": Kind("cocktails", 4, ("sweet", "spice"), (SWEET,), strong=True, branch="cocktails", words=(
         "old fashioned", "negroni", "manhattan", "sazerac", "boulevardier", "martini", "espresso martini",
-        "godfather", "rusty nail", "cocktail", "coctel", "cocktails", "daiquiri", "whisky sour", "whiskey sour",
-        "sidecar", "vieux carre", "rum old fashioned", "bourbon old fashioned", "rye old fashioned", "irish coffee",
+        "godfather", "rusty nail", "cocktail", "coctel", "cocktails", "vieux carre", "rum old fashioned", "bourbon old fashioned", "rye old fashioned", "irish coffee",
+    )),
+    "sour": Kind("cocktails", 3, ("fruit", "sweet"), (FRESH,), branch="cocktails", words=(
+        "sour", "sours", "whisky sour", "whiskey sour", "pisco sour", "daiquiri", "margarita", "sidecar", "gimlet",
+        "mai tai", "caipirinha", "cosmopolitan", "white lady",
     )),
     "long_drink": Kind("cocktails", 2, ("fruit", "floral_herbal"), (BUBBLES, FRESH), branch="cocktails", words=(
         "long drink", "longdrink", "highball", "whisky highball", "mojito", "gin tonic", "gin and tonic",
         "gin y tonic", "g t", "gt", "cuba libre", "rum and coke", "rum and cola", "rum coke", "rum cola", "rom cola", "rom och cola",
         "rum och cola", "ron con cola", "rhum coca", "rum en cola", "whisky cola", "whiskey cola", "bourbon cola",
         "whisky soda", "whiskey soda", "spritz", "aperol spritz", "moscow mule", "mule", "dark n stormy",
-        "dark and stormy", "tom collins", "collins", "paloma", "gin fizz",
+        "dark and stormy", "tom collins", "collins", "paloma", "gin fizz", "french 75",
     )),
     # Without alcohol
     "espresso": Kind(NO_ALCOHOL, 4, ("roast", "sweet"), (BITTER,), branch="coffee", words=(
@@ -174,11 +179,14 @@ KINDS: dict[str, Kind] = {
     "ginger_beer": Kind(NO_ALCOHOL, 3, ("spice", "fruit"), (BUBBLES,), branch="soft", words=(
         "ginger beer", "ginger ale", "ingefarsol", "gemberbier", "ingwerbier",
     )),
-    "alcohol_free_beer": Kind(NO_ALCOHOL, 1, ("floral_herbal", "roast"), (BUBBLES,), branch="beer", words=(
+    ALCOHOL_FREE_BEER: Kind(NO_ALCOHOL, 1, ("floral_herbal", "roast"), (BUBBLES,), branch="beer", words=(
         "alcohol free beer", "non alcoholic beer", "na beer", "0 0", "0 0 beer", "cerveza sin alcohol", "cerveza 0 0",
         "biere sans alcool", "birra analcolica", "alkoholfreies bier", "alcoholvrij bier", "alkoholfri ol",
         "alkoholfri lager", "alcohol free stout", "alcohol free ipa", "alcohol free lager", "alcohol free ale",
     )),
+    ALCOHOL_FREE_COCKTAIL: Kind(
+        NO_ALCOHOL, 2, ("fruit", "floral_herbal"), (FRESH,), branch="cocktails_free", words=("mocktail", "mocktails"),
+    ),
     SPARKLING_WATER: Kind(NO_ALCOHOL, 1, ("mineral",), (BUBBLES,), branch="water", words=(
         "sparkling water", "water", "mineral water", "soda water", "club soda", "seltzer", "agua", "agua con gas",
         "agua mineral", "eau", "eau gazeuse", "eau petillante", "acqua", "acqua frizzante", "wasser", "sprudel", "sprudelwasser",
@@ -212,6 +220,15 @@ _GENERIC = frozenset({
 })  # fmt: skip
 
 
+# What says a drink is without alcohol, as `name_key` spells it.
+_WITHOUT_ALCOHOL = (
+    "alcohol free", "non alcoholic", "nonalcoholic", "no alcohol", "without alcohol", "0 0", "mocktail", "mocktails",
+    "sin alcohol", "sans alcool", "senza alcol", "senza alcool", "analcolico", "analcolica", "alcoholvrij",
+    "alcoholvrije", "zonder alcohol", "alkoholfrei", "alkoholfreier", "alkoholfreies", "alkoholfreie",
+    "alkoholfreien", "ohne alkohol", "alkoholfri", "alkoholfritt", "alkoholfria", "utan alkohol",
+)  # fmt: skip
+
+
 def _phrases() -> dict[tuple[str, ...], str]:
     """Every phrase that tells a kind: the words above, and each kind's own name in every
     language Vitola has."""
@@ -235,9 +252,25 @@ def guess(name: str) -> str | None:
     """The kind a drink's name says it is ("Aged rum, neat" → aged_rum), or None when no word tells.
 
     A cocktail's name wins over what is in it, a generic word loses to any other, and else the
-    first one named counts.
+    first one named counts. Words that say it is without alcohol win over all of them.
     """
     words = name_key(name).split()
+    kind = _named(words)
+    if kind is not None and not KINDS[kind].alcohol:
+        return kind
+    family = KINDS[kind].family if kind else None
+    # "Virgin" says it of a cocktail, known here or not, but not of a rum from the Virgin Islands.
+    if "virgin" in words and family in (None, "cocktails"):
+        return ALCOHOL_FREE_COCKTAIL
+    text = f" {' '.join(words)} "
+    if any(f" {phrase} " in text for phrase in _WITHOUT_ALCOHOL):
+        # An alcohol-free wine or spirit has no kind of its own, and is not the one with alcohol.
+        return {"beer": ALCOHOL_FREE_BEER, "cocktails": ALCOHOL_FREE_COCKTAIL}.get(family or "")
+    return kind
+
+
+def _named(words: list[str]) -> str | None:
+    """The kind of the words that tell most."""
     best: tuple[int, int, int] | None = None
     kind = None
     for start in range(len(words)):

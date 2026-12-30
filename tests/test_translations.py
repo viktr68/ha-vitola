@@ -143,6 +143,7 @@ SAME_STRINGS = {
         "drink.lager",
         "drink.ale",
         "drink.ipa",
+        "drink.sour",
         "drink.espresso",
         "drink.mate",
         "drink.cola",
@@ -163,6 +164,7 @@ SAME_STRINGS = {
         # Drink words that are the same.
         "drink.bourbon",
         "drink.ipa",
+        "drink.sour",
         "drink.espresso",
         "drink.mate",
         "drink.root_beer",
@@ -171,6 +173,7 @@ SAME_STRINGS = {
         "picker.strength_mild",
         # Drink words that are the same.
         "drink.ipa",
+        "drink.sour",
     },
     "fr": {
         "record.photos",
@@ -185,6 +188,7 @@ SAME_STRINGS = {
         "drink.lager",
         "drink.ale",
         "drink.ipa",
+        "drink.sour",
         "drink.long_drink",
         "drink.espresso",
         "drink.cola",
@@ -218,6 +222,7 @@ SAME_STRINGS = {
         "drink.lager",
         "drink.ale",
         "drink.ipa",
+        "drink.sour",
         "drink.espresso",
         "drink.mate",
         "drink.cola",
@@ -231,6 +236,7 @@ SAME_STRINGS = {
         "drink.gin",
         "drink.sherry",
         "drink.ipa",
+        "drink.sour",
         "drink.long_drink",
         "drink.espresso",
         "drink.mate",

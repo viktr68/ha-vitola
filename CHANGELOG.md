@@ -10,6 +10,7 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **Guests only look, and only see the menu.** Never counts, prices, stores, places, dates, notes, reviews or names. "Our score" is off unless you switch it on, and a cigar marked "Not on the guest menu" stays off it.
 - **It ends** when you end it, or by itself after 3, 6, 12 or 24 hours (12 unless you change it), and the link is dead from then on. It works only at home unless an admin allows the remote address in Settings. Many guest Wi-Fi networks can't reach Home Assistant, so try the link on yours first.
 - **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
+- **Two new kinds of drink for "What goes with a cigar": sour and alcohol-free cocktail.** A daiquiri, whiskey sour or margarita is now a sour, no longer a strong cocktail. "Virgin Mojito", "Mocktail" or "Alcohol-free gin and tonic" is an alcohol-free cocktail, and "Non-alcoholic IPA" an alcohol-free beer. Drinks already on your list keep their kind; change it in Settings → Drinks if you like.
 - **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
 - **English percentages have no space, everywhere.** "More like this" and "Something like…" said "62 % alike", and a humidity pack was "Boveda 69 %"; now "62% alike" and "Boveda 69%". A supply you already saved keeps its name.
 

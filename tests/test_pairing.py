@@ -44,7 +44,7 @@ def test_shade_groups() -> None:
 
 
 def test_the_table_is_whole() -> None:
-    assert len(KINDS) == 36
+    assert len(KINDS) == 38
     for key, kind in KINDS.items():
         if key == OTHER:
             continue
@@ -92,6 +92,26 @@ def test_every_kind_is_known_by_its_own_name(lang: str) -> None:
         ("Old Fashioned", "strong_cocktail"),
         ("Negroni", "strong_cocktail"),
         ("Alcohol-free lager", "alcohol_free_beer"),
+        # Sours are not strong cocktails, and a sour beer is a beer.
+        ("Daiquiri", "sour"),
+        ("Whiskey sour", "sour"),
+        ("Frozen margarita", "sour"),
+        ("Mai Tai", "sour"),
+        ("Sour beer", "ale"),
+        ("French 75", "long_drink"),
+        ("Irish coffee", "strong_cocktail"),
+        # Without alcohol, said beside any cocktail or beer.
+        ("Mocktail", "alcohol_free_cocktail"),
+        ("Virgin Mojito", "alcohol_free_cocktail"),
+        ("Virgin Mary", "alcohol_free_cocktail"),
+        ("Gin and tonic, alcohol-free", "alcohol_free_cocktail"),
+        ("Alkoholfri mojito", "alcohol_free_cocktail"),
+        ("Non-alcoholic IPA", "alcohol_free_beer"),
+        ("Alcohol-free cola", "cola"),
+        # No kind of its own, and not the one with alcohol: the form asks.
+        ("Alcohol-free red wine", None),
+        ("Gin 0.0", None),
+        ("Virgin Islands rum", "aged_rum"),
         # Not the names shown, but still typed.
         ("Lagerbier", "lager"),
         ("Pils", "lager"),
@@ -138,7 +158,7 @@ def test_a_mild_connecticut() -> None:
     beats every heavier spirit, though the table gives it nothing beyond its weight."""
     for strength in ("mild", "mild_medium"):
         ranked = _ranked(strength, "Connecticut Shade")
-        assert "sparkling_wine" in ranked[:4] and "coffee_milk" in ranked[:9]
+        assert "sparkling_wine" in ranked[:4] and "coffee_milk" in ranked[:10]
         spirits = [k for k in ranked if KINDS[k].family == "spirits" and KINDS[k].weight > 2]
         assert all(ranked.index("white_rum") < ranked.index(k) for k in spirits)
         assert "peated_whisky" in ranked[-4:]
@@ -295,6 +315,17 @@ def test_own_smokes_of_cigars_like_it() -> None:
     # A cigar that isn't like it doesn't count.
     data["cigars"]["c2"] |= {"strength": "mild", "wrapper": "Connecticut", "country_of_origin": "Cuba", "shape": "corona"}
     assert not any(s["yours"] for s in pairing.suggest(data, "c1", user_id="me", kind_of=lambda n: n)["suggestions"])
+
+
+def test_a_sour_and_an_alcohol_free_cocktail_are_suggested() -> None:
+    """By a cigar's own facts: a sour for a medium maduro, an alcohol-free cocktail for a light one."""
+    assert "sour" in pairing.of_itself({"strength": "medium", "wrapper": "Maduro"})[0]
+    light = {"strength": "mild_medium", "wrapper": "Connecticut Shade"}
+    assert "alcohol_free_cocktail" in pairing.of_itself(light)[0]
+    # A sour takes the one place for cocktails; without alcohol there is none.
+    assert KINDS["sour"].branch == KINDS["strong_cocktail"].branch != KINDS["alcohol_free_cocktail"].branch
+    without = pairing.rank(pairing.known(light, None), alcohol=False)
+    assert "alcohol_free_cocktail" in {s.kind for s in without} and "sour" not in {s.kind for s in without}
 
 
 def test_bubbles_and_alcohol_free_beer_are_one_branch_with_beer() -> None:
