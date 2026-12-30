@@ -52,7 +52,7 @@ export default {
   noUndo: "Inget sparas förrän du trycker på Återställ. Det går inte att ångra: för att gå tillbaka, börja om med ett tomt Vitola.",
   restoring: "Återställer…",
   restore: "Återställ",
-  sending: "Skickar zip-filen… {pct}%",
+  sending: "Skickar zip-filen… {pct} %",
   checking: "Kontrollerar varje post och foto…",
   refused: "Den här zip-filen kan inte återställas. Inget sparades.",
   pickAnother: "Välj en annan zip-fil",

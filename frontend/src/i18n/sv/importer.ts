@@ -14,7 +14,7 @@ export default {
   fillCapacity: "kapacitet {value}",
   fillsIn: "Fyller i: {list}",
   nothingChanges: "Inget på den ändras.",
-  sending: "Skickar säkerhetskopian… {pct}%",
+  sending: "Skickar säkerhetskopian… {pct} %",
   pickTitle: "Välj säkerhetskopian",
   pickBefore: "Gör en säkerhetskopia med foton i My Humidor och spara den i Filer. Välj sedan",
   pickAll: "alla",

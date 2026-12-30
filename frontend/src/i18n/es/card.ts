@@ -26,7 +26,7 @@ export default {
   showBox: "En su caja",
   showAging: "Etiquetas de listo y en reposo",
   showInRange: "7 días en rango",
-  humidorInRange: "7 días: {percent}% en rango",
+  humidorInRange: "7 días: {percent} % en rango",
   showScore: "Puntuación",
   showDate: "Fecha",
   showPlace: "Lugar",

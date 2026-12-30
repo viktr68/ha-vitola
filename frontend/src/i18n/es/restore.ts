@@ -52,7 +52,7 @@ export default {
   noUndo: "No se guarda nada hasta que presiones Restaurar. No se puede deshacer: para volver atrás, empieza de cero con un Vitola vacío.",
   restoring: "Restaurando…",
   restore: "Restaurar",
-  sending: "Enviando el zip… {pct}%",
+  sending: "Enviando el zip… {pct} %",
   checking: "Revisando cada registro y cada foto…",
   refused: "Este zip no se puede restaurar. No se guardó nada.",
   pickAnother: "Elegir otro zip",

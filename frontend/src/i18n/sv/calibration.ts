@@ -11,7 +11,7 @@ export default {
   appCorrects:
     "Om sensorns egen app redan korrigerar den (till exempel SwitchBot), låt det här vara 0, annars korrigerar du den två gånger.",
   bovedaBetter:
-    "Ett Boveda-paket nära ditt mål är en bättre referens än salt (75 %): en billig sensor kan fela olika mycket över sitt område.",
+    "En fuktpåse från Boveda nära ditt mål är en bättre referens än salt (75 %): en billig sensor kan fela olika mycket över sitt område.",
   calibrate: "Kalibrera",
   which: "Vad du kalibrerar",
   test: "Test",
@@ -23,7 +23,7 @@ export default {
   kindTemperature: "Temperatur",
   howSalt:
     "Lägg sensorn i en tät påse eller burk med lite fuktat salt (salt med några droppar vatten, inte upplöst) i 24 timmar. Tryck sedan på Läs av nu.",
-  howBoveda: "Lägg sensorn i en tät påse med ett nytt Boveda-paket på {percent} % i 24 timmar. Tryck sedan på Läs av nu.",
+  howBoveda: "Lägg sensorn i en tät påse med en ny fuktpåse från Boveda på {percent} % i 24 timmar. Tryck sedan på Läs av nu.",
   howReference: "Ställ sensorn bredvid din referenshygrometer i 2 timmar. Skriv in vad referensen visar och tryck på Läs av nu.",
   howThermometer: "Ställ sensorn bredvid en referenstermometer i 2 timmar. Skriv in vad termometern visar och tryck på Läs av nu.",
   howManual: "Skriv in hur mycket som ska läggas till varje avläsning; ett minustal drar ifrån.",

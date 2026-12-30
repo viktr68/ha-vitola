@@ -4,7 +4,7 @@ import { define } from "./define";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { api, cigarPhotoId, type Cigar, type Hass, type Humidor, type Index, type Settings } from "./api";
 import { agingBadge, agingState, isSmokable, readyOn, smokeByOn } from "./aging";
-import { cardLine, climateApi, runningLowText } from "./climate-api";
+import { cardLine, climateApi, runningLowText, valueText } from "./climate-api";
 import { byPublished, cigarName, dateText, enumLabel, errorText, t } from "./format";
 import { boxText } from "./boxed.ts";
 import { cigarMatcher, filterLayout } from "./cigar-search";
@@ -535,7 +535,7 @@ export class VitolaHumidorsView extends LitElement {
     if (!humidity) return nothing;
     const { value, out } = humidity;
     return html`<div class="stat">
-      <span class="value ${out ? "bad" : ""}">${isNaN(value) ? "—" : `${Math.round(value)}%`}</span>
+      <span class="value ${out ? "bad" : ""}">${isNaN(value) ? "—" : valueText(value, "%", 0)}</span>
       <span class="muted">${t("humidors.humidityStat", { min: h.target_humidity_min, max: h.target_humidity_max })}</span>
     </div>`;
   }

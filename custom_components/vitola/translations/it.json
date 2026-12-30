@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Umidità nell'intervallo"
       },
+      "recovery_time": {
+        "name": "Tempo di recupero"
+      },
       "total_sticks": {
         "name": "Sigari totali",
         "unit_of_measurement": "sigari"

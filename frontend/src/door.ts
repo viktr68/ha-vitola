@@ -3,6 +3,7 @@
 import type { Hass, Humidor } from "./api";
 import type { ClimatePeriod, ClimateStatus } from "./climate-api";
 import { t, type Key } from "./i18n/index.ts";
+import type { Recovery, Visit } from "./recovery";
 
 export interface DoorFigures {
   /** Openings that started inside the period (or since data_from). */
@@ -21,6 +22,10 @@ export interface DoorClimate {
   /** [opened ms, closed ms], clipped to the period. */
   openings: [number, number][];
   figures: DoorFigures | null;
+  /** Openings close together as visits, and how fast the humidity was back after them (SPEC §13.1); empty and
+   *  null without a humidity sensor or its history. */
+  visits?: Visit[];
+  recovery?: Recovery | null;
 }
 
 const PERIOD_WORDS: Record<ClimatePeriod, Key> = {

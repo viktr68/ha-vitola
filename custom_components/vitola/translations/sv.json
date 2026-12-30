@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Luftfuktighet inom intervallet"
       },
+      "recovery_time": {
+        "name": "Återhämtningstid"
+      },
       "total_sticks": {
         "name": "Cigarrer totalt",
         "unit_of_measurement": "cigarrer"

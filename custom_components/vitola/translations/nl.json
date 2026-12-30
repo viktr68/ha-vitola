@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Vochtigheid binnen bereik"
       },
+      "recovery_time": {
+        "name": "Hersteltijd"
+      },
       "total_sticks": {
         "name": "Totaal aantal sigaren",
         "unit_of_measurement": "sigaren"

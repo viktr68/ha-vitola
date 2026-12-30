@@ -6,7 +6,8 @@ import { en } from "../src/i18n/en/index.ts";
 import { TRANSLATED } from "../src/i18n/translated.ts";
 import { enumLabel, flavorLabel, pickLanguage, setLanguageCode, t } from "../src/i18n/index.ts";
 import { errorText, messageText, whyText } from "../src/i18n/messages.ts";
-import { restingText, sizeText } from "../src/format.ts";
+import { valueText } from "../src/climate-api.ts";
+import { conditionText, percentSign, restingText, sizeText } from "../src/format.ts";
 import type { Text } from "../src/i18n/types.ts";
 
 type Lang = Record<string, Record<string, Text>>;
@@ -147,6 +148,35 @@ test("helpers speak Swedish, Spanish and English", () => {
   assert.equal(t("common.sticks", { count: 1 }), "1 stick");
   assert.equal(sizeText(hass, {} as never, cigar), "140 mm × 50 ring");
   assert.equal(restingText({ into_humidor_on: today } as never), "resting since today");
+});
+
+test("a percent is written the language's way, in the readings and in the texts", () => {
+  const seen = Object.fromEntries(
+    ["en", "en-GB", "nl", "it", "sv", "es", "de", "fr"].map((code) => {
+      setLanguageCode(code);
+      return [code, valueText(68.24, "%").replace(/\s/g, " ")];
+    }),
+  );
+  assert.deepEqual(seen, {
+    en: "68.2%", "en-GB": "68.2%", nl: "68.2%", it: "68.2%", sv: "68.2 %", es: "68.2 %", de: "68.2 %", fr: "68.2 %",
+  });
+  // Never an ordinary space, which could leave the sign alone on the next line.
+  assert.match(percentSign(), /^[\u00a0\u202f]%$/);
+  assert.match(conditionText("humidity", { value: 60, unit: "%", min: 55, max: 65 } as never), /^60\s% \(55–65\)$/);
+  assert.equal(valueText(18.24, "°C"), "18.2°C");
+  assert.equal(valueText(5, "km/h"), "5 km/h");
+  assert.equal(valueText(null, "%"), "—");
+
+  for (const [code, { areas, partial }] of Object.entries(TRANSLATED)) {
+    if (partial) continue;
+    setLanguageCode(code);
+    const wrong = percentSign() === "%" ? /[\d}]\s%/ : /[\d}]%/;
+    const texts = Object.values(areas as unknown as Lang).flatMap((area) =>
+      Object.values(area).flatMap((text) => (typeof text === "string" ? [text] : Object.values(text))),
+    );
+    assert.deepEqual(texts.filter((text) => wrong.test(text ?? "")), [], code);
+  }
+  setLanguageCode("en");
 });
 
 test("errors without a Vitola key show their message", () => {

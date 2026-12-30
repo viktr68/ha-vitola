@@ -1,5 +1,5 @@
 import type { Cigar, Condition, Hass, Purchase, Settings } from "./api";
-import { enumLabel, prettify, t, type Key } from "./i18n/index.ts";
+import { enumLabel, language, prettify, t, type Key } from "./i18n/index.ts";
 
 export { errorText, messageText, textOf, whyText } from "./i18n/messages.ts";
 export { enumLabel, flavorLabel, flavorGroupLabel, setLanguage, t } from "./i18n/index.ts";
@@ -146,11 +146,22 @@ export const CONDITION_ORDER = Object.keys(CONDITION_KEYS);
 /** A condition's name ("Dew point"). */
 export const conditionLabel = (key: string): string => (CONDITION_KEYS[key] ? t(CONDITION_KEYS[key]) : prettify(key));
 
+/** The percent sign as the texts' language writes it after a number: "%", or " %" (French, German, Spanish, Swedish). */
+export const percentSign = (): string =>
+  new Intl.NumberFormat(language(), { style: "percent" })
+    .formatToParts(0)
+    .filter((part) => part.type === "literal" || part.type === "percentSign")
+    .map((part) => part.value)
+    .join("");
+
+/** A unit as it follows a number: "%" as the language writes it, "°C" close to it, others after a space. */
+export const unitText = (unit: string): string =>
+  unit === "%" ? percentSign() : unit.startsWith("°") ? unit : ` ${unit}`;
+
 export function conditionText(key: string, c: Condition): string {
   if (c.value == null || c.value === "") return "";
   if (key === "condition") return enumLabel("weather", String(c.value));
-  const unit = c.unit ? (c.unit === "%" || c.unit.startsWith("°") ? c.unit : ` ${c.unit}`) : "";
-  let text = `${c.value}${unit}`;
+  let text = `${c.value}${c.unit ? unitText(c.unit) : ""}`;
   if (c.min != null && c.max != null && c.min !== c.max) text += ` (${c.min}–${c.max})`;
   return text;
 }

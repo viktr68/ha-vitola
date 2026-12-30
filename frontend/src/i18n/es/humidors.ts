@@ -35,7 +35,7 @@ export default {
     "{humidor} ya no tiene un estante llamado “{shelf}”; se le cambió el nombre o se quitó. Aquí está el humidor completo.",
   labels: "Etiquetas",
   sticksStat: "puros",
-  humidityStat: "humedad · {min}–{max}%",
+  humidityStat: "humedad · {min}–{max} %",
   temperatureStat: "temperatura",
   climate: "Clima",
   noShelf: "Sin estante",

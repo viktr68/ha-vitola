@@ -36,6 +36,9 @@
       "humidity_in_range": {
         "name": "Humidity in range"
       },
+      "recovery_time": {
+        "name": "Recovery time"
+      },
       "total_sticks": {
         "name": "Total sticks",
         "unit_of_measurement": "sticks"
