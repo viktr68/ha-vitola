@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-30. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.23.0** (pausing alerts §13.2, Recovery §13.1: how fast the humidity is back after the door closes, pairing kinds and the pairing guide §13.3, cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.5 (1.4 in 0.23.0). Built since, not released: the guest page, its first step (the menu and a picker on a TV, a tablet and guests' phones, §13.6). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. The guest page's later steps (§13.6) are designed and not built. Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-30. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.23.0** (pausing alerts §13.2, Recovery §13.1: how fast the humidity is back after the door closes, pairing kinds and the pairing guide §13.3, cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.5 (1.4 in 0.23.0). Built since, not released: the guest page, its first step (the menu and a picker on a TV, a tablet and guests' phones, §13.6). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Designed and not built: the guest page's later steps (§13.6) and pairing with what can be made in Swizzle (§13.7). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -1219,7 +1219,7 @@ Private, opt-in milestones from your own journal ("10 countries", "100 smokes", 
 
 ## 13. Next ideas (proposed 2026-12-29)
 
-*Picked by the maintainer on 2026-12-29 from a longer list; his verdict is in brackets. 13.1–13.3 were chosen to go first and are designed in full below, and all three are built; 13.4 and 13.5 are still short proposals. 13.6 was added on 2026-12-30 and is the one idea here that changes a non-goal (§1), which the maintainer allowed the same day. Nothing else here breaks one. The other ideas from that list (a "did you take one?" nudge on a door opening, a sensor-gone-silent alert, a temperature alert, reading an order through AI Task, your ideal humidity) are not decided either way.*
+*Picked by the maintainer on 2026-12-29 from a longer list; his verdict is in brackets. 13.1–13.3 were chosen to go first and are designed in full below, and all three are built; 13.4 and 13.5 are still short proposals. 13.6 was added on 2026-12-30 and is the one idea here that changes a non-goal (§1), which the maintainer allowed the same day. 13.7 was asked for on 2026-12-30 and is designed, not built. Nothing else here breaks one. The other ideas from that list (a "did you take one?" nudge on a door opening, a sensor-gone-silent alert, a temperature alert, reading an order through AI Task, your ideal humidity) are not decided either way.*
 
 ### 13.1 Recovery [like it; designed and built 2026-12-29]
 How fast a humidor gets its humidity back after the door was opened. It needs a door sensor and a humidity sensor on the humidor (§5a) and the recorder; without any of them there is no figure, never a guess.
@@ -1453,3 +1453,93 @@ Where the rules above left a choice, or the building showed something:
 
 **To decide:**
 - Whether the picker's drink question, with Swizzle live, puts tonight's drinks on top of the plain kinds. A later step that linking the two pages (above) makes possible; the maintainer has not asked for it. Swizzle would offer plain facts about a drink (its name, families, main ingredient, strength) and Vitola would turn them into its own kinds, so a change to the kinds never needs a Swizzle release.
+
+### 13.7 Pairing with what you can make in Swizzle [asked 2026-12-30; designed, not built]
+"Goes with" (§13.3) says which kinds of drink suit a cigar. With Swizzle, the drinks app beside Vitola, on the same Home Assistant, it also names the ones that can be had tonight: "You can make: Old Fashioned, Boulevardier", "You have: Zacapa 23". The guide still decides what fits; Swizzle only says what is there.
+
+**Rules.**
+- **Neither needs the other.** Vitola asks at run time whether Swizzle's action is there. There is no dependency in the manifest, and nothing to install or set up. Without Swizzle, or when it doesn't answer, everything is as in §13.3, with no error and no hint to go and get it.
+- **Swizzle gives plain facts and Vitola judges.** Which kind a drink is, and what goes with a cigar, is decided in Vitola alone, so a change to the kinds never needs a Swizzle release.
+- **Asked each time, never stored.** No Swizzle id, drink or bottle is kept in Vitola, its export or its log. A drink's name is stored only when the user picks it for a smoke, as if they had typed it.
+- **Everything stays on the box.** It is one action call inside Home Assistant.
+- **It only reads.** Vitola logs no pour and lowers no bottle.
+- **The guest page is not part of this** (§13.6). It works its pairings out from the cigar's own facts, and no bottle or drink from Swizzle reaches it. The test that lists what a guest may see covers this.
+
+**What Swizzle provides.** Its action `swizzle.what_can_i_make`, already in its spec (§3 there) and returning response data. Vitola calls it with `language` and reads `entries`, in Swizzle's own order (its best guess at what to show first). For each entry:
+
+| Field | What it is |
+|---|---|
+| `type` | `drink` (mixed, a version of it can be made now), `served` (served as it is: a beer, a wine, a soda) or `bottle` (a spirit or fortified wine on hand that is not marked as served) |
+| `name` | In the language asked for; a bottle's own label when it has one |
+| `families` | For a drink, Swizzle's fixed family keys: `sour`, `highball`… |
+| `base` | The main ingredient as Swizzle's built-in ids, from general to specific: `[whiskey, bourbon]`. An ingredient the user added gives the built-in ones above it |
+| `abv` | Estimated percent, or empty |
+| `alcohol` | true or false |
+| `path` | Where it opens in Swizzle's panel |
+
+```yaml
+entries:
+  - type: drink
+    name: Old Fashioned
+    families: [stirred_strong]
+    base: [whiskey, bourbon]
+    abv: 32
+    alcohol: true
+    path: /swizzle/drink/old_fashioned
+  - type: bottle
+    name: Zacapa 23
+    families: []
+    base: [rum, aged_rum]
+    abv: 40
+    alcohol: true
+    path: /swizzle/item/…
+```
+
+- **"Can be made now"** is Swizzle's *ready* and *ready with a swap* (§5 there), at any bar in use. What has to be fetched from another bar, is one short, or is out is left out. Nor does it say which bar, how much is left, ratings or who made what: Vitola has no use for it.
+- **`bottle` is there because spirits are not served as they are in Swizzle unless the user says so** (§4a there), and a rum neat is what most often goes with a cigar.
+- **Fields may be added, never renamed or given a new meaning.** Vitola skips an entry it can't read and ignores fields it doesn't know.
+- **No answer within 2 seconds counts as no Swizzle** for that page. The page shows the guide first and fills the names in when they come, so it never waits.
+
+**Two new kinds** (§13.3's table). They are useful without Swizzle too, so they come first:
+
+| Kind | Family | Weight | Leans on | Does |
+|---|---|---|---|---|
+| Sour (daiquiri, whiskey sour, margarita) | Cocktails | 3 | fruit, sweet | fresh |
+| Alcohol-free cocktail | Without alcohol | 2 | fruit, floral / herbal | fresh |
+
+- **Sour** takes daiquiri, whiskey sour and sidecar from *Strong cocktail*, where they sit today, and adds margarita, mai tai and gimlet. It does not count as strong (rule 4). *French 75* is a long drink.
+- **Alcohol-free cocktail** is told by words such as "virgin", "mocktail" and "alcohol-free" beside or instead of a cocktail's name; they win over it. Today "Virgin Mojito" counts as a long drink, with alcohol, in Stats and among your own smokes. It is a branch of its own.
+- **Drinks already on the list keep their kind.** Vitola can't tell its own guess from the user's answer, so a stored "Daiquiri" stays a strong cocktail until someone changes it in Settings → Drinks. The release notes say so.
+- **Tried on the rules, 2026-12-30,** over the 15 pairs of a strength and a light, medium or dark wrapper: the three suggestions change for 2 of them. A medium maduro gets a sour, and a mild to medium cigar in a light wrapper gets an alcohol-free cocktail.
+- Both get their word in all eight languages and a place in each glossary line for drinks (§6c). No storage change: a kind is a key.
+
+**From Swizzle's facts to a kind** (one table in Vitola, the first that fits):
+1. **A drink without alcohol** is an alcohol-free cocktail.
+2. **A drink by its family:** sour or tiki → sour; highball, fizz or spritz → long drink; stirred and strong → strong cocktail. With several, that order counts.
+3. **Any other drink by its strength:** 20 % or more → strong cocktail, less → long drink. With no strength known it has no kind.
+4. **A bottle, or something served as it is, by its `base`,** the most specific id Vitola knows: `islay_scotch` → peated whisky, `reposado_tequila` → aged tequila, `ipa` → IPA, `cola` → cola.
+- **No kind, not shown:** vodka, vermouth, cider, liqueurs and whatever else the table lacks. The name is never used to guess: Swizzle knows what a drink is.
+
+**What it does to the suggestions.**
+- **A kind nothing on hand belongs to steps back a little:** 0.05 off its score, half a caution (§13.3, rule 4). So between two kinds that go about equally well, the one you can have wins, and a clearly better match still shows.
+- **Coffee, tea, mate and hot chocolate never step back.** Swizzle isn't asked about them, and most homes have them.
+- **An empty answer changes nothing.** Someone who has just installed Swizzle and entered no bottles sees the guide as before.
+- **The rest holds:** your own smokes first, one per family, always one without alcohol, the alcohol setting, and a true reason on every line.
+- **Tried on the rules, 2026-12-30,** with a made-up bar (bourbon, aged rum, Scotch, gin, red wine, lager, cola and the three cocktail kinds with alcohol): 34 of the 45 suggestions could be had, coffee, tea and chocolate counted in, against 28 without it, and 5 of the 15 cigars got a different drink. At 0.1 it would be 39, with 8 changed: too much say for the shelf.
+
+**Where it shows.**
+- **Cigar page, "Goes with":** under a kind's reason, up to three names: "You can make: …" for drinks, "You have: …" for bottles and what is served as it is. Names you have had with this cigar come first, then Swizzle's order. Tapping one opens it in Swizzle. A kind with nothing on hand has no such line, and nothing says it is missing.
+- **Log a smoke and Start smoke:** tapping a kind lists your own drinks of that kind, as today, and then Swizzle's. Picking one fills in its name.
+- **Typing a drink:** when the name is one of Swizzle's, its kind comes from the facts, so the form doesn't ask. The household's own answer for that name still wins.
+- **Tonight's pick:** with `show_pairing` on, the first name follows its kind: "With: aged rum (Zacapa 23) or espresso".
+- **`vitola.suggest_pairing`:** each suggestion gets `on_hand`, a list of `{name, path}`, empty without Swizzle.
+- **Settings → Drinks:** "Use what Swizzle can make", a household setting, on by default, shown only when Swizzle is there.
+
+**Order of building.**
+1. **The two kinds, and the words that tell them.** Vitola alone, whenever it suits.
+2. **The rest, built against a made-up `swizzle.what_can_i_make`** in the tests and the demo. Tests: no Swizzle, a slow one, a failing one, broken entries and an empty answer all give today's suggestions; nothing from Swizzle is in the store, the export or the guest page.
+3. **Released once it has been tried with the real one.** That needs Swizzle's drinks (its phase 2), its matching (phase 3) and the action, which is in phase 5 there and could come with phase 3. The fields above have to go into Swizzle's spec first.
+
+**To decide:** the numbers for Sour and Alcohol-free cocktail, and the 0.05, are a first draft for the maintainer to mark up, as the table in §13.3 was.
+
+**Not in this:** tonight's drinks in the guest page's picker (still under "To decide" in §13.6; it could read the same facts, but only for what is on Swizzle's live guest menu), Swizzle suggesting a cigar for a drink, and "one bottle away" suggestions.
