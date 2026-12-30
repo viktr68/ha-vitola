@@ -182,6 +182,8 @@ SAME_STRINGS = {
         # Drink words that are the same.
         "drink.bourbon",
         "drink.gin",
+        "drink.lager",
+        "drink.ale",
         "drink.ipa",
         "drink.long_drink",
         "drink.espresso",
@@ -213,6 +215,7 @@ SAME_STRINGS = {
         "drink.gin",
         "drink.port",
         "drink.sherry",
+        "drink.lager",
         "drink.ale",
         "drink.ipa",
         "drink.espresso",

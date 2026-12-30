@@ -110,7 +110,7 @@ KINDS: dict[str, Kind] = {
     )),
     # Beer
     "lager": Kind("beer", 1, ("floral_herbal", "roast"), (BUBBLES,), branch="beer", words=(
-        "lager", "pilsner", "pilsener", "pils", "helles", "beer", "cerveza", "bier", "biere", "birra", "ol",
+        "lager", "pilsner", "pilsener", "pils", "helles", "lagerbier", "beer", "cerveza", "bier", "biere", "birra", "ol",
     )),
     "ale": Kind("beer", 3, ("sweet", "fruit", "spice"), (BUBBLES,), branch="beer", words=(
         "ale", "brown ale", "amber ale", "red ale", "scotch ale", "belgian ale", "dubbel", "tripel", "quadrupel",
@@ -136,10 +136,11 @@ KINDS: dict[str, Kind] = {
     # Without alcohol
     "espresso": Kind(NO_ALCOHOL, 4, ("roast", "sweet"), (BITTER,), branch="coffee", words=(
         "espresso", "expresso", "ristretto", "doppio", "cafe solo", "caffe", "double espresso", "cafe serre",
+        "lungo", "caffe lungo",
     )),
     "coffee": Kind(NO_ALCOHOL, 3, ("roast", "nut"), branch="coffee", words=(
-        "coffee", "black coffee", "kaffe", "kaffee", "koffie", "cafe", "americano", "caffe americano", "lungo",
-        "cold brew", "bryggkaffe", "filterkaffee", "filterkoffie", "cafe negro", "cafe noir", "caffe lungo",
+        "coffee", "black coffee", "kaffe", "kaffee", "koffie", "cafe", "americano", "caffe americano",
+        "cold brew", "bryggkaffe", "filterkaffee", "filterkoffie", "cafe negro", "cafe noir",
     )),
     "coffee_milk": Kind(NO_ALCOHOL, 2, ("cream", "roast", "sweet"), branch="coffee", words=(
         "coffee with milk", "milk coffee", "cappuccino", "latte", "caffe latte", "cafe latte", "cortado",
@@ -180,7 +181,7 @@ KINDS: dict[str, Kind] = {
     )),
     SPARKLING_WATER: Kind(NO_ALCOHOL, 1, ("mineral",), (BUBBLES,), branch="water", words=(
         "sparkling water", "water", "mineral water", "soda water", "club soda", "seltzer", "agua", "agua con gas",
-        "agua mineral", "eau", "eau gazeuse", "eau petillante", "acqua", "acqua frizzante", "wasser", "sprudel",
+        "agua mineral", "eau", "eau gazeuse", "eau petillante", "acqua", "acqua frizzante", "wasser", "sprudel", "sprudelwasser",
         "mineralwasser", "bruiswater", "spa rood", "vatten", "kolsyrat vatten", "bubbelvatten", "mineralvatten",
         "tonic", "tonic water",
     )),

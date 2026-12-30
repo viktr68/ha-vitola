@@ -92,6 +92,12 @@ def test_every_kind_is_known_by_its_own_name(lang: str) -> None:
         ("Old Fashioned", "strong_cocktail"),
         ("Negroni", "strong_cocktail"),
         ("Alcohol-free lager", "alcohol_free_beer"),
+        # Not the names shown, but still typed.
+        ("Lagerbier", "lager"),
+        ("Pils", "lager"),
+        ("Sprudelwasser", "sparkling_water"),
+        ("Schaumwein", "sparkling_wine"),
+        ("Caffè lungo", "espresso"),
         # Part of a word is not the word, and brands are nobody's list.
         ("Drum", None),
         ("Zacapa 23", None),
