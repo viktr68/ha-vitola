@@ -39,4 +39,4 @@ export default {
   gone: "Dit accessoire is verwijderd.",
 } satisfies Translated<typeof en>;
 
-export const same: string[] = [];
+export const same: string[] = ["packName"];

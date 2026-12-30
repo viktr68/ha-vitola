@@ -292,8 +292,8 @@
     "home_outdoor": "Home (outdoor)"
   },
   "like": {
-    "why": "{percent} % alike: {parts}",
-    "why_only": "{percent} % alike",
+    "why": "{percent}% alike: {parts}",
+    "why_only": "{percent}% alike",
     "and": "{a} and {b}",
     "similar": "similar {flavors}",
     "similar_groups": "similar {flavors}",

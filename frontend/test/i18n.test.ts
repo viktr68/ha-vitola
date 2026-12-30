@@ -167,14 +167,16 @@ test("a percent is written the language's way, in the readings and in the texts"
   assert.equal(valueText(5, "km/h"), "5 km/h");
   assert.equal(valueText(null, "%"), "—");
 
-  for (const [code, { areas, partial }] of Object.entries(TRANSLATED)) {
-    if (partial) continue;
+  // Every language's own texts, English and the server's (reasons, exceptions) included.
+  const flat = (value: unknown): string[] =>
+    typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(flat) : [];
+  const all: Record<string, unknown> = { en: EN, ...Object.fromEntries(Object.entries(TRANSLATED).map(([code, { areas }]) => [code, areas])) };
+  for (const [code, areas] of Object.entries(all)) {
     setLanguageCode(code);
     const wrong = percentSign() === "%" ? /[\d}]\s%/ : /[\d}]%/;
-    const texts = Object.values(areas as unknown as Lang).flatMap((area) =>
-      Object.values(area).flatMap((text) => (typeof text === "string" ? [text] : Object.values(text))),
-    );
-    assert.deepEqual(texts.filter((text) => wrong.test(text ?? "")), [], code);
+    const server = flat(BACKEND[code]);
+    assert.ok(server.length > 0, code);
+    assert.deepEqual([...flat(areas), ...server].filter((text) => wrong.test(text)), [], code);
   }
   setLanguageCode("en");
 });

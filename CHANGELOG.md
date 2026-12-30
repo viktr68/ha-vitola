@@ -4,11 +4,22 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 
 ## Unreleased
 
+- **The guest page: tonight's cigars on a TV and on your guests' own phones.** Humidors → "Guest page", pick the humidors and how long, and start it. Guests scan the code and see the menu: no app, no account, no Home Assistant login. It follows your stock, so a cigar drops off the menu within seconds of its last stick being smoked.
+- **"Help me choose"** on that page asks how long they have, how strong and what they are drinking, or surprises them. It is worked out on their phone and nothing is sent back.
+- **On a TV:** open the short address the panel shows, and type the TV's code in Vitola. The large view has the QR code in the corner.
+- **Guests only look, and only see the menu.** Never counts, prices, stores, places, dates, notes, reviews or names. "Our score" is off unless you switch it on, and a cigar marked "Not on the guest menu" stays off it.
+- **It ends** when you end it, or by itself after 3, 6, 12 or 24 hours (12 unless you change it), and the link is dead from then on. It works only at home unless an admin allows the remote address in Settings. Many guest Wi-Fi networks can't reach Home Assistant, so try the link on yours first.
+- **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
+- **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
+- **English percentages have no space, everywhere.** "More like this" and "Something like…" said "62 % alike", and a humidity pack was "Boveda 69 %"; now "62% alike" and "Boveda 69%". A supply you already saved keeps its name.
+
+## 0.23.0
+
 - **Pause a humidor's alerts.** Seasoning a new humidor, testing the hygrometer or cleaning? Tap "Pause alerts" on the humidor and say why and for how long (1 hour to 60 days). The humidity alert stays off until then and comes back by itself; "Resume now" ends it early. A door left open is still told.
 - **That time doesn't count.** The paused stretch is left out of time in range, the average, lowest and highest, "running low", the climate a purchase rested in and the humidity on a new review. The graph still shows it, shaded and named.
 - **While a humidor is being seasoned,** its Climate screen says how long it has stayed inside your target without a break.
 - **Calibrate** offers to pause the alerts while the sensor is in the test, and ends the pause 2 hours after you save.
-- **For automations:** the actions `vitola.pause_alerts` and `vitola.resume_alerts`, the events `alerts_paused` and `alerts_resumed` on the activity event, and `paused`, `paused_until` and `pause_reason` on the humidity alert. Assist says when alerts are paused.
+- **For automations:** the actions `vitola.pause_alerts`, `vitola.resume_alerts` and `vitola.suggest_pairing`, the events `alerts_paused` and `alerts_resumed` on the activity event, and `paused`, `paused_until` and `pause_reason` on the humidity alert. Assist says when alerts are paused.
 - **If you use the Humidity alert blueprint, re-import it.** Otherwise pausing a humidor that is out of range sends "back in range" when you have that message turned on.
 - **Recovery: how fast the humidity is back after the door closes.** For a humidor with a door sensor and a humidity sensor, the Climate screen says, for example, "Back to normal about 25 min after the door closes (12 visits; typical dip 5%)", and when that is clearly slower or faster than a month ago. Tap an opening on the graph to see what that visit did. Visits that can't be measured fairly are left out, and it says how many and why. It needs 5 measured visits; the comparison needs about a month.
 - **New sensor** `sensor.<humidor>_recovery_time` (minutes) for those humidors, for your own graphs and automations. Vitola sends no alert about it.
@@ -20,14 +31,8 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **"Suggest drinks with alcohol"** in Settings → Drinks: turn it off and every suggestion is without alcohol, for the whole household.
 - **Stats** counts pairings by kind of drink, with the average score, and shows how each kind scored by the cigar's strength and by light, medium and dark wrappers.
 - **Tonight's pick** can say what to drink with it: switch on "What goes with it" in the card's "Show" section.
-- **For automations:** the action `vitola.suggest_pairing`. The journal CSV has a new column, `pairing_kind`, which the import reads back.
-- **The guest page: tonight's cigars on a TV and on your guests' own phones.** Humidors → "Guest page", pick the humidors and how long, and start it. Guests scan the code and see the menu: no app, no account, no Home Assistant login. It follows your stock, so a cigar drops off the menu within seconds of its last stick being smoked.
-- **"Help me choose"** on that page asks how long they have, how strong and what they are drinking, or surprises them. It is worked out on their phone and nothing is sent back.
-- **On a TV:** open the short address the panel shows, and type the TV's code in Vitola. The large view has the QR code in the corner.
-- **Guests only look, and only see the menu.** Never counts, prices, stores, places, dates, notes, reviews or names. "Our score" is off unless you switch it on, and a cigar marked "Not on the guest menu" stays off it.
-- **It ends** when you end it, or by itself after 3, 6, 12 or 24 hours (12 unless you change it), and the link is dead from then on. It works only at home unless an admin allows the remote address in Settings. Many guest Wi-Fi networks can't reach Home Assistant, so try the link on yours first.
-- **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
-- **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
+- **The journal CSV** has a new column, `pairing_kind`, which the import reads back.
+- No storage change. Updating needs nothing, except re-importing the Humidity alert blueprint if you use it.
 
 ## 0.22.0
 

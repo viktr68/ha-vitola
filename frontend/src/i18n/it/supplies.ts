@@ -39,4 +39,4 @@ export default {
 } satisfies Translated<typeof en>;
 
 /** Keys whose Italian is intentionally the same as the English. */
-export const same: string[] = [];
+export const same: string[] = ["packName"];

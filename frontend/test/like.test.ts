@@ -42,7 +42,7 @@ test("the why line renders in both languages", () => {
     },
   };
   setLanguageCode("en");
-  assert.equal(messageText(why), "82 % alike: same wrapper, similar cedar and cocoa");
+  assert.equal(messageText(why), "82% alike: same wrapper, similar cedar and cocoa");
   setLanguageCode("sv");
   assert.equal(messageText(why), "82 % lik: samma täckblad, liknande ceder och kakao");
   setLanguageCode("en");
