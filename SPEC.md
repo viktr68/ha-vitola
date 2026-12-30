@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-29. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.22.0** (cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Built since, not released: pausing alerts (§13.2), Recovery, how fast the humidity is back after the door closes (§13.1), and pairing kinds with the pairing guide (§13.3). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-29. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.22.0** (cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Built since, not released: pausing alerts (§13.2), Recovery, how fast the humidity is back after the door closes (§13.1), and pairing kinds with the pairing guide (§13.3). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Designed and not built: §13.6 the guest page (the menu and a picker on a TV, a tablet and guests' phones), made the same way as Swizzle's; the two rule changes it needs were allowed 2026-12-30. Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -16,7 +16,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 
 ### Non-goals (v1)
 - Not a public cigar database. No scraping of retailers or review sites.
-- No social features, sharing, or cloud sync. Data stays on the HA box. (A printout or a picture the user makes on their own device and hands over themselves is not this: §8b.)
+- No social features, sharing, or cloud sync. Data stays on the HA box. (A printout or a picture the user makes on their own device and hands over themselves is not this: §8b. Nor is the guest page, §13.6, allowed 2026-12-30: a menu the user's own Home Assistant shows to people who have its link, while a user keeps it running. Still no accounts, feeds, uploads or cloud.)
 - No purchasing, price tracking, or store integrations.
 - No humidor *control* (humidifiers, fans). Vitola reads sensors; automations stay the user's.
 
@@ -43,7 +43,7 @@ What makes it different from the phone apps already out there (Humidor Companion
 |---|---|---|
 | Storage | `helpers.storage.Store` JSON at `.storage/vitola.data`, schema-versioned with migrations | One file; hundreds of cigars and reviews is small. Revisit SQLite only if it measures slow. |
 | Photos | Files under `/config/vitola/photos/<uuid>.<ext>` + generated thumbnails | **Never under `www/`** — `/local` is served without auth. Included in HA backups automatically. |
-| Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | |
+| Photo serving | `HomeAssistantView` with `requires_auth = True`; the panel asks for a **signed path** (`auth/sign_path`) so `<img src>` works without a bearer header | One exception, allowed 2026-12-30: the guest page (§13.6) serves the thumbnails of the cigars on its menu through its own view, only while its link lives. Never under `www/`. |
 | Photo upload | `HomeAssistantView` POST, multipart, auth required; resized (2048 px long edge + 480 px thumbnail) and re-encoded as JPEG with **no EXIF at all** (GPS gone); the capture time is read first and kept on the record | Limit is HA's 16 MB request size. HEIC/HEIF (iPhone photos) is read on the server (`pillow-heif`), so it works from any browser; AVIF and files over 15 MB are converted to JPEG in the browser first when it can decode them, and otherwise sent as they are. Uploads not attached to a record within a day are deleted at startup. |
 | API for the panel | Websocket commands `vitola/*` (list, get, create, update, delete per record type) | Admin not required: any HA user can use Vitola. An admin can make chosen users read-only for what the household shares (§3a). |
 | Actions (services) | `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.suggest_smoke` (§9e), `vitola.scan_band`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke` (§9d), `vitola.pause_alerts`, `vitola.resume_alerts` (§13.2), `vitola.suggest_pairing` (§13.3) — return response data | So automations, scripts and voice can drive it. |
@@ -1208,7 +1208,7 @@ Private, opt-in milestones from your own journal ("10 countries", "100 smokes", 
 
 ## 13. Next ideas (proposed 2026-12-29)
 
-*Picked by the maintainer on 2026-12-29 from a longer list; his verdict is in brackets. 13.1–13.3 were chosen to go first and are designed in full below, and all three are built; 13.4 and 13.5 are still short proposals. Nothing here breaks a non-goal (§1). The other ideas from that list (a "did you take one?" nudge on a door opening, a sensor-gone-silent alert, a temperature alert, reading an order through AI Task, your ideal humidity) are not decided either way.*
+*Picked by the maintainer on 2026-12-29 from a longer list; his verdict is in brackets. 13.1–13.3 were chosen to go first and are designed in full below, and all three are built; 13.4 and 13.5 are still short proposals. 13.6 was added on 2026-12-30 and is the one idea here that changes a non-goal (§1), which the maintainer allowed the same day. Nothing else here breaks one. The other ideas from that list (a "did you take one?" nudge on a door opening, a sensor-gone-silent alert, a temperature alert, reading an order through AI Task, your ideal humidity) are not decided either way.*
 
 ### 13.1 Recovery [like it; designed and built 2026-12-29]
 How fast a humidor gets its humidity back after the door was opened. It needs a door sensor and a humidity sensor on the humidor (§5a) and the recorder; without any of them there is no figure, never a guess.
@@ -1369,3 +1369,58 @@ Neither has a way for another integration to plug in: Mushroom's cards and chips
 - **Entities for what only the cards show today,** so their cards (and Home Assistant's Tile card and badges) can show it: `sensor.vitola_tonights_pick` (the cigar, with where it is and why as attributes). To decide: an `image` entity for the band of what is being smoked; Home Assistant serves it with its own token link, which is not `www/` but is a link anyone who sees the entity can open.
 - **A recipes page in the docs,** copy and paste: a chips row (humidity that turns red on the alert, sticks, ready to smoke, now smoking), a humidor row, a Bubble button with sub-buttons that opens a pop-up holding `custom:vitola-humidor-card`, taps that open Vitola's pages (§9f's paths). Each recipe says which version it was tested with, since both projects change their options. Generic entity ids only.
 - Later, if asked for: a Bubble Card module of Vitola styles for its module store.
+
+### 13.6 The guest page: the menu and a picker on a TV, a tablet and guests' own phones [asked 2026-12-30; both rule changes allowed 2026-12-30; not built]
+
+Tonight's cigars on a TV or tablet, and on the guests' own phones: scan a code, see the menu, get help choosing. No app, no account, no Home Assistant login.
+
+**Made the same way as Swizzle's guest page** (the maintainer's home bar integration; its spec, §7b). The maintainer asked on 2026-12-30 that the two be alike as far as possible, so a host who runs both learns one thing and a guest sees one kind of page. There is still no shared library: the rules under "The same in both" are written into both specs in the same words, the code is written once and copied, and a change to those rules is made in both specs first. Only "What Vitola shows" is Vitola's own.
+
+**This changes two standing rules. The maintainer said yes to both on 2026-12-30, and §1 and §3 now say so:**
+- **§1's non-goal** "no social features, sharing, or cloud sync" gains a second exception beside the printout: the guest page, served by the user's own Home Assistant, to people who have the link, while it lives. Still no accounts, feeds, uploads or cloud.
+- **The photo rule** (§3, and `CLAUDE.md`): photos are still never under `www/`. The guest page serves the menu cigars' own thumbnails through its own view, which answers only while the link lives and only for cigars on the menu.
+
+#### The same in both (the guest page rules)
+
+- **Off until a user starts it.** A user who may change what the household shares starts it (§3a: a read-only user can't start or end it). Starting makes a link and a QR code. Starting again makes a new link, and the old one is dead.
+- **It ends.** When the user ends it, or after a set time: 12 hours unless changed (3, 6, 12 or 24 hours). The end time is stored, so a restart neither ends it early nor keeps it alive. From then on the link gives the same 404 as a wrong one.
+- **One at a time.** One guest page is live at a time.
+- **The link holds a long random code** that can't be guessed (128 random bits, URL-safe, so the QR code stays coarse enough to scan off a TV), compared in constant time. It is kept in the store and left out of exports.
+- **One address shape in both products:** `/api/<domain>/guest/<code>` for the page, `…/<code>/data` for what it shows, `…/<code>/photo/<id>` for a picture. **It must be under `/api/`.** On a device that has opened Home Assistant before (the host's phone, a wall tablet), Home Assistant's own service worker answers every other path on the same address from its cache: a page that has ended would still open from the cached copy, and the data could be a day old. It leaves `/api/` alone (read in the frontend's `service-worker.ts` and `service-worker-navigation.ts`, 2026-12-30).
+- **Pictures come through that address, never through Home Assistant's signed paths.** A signed path can't be withdrawn before it runs out, so End would not cut it off.
+- **The QR code is drawn by the integration's own code.** No outside service, no library fetched when the page opens. One small encoder, written once and copied.
+- **Two layouts of one page.** Large, for a TV or tablet, with the QR code in a corner so guests scan it off the screen; and one for phones. The page picks by screen size, and the large one can be asked for in the link.
+- **It follows the house while it is open.** The page asks again every 15 seconds; there is no open connection, because Home Assistant's own needs a login.
+- **Guests only look.** The page changes nothing. What it shows comes from its own small answer on the server, built from a fixed list of fields, so a new field elsewhere never reaches it by accident; a test fails when one does.
+- **Kept safe.** Wrong and ended codes get the same 404. Requests are limited per address. The page loads nothing from outside, is marked not to be indexed or cached, and sends no referrer.
+- **Which address.** The code uses Home Assistant's local address by default, so guests must be on a network that reaches it. Many guest networks are set up not to, and the panel says so where the page is started. Using the remote address instead means the page can be reached from the internet while the link lives; only an admin can allow that, once, in Settings, where this is spelled out.
+- **Language.** The phone's own language when the integration has it, else English.
+- **On a TV.** Any TV with a web browser. A long link is no fun to type with a remote, so the TV opens the short address `/api/<domain>/tv`, which shows a short code; the host types that code in the panel, and the TV gets the page. The host lets the screen in, so the short code is not a way in that can be guessed. The short code lives 10 minutes, and the TV asks every few seconds whether it has been let in. The address answers only while a guest page is live.
+- **Behind a login it is a dashboard card instead.** A wall tablet that is signed in to Home Assistant shows the same menu as a card (below), with no link at all.
+- **Guests sending something in is a later step with its own switch,** off by default: limits on how many a phone and an evening can send, an optional first name, a queue the host sees, cleared when the page ends, and nothing from it kept unless the host makes it a record of their own.
+- **Words.** The thing is "the guest page"; it is started and ended; guests "scan the code".
+
+#### What Vitola shows
+
+- **Starting it.** Humidors screen → "Guest page" (and Settings). Pick the humidors (all by default; archived never) and how long. The panel then shows the QR code, the link, "Open the large view", when it ends, and End.
+- **The menu.** One entry per cigar with sticks in the picked humidors, set like the print list's menu (§8b): brand, cigar, size, wrapper, strength, country, the silhouette drawn to scale (§9), the cigar's own picture, and "Goes with" from the pairing guide (§13.3), which follows the household's alcohol setting. A cigar that runs out drops off within the 15 seconds.
+- **Not on the menu.** A cigar can be marked "Not on the guest menu" (the box being saved, the last of something). When starting: "Leave out cigars with fewer than N sticks" (1 unless changed, so nothing is left out).
+- **Our score** is off unless the host switches it on: the household's average, as on the printed menu. Published ratings (§9m) follow the same switch.
+- **The picker: "Help me choose".** "Surprise me", and three questions, each skippable: how long do you have, how strong, and what are you drinking (the kinds of §13.3). The answer is up to three cigars from the menu with one line of why. It is worked out on the phone from the menu's data, and nothing is sent back (the same in Swizzle). For the drink question the data carries, per cigar, how well each kind goes with it: the pairing guide turned round, from the cigar's own facts (wrapper, strength, size) and never from anyone's reviews or logged flavors.
+- **What guests never see.** Counts, prices, stores, humidor names, shelves and locations, dates, notes, reviews and their photos, flavors anyone logged, people, guests' names, the wishlist, supplies, climate, or anything else in Home Assistant.
+- **Menu card** (`custom:vitola-menu-card`, §9a): the same menu for a tablet behind Home Assistant's login.
+- **Stored:** `off_menu` on a cigar, and one `guest_page` record `{code, humidor_ids, min_sticks, show_score, started_at, started_by, ends_at}`, emptied when it ends. A storage step. The code is never in an entity, an event, a log or an export.
+
+#### Later steps, each its own switch
+
+- **"I'd like this one."** A guest taps a cigar and may add a first name. It joins a queue on the host's phone; nothing leaves stock until the host confirms. Confirmed, it is a guest's stick in tonight's gathering (§4c), given away as today, under the name the host picks. The typed name is only a hint and is not kept.
+- **Blind tasting on phones.** In a blind gathering (§4c), each guest scores their number and writes a line on their own phone; it lands as that guest line's `score` and `note`, which the host otherwise jots down. The reveal goes up on the large view.
+
+**Order of building.** Vitola builds the guest page first (Swizzle's is its Phase 7), so that Swizzle copies it as it copied the skeleton. How the code is split, agreed with Swizzle's session on 2026-12-30:
+- **The shared part** owns the code in the link, start, end and running out, the TV's short code, the limits, the headers, the page's frame, the QR code and the asking again. Its `guest_page` record holds its own fields and one `options` object that only the product reads (Vitola's: `humidor_ids`, `min_sticks`, `show_score`).
+- **The product supplies** two things on the server: what a guest sees (`view(options, language)` → a title and the entries, each `{id, name, photo_id, …the product's fields}`, built only from the fixed list, and the thing the test checks), and a picture (`photo(options, photo_id)` → a file, or nothing when it isn't in the view). And two on the page: how one entry is drawn, and the picker's questions and how it chooses.
+- **The shared part assumes nothing about an entry** beyond its id, name and picture: no count, size or score. An entry may carry "unavailable", for a product that would sooner show what has just run out than drop it.
+
+**To decide:**
+- Whether the two guest pages link to each other when both are live in one house ("Drinks" on Vitola's, "Cigars" on Swizzle's), so one code on the TV is enough for the evening. Proposed by both sessions: yes, as a later step, found at run time, with neither needing the other, and with a switch, since one page would hand its guests the other's link.
+- Whether the picker's drink question, with Swizzle live, puts tonight's drinks on top of the plain kinds. It depends on the answer above. Swizzle would offer plain facts about a drink (its name, families, main ingredient, strength) and Vitola would turn them into its own kinds, so a change to the kinds never needs a Swizzle release.
