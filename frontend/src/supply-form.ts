@@ -59,7 +59,7 @@ export class VitolaSupplyForm extends LitElement {
     this._d = { ...this._d, [key]: value };
   }
 
-  /** The name a supply left unnamed gets: "Boveda 69 % 60 g", "Butane"; none for "other". */
+  /** The name a supply left unnamed gets: "Boveda 69% 60 g", "Butane"; none for "other". */
   private defaultName(): string {
     const d = this._d;
     if (d.kind === "other") return "";

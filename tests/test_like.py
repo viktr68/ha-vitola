@@ -47,7 +47,7 @@ def test_attributes_alone_weighted() -> None:
     # wrapper 1 ×3, strength 1 step of 4 → 0.75 ×2, country 1 ×1: (3 + 1.5 + 1) / 6
     found = alike(data, a, b)
     assert found.similarity == 0.92
-    assert why(found) == "92 % alike: same wrapper, also from Nicaragua"
+    assert why(found) == "92% alike: same wrapper, also from Nicaragua"
 
 
 def test_same_leaf_is_half_a_wrapper() -> None:
@@ -57,7 +57,7 @@ def test_same_leaf_is_half_a_wrapper() -> None:
     assert like.attribute_scores(data.d["cigars"][a], data.d["cigars"][b])["wrapper"] == 0.5
     found = alike(data, a, b)
     assert found.similarity == 0.7  # (1.5 + 2) / 5
-    assert why(found) == "70 % alike: also medium"
+    assert why(found) == "70% alike: also medium"
 
 
 def test_size_from_own_or_usual_size() -> None:
@@ -86,7 +86,7 @@ def test_flavor_and_blend_together() -> None:
     found = alike(data, a, b)
     # Flavor cosine 1.0 × 0.6 + blend 0 × 0.4
     assert found.similarity == 0.6
-    assert why(found) == "60 % alike: similar cedar and cocoa"
+    assert why(found) == "60% alike: similar cedar and cocoa"
     assert why(found, "sv") == "60 % lik: liknande ceder och kakao"
 
 
@@ -97,7 +97,7 @@ def test_flavor_alone_without_blend_and_groups_when_no_tag_is_shared() -> None:
     flavors(data, b, ("leather", 3), ("clove", 3))
     found = alike(data, a, b)
     assert found.similarity == 1.0  # same earth/spice shape, no shared tag
-    assert why(found) == "100 % alike: similar earth and spice"
+    assert why(found) == "100% alike: similar earth and spice"
     assert why(found, "sv") == "100 % lik: smakar också jordigt och kryddigt"
 
 
@@ -108,7 +108,7 @@ def test_own_tags_show_as_typed_and_reasons_stop_at_two() -> None:
     flavors(data, a, ("Barnyard", 3), ("cedar", 1))
     flavors(data, b, ("barnyard", 3), ("cedar", 1))
     found = alike(data, a, b)
-    assert why(found) == "100 % alike: same wrapper, similar Barnyard and cedar"
+    assert why(found) == "100% alike: same wrapper, similar Barnyard and cedar"
 
 
 def test_one_reason_and_none() -> None:
@@ -117,10 +117,10 @@ def test_one_reason_and_none() -> None:
     b = data.cigar("B", wrapper="Claro", country_of_origin="Cuba", length_mm=143, ring_gauge=50)
     # wrapper 0 ×3, country 1 ×1, size ≈0.97 ×1
     found = alike(data, a, b)
-    assert why(found) == f"{int(found.similarity * 100 + 0.5)} % alike: also from Cuba, similar size"
+    assert why(found) == f"{int(found.similarity * 100 + 0.5)}% alike: also from Cuba, similar size"
     c = data.cigar("C", wrapper="Maduro", strength="mild")
     d = data.cigar("D", wrapper="Maduro, Brazil", strength="medium")
-    assert why(alike(data, c, d)) == "50 % alike"  # leaf ½, strength two steps apart ½: no reason
+    assert why(alike(data, c, d)) == "50% alike"  # leaf ½, strength two steps apart ½: no reason
 
 
 # ----- the picker ------------------------------------------------------------------------
@@ -151,7 +151,7 @@ def test_like_narrows_ranks_and_never_suggests_itself() -> None:
     result = run(data, Answers(like_cigar_id=ids["base"]))
     assert names(result) == ["Twin", "Near"]
     assert [s["similarity"] for s in result["suggestions"]] == [1.0, 0.92]
-    assert result["suggestions"][0]["like_reason"] == "100 % alike: same wrapper, also medium-full"
+    assert result["suggestions"][0]["like_reason"] == "100% alike: same wrapper, also medium-full"
     assert result["like"] == {"cigar_id": ids["base"], "comparable": True}
     # Without the answer nothing changes: no similarity, no like.
     plain_run = run(data, Answers())
@@ -228,7 +228,7 @@ async def test_action_and_websocket_take_like(hass: HomeAssistant, hass_ws_clien
         DOMAIN, "suggest_smoke", {"like_cigar_id": made["Base"], "limit": 5}, blocking=True, return_response=True
     )
     assert action == plain(ws)
-    assert action["suggestions"][0]["like_reason"] == "100 % alike: same wrapper, also full"
+    assert action["suggestions"][0]["like_reason"] == "100% alike: same wrapper, also full"
 
     with pytest.raises(ServiceValidationError, match="No cigar nope"):
         await hass.services.async_call(

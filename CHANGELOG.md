@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **English percentages have no space, everywhere.** "More like this" and "Something like…" said "62 % alike", and a humidity pack was "Boveda 69 %"; now "62% alike" and "Boveda 69%". A supply you already saved keeps its name.
+
 ## 0.23.0
 
 - **Pause a humidor's alerts.** Seasoning a new humidor, testing the hygrometer or cleaning? Tap "Pause alerts" on the humidor and say why and for how long (1 hour to 60 days). The humidity alert stays off until then and comes back by itself; "Resume now" ends it early. A door left open is still told.
