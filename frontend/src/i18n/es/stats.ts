@@ -73,7 +73,7 @@ export default {
   indoorOutdoor: "Interior o exterior",
   pairings: "Maridajes",
   byDrinkTitle: "Puntuación por bebida",
-  byDrinkSub: "La puntuación media con cada tipo de bebida. Una casilla necesita al menos dos fumadas puntuadas.",
+  byDrinkSub: "La puntuación media con cada tipo de bebida y, entre paréntesis, de cuántas fumadas sale (dos o más).",
   shadeLight: "Clara",
   shadeMedium: "Media",
   shadeDark: "Oscura",

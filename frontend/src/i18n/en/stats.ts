@@ -73,7 +73,7 @@ export default {
   indoorOutdoor: "Indoor or outdoor",
   pairings: "Pairings",
   byDrinkTitle: "Score by drink",
-  byDrinkSub: "Your average score with each kind of drink. A box needs at least two scored smokes.",
+  byDrinkSub: "Your average score with each kind of drink, and in brackets how many smokes it is from (two or more).",
   shadeLight: "Light",
   shadeMedium: "Medium",
   shadeDark: "Dark",

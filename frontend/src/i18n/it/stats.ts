@@ -73,7 +73,7 @@ export default {
   indoorOutdoor: "Interno o esterno",
   pairings: "Abbinamenti",
   byDrinkTitle: "Punteggio per bevanda",
-  byDrinkSub: "Il punteggio medio con ogni tipo di bevanda. Una casella richiede almeno due fumate con punteggio.",
+  byDrinkSub: "Il punteggio medio con ogni tipo di bevanda e, tra parentesi, da quante fumate viene (due o più).",
   shadeLight: "Chiara",
   shadeMedium: "Media",
   shadeDark: "Scura",

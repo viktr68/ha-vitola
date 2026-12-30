@@ -74,7 +74,7 @@ export default {
   indoorOutdoor: "Intérieur ou extérieur",
   pairings: "Accords",
   byDrinkTitle: "Note selon la boisson",
-  byDrinkSub: "La note moyenne avec chaque type de boisson. Une case demande au moins deux dégustations notées.",
+  byDrinkSub: "La note moyenne avec chaque type de boisson et, entre parenthèses, le nombre de dégustations (deux ou plus).",
   shadeLight: "Claire",
   shadeMedium: "Moyenne",
   shadeDark: "Foncée",

@@ -339,7 +339,7 @@ export class VitolaStatsView extends LitElement {
               ${of.rows.map(
                 (r) => html`<tr>
                   <td>${kindTitle(r.kind)}</td>
-                  ${r.cells.map((c) => html`<td>${c ? html`${this.score(c.average_score)}<div class="muted">${smokes(c.smokes)}</div>` : "–"}</td>`)}
+                  ${r.cells.map((c) => html`<td>${c ? html`${this.score(c.average_score)} <span class="muted" title=${smokes(c.smokes)}>(${c.smokes})</span>` : "–"}</td>`)}
                 </tr>`,
               )}
             </tbody>
@@ -603,19 +603,38 @@ export class VitolaStatsView extends LitElement {
       table.by-drink td {
         vertical-align: top;
       }
+      table.by-drink :is(th, td) {
+        padding-inline: 0 8px;
+      }
+      table.by-drink td:not(:first-child) {
+        white-space: nowrap;
+      }
       table.by-drink td .muted {
         font-size: 12px;
-        white-space: nowrap;
       }
       details.kind summary {
         cursor: pointer;
         list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      details.kind summary > * {
+        flex: 1;
+        min-width: 0;
+      }
+      details.kind summary::after {
+        content: "▸";
+        color: var(--secondary-text-color);
+      }
+      details.kind[open] summary::after {
+        content: "▾";
       }
       details.kind summary::-webkit-details-marker {
         display: none;
       }
       details.kind .drink {
-        padding: 4px 0 4px 14px;
+        padding: 4px 22px 4px 14px;
       }
       .filters {
         display: flex;

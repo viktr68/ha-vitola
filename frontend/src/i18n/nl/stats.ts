@@ -75,7 +75,7 @@ export default {
   indoorOutdoor: "Binnen of buiten",
   pairings: "Drankjes erbij",
   byDrinkTitle: "Score per drankje",
-  byDrinkSub: "De gemiddelde score met elke soort drank. Een vakje heeft minstens twee smokes met een score nodig.",
+  byDrinkSub: "De gemiddelde score met elke soort drank, met tussen haakjes het aantal smokes (twee of meer).",
   shadeLight: "Licht",
   shadeMedium: "Medium",
   shadeDark: "Donker",

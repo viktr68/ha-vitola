@@ -10,6 +10,13 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **Calibrate** offers to pause the alerts while the sensor is in the test, and ends the pause 2 hours after you save.
 - **For automations:** the actions `vitola.pause_alerts` and `vitola.resume_alerts`, the events `alerts_paused` and `alerts_resumed` on the activity event, and `paused`, `paused_until` and `pause_reason` on the humidity alert. Assist says when alerts are paused.
 - **If you use the Humidity alert blueprint, re-import it.** Otherwise pausing a humidor that is out of range sends "back in range" when you have that message turned on.
+- **What goes with a cigar.** Each cigar's page has a new card, "Goes with": three kinds of drink and why each one fits, from the cigar's strength, its reviewed flavors and its wrapper. One is always without alcohol. Kinds you have scored well with that cigar, or cigars like it, come first. The guide ships with Vitola: nothing is fetched, no AI.
+- **Your drinks have kinds.** Vitola tells from the words that "Bourbon, neat" is a bourbon, and asks once when it can't tell. Settings → Drinks has them all, also from older smokes: sort them, rename, merge two spellings or remove.
+- **The drink field** suggests the drinks you have used before, most used first, and the kinds that go with the cigar. A live smoke has the field too.
+- **"Suggest drinks with alcohol"** in Settings → Drinks: turn it off and every suggestion is without alcohol, for the whole household.
+- **Stats** counts pairings by kind of drink, with the average score, and shows how each kind scored by the cigar's strength and by light, medium and dark wrappers.
+- **Tonight's pick** can say what to drink with it: switch on "What goes with it" in the card's "Show" section.
+- **For automations:** the action `vitola.suggest_pairing`. The journal CSV has a new column, `pairing_kind`, which the import reads back.
 - No storage change.
 
 ## 0.22.0

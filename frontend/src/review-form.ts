@@ -502,7 +502,10 @@ export class VitolaReviewForm extends LitElement {
             .cigarId=${this.cigarId}
             @drink-changed=${(e: CustomEvent<string>) => this.set("pairing_drink", e.detail)}
           ></vitola-drink-field>
-          ${this.text("pairing_notes", t("reviewForm.pairingNotes"))}
+          <label class="field wide">
+            ${t("reviewForm.pairingNotes")}
+            <input .value=${v.pairing_notes} @input=${(e: InputEvent) => this.set("pairing_notes", (e.target as HTMLInputElement).value)} />
+          </label>
         </div>
         <div class="field-label">${t("reviewForm.cut")}</div>
         ${segmented(CUTS, v.cut as (typeof CUTS)[number] | null, (x) => this.set("cut", x), { label: (c) => enumLabel("cut", c) })}
@@ -718,7 +721,7 @@ export class VitolaReviewForm extends LitElement {
     return thirdFields(this.index, this._v.thirds[name], (change) => this.setThird(name, change));
   }
 
-  private text(key: "aroma" | "retrohale" | "finish" | "pairing_notes" | "ash_color" | "ash_hold" | "wrapper_condition", title: string, placeholder = "") {
+  private text(key: "aroma" | "retrohale" | "finish" | "ash_color" | "ash_hold" | "wrapper_condition", title: string, placeholder = "") {
     return html`<label class="field">
       ${title}
       <input .value=${this._v[key]} placeholder=${placeholder} @input=${(e: InputEvent) => this.set(key, (e.target as HTMLInputElement).value)} />

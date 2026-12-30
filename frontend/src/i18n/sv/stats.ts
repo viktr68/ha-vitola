@@ -73,7 +73,7 @@ export default {
   indoorOutdoor: "Inomhus eller utomhus",
   pairings: "Dryckesval",
   byDrinkTitle: "Betyg efter dryck",
-  byDrinkSub: "Snittbetyget med varje sorts dryck. En ruta kräver minst två betygsatta cigarrstunder.",
+  byDrinkSub: "Snittbetyget med varje sorts dryck, och inom parentes hur många cigarrstunder det bygger på (minst två).",
   shadeLight: "Ljust",
   shadeMedium: "Medel",
   shadeDark: "Mörkt",

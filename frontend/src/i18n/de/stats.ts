@@ -75,7 +75,7 @@ export default {
   indoorOutdoor: "Drinnen oder draußen",
   pairings: "Getränke dazu",
   byDrinkTitle: "Wertung nach Getränk",
-  byDrinkSub: "Die durchschnittliche Wertung mit jeder Getränkeart. Ein Feld braucht mindestens zwei gewertete Smokes.",
+  byDrinkSub: "Die durchschnittliche Wertung mit jeder Getränkeart, in Klammern die Zahl der Smokes dahinter (mindestens zwei).",
   shadeLight: "Hell",
   shadeMedium: "Mittel",
   shadeDark: "Dunkel",
