@@ -2,9 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.24.1
 
 - **Graphs that count smokes or sticks have only whole numbers on their axis.** Smokes per month could read 0, 1, 1 when no month had more than one smoke, or 0, 3, 5 with the 3 drawn too low.
+- No storage change since 0.24.0. Updating needs nothing else.
 
 ## 0.24.0
 
