@@ -267,7 +267,7 @@ export class VitolaStatsView extends LitElement {
       ${sm.smokes
         ? html`
             <h3>${yearly ? t("stats.smokesPerYear") : t("stats.smokesPerMonth")}</h3>
-            <vitola-chart kind="columns" .points=${perBucket} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
+            <vitola-chart kind="columns" whole .points=${perBucket} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
             <h3>${t("smokeCalendar.title")}</h3>
             <vitola-smoke-calendar .hass=${this.hass} .index=${this.index} period=${this._period}></vitola-smoke-calendar>
             ${sm.scored
@@ -545,7 +545,7 @@ export class VitolaStatsView extends LitElement {
                   ${t("stats.median", { median: daysText(a.median_days), oldest: daysText(a.oldest_days ?? 0) })}
                 </p>`
               : nothing}
-            <vitola-chart kind="columns" .points=${stock} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>`
+            <vitola-chart kind="columns" whole .points=${stock} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>`
         : html`<p class="muted">${t("stats.noSticks")}</p>`}
       <h3>${t("stats.scoreByRest")}</h3>
       ${scored

@@ -302,7 +302,7 @@ export class VitolaYearView extends LitElement {
 
       <section class="card">
         <h2>${t("year.perMonth")}</h2>
-        <vitola-chart kind="columns" .points=${months} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
+        <vitola-chart kind="columns" whole .points=${months} .yFormat=${(n: number) => numberText(n, 0)}></vitola-chart>
       </section>
 
       ${d.flavors?.length

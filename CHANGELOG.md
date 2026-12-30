@@ -2,6 +2,10 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Graphs that count smokes or sticks have only whole numbers on their axis.** Smokes per month could read 0, 1, 1 when no month had more than one smoke, or 0, 3, 5 with the 3 drawn too low.
+
 ## 0.24.0
 
 - **The guest page: tonight's cigars on a TV and on your guests' own phones.** Humidors → "Guest page", pick the humidors and how long, and start it. Guests scan the code and see the menu: no app, no account, no Home Assistant login. It follows your stock, so a cigar drops off the menu within seconds of its last stick being smoked.

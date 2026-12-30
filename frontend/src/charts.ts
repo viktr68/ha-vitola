@@ -5,6 +5,7 @@
 import { define } from "./define";
 import { LitElement, html, svg, css, nothing } from "lit";
 import { t } from "./i18n/index.ts";
+import { axisMarks, niceMax, wholeMax } from "./axis";
 import { numberText } from "./profile.ts";
 
 export interface ChartPoint {
@@ -27,14 +28,6 @@ type Kind = "columns" | "line" | "dots";
 
 const PAD = { top: 10, right: 10, bottom: 22, left: 36 };
 
-/** A round top for the axis: 1, 2, 2.5 or 5 times a power of ten. */
-export function niceMax(value: number): number {
-  if (value <= 0) return 1;
-  const p = 10 ** Math.floor(Math.log10(value));
-  for (const m of [1, 2, 2.5, 5, 10]) if (value <= m * p) return m * p;
-  return 10 * p;
-}
-
 const compact = (n: number): string =>
   Math.abs(n) >= 10_000
     ? `${numberText(n / 1000, 0)}k`
@@ -54,6 +47,7 @@ export class VitolaChart extends LitElement {
     xFormat: { attribute: false },
     hint: {},
     joined: { type: Boolean },
+    whole: { type: Boolean },
     height: { type: Number },
     _width: { state: true },
     _sel: { state: true },
@@ -69,6 +63,8 @@ export class VitolaChart extends LitElement {
   hint?: string;
   /** Dots only: join them left to right with a line (one series over a continuous x, SPEC §9j). */
   joined = false;
+  /** The values are counts: only whole numbers on the axis. */
+  whole = false;
   height = 160;
   _width = 0;
   _sel: number | null = null;
@@ -113,10 +109,10 @@ export class VitolaChart extends LitElement {
     const values =
       this.kind === "dots" ? this.dots.map((d) => d.y) : this.points.map((p) => p.value).filter((v): v is number => v != null);
     const lo = this.yMin ?? 0;
-    const hi = this.yMax ?? niceMax(Math.max(0, ...values));
+    const hi = this.yMax ?? (this.whole ? wholeMax : niceMax)(Math.max(0, ...values));
     const span = hi - lo || 1;
     const y = (v: number) => PAD.top + plotH - ((Math.min(hi, Math.max(lo, v)) - lo) / span) * plotH;
-    const ticks = [lo, lo + span / 2, hi];
+    const ticks = axisMarks(lo, hi, this.whole);
 
     const grid = svg`${ticks.map(
       (t) => svg`<line class="grid" x1=${PAD.left} x2=${w - PAD.right} y1=${y(t)} y2=${y(t)}></line>
