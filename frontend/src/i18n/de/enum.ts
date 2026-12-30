@@ -100,7 +100,7 @@ export default {
   "humidorSort.custom": "Meine Reihenfolge",
   "humidorSort.name": "Name",
   "humidorSort.size": "Größe",
-  "pauseReason.seasoning": "Erstbefeuchtung",
+  "pauseReason.seasoning": "Einfahren",
   "pauseReason.calibrating": "Kalibrierung",
   "pauseReason.cleaning": "Reinigung",
   "pauseReason.other": "Sonstiges",

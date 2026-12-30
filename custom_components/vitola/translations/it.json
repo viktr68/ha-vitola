@@ -83,7 +83,7 @@
           "pause_reason": {
             "name": "Motivo della sospensione",
             "state": {
-              "seasoning": "Condizionamento",
+              "seasoning": "Preparazione",
               "calibrating": "Calibrazione",
               "cleaning": "Pulizia",
               "other": "Altro"
@@ -192,7 +192,7 @@
     },
     "pause_reason": {
       "options": {
-        "seasoning": "Condizionamento",
+        "seasoning": "Preparazione",
         "calibrating": "Calibrazione",
         "cleaning": "Pulizia",
         "other": "Altro"
@@ -568,7 +568,7 @@
     },
     "pause_alerts": {
       "name": "Sospendi avvisi",
-      "description": "Tiene spento per un po' l'avviso di umidità di un humidor, per esempio durante il condizionamento o la calibrazione del sensore. Quel tempo non conta nei suoi valori. Sospendere un humidor già sospeso cambia la fine e il motivo. Indica ore, giorni o una fine; senza, vale la durata abituale per il motivo.",
+      "description": "Tiene spento per un po' l'avviso di umidità di un humidor, per esempio durante la preparazione o la calibrazione del sensore. Quel tempo non conta nei suoi valori. Sospendere un humidor già sospeso cambia la fine e il motivo. Indica ore, giorni o una fine; senza, vale la durata abituale per il motivo.",
       "fields": {
         "humidor_id": {
           "name": "ID humidor",

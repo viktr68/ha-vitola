@@ -83,7 +83,7 @@
           "pause_reason": {
             "name": "Grund der Pause",
             "state": {
-              "seasoning": "Erstbefeuchtung",
+              "seasoning": "Einfahren",
               "calibrating": "Kalibrierung",
               "cleaning": "Reinigung",
               "other": "Sonstiges"
@@ -192,7 +192,7 @@
     },
     "pause_reason": {
       "options": {
-        "seasoning": "Erstbefeuchtung",
+        "seasoning": "Einfahren",
         "calibrating": "Kalibrierung",
         "cleaning": "Reinigung",
         "other": "Sonstiges"
@@ -568,7 +568,7 @@
     },
     "pause_alerts": {
       "name": "Alarm pausieren",
-      "description": "Hält den Feuchtigkeitsalarm eines Humidors eine Zeit lang aus, zum Beispiel bei der Erstbefeuchtung oder während sein Sensor kalibriert wird. Diese Zeit zählt nicht in seinen Werten. Einen pausierten Humidor zu pausieren ändert Ende und Grund. Gib Stunden, Tage oder ein Ende an; ohne Angabe gilt die übliche Dauer für den Grund.",
+      "description": "Hält den Feuchtigkeitsalarm eines Humidors eine Zeit lang aus, zum Beispiel beim Einfahren oder während sein Sensor kalibriert wird. Diese Zeit zählt nicht in seinen Werten. Einen pausierten Humidor zu pausieren ändert Ende und Grund. Gib Stunden, Tage oder ein Ende an; ohne Angabe gilt die übliche Dauer für den Grund.",
       "fields": {
         "humidor_id": {
           "name": "Humidor-ID",

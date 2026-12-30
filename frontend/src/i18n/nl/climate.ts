@@ -36,7 +36,7 @@ export default {
   runningLow:
     "De bevochtiging lijkt uitgewerkt te raken: het daggemiddelde is in {days} dagen met ongeveer {rate} per week gedaald, tot {latest} (de streefwaarde begint bij {min}).",
   runningLowMaybe:
-    "Een deur die vaak opengaat, een hittegolf of een nieuwe humidor die nog moet acclimatiseren kan er hetzelfde uitzien. Vervang de zakjes of parels (en vul “Laatst vervangen” in bij de humidor) en de melding verdwijnt.",
+    "Een deur die vaak opengaat, een hittegolf of een nieuwe humidor die nog wordt voorbereid kan er hetzelfde uitzien. Vervang de zakjes of parels (en vul “Laatst vervangen” in bij de humidor) en de melding verdwijnt.",
   humidity: "Vochtigheid",
   temperature: "Temperatuur",
   graphLabelTarget: "Streefwaarde {min}–{max}% gekleurd. Tik voor een meting.",

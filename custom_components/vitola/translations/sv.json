@@ -83,7 +83,7 @@
           "pause_reason": {
             "name": "Skäl till pausen",
             "state": {
-              "seasoning": "Konditionering",
+              "seasoning": "Infuktning",
               "calibrating": "Kalibrering",
               "cleaning": "Rengöring",
               "other": "Annat"
@@ -192,7 +192,7 @@
     },
     "pause_reason": {
       "options": {
-        "seasoning": "Konditionering",
+        "seasoning": "Infuktning",
         "calibrating": "Kalibrering",
         "cleaning": "Rengöring",
         "other": "Annat"
@@ -568,7 +568,7 @@
     },
     "pause_alerts": {
       "name": "Pausa larm",
-      "description": "Håller en humidors fuktlarm avstängt en tid, till exempel medan den konditioneras eller dess sensor kalibreras. Den tiden räknas inte med i humidorns siffror. Att pausa en redan pausad humidor ändrar slutet och skälet. Ange antingen timmar, dagar eller en sluttid; utan någon av dem gäller den vanliga längden för skälet.",
+      "description": "Håller en humidors fuktlarm avstängt en tid, till exempel medan den fuktas in eller dess sensor kalibreras. Den tiden räknas inte med i humidorns siffror. Att pausa en redan pausad humidor ändrar slutet och skälet. Ange antingen timmar, dagar eller en sluttid; utan någon av dem gäller den vanliga längden för skälet.",
       "fields": {
         "humidor_id": {
           "name": "Humidor-ID",

@@ -499,7 +499,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **A smoke** (the event, noun) = fumada ("Nueva fumada", "Tienes una fumada en curso"); verbs stay verbs ("Empezar a fumar", "¿Qué estás fumando?").
 - **Aging** = Reposo. Rest goal = Meta de reposo. "Añejamiento" is only for long-term aging, never for resting. States: Fresco · En reposo · Listo · Fumar pronto · Pasó su mejor momento. Ready to smoke = Listo para fumar. Time rested = "3 semanas de reposo". Smoke-by window = período para fumar (never ventana).
 - **Stock** = existencias. Packaging = Presentación: Suelto · Paquete · Caja · Sampler · Regalo. Stock count = Inventario. Shelf / Compartment = Estante · Compartimento. Supplies = Accesorios (never Insumos). Humidity pack = Sobre de humedad.
-- **Humidors:** el humidor. Gabinete · De mesa · Tupperdor · Coolerdor · Walk-in. Humidification = Humidificación · Perlas · Humidificador activo. Seasoning = Curado (2026-12-29, to confirm).
+- **Humidors:** el humidor. Gabinete · De mesa · Tupperdor · Coolerdor · Walk-in. Humidification = Humidificación · Perlas · Humidificador activo. Seasoning = Curado ("curado del humidor").
 - **Screens:** Journal = Diario. Review = Reseña; a guest's one-line verdict is "impresión". Smoking with others = Tertulia (never Reunión). Tonight's pick = Selección de la noche. Smoke one (card) = Fumar uno. Wishlist = Lista de deseos (the navigation tab is just "Deseos", so four tabs fit a phone). Settings = Configuración. Default places = Casa (interior) · Casa (exterior). Example place = La terraza.
 - **Flavor words that vary by country,** still to confirm: maní (cacahuate), marañón (anacardo), hongos (champiñón, setas). Also fósforos (cerillos).
 
@@ -511,7 +511,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **A smoke** (the event, noun) = der Smoke, plural Smokes ("Smoke eintragen", "Smoke starten"); verbs stay verbs ("Was rauchst du?"). "Rauchgenuss" is for marketing and onboarding copy only, "Zigarrenrunde" only for a group. A gathering = Runde.
 - **Aging:** Rest goal = Reifeziel. States: Frisch · Reift · Rauchreif · Bald rauchen · Fenster vorbei. Time rested = "3 Wochen gelagert". "Rauchreif" always stands next to a cigar, a count or a goal, so it is not misread as Raureif (hoarfrost). Smoke by = Rauchen bis; Smoke-by window = Rauchfenster.
 - **Stock:** in stock = im Bestand. Different kinds as a count = Sorten. Packaging: Einzeln · Packung · Kiste · Sampler · Geschenk. Store = Händler. Stock count = Inventur (button: Zählen). Shelf / Compartment = Ebene (never Fachboden, Tablar or Einlegeboden) · Fach. Move = Umlagern. Give away = Verschenken. Written off = abgeschrieben.
-- **Humidors:** Humidor, plural Humidore. Schrank · Tischhumidor · Walk-in. Humidification = Befeuchtung: Befeuchterperlen · Aktiver Befeuchter. Humidity pack = Befeuchterpack; "Perlen" and "Packs" in running text. Seasoning = Erstbefeuchtung. Humidity = Luftfeuchtigkeit ("Feuchte" on the humidor tile). Offset = Korrekturwert.
+- **Humidors:** Humidor, plural Humidore. Schrank · Tischhumidor · Walk-in. Humidification = Befeuchtung: Befeuchterperlen · Aktiver Befeuchter. Humidity pack = Befeuchterpack; "Perlen" and "Packs" in running text. Seasoning = Einfahren ("wird eingefahren"; not Erstbefeuchtung). Humidity = Luftfeuchtigkeit ("Feuchte" on the humidor tile). Offset = Korrekturwert.
 - **Screens:** Journal = Rauchtagebuch (the navigation tab is just "Tagebuch", so the tabs fit a phone). Review = Bewertung; Score and rating = Wertung; a guest's verdict = Eindruck. Smoking with others = Gemeinsam rauchen. Blind tasting = Blindverkostung, reveal = aufdecken. Tonight's pick = Empfehlung des Abends. Smoke one (card) = Eine rauchen. Wishlist = Wunschliste. Supplies = Vorräte. Stats = Statistik. Labels = Etiketten. Your palate = Dein Geschmacksprofil. Read-only = Nur lesen. Example place = Terrasse.
 
 **French glossary** (2026-12-27; the maintainer's rules for the terms cigar smokers would notice). Every French text uses exactly these words. "Vous" form, as Home Assistant's French, with a no-break space before : ; ? ! and %.
@@ -533,7 +533,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **A smoke** (noun) = de smoke, plural smokes (never rookmoment). A gathering = rookavond (never bijeenkomst).
 - **Aging:** Rest goal = Rustdoel. States: Vers · In rust · Rookklaar · Binnenkort roken · Rookperiode voorbij. Smoke by = Roken t/m. Smoke-by window = Rookperiode (never Rookvenster).
 - **Stock:** op voorraad. Packaging = Los · Pakje · Kist · Sampler · Cadeau. Store = Winkel. Stock count = Voorraadtelling. Shelf / Compartment = Plank · Vak. Supplies = Accessoires (never Benodigdheden).
-- **Humidors:** Kast · Tafelhumidor · Walk-in. Humidity pack = Vochtzakje; Beads = Vochtparels. Seasoning = acclimatiseren. Butane = Aanstekergas.
+- **Humidors:** Kast · Tafelhumidor · Walk-in. Humidity pack = Vochtzakje; Beads = Vochtparels. Seasoning = voorbereiden, noun voorbereiding (not acclimatiseren). Butane = Aanstekergas.
 - **Screens:** Journal = Rookdagboek (the tab is just "Dagboek"). Review = Beoordeling; Score = Score. Tonight's pick = Tip voor vanavond. Smoke one (card) = Eentje roken. Wishlist = Verlanglijst. "Open Vitola" is the same as in English, on purpose. Default places = Thuis (binnen) · Thuis (buiten).
 
 **Italian glossary** (2026-12-27; the maintainer's rules for the terms cigar smokers would notice). Every Italian text uses exactly these words. "Tu" form, no exclamation marks, no article directly before a {placeholder}.
@@ -543,7 +543,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **A smoke** (noun) = fumata. A gathering = ritrovo.
 - **Aging** = Riposo. Rest goal = Obiettivo di riposo. States: Fresco · A riposo · Pronto · Da fumare presto · Periodo superato. Smoke by = Fumare entro. Smoke-by window = periodo ideale (never finestra).
 - **Stock** = scorte. Packaging = Sfuso · Pacchetto · Scatola · Sampler · Regalo. Store = Negozio. Stock count = Inventario. Shelf / Compartment = Ripiano · Scomparto. Supplies = Accessori (never Consumabili).
-- **Humidors:** humidor, plural unchanged. Armadio · Da tavolo · Walk-in. Humidity pack = Bustina umidificante; Beads = Perle. Seasoning = Condizionamento.
+- **Humidors:** humidor, plural unchanged. Armadio · Da tavolo · Walk-in. Humidity pack = Bustina umidificante; Beads = Perle. Seasoning = Preparazione (not Condizionamento, which sounds like air conditioning).
 - **Screens:** Journal = Diario. Review = Recensione; Score = Punteggio. Tonight's pick = Il sigaro di stasera. Smoke one (card) = Fumane uno. Wishlist = Lista dei desideri (the tab is just "Desideri"). Default places = Casa (interno) · Casa (esterno).
 
 **UK English** (2026-12-27): British spelling only (flavour, favourite, colour, ageing, grey, towards). "Store" stays, and "print dialogue" is spelled as Home Assistant's UK English does.
@@ -557,7 +557,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **A smoke** (the event, noun) = Cigarrstund where it reads naturally ("Ny cigarrstund", "Du har en cigarrstund igång"); verbs stay verbs ("Börja röka", "Vad röker du?").
 - **Aging:** Rest goal = Lagringsmål (not Vilomål). States: Färsk · Lagras · Mogen (not Vilar / Redo). Ready to smoke = Mogen att röka (plural "mogna att röka" where it means several). Time rested = "lagrad 3 veckor".
 - **Stock:** Stick(s) = cigarr(er). Different kinds of cigars as a count (Stats) = Sorter. Packaging: Styck · Paket · Låda · Provlåda · Gåva. Stock count = Inventering. Shelf / Compartment = Hylla · Fack.
-- **Humidors:** Skåp · Bordshumidor · Walk-in. Humidification = Befuktning · Fuktpärlor · Aktiv befuktare. Seasoning = Konditionering (2026-12-29, to confirm).
+- **Humidors:** Skåp · Bordshumidor · Walk-in. Humidification = Befuktning · Fuktpärlor · Aktiv befuktare. Seasoning = Infuktning, verb "fukta in" (not Konditionering).
 - **Screens:** Journal = Rökdagbok (in navigation; "dagbok" in running text is fine). Review = Omdöme (not Recension), e.g. "Spara omdöme"; a guest's one-line verdict is "intryck", so the two never share a word. Smoking with others = Sällskap. Tonight's pick = Kvällens val. Smoke one (card) = Ta en cigarr. Wishlist = Önskelista. Example place = Altanen.
 
 ---

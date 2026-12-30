@@ -420,7 +420,7 @@ async def test_assist_says_paused_instead_of_out_of_range(hass: HomeAssistant, m
     # T0 is a Monday, 05:00 in the tests' time zone.
     pausing.pause(manager, cabinet["id"], reason="seasoning", days=4)
     assert say(en) == "The Cabinet is at 80%, alerts are paused until Friday (seasoning)."
-    assert say(sv) == "Cabinet ligger på 80 %, larmen är pausade till fredag (konditionering)."
+    assert say(sv) == "Cabinet ligger på 80 %, larmen är pausade till fredag (infuktning)."
     pausing.pause(manager, cabinet["id"], hours=5)
     assert say(en) == "The Cabinet is at 80%, alerts are paused until 10:00."
     pausing.pause(manager, cabinet["id"], reason="cleaning", days=1)

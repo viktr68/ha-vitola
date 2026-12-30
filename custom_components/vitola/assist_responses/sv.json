@@ -60,7 +60,7 @@
   "status_short_high": "för fuktigt",
   "status_paused": "larmen är pausade till {until} ({reason})",
   "status_paused_other": "larmen är pausade till {until}",
-  "pause_seasoning": "konditionering",
+  "pause_seasoning": "infuktning",
   "pause_calibrating": "kalibrering",
   "pause_cleaning": "rengöring",
   "until_today": "klockan {time}",

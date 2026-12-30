@@ -31,7 +31,7 @@ export default {
     one: "Inom målet den senaste timmen utan avbrott.",
     other: "Inom målet de senaste {count} timmarna utan avbrott.",
   },
-  inSeasoning: "konditionering",
+  inSeasoning: "infuktning",
   inCalibrating: "kalibrering",
   inCleaning: "rengöring",
   inOther: "annat skäl",

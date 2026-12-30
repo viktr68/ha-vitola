@@ -31,7 +31,7 @@ export default {
     one: "Seit einer Stunde ohne Unterbrechung im Zielbereich.",
     other: "Seit {count} Stunden ohne Unterbrechung im Zielbereich.",
   },
-  inSeasoning: "Erstbefeuchtung",
+  inSeasoning: "Einfahren",
   inCalibrating: "Kalibrierung",
   inCleaning: "Reinigung",
   inOther: "anderer Grund",

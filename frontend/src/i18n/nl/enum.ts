@@ -100,7 +100,7 @@ export default {
   "humidorSort.custom": "Mijn volgorde",
   "humidorSort.name": "Naam",
   "humidorSort.size": "Grootte",
-  "pauseReason.seasoning": "Acclimatiseren",
+  "pauseReason.seasoning": "Voorbereiden",
   "pauseReason.calibrating": "Kalibreren",
   "pauseReason.cleaning": "Schoonmaken",
   "pauseReason.other": "Anders",

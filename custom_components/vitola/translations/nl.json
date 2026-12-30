@@ -83,7 +83,7 @@
           "pause_reason": {
             "name": "Reden van de pauze",
             "state": {
-              "seasoning": "Acclimatiseren",
+              "seasoning": "Voorbereiden",
               "calibrating": "Kalibreren",
               "cleaning": "Schoonmaken",
               "other": "Anders"
@@ -192,7 +192,7 @@
     },
     "pause_reason": {
       "options": {
-        "seasoning": "Acclimatiseren",
+        "seasoning": "Voorbereiden",
         "calibrating": "Kalibreren",
         "cleaning": "Schoonmaken",
         "other": "Anders"
@@ -568,7 +568,7 @@
     },
     "pause_alerts": {
       "name": "Pauzeer alarm",
-      "description": "Houdt het vochtigheidsalarm van een humidor een tijd uit, bijvoorbeeld tijdens het acclimatiseren of terwijl de sensor wordt gekalibreerd. Die tijd telt niet mee in de cijfers. Een gepauzeerde humidor pauzeren wijzigt het einde en de reden. Geef uren, dagen of een eindtijd op; zonder geldt de gebruikelijke duur voor de reden.",
+      "description": "Houdt het vochtigheidsalarm van een humidor een tijd uit, bijvoorbeeld tijdens het voorbereiden of terwijl de sensor wordt gekalibreerd. Die tijd telt niet mee in de cijfers. Een gepauzeerde humidor pauzeren wijzigt het einde en de reden. Geef uren, dagen of een eindtijd op; zonder geldt de gebruikelijke duur voor de reden.",
       "fields": {
         "humidor_id": {
           "name": "Humidor-ID",

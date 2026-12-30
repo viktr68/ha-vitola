@@ -31,7 +31,7 @@ export default {
     one: "Het laatste uur zonder onderbreking binnen je streefwaarde.",
     other: "De laatste {count} uur zonder onderbreking binnen je streefwaarde.",
   },
-  inSeasoning: "acclimatiseren",
+  inSeasoning: "voorbereiden",
   inCalibrating: "kalibreren",
   inCleaning: "schoonmaken",
   inOther: "andere reden",

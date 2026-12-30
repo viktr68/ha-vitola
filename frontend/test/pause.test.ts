@@ -39,7 +39,7 @@ test("until: today, this week, later", () => {
 
 test("the line on the cards", () => {
   setLanguageCode("sv");
-  assert.equal(pauseLine(hass("sv"), pause(at(8, 12), at(11, 14)), NOW), "Larm pausade till fre 14:00 · Konditionering");
+  assert.equal(pauseLine(hass("sv"), pause(at(8, 12), at(11, 14)), NOW), "Larm pausade till fre 14:00 · Infuktning");
   setLanguageCode("en");
   assert.match(pauseLine(hass("en-GB"), pause(at(8, 12), at(11, 14)), NOW), /^Alerts paused until Fri,? 14:00 · Seasoning$/);
 });
@@ -51,7 +51,7 @@ test("what the figures leave out: hours under two days, else days", () => {
   assert.equal(leftOutText({ seconds: 600, reasons: ["cleaning"] }), "1 hour paused (cleaning) is left out.");
   assert.equal(leftOutText({ seconds: 86_400, reasons: ["calibrating", "other"] }), "24 hours paused (calibrating, other reason) are left out.");
   setLanguageCode("de");
-  assert.equal(leftOutText({ seconds: 3 * 86_400, reasons: ["seasoning"] }), "3 Tage Pause (Erstbefeuchtung) sind nicht mitgerechnet.");
+  assert.equal(leftOutText({ seconds: 3 * 86_400, reasons: ["seasoning"] }), "3 Tage Pause (Einfahren) sind nicht mitgerechnet.");
   setLanguageCode("en");
 });
 

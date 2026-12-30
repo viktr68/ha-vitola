@@ -31,7 +31,7 @@ export default {
     one: "Entro il tuo obiettivo nell'ultima ora, senza interruzioni.",
     other: "Entro il tuo obiettivo nelle ultime {count} ore, senza interruzioni.",
   },
-  inSeasoning: "condizionamento",
+  inSeasoning: "preparazione",
   inCalibrating: "calibrazione",
   inCleaning: "pulizia",
   inOther: "altro motivo",

@@ -36,7 +36,7 @@ export default {
   runningLow:
     "Die Befeuchtung scheint zur Neige zu gehen: Das Tagesmittel ist über {days} Tage um etwa {rate} pro Woche gefallen, auf {latest} (der Zielbereich beginnt bei {min}).",
   runningLowMaybe:
-    "Eine oft geöffnete Tür, eine Hitzewelle oder ein Humidor in der Erstbefeuchtung können genauso aussehen. Wechsle die Packs oder Perlen (und setze „Zuletzt gewechselt“ beim Humidor), dann verschwindet der Hinweis.",
+    "Eine oft geöffnete Tür, eine Hitzewelle oder ein Humidor, der gerade eingefahren wird, können genauso aussehen. Wechsle die Packs oder Perlen (und setze „Zuletzt gewechselt“ beim Humidor), dann verschwindet der Hinweis.",
   humidity: "Luftfeuchtigkeit",
   temperature: "Temperatur",
   graphLabelTarget: "Ziel {min}–{max} % schattiert. Tippe für einen Messwert.",

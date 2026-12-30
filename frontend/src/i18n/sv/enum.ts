@@ -100,7 +100,7 @@ export default {
   "humidorSort.custom": "Min ordning",
   "humidorSort.name": "Namn",
   "humidorSort.size": "Storlek",
-  "pauseReason.seasoning": "Konditionering",
+  "pauseReason.seasoning": "Infuktning",
   "pauseReason.calibrating": "Kalibrering",
   "pauseReason.cleaning": "Rengöring",
   "pauseReason.other": "Annat",

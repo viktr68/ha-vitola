@@ -36,7 +36,7 @@ export default {
   runningLow:
     "L'umidificazione sembra in esaurimento: in {days} giorni la media giornaliera è scesa di circa {rate} a settimana (ora {latest}; minimo dell'obiettivo: {min}).",
   runningLowMaybe:
-    "Uno sportello aperto spesso, un'ondata di caldo o un humidor ancora in fase di condizionamento possono dare lo stesso effetto. L'avviso sparisce quando cambi le bustine o le perle (e aggiorni “Ultimo cambio” sull'humidor).",
+    "Uno sportello aperto spesso, un'ondata di caldo o un humidor ancora in fase di preparazione possono dare lo stesso effetto. L'avviso sparisce quando cambi le bustine o le perle (e aggiorni “Ultimo cambio” sull'humidor).",
   humidity: "Umidità",
   temperature: "Temperatura",
   graphLabelTarget: "Obiettivo {min}–{max}% ombreggiato. Tocca per leggere un valore.",
