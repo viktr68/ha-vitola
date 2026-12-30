@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: die Frische macht den Gaumen frei",
     "own_this": "{kind}: im Schnitt {score} bei deinen {count} Smokes dieser Zigarre",
     "own_alike": "{kind}: im Schnitt {score} bei deinen {count} Smokes ähnlicher Zigarren"
+  },
+  "guest": {
+    "title": "Die Zigarren des Abends"
   }
 }

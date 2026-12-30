@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.vitola import sessions
-from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY
+from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY, STORAGE_MINOR_VERSION
 from custom_components.vitola.manager import VitolaError
 
 USER_A = "user-a"
@@ -423,4 +423,4 @@ async def test_migrates_1_3_store(hass: HomeAssistant, hass_storage: dict[str, A
     assert store.data["sessions"] == {}
     assert store.data["reviews"]["r1"]["live"] is None
     await store.async_flush()
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 4
+    assert hass_storage[STORAGE_KEY]["minor_version"] == STORAGE_MINOR_VERSION

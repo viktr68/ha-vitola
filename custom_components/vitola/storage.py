@@ -17,6 +17,8 @@ from .messages import languages, render
 STOCK_COUNT_MINOR = 4
 # The step that added gatherings (SPEC §4c). Part of the single 1.3 -> 1.4 step.
 GATHERINGS_MINOR = 4
+# The step that added the guest page (SPEC §13.6).
+GUEST_PAGE_MINOR = 5
 
 SAVE_DELAY = 2  # seconds; batches bursts of edits into one write
 
@@ -62,6 +64,7 @@ def empty_data(language: str | None = "en") -> dict[str, Any]:
     data: dict[str, Any] = {name: {} for name in COLLECTIONS}
     data["places"] = _default_places(language)
     data["settings"] = {}
+    data["guest_page"] = None
     return data
 
 
@@ -96,6 +99,14 @@ def migrate_gatherings(data: dict[str, Any]) -> None:
     data.setdefault("guests", {})
     for review in data["reviews"].values():
         review.setdefault("gathering_id", None)
+
+
+def migrate_guest_page(data: dict[str, Any]) -> None:
+    """1.4 -> 1.5: no guest page is running, and every cigar may be on its menu. Not a collection:
+    the record holds the code in the link, so it stays out of exports (SPEC §13.6)."""
+    data["guest_page"] = None
+    for cigar in data["cigars"].values():
+        cigar.setdefault("off_menu", False)
 
 
 class VitolaStore(Store[dict[str, Any]]):
@@ -147,6 +158,8 @@ class VitolaStore(Store[dict[str, Any]]):
                 migrate_gatherings(data)
             if old_minor_version < 4:
                 repair_purchase_photos(data)
+            if old_minor_version < GUEST_PAGE_MINOR:
+                migrate_guest_page(data)
         return data
 
 

@@ -137,6 +137,11 @@ export default {
     "En cigarr ur ditt lager för kvällen, med var den ligger och varför; samma hela dagen, med En annan och Rök den här.",
   listSmokeName: "Vitola ta en cigarr",
   listSmokeText: "En kort lista över vad som finns i lager, var och en med en Rök-knapp som öppnar Logga en cigarrstund för den cigarren.",
+  listMenuName: "Vitola gästmeny",
+  listMenuText: "Kvällens cigarrer som gästerna ser dem, för en surfplatta som är inloggad i Home Assistant.",
+  menuNothing: "Inget på menyn just nu.",
+  menuMinSticks: "Utelämna cigarrer med färre kvar än",
+  menuScore: "Vårt betyg",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Swedish is intentionally the same as the English. */

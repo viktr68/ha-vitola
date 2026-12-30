@@ -2,13 +2,14 @@
 // languages are fetched. Import first.
 // Elements defined in both bundles (vitola-photos, vitola-photo) may come from this one, so their areas are here too.
 
-import { drink, exceptions, photo, picker } from "./backend/en.ts";
+import { drink, exceptions, guest, photo, picker } from "./backend/en.ts";
 import aging from "./en/aging.ts";
 import card from "./en/card.ts";
 import common from "./en/common.ts";
 import door from "./en/door.ts";
 import enums from "./en/enum.ts";
 import flavor from "./en/flavor.ts";
+import guestMenu from "./en/guestMenu.ts";
 import humidors from "./en/humidors.ts";
 import pace from "./en/pace.ts";
 import panel from "./en/panel.ts";
@@ -22,9 +23,9 @@ import type { Area } from "./types.ts";
 
 // `satisfies`: the same lists the other languages' card files are built from.
 register("en", {
-  areas: { aging, card, common, door, enum: enums, flavor, humidors, pace, panel, pause, photos } satisfies Record<(typeof CARD_AREAS)[number], Area>,
+  areas: { aging, card, common, door, enum: enums, flavor, guestMenu, humidors, pace, panel, pause, photos } satisfies Record<(typeof CARD_AREAS)[number], Area>,
   exceptions,
-  strings: { drink, photo, picker } satisfies Record<(typeof CARD_SECTIONS)[number], Record<string, string>>,
+  strings: { drink, guest, photo, picker } satisfies Record<(typeof CARD_SECTIONS)[number], Record<string, string>>,
 });
 loadWith(new Loader(filesOf("card")));
 

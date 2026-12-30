@@ -137,6 +137,29 @@ export class VitolaSettingsView extends LitElement {
     </div>`;
   }
 
+  /** The guest page (SPEC §13.6). Only an admin can let it be reached from the internet. */
+  private renderGuestPage() {
+    const s = this.index.settings;
+    return html`<div class="card">
+      <div class="row">
+        <h3 class="grow">${t("guestHost.title")}</h3>
+        <button class="link" @click=${() => navigate(this, { view: "guest" })}>${t("settings.open")}</button>
+      </div>
+      <p class="muted">${t("guestHost.intro")}</p>
+      ${this.index.data.access?.admin
+        ? html`<label class="check">
+              <input
+                type="checkbox"
+                .checked=${!!s.guest_remote}
+                @change=${(e: Event) => this.save({ guest_remote: (e.target as HTMLInputElement).checked })}
+              />
+              ${t("guestHost.remoteCheck")}
+            </label>
+            <p class="muted">${t("guestHost.remoteText")}</p>`
+        : nothing}
+    </div>`;
+  }
+
   /** A read-only viewer (SPEC §3a): the line, and what reads: export and the print list. */
   private renderReadOnly() {
     return html`
@@ -265,6 +288,8 @@ export class VitolaSettingsView extends LitElement {
         </label>
         <p class="muted">${t("settings.calendarText")}</p>
       </div>
+
+      ${this.renderGuestPage()}
 
       <div class="card">
         <div class="row">

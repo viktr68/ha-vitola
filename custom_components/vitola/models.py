@@ -191,6 +191,8 @@ CIGAR_FIELDS: Fields = {
         _optional(vol.All(vol.Coerce(int), vol.Range(min=0))),
         None,
     ),
+    # "Not on the guest menu": never shown on the guest page (SPEC §13.6).
+    "off_menu": (cv.boolean, False),
     # Default rest goal for new purchases of this cigar (SPEC §4a).
     "aging_goal": (_goal, None),
     "aging_goal_unit": (_goal_unit, "months"),
@@ -520,6 +522,8 @@ SETTINGS_FIELDS: Fields = {
     "read_only_users": (_str_list, []),
     # Off: nothing Vitola suggests has alcohol in it, anywhere (SPEC §13.3).
     "suggest_alcohol": (cv.boolean, True),
+    # A guest page may be opened from outside the home; only an admin can allow it (SPEC §13.6).
+    "guest_remote": (cv.boolean, False),
 }
 
 FIELDS_BY_COLLECTION: dict[str, Fields] = {

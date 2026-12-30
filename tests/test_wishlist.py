@@ -343,5 +343,5 @@ async def test_migrates_1_3_store(hass: HomeAssistant, hass_storage: dict[str, A
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.store.data["wishlist"] == {}
-    assert hass_storage[STORAGE_KEY]["minor_version"] == STORAGE_MINOR_VERSION == 4
+    assert hass_storage[STORAGE_KEY]["minor_version"] == STORAGE_MINOR_VERSION
     assert hass.states.get("sensor.vitola_wishlist").state == "0"

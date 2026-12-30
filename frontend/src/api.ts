@@ -151,6 +151,8 @@ export interface Cigar extends Base {
   notes: string;
   tags: string[];
   low_stock_threshold: number | null;
+  /** "Not on the guest menu" (SPEC §13.6). */
+  off_menu?: boolean;
   /** Default rest goal for new purchases of this cigar (SPEC §4a). */
   aging_goal: number | null;
   aging_goal_unit: "days" | "weeks" | "months";
@@ -366,6 +368,8 @@ export interface Settings {
   read_only_users?: string[];
   /** Off: every suggested drink is without alcohol (SPEC §13.3). */
   suggest_alcohol?: boolean;
+  /** A guest page may use the remote address (SPEC §13.6); admins only change it. */
+  guest_remote?: boolean;
 }
 
 export interface TagLink {

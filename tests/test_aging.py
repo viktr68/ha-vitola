@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.vitola import aging
-from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY
+from custom_components.vitola.const import COLLECTIONS, DOMAIN, STORAGE_KEY, STORAGE_MINOR_VERSION
 from custom_components.vitola.importer import undo
 
 from .test_import import STOCK, _call, _choices, write_backup
@@ -294,7 +294,7 @@ async def test_migrates_1_3_store(hass: HomeAssistant, hass_storage: dict[str, A
         "aging_goal": None, "aging_goal_unit": "months", "ready_notified": False,
     }.items()
     await store.async_flush()
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 4
+    assert hass_storage[STORAGE_KEY]["minor_version"] == STORAGE_MINOR_VERSION
     assert hass_storage[STORAGE_KEY]["data"]["purchases"]["p"]["ready_notified"] is False
 
 

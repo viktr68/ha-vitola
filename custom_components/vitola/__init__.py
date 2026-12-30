@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import export, humidification_low, importer, pausing, photos, restore, services, sessions, tags, websocket_api
+from . import export, guest, guest_menu, humidification_low, importer, pausing, photos, restore, services, sessions, tags, websocket_api
 from .const import (
     CARD_FILENAME,
     DOMAIN,
@@ -59,6 +59,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(photos.PhotoView())
     hass.http.register_view(export.ExportView())
     hass.http.register_view(importer.ImportUploadView())
+    guest.async_register_views(hass)
     await hass.http.async_register_static_paths(
         [StaticPathConfig(PANEL_STATIC_URL, str(FRONTEND_DIR), cache_headers=False)]
     )
@@ -114,6 +115,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: VitolaConfigEntry) -> bo
     entry.async_on_unload(
         humidification_low.HumidificationWatch(hass, manager, entry.entry_id).async_start()
     )
+
+    # The guest page (SPEC §13.6), if one is still running after a restart.
+    entry.async_on_unload(await guest.GuestPage(hass, guest_menu.CigarMenu(manager)).async_start())
 
     await panel_custom.async_register_panel(
         hass,

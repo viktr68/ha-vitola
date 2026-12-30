@@ -29,6 +29,9 @@ OWN = "own"
 READS = "reads"
 KINDS = (SHARED, OWN, READS)
 SETTING = "read_only_users"
+GUEST_REMOTE = "guest_remote"
+# Settings only an HA admin can change.
+ADMIN_SETTINGS = frozenset({SETTING, GUEST_REMOTE})
 CODE = "unauthorized"
 
 
@@ -70,7 +73,7 @@ def check_shared(manager: VitolaManager, user: User | None) -> None:
 
 
 def check_admin(user: User | None) -> None:
-    """Choosing who is read-only is for HA admins (and HA itself)."""
+    """What only HA admins (and HA itself) may choose: `ADMIN_SETTINGS`."""
     if user is not None and not user.is_admin:
         raise VitolaError(CODE, "admins_only")
 

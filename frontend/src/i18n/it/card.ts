@@ -137,6 +137,11 @@ export default {
     "Un sigaro delle tue scorte per stasera, con dove si trova e perché; lo stesso per tutto il giorno, con Un altro e Fuma questo.",
   listSmokeName: "Vitola: fumane uno",
   listSmokeText: "Un breve elenco dei sigari in scorta, ognuno con un pulsante Fuma che apre Registra una fumata per quel sigaro.",
+  listMenuName: "Vitola: menu degli ospiti",
+  listMenuText: "I sigari di stasera come li vedono gli ospiti, per un tablet che ha effettuato l'accesso a Home Assistant.",
+  menuNothing: "Al momento il menu è vuoto.",
+  menuMinSticks: "Escludi i sigari con scorte inferiori a",
+  menuScore: "Il nostro punteggio",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Italian is intentionally the same as the English. */

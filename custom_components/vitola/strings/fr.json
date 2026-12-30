@@ -416,5 +416,8 @@
     "fresh_clears": "{kind} : sa fraîcheur nettoie le palais",
     "own_this": "{kind} : {score} en moyenne sur vos {count} dégustations de ce cigare",
     "own_alike": "{kind} : {score} en moyenne sur vos {count} dégustations de cigares proches"
+  },
+  "guest": {
+    "title": "Les cigares de ce soir"
   }
 }

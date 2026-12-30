@@ -40,6 +40,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from . import aging, drinks, importer, pausing, published
+from .access import GUEST_REMOTE
 from .const import COLLECTIONS, STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .export import FORMAT
 from .manager import _SINGULAR, Change, VitolaError, VitolaManager
@@ -684,6 +685,8 @@ def _validate_records(
         data["settings"].update(SETTINGS_SCHEMA(known))
     except vol.Invalid as err:
         problems.append(Msg("restore.settings_error", error=str(err)))
+    # Only an admin can allow this, and anyone who may edit can restore a file (SPEC §13.6).
+    data["settings"].pop(GUEST_REMOTE, None)
 
 
 def _settings_links(data: dict[str, Any]) -> list[Msg]:
@@ -953,6 +956,8 @@ async def _swap(
     live.clear()
     live.update(deepcopy(data))
     live[RESTORED_KEY] = info
+    # A guest page that was running showed the Vitola this one replaces (SPEC §13.6).
+    live["guest_page"] = None
     try:
         await manager._store.async_flush()  # noqa: SLF001
     except Exception:

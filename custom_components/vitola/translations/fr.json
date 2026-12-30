@@ -1145,6 +1145,24 @@
     },
     "pick_two_drinks": {
       "message": "Choisissez deux boissons différentes"
+    },
+    "guest_hours": {
+      "message": "Une page des invités dure 3, 6, 12 ou 24 heures"
+    },
+    "guest_remote_off": {
+      "message": "Une page des invités ne peut utiliser l'URL externe qu'une fois qu'un administrateur l'a autorisé dans les Paramètres"
+    },
+    "guest_no_remote": {
+      "message": "Home Assistant n'a pas d'URL externe"
+    },
+    "guest_not_running": {
+      "message": "Aucune page des invités n'est en cours"
+    },
+    "guest_no_screen": {
+      "message": "Aucun écran n'affiche ce code. Un code dure 10 minutes ; saisissez celui qui est à l'écran maintenant"
+    },
+    "guest_no_humidors": {
+      "message": "Choisissez au moins une cave"
     }
   }
 }

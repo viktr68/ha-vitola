@@ -132,6 +132,7 @@ export class VitolaHumidorsView extends LitElement {
       <div class="row title-row summary">
         <span class="muted grow">${t("humidors.summary", { sticks: total, count: humidors.length })}</span>
         ${total ? html`<button class="link" @click=${() => navigate(this, { view: "print" })}>${t("humidors.printList")}</button>` : nothing}
+        ${total && !this.index.readOnly ? html`<button class="link" @click=${() => navigate(this, { view: "guest" })}>${t("guestHost.title")}</button>` : nothing}
         ${this.renderSuppliesLink()}
         ${this.index.readOnly
           ? nothing

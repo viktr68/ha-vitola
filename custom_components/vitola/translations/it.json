@@ -1145,6 +1145,24 @@
     },
     "pick_two_drinks": {
       "message": "Scegli due bevande diverse"
+    },
+    "guest_hours": {
+      "message": "Una pagina degli ospiti dura 3, 6, 12 o 24 ore"
+    },
+    "guest_remote_off": {
+      "message": "Una pagina degli ospiti può usare l'URL esterno solo dopo che un amministratore lo ha consentito in Impostazioni"
+    },
+    "guest_no_remote": {
+      "message": "Home Assistant non ha un URL esterno"
+    },
+    "guest_not_running": {
+      "message": "Nessuna pagina degli ospiti è attiva"
+    },
+    "guest_no_screen": {
+      "message": "Nessuno schermo mostra quel codice. I codici durano 10 minuti; scrivi quello che appare ora sullo schermo"
+    },
+    "guest_no_humidors": {
+      "message": "Scegli almeno un humidor"
     }
   }
 }

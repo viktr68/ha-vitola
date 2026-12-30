@@ -42,3 +42,5 @@ const strings_flavor: Record<string, string> = {};
 export { strings_flavor as flavor };
 const strings_drink: Record<string, string> = {};
 export { strings_drink as drink };
+const strings_guest: Record<string, string> = {};
+export { strings_guest as guest };

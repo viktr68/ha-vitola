@@ -1145,6 +1145,24 @@
     },
     "pick_two_drinks": {
       "message": "Wähle zwei verschiedene Getränke"
+    },
+    "guest_hours": {
+      "message": "Eine Gästeseite läuft 3, 6, 12 oder 24 Stunden"
+    },
+    "guest_remote_off": {
+      "message": "Eine Gästeseite kann die externe URL erst nutzen, wenn ein Administrator es in den Einstellungen erlaubt hat"
+    },
+    "guest_no_remote": {
+      "message": "Home Assistant hat keine externe URL"
+    },
+    "guest_not_running": {
+      "message": "Es läuft keine Gästeseite"
+    },
+    "guest_no_screen": {
+      "message": "Kein Bildschirm zeigt diesen Code. Ein Code gilt 10 Minuten; gib den ein, der jetzt auf dem Bildschirm steht"
+    },
+    "guest_no_humidors": {
+      "message": "Wähle mindestens einen Humidor"
     }
   }
 }

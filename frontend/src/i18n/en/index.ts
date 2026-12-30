@@ -50,6 +50,9 @@ import compare from "./compare.ts";
 import scale from "./scale.ts";
 import smokeCalendar from "./smokeCalendar.ts";
 import access from "./access.ts";
+import guest from "./guest.ts";
+import guestMenu from "./guestMenu.ts";
+import guestHost from "./guestHost.ts";
 
 export const en = {
   common,
@@ -102,4 +105,7 @@ export const en = {
   smokeCalendar,
   supplies,
   access,
+  guest,
+  guestMenu,
+  guestHost,
 };

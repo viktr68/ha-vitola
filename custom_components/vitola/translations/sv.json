@@ -1145,6 +1145,24 @@
     },
     "pick_two_drinks": {
       "message": "Välj två olika drycker"
+    },
+    "guest_hours": {
+      "message": "En gästsida är igång i 3, 6, 12 eller 24 timmar"
+    },
+    "guest_remote_off": {
+      "message": "En gästsida kan använda den externa adressen först när en administratör har tillåtit det i Inställningar"
+    },
+    "guest_no_remote": {
+      "message": "Home Assistant har ingen extern adress"
+    },
+    "guest_not_running": {
+      "message": "Ingen gästsida är igång"
+    },
+    "guest_no_screen": {
+      "message": "Ingen skärm visar den koden. En kod gäller i 10 minuter; skriv den som står på skärmen nu"
+    },
+    "guest_no_humidors": {
+      "message": "Välj minst en humidor"
     }
   }
 }

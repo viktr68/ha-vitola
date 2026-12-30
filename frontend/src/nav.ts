@@ -22,6 +22,7 @@ export type Route =
   | { view: "pick" }
   | { view: "smoke"; id: string }
   | { view: "print" }
+  | { view: "guest" }
   | { view: "share"; reviewId?: string; cigarId?: string }
   // Deep links for labels and tags (SPEC §9f)
   | { view: "humidor"; id: string; shelf?: string }
@@ -98,6 +99,8 @@ export function toPath(route: Route): string {
       return `/smoke/${route.id}`;
     case "print":
       return "/print";
+    case "guest":
+      return "/guest";
     case "share":
       return route.reviewId ? `/review/${route.reviewId}/share` : `/cigar/${route.cigarId}/share`;
     case "count":
@@ -155,6 +158,7 @@ export function fromPath(path: string): Route {
   if (parts[0] === "smoke" && parts[1]) return { view: "smoke", id: parts[1] };
   if (parts[0] === "wishlist") return parts[1] === "add" ? { view: "wishlist-add" } : { view: "wishlist" };
   if (parts[0] === "print") return { view: "print" };
+  if (parts[0] === "guest") return { view: "guest" };
   if (parts[0] === "supplies") {
     if (!parts[1]) return { view: "supplies" };
     return parts[1] === "new" ? { view: "supply-form" } : { view: "supply-form", id: parts[1] };

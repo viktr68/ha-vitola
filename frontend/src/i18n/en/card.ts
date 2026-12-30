@@ -142,4 +142,9 @@ export default {
     "One cigar from your stock for tonight, with where it is and why; the same all day, with Another and Smoke this.",
   listSmokeName: "Vitola smoke one",
   listSmokeText: "A short list of what's in stock, each with a Smoke button that opens Log a smoke for that stick.",
+  listMenuName: "Vitola guest menu",
+  listMenuText: "Tonight's cigars as your guests see them, for a tablet that is signed in to Home Assistant.",
+  menuNothing: "Nothing on the menu right now.",
+  menuMinSticks: "Leave out cigars with fewer sticks than",
+  menuScore: "Our score",
 };

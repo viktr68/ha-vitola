@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: la freschezza pulisce il palato",
     "own_this": "{kind}: in media {score} nelle tue {count} fumate di questo sigaro",
     "own_alike": "{kind}: in media {score} nelle tue {count} fumate di sigari simili"
+  },
+  "guest": {
+    "title": "I sigari di stasera"
   }
 }

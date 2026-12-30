@@ -1145,6 +1145,24 @@
     },
     "pick_two_drinks": {
       "message": "Kies twee verschillende drankjes"
+    },
+    "guest_hours": {
+      "message": "Een gastenpagina duurt 3, 6, 12 of 24 uur"
+    },
+    "guest_remote_off": {
+      "message": "Een gastenpagina kan de externe URL pas gebruiken als een beheerder dat in Instellingen heeft toegestaan"
+    },
+    "guest_no_remote": {
+      "message": "Home Assistant heeft geen externe URL"
+    },
+    "guest_not_running": {
+      "message": "Er is geen gastenpagina actief"
+    },
+    "guest_no_screen": {
+      "message": "Geen enkel scherm toont die code. Een code geldt 10 minuten; typ de code die nu op het scherm staat"
+    },
+    "guest_no_humidors": {
+      "message": "Kies minstens één humidor"
     }
   }
 }

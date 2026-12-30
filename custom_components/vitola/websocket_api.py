@@ -106,6 +106,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_pauses.async_register(hass)
     websocket_palate.async_register(hass)
     websocket_year.async_register(hass)
+    websocket_guest.async_register(hass)
 
 
 def _manager(hass: HomeAssistant) -> VitolaManager | None:
@@ -584,7 +585,7 @@ def ws_my_location(hass, connection, msg, manager: VitolaManager) -> None:
 @access.shared
 @_with_manager
 def ws_settings(hass, connection, msg, manager: VitolaManager) -> None:
-    if access.SETTING in msg["values"]:
+    if access.ADMIN_SETTINGS & set(msg["values"]):
         access.check_admin(connection.user)
     connection.send_result(msg["id"], manager.update_settings(msg["values"]))
 
@@ -973,3 +974,4 @@ from . import websocket_palate  # noqa: E402
 from . import websocket_year  # noqa: E402
 from . import websocket_supplies  # noqa: E402
 from . import drinks, websocket_drinks  # noqa: E402
+from . import websocket_guest  # noqa: E402

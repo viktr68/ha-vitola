@@ -26,6 +26,7 @@ from custom_components.vitola import (
     const,
     export,
     gatherings,
+    guest,
     importer,
     pausing,
     restore,
@@ -943,3 +944,36 @@ async def test_collection_restore_has_never_heard_of(
     assert result["preview"]["counts"]["tastings"] == 1
     assert (await _call(ws, type="vitola/restore/apply", session=session))["success"]
     assert manager.data["tastings"] == tastings
+
+
+# ----- the guest page (SPEC §13.6) ---------------------------------------------------------
+
+
+async def test_restore_and_the_guest_page(hass: HomeAssistant, hass_client, hass_ws_client, empty, tmp_path: Path) -> None:
+    """"Not on the guest menu" comes along. A page that was running ends, and a file can't allow the remote address."""
+    manager, good = empty
+
+    def change(snap: dict[str, Any]) -> None:
+        snap["data"]["cigars"][0]["off_menu"] = True
+        snap["data"]["settings"]["guest_remote"] = True
+
+    page = hass.data[guest.KEY]
+    await page.start({})
+    ws = await hass_ws_client(hass)
+    session = await _upload(hass, hass_client, ws, _rewrite(good, tmp_path / "changed.zip", change))
+    assert (await _call(ws, type="vitola/restore/apply", session=session))["success"]
+    assert sorted(c["off_menu"] for c in manager.data["cigars"].values())[-1] is True
+    assert page.running() is None and manager.data["guest_page"] is None
+    assert manager.settings["guest_remote"] is False
+
+
+async def test_a_file_with_a_guest_page_in_it_is_refused(
+    hass: HomeAssistant, hass_client, hass_ws_client, empty, tmp_path: Path
+) -> None:
+    """No export has one, so someone wrote it in: with a code of their own it would be a way in."""
+    manager, good = empty
+    record = {"code": "A" * 22, "options": {}, "ends_at": "2999-01-01T00:00:00+00:00"}
+    for value in (record, [record], None):
+        path = _rewrite(good, tmp_path / "planted.zip", lambda snap, v=value: snap["data"].update(guest_page=v))
+        problems = await _refused(hass, hass_client, hass_ws_client, manager, path)
+        assert any("guest_page" in p for p in problems)

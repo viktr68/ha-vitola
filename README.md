@@ -50,6 +50,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **When I smoke**: a blueprint that runs your own actions when a smoke starts and ends, for chosen places, settings, people, at home or away: a patio heater outdoors, the purifier indoors until the air is clear again. See [When I smoke](#when-i-smoke).
 - **More dashboard cards**: the last review (or the last few), tonight's pick from your stock, a short "smoke one" list, the wishlist, stats, and what's being smoked now. See [Dashboard cards](#dashboard-cards).
 - **Print** what's in stock as a list for the humidor door, a master list by brand, or a menu for guests; **share a review as an image** (square or story) made on your phone, with private details left out unless you tick them. Vitola uploads nothing.
+- **Guest page**: tonight's cigars on a TV and on your guests' own phones. They scan a code, see the menu and get help choosing, with no app, account or login. See [Guest page](#guest-page).
 - **Labels and tags**: print QR labels for humidors, shelves and boxes, or link Home Assistant's NFC tags to them; scanning one opens that place in Vitola (see below).
 - **Export** everything as one zip (data plus photos), or your stock and journal as CSV files for a spreadsheet.
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`, `vitola.pause_alerts`, `vitola.resume_alerts`, `vitola.suggest_pairing`.
@@ -58,7 +59,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 ## Dashboard cards
 
-Vitola adds seven cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there. Each card's title opens its own screen in the panel (the humidor, the Wishlist, Stats…), and the "Vitola" link in the corner opens the panel.
+Vitola adds eight cards to every dashboard. Find them in the card picker under "Vitola"; each has a visual editor, so no YAML is needed. They only read: every tap opens the Vitola panel, and nothing leaves stock until you save the Log a smoke form there. Each card's title opens its own screen in the panel (the humidor, the Wishlist, Stats…), and the "Vitola" link in the corner opens the panel.
 
 **You pick what each card shows.** Every card's editor has a "Show" section with a switch for each part: pictures, scores (published, yours, both or none), where a stick is, the Buy button, each figure on the stats card, the "Vitola" link and so on. A new card starts with the essentials; switch on what you want.
 
@@ -69,6 +70,7 @@ Vitola adds seven cards to every dashboard. Find them in the card picker under "
 - **Vitola wishlist**: the cigars you still want, by priority, by published rating or newest first, with how many you have, each with a **Buy** button that opens Add purchase.
 - **Vitola stats**: sticks, cigars, smokes, average score and value for the last 12 months, this year or all time, with "Smoke these first" and "Running out" under them.
 - **Vitola now smoking**: the smokes going now, with how long since each was lit and which third it's in. To show it only while someone smokes, set the card's visibility to `binary_sensor.vitola_smoking` being on.
+- **Vitola guest menu**: tonight's cigars as your guests see them on the [guest page](#guest-page), for a tablet that is signed in to Home Assistant. Pick the humidors, leave out cigars with few sticks left (`min_sticks`), and switch on your score (`show_score`) if you like.
 
 ```yaml
 type: custom:vitola-humidor-card
@@ -120,6 +122,25 @@ show_running_out: false
 type: custom:vitola-now-smoking-card
 only_mine: true
 ```
+
+```yaml
+type: custom:vitola-menu-card
+min_sticks: 2
+```
+
+## Guest page
+
+A menu of tonight's cigars for people who have no login to your Home Assistant. It is off until you start it.
+
+1. On the Humidors screen (or in Settings), open **Guest page**. Pick the humidors and how long it runs: 3, 6, 12 or 24 hours. You can leave out cigars with few sticks left, and show your score.
+2. Guests **scan the code** with their phone's camera and see each cigar with its picture, size, wrapper, strength, country and what goes with it. **Help me choose** asks how long they have, how strong and what they are drinking, and suggests up to three; **Surprise me** picks one.
+3. **On a TV**, open the short address the panel shows in the TV's web browser. The TV shows a code; type it in Vitola and the menu appears, with the QR code in the corner. On a computer or tablet, use **Open the large view**.
+4. **End** it when the evening is over, or let it run out. The link is dead from then on, and starting again makes a new one.
+
+- **Guests only look.** The page changes nothing, and nothing they tap is sent back. It never shows counts, prices, stores, humidors, dates, notes, reviews or anyone's name. To keep a cigar off the menu, edit it and tick **Not on the guest menu**.
+- **Guests must be on a network that reaches Home Assistant.** Many guest Wi-Fi networks are set up not to. Try the link on yours before the evening.
+- **It works only at home** unless an admin turns on "Allow the guest page on the remote address" in Settings and you choose "From anywhere" when you start it. The page can then be reached from the internet, without a login, by anyone who has the link, until it ends.
+- **Behind a reverse proxy**, make sure it passes on the visitor's address (`X-Forwarded-For`, with `trusted_proxies` set in Home Assistant). A proxy that doesn't makes every visitor look as if they were at home.
 
 ## Scan a band
 
@@ -227,7 +248,7 @@ Vitola works without Home Assistant's tag integration; then the tag part of the 
 ## Your data
 
 - All data stays on your Home Assistant box, in `.storage/vitola.data`. It is included in your Home Assistant backups.
-- Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
+- Photos are stored in `/config/vitola/photos`, outside `/config/www`, and are only served to signed-in users. The one exception is the [guest page](#guest-page): while it runs, whoever has its link gets small versions of the pictures of the cigars on its menu. They are resized and saved without any EXIF metadata, so the location your phone recorded is not kept.
 - Exports are only served to signed-in users. Files uploaded for an import or a restore are kept in `/config/vitola/import` only until it is saved or cancelled (an import's are deleted after a day if it never finishes; a restore's at the next start).
 - Guests' names (people you smoked with who have no Home Assistant account) are names only. They stay in Vitola's own data and your exports; they never go into entity states or attributes, events, logs or any outside request. Settings → Guests can rename, merge or forget a name.
 - Vitola contacts no outside service on its own. Two exceptions, both your choice (and band scan, which hands a band photo to the AI service you set up in Home Assistant, only when you press it):

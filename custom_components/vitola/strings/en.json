@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: its freshness clears the palate",
     "own_this": "{kind}: your {count} smokes of this with it averaged {score}",
     "own_alike": "{kind}: your {count} smokes of cigars like this with it averaged {score}"
+  },
+  "guest": {
+    "title": "Tonight's cigars"
   }
 }

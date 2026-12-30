@@ -262,6 +262,16 @@ def _pick(order: Iterable[str], taken: list[str], count: int, *, free_needed: bo
     return out
 
 
+def of_itself(cigar: dict[str, Any], *, alcohol: bool = True) -> tuple[list[str], dict[str, float]]:
+    """(the kinds that go best, how well every kind goes) by the cigar's own facts alone: its strength
+    and its wrapper. Never anyone's smokes or logged flavors, so guests may see it (SPEC §13.6)."""
+    facts = known(cigar, None)
+    ranked = rank(facts, alcohol=alcohol)
+    why = reasons(ranked, facts)
+    best = _pick([s.kind for s in ranked if s.kind in why], [], SUGGESTIONS, free_needed=True)
+    return best, {s.kind: round(s.score, 2) for s in ranked}
+
+
 def _how(cigar: Known) -> Msg:
     if cigar.weight is None:
         return Msg("pairing.how_smokes" if cigar.basis == "smokes" else "pairing.how_wrapper")

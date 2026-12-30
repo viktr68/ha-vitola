@@ -142,6 +142,11 @@ export default {
     "Un cigare de votre stock pour ce soir, avec son emplacement et la raison du choix ; le même toute la journée, avec Un autre et Fumer celui-ci.",
   listSmokeName: "Vitola : fumer un cigare",
   listSmokeText: "Une courte liste de ce qui est en stock, chaque cigare avec un bouton Fumer qui ouvre Ajouter une dégustation.",
+  listMenuName: "Vitola : carte des invités",
+  listMenuText: "Les cigares de ce soir tels que vos invités les voient, pour une tablette connectée à Home Assistant.",
+  menuNothing: "Rien à la carte pour le moment.",
+  menuMinSticks: "Laisser de côté les cigares dont il reste moins de",
+  menuScore: "Notre note",
 } satisfies Translated<typeof en>;
 
 export const same: string[] = ["nowMinutes", "nowHours", "showDate"];

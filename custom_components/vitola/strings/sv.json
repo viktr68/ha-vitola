@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: friskheten rensar gommen",
     "own_this": "{kind}: i snitt {score} på dina {count} cigarrstunder med den här cigarren",
     "own_alike": "{kind}: i snitt {score} på dina {count} cigarrstunder med liknande cigarrer"
+  },
+  "guest": {
+    "title": "Kvällens cigarrer"
   }
 }

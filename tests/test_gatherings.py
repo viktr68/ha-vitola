@@ -478,6 +478,6 @@ async def test_migrates_1_3_store(hass: HomeAssistant, hass_storage) -> None:
     data = entry.runtime_data.store.data
     assert data["gatherings"] == {} and data["guests"] == {}
     assert data["reviews"]["r"]["gathering_id"] is None
-    assert GATHERINGS_MINOR == STORAGE_MINOR_VERSION == 4
+    assert GATHERINGS_MINOR <= STORAGE_MINOR_VERSION
     await entry.runtime_data.store.async_flush()
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 4
+    assert hass_storage[STORAGE_KEY]["minor_version"] == STORAGE_MINOR_VERSION

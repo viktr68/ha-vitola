@@ -142,6 +142,11 @@ export default {
     "Un puro de tus existencias para esta noche, con dónde está y por qué; el mismo todo el día, con Otro y Fumar este.",
   listSmokeName: "Vitola: fumar uno",
   listSmokeText: "Una lista corta de lo que hay en existencia, cada puro con un botón Fumar que abre Registrar una fumada para ese puro.",
+  listMenuName: "Vitola: menú de invitados",
+  listMenuText: "Los puros de esta noche como los ven tus invitados, para una tableta con sesión iniciada en Home Assistant.",
+  menuNothing: "No hay nada en el menú en este momento.",
+  menuMinSticks: "Omitir los puros con menos existencias que",
+  menuScore: "Nuestra puntuación",
 } satisfies Translated<typeof en>;
 
 /** Keys whose Spanish is intentionally the same as the English. */

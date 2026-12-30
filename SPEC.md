@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-29. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.22.0** (cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.4. Built since, not released: pausing alerts (§13.2), Recovery, how fast the humidity is back after the door closes (§13.1), and pairing kinds with the pairing guide (§13.3). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Designed and not built: §13.6 the guest page (the menu and a picker on a TV, a tablet and guests' phones), made the same way as Swizzle's; the two rule changes it needs were allowed 2026-12-30. Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-29. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.22.0** (cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.5 (1.4 in the released version). Built since, not released: the guest page, its first step (the menu and a picker on a TV, a tablet and guests' phones, §13.6), pausing alerts (§13.2), Recovery, how fast the humidity is back after the door closes (§13.1), and pairing kinds with the pairing guide (§13.3). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. The guest page's later steps (§13.6) are designed and not built. Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -96,6 +96,8 @@ A default home-indoor and home-outdoor place are created at setup.
 
 ### Cigar (the kind, not a stick)
 `brand`, `line`, `vitola_name` (the maker's name for it, e.g. "Exclusivo"), `shape` (parejos: cigarillo, petit corona, rothschild, robusto, corona, corona gorda, toro, lonsdale, panatela, lancero, churchill, double corona, gordo / figurados: belicoso, torpedo, pyramid, perfecto, salomon, figurado, culebra / cheroot / other; a factory name such as Laguito No. 1 or Julieta No. 2 is a `vitola_name`, and imports read it as its shape), `box_pressed` (bool; any shape can be pressed), `cap` (optional: triple cap / pigtail / flag / sweet tip; unset is a plain cap), `length` (stored in mm, shown and typed in inches or mm: the length unit setting, Q3), `ring_gauge` (64ths), `wrapper` (leaf + country, e.g. "Habano, Ecuador"), `binder`, `filler` (list), `country_of_origin`, `factory` (optional), `strength` (mild / mild-medium / medium / medium-full / full), `limited_edition` (bool + text), `msrp` (optional), `published_ratings` (a magazine's scores over time, optional, §9m; the latest is copied into `published_rating`, `published_rating_source` and `published_rating_year`), `band_photo_id` (doubles as the logo), `photo_ids`, `notes`, `tags`.
+
+**On the guest page** (§13.6): `off_menu` (default false), "Not on the guest menu".
 
 ### Purchase
 One order line. A purchase of a box of 20 is one record with `quantity: 20`.
@@ -509,6 +511,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Stock** = existencias. Packaging = Presentación: Suelto · Paquete · Caja · Sampler · Regalo. Stock count = Inventario. Shelf / Compartment = Estante · Compartimento. Supplies = Accesorios (never Insumos). Humidity pack = Sobre de humedad.
 - **Humidors:** el humidor. Gabinete · De mesa · Tupperdor · Coolerdor · Walk-in. Humidification = Humidificación · Perlas · Humidificador activo. Seasoning = Curado ("curado del humidor").
 - **Screens:** Journal = Diario. Review = Reseña; a guest's one-line verdict is "impresión". Smoking with others = Tertulia (never Reunión). Tonight's pick = Selección de la noche. Smoke one (card) = Fumar uno. Wishlist = Lista de deseos (the navigation tab is just "Deseos", so four tabs fit a phone). Settings = Configuración. Default places = Casa (interior) · Casa (exterior). Example place = La terraza.
+- **Guest page** (§13.6) = página de invitados; it is "iniciada" and "terminada". Scan the code = escanear el código. The menu = el menú (de invitados). Not on the guest menu = Fuera del menú de invitados. Help me choose = Ayúdame a elegir. TV = televisor.
 - **Recovery** (§13.1) = Recuperación; a visit to the humidor = apertura (never visita); left no mark = sin efecto visible.
 - **Flavor words that vary by country,** still to confirm: maní (cacahuate), marañón (anacardo), hongos (champiñón, setas). Also fósforos (cerillos).
 
@@ -524,6 +527,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Humidors:** Humidor, plural Humidore. Schrank · Tischhumidor · Walk-in. Humidification = Befeuchtung: Befeuchterperlen · Aktiver Befeuchter. Humidity pack = Befeuchterpack; "Perlen" and "Packs" in running text. Seasoning = Einfahren ("wird eingefahren"; not Erstbefeuchtung). Humidity = Luftfeuchtigkeit ("Feuchte" on the humidor tile). Offset = Korrekturwert.
 - **Recovery** (§13.1) = Erholung; Erholungszeit; a visit to the humidor = Öffnung (never Zugriff or Besuch); left no mark = zeigte keine Wirkung; seal = Dichtung.
 - **Screens:** Journal = Rauchtagebuch (the navigation tab is just "Tagebuch", so the tabs fit a phone). Review = Bewertung; Score and rating = Wertung; a guest's verdict = Eindruck. Smoking with others = Gemeinsam rauchen. Blind tasting = Blindverkostung, reveal = aufdecken. Tonight's pick = Empfehlung des Abends. Smoke one (card) = Eine rauchen. Wishlist = Wunschliste. Supplies = Vorräte. Stats = Statistik. Labels = Etiketten. Your palate = Dein Geschmacksprofil. Read-only = Nur lesen. Example place = Terrasse.
+- **Guest page** (§13.6) = Gästeseite, starten and beenden. Scan the code = den Code scannen. The menu = die Karte (never Menü, which is a meal), Gästekarte. Help me choose = Hilf mir wählen. TV = Fernseher; phone = Handy.
 
 **French glossary** (2026-12-27; the maintainer's rules for the terms cigar smokers would notice). Every French text uses exactly these words. "Vous" form, as Home Assistant's French, with a no-break space before : ; ? ! and %.
 - **Cigar:** Cigar and stick = cigare · Different cigars as a count = références · Line = Gamme · Vitola name = Nom de vitole · Shape = Module · Ring gauge = Cepo · Wrapper = Cape · Binder = Sous-cape · Filler = Tripe · Cap = Tête · Triple cap = Triple coiffe · Pigtail and Flag stay English (never queue de cochon or drapeau) · Sweet tip = Tête sucrée · Band = Bague. Shape names stay, except Pyramide.
@@ -537,6 +541,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Humidors:** cave, "cave à cigares" where it is introduced, since a cave is a basement in Quebec. Armoire · Cave de table · Walk-in. Humidity pack = Sachet d'humidité; Beads = Perles. Seasoning = préparation.
 - **Recovery** (§13.1) = Récupération; a visit to the cave = ouverture (never visite); left no mark = sans effet visible; seal = joint.
 - **Screens:** Journal. Review = Avis; Score = Note, so free-text notes are Remarques. Tonight's pick = Le cigare du soir. Smoke one (card) = Fumer un cigare. Wishlist = Liste d'envies (the tab is just "Envies"). Default places = Maison (intérieur) · Maison (extérieur).
+- **Guest page** (§13.6) = page des invités, démarrer and terminer. Scan the code = scanner le code. The menu = la carte (never menu, a set meal). Help me choose = Aidez-moi à choisir. TV = téléviseur.
 
 **Dutch glossary** (2026-12-27; the maintainer's rules for the terms cigar smokers would notice). Every Dutch text uses exactly these words. "Je" form, buttons as imperatives (Bewaar, Annuleer, Voeg toe).
 - **Cigar:** Cigar and stick = sigaar · Different cigars as a count = soorten · Line = Serie · Vitola name = Vitolanaam · Shape = Model · Ring gauge = Ringmaat · Wrapper = Dekblad · Binder = Omblad · Filler = Binnengoed · Cap = Kop (never Kap) · Triple cap, Pigtail and Flag stay English · Sweet tip = Gezoete kop · Band = Bandje.
@@ -550,6 +555,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Humidors:** Kast · Tafelhumidor · Walk-in. Humidity pack = Vochtzakje; Beads = Vochtparels. Seasoning = voorbereiden, noun voorbereiding (not acclimatiseren). Butane = Aanstekergas.
 - **Recovery** (§13.1) = Herstel; a visit to the humidor = opening (never bezoek); left no mark = geen merkbaar effect; typical dip = typische daling (not gemiddelde: it is a median); seal = afdichting.
 - **Screens:** Journal = Rookdagboek (the tab is just "Dagboek"). Review = Beoordeling; Score = Score. Tonight's pick = Tip voor vanavond. Smoke one (card) = Eentje roken. Wishlist = Verlanglijst. "Open Vitola" is the same as in English, on purpose. Default places = Thuis (binnen) · Thuis (buiten).
+- **Guest page** (§13.6) = gastenpagina, starten and afsluiten. Scan the code = de code scannen. The menu = de kaart, gastenkaart. Help me choose = Help me kiezen. TV = tv.
 
 **Italian glossary** (2026-12-27; the maintainer's rules for the terms cigar smokers would notice). Every Italian text uses exactly these words. "Tu" form, no exclamation marks, no article directly before a {placeholder}.
 - **Cigar:** Cigar and stick = sigaro · Line = Linea · Vitola name = Nome della vitola · Shape = Formato · Ring gauge = Cepo · Wrapper / Binder / Filler = Fascia / Sottofascia / Ripieno (never the Spanish words) · Cap = Testa · Triple cap, Pigtail and Flag stay English · Sweet tip = Testa dolcificata · Band = Anilla.
@@ -562,6 +568,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Humidors:** humidor, plural unchanged. Armadio · Da tavolo · Walk-in. Humidity pack = Bustina umidificante; Beads = Perle. Seasoning = Preparazione (not Condizionamento, which sounds like air conditioning).
 - **Recovery** (§13.1) = Recupero; a visit to the humidor = apertura (never accesso); left no mark = senza effetto visibile; "calo: 6%", since "del" would have to become "dell'" before 8 and 11; seal = guarnizione.
 - **Screens:** Journal = Diario. Review = Recensione; Score = Punteggio. Tonight's pick = Il sigaro di stasera. Smoke one (card) = Fumane uno. Wishlist = Lista dei desideri (the tab is just "Desideri"). Default places = Casa (interno) · Casa (esterno).
+- **Guest page** (§13.6) = pagina degli ospiti, avviare and terminare. Scan the code = scansionare il codice. The menu = il menu (degli ospiti). Help me choose = Aiutami a scegliere. TV = TV.
 
 **UK English** (2026-12-27): British spelling only (flavour, favourite, colour, ageing, grey, towards). "Store" stays, and "print dialogue" is spelled as Home Assistant's UK English does.
 
@@ -578,6 +585,7 @@ Vitola speaks the user's language, Swedish first. The whole product moves at onc
 - **Humidors:** Skåp · Bordshumidor · Walk-in. Humidification = Befuktning · Fuktpärlor · Aktiv befuktare. Seasoning = Infuktning, verb "fukta in" (not Konditionering).
 - **Recovery** (§13.1) = Återhämtning; a visit to the humidor = besök; left no mark = gav inget utslag; typical dip = typiskt tapp (not fall, which reads as "case"); not measured = ej uppmätt (not mätt, "full"); humidity packs = fuktpåsar (never fuktpaket or Bovedapåsar); seal = tätning.
 - **Screens:** Journal = Rökdagbok (in navigation; "dagbok" in running text is fine). Review = Omdöme (not Recension), e.g. "Spara omdöme"; a guest's one-line verdict is "intryck", so the two never share a word. Smoking with others = Sällskap. Tonight's pick = Kvällens val. Smoke one (card) = Ta en cigarr. Wishlist = Önskelista. Example place = Altanen.
+- **Guest page** (§13.6, not checked yet) = gästsida, starta and avsluta. Scan the code = skanna koden. The menu = menyn, gästmenyn. Help me choose = Hjälp mig välja. TV = tv.
 
 ---
 
@@ -711,7 +719,9 @@ In the phone apps the print screen says so and offers Save (and Share on iPhone)
 
 `custom:vitola-humidor-card`, a small separate JS file the integration registers for every dashboard (`frontend.add_extra_js_url`) and lists in the card picker. Options: humidor, show shelves (default on), show humidity and temperature (default on). It shows the humidor's name, live humidity and temperature (red when out of range; while the alerts are paused, the normal colour and a line saying until when and why, §13.2), stick count, and per shelf (and compartment) the cigars with their counts and thumbnails. Tapping a cigar opens the Vitola panel on its page. Read-only; it uses the panel's websocket commands, so any HA user can see it. The card editor has a humidor picker.
 
-*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file (all seven cards since 0.14.0) is about 125 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
+**Menu card** (`custom:vitola-menu-card`, 2026-12-30, §13.6): the guest page's menu for a tablet that is signed in. Options: title, humidors, `min_sticks` (default 1), pictures (default on), `show_score` (default off). No link, code or picker, and no guest page has to run.
+
+*Built 2026-12-16.* Beyond the above: an optional title (default: the humidor's name), a switch for the cigar pictures (default on), and with no humidor picked the card shows the only humidor when there is one. A "Vitola" link in the header opens the panel. Every card on a page shares one data load and one change subscription; the file (all eight cards) is about 140 kB, apart from the panel's bundle, and loads only after Vitola is set up. Example:
 
 ```yaml
 type: custom:vitola-humidor-card
@@ -1079,6 +1089,7 @@ Phone first (the companion app on iPhone and Android): every flow works one-hand
 - Band scan against a real AI Task entity (§8; tests mock the action).
 - Print list and share as image on a real phone (§8b's table is from documentation).
 - The Phase 7 features (0.11.0–0.13.0) used for real: calibration, humidification running low, the door sensor, "When I smoke", blind tasting, supplies, read-only users.
+- The guest page (§13.6) on a real TV's browser, on guests' own phones and on a real guest Wi-Fi, and from outside with the remote address.
 
 **Known gap, closed 2026-12-26.** The CSV import now reads a purchase's smoke-by date or window back from Vitola's own stock CSV (`smoke_by`, `smoke_window`, `smoke_window_unit`, §4a); it used to read none of the three.
 
@@ -1370,7 +1381,7 @@ Neither has a way for another integration to plug in: Mushroom's cards and chips
 - **A recipes page in the docs,** copy and paste: a chips row (humidity that turns red on the alert, sticks, ready to smoke, now smoking), a humidor row, a Bubble button with sub-buttons that opens a pop-up holding `custom:vitola-humidor-card`, taps that open Vitola's pages (§9f's paths). Each recipe says which version it was tested with, since both projects change their options. Generic entity ids only.
 - Later, if asked for: a Bubble Card module of Vitola styles for its module store.
 
-### 13.6 The guest page: the menu and a picker on a TV, a tablet and guests' own phones [asked 2026-12-30; both rule changes allowed 2026-12-30; not built]
+### 13.6 The guest page: the menu and a picker on a TV, a tablet and guests' own phones [asked 2026-12-30; both rule changes allowed 2026-12-30; first step built 2026-12-30, not released; the later steps are not]
 
 Tonight's cigars on a TV or tablet, and on the guests' own phones: scan a code, see the menu, get help choosing. No app, no account, no Home Assistant login.
 
@@ -1409,7 +1420,24 @@ Tonight's cigars on a TV or tablet, and on the guests' own phones: scan a code, 
 - **The picker: "Help me choose".** "Surprise me", and three questions, each skippable: how long do you have, how strong, and what are you drinking (the kinds of §13.3). The answer is up to three cigars from the menu with one line of why. It is worked out on the phone from the menu's data, and nothing is sent back (the same in Swizzle). For the drink question the data carries, per cigar, how well each kind goes with it: the pairing guide turned round, from the cigar's own facts (wrapper, strength, size) and never from anyone's reviews or logged flavors.
 - **What guests never see.** Counts, prices, stores, humidor names, shelves and locations, dates, notes, reviews and their photos, flavors anyone logged, people, guests' names, the wishlist, supplies, climate, or anything else in Home Assistant.
 - **Menu card** (`custom:vitola-menu-card`, §9a): the same menu for a tablet behind Home Assistant's login.
-- **Stored:** `off_menu` on a cigar, and one `guest_page` record `{code, humidor_ids, min_sticks, show_score, started_at, started_by, ends_at}`, emptied when it ends. A storage step. The code is never in an entity, an event, a log or an export.
+- **Stored:** `off_menu` on a cigar, and one `guest_page` record `{code, options: {humidor_ids, min_sticks, show_score}, remote, started_at, started_by, ends_at}`, emptied when it ends; the household setting `guest_remote` (off). Storage 1.4 → 1.5. The code is never in an entity, an event, a log or an export.
+
+#### As built (2026-12-30)
+
+Where the rules above left a choice, or the building showed something:
+
+- **A page on the local address answers only at home.** The link holds the local address, but Home Assistant's remote address would open the same path, so the server also refuses a caller from the internet or through the cloud (the same 404). "From anywhere" is a choice when starting, shown once an admin has allowed it in Settings (`guest_remote`), and the record keeps it as `remote`. Taking the permission back cuts off a running page at once. Behind a reverse proxy that doesn't pass on the visitor's address (`X-Forwarded-For`), every caller looks local.
+- **Limits, per address and minute:** 300 for the page and its data, 1,500 pictures, 120 for the TV's address. At most 3 waiting TV codes per address and 30 in all.
+- **The link reaches the panel by a signed-in web request** (`/api/vitola/guest_link`), not by the websocket, whose messages Home Assistant can log. A filter also hides the code in the web server's own log lines.
+- **The commands are `vitola/guest_page/…`**, since `vitola/guest/…` already belongs to the guests of a gathering (§4c).
+- **A restore ends a running page** and never brings `guest_remote` back: it is off afterwards, so a file someone edited can't open the page to the internet. `off_menu` is in the export and comes back. A file with a `guest_page` in it is refused.
+- **The guest page is one file** the server writes into the page: script, styles and all languages (50 kB), for browsers back to about 2017, as in older TVs. It allows no inline style and nothing from another address.
+- **A menu longer than the TV** turns to the next screenful every 15 seconds while nobody touches it.
+- **When the page ends** an open page says so and forgets the menu. It asks on for 10 minutes, in case Home Assistant was only restarting. Without contact it keeps the last menu, and says so after three tries.
+- **The drink question** follows "Suggest drinks with alcohol" too, not only "Goes with". The guide uses a cigar's strength and wrapper; its size decides how long it lasts, not what goes with it.
+- **When nothing fits every answer** the picker shows the three that come closest, and says so.
+- **The QR encoder** (`frontend/src/qr.ts`) was already there, for the labels (§9f).
+- **The files.** Shared, with nothing about cigars (tests check): `guest.py`, `websocket_guest.py`, `frontend/src/guest/` (`frame.ts`, `style.ts`, `host-api.ts`), `frontend/src/qr.ts` and each language's `guest.ts`. The domain is one constant on each side. Vitola's own: `guest_menu.py`, `guest-picker.ts`, `guest-entry.ts`, `vitola-guest.ts`, `guest-view.ts`, `card-menu.ts`, and each language's `guestMenu.ts` and `guestHost.ts`.
 
 #### Later steps, each its own switch
 

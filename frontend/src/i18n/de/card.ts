@@ -148,6 +148,11 @@ export default {
   listSmokeName: "Vitola Eine rauchen",
   listSmokeText:
     "Eine kurze Liste des Bestands, jede Zeile mit einer Rauchen-Schaltfläche, die „Smoke eintragen“ für diese Zigarre öffnet.",
+  listMenuName: "Vitola Gästekarte",
+  listMenuText: "Die Zigarren des Abends, wie deine Gäste sie sehen, für ein Tablet, das bei Home Assistant angemeldet ist.",
+  menuNothing: "Gerade steht nichts auf der Karte.",
+  menuMinSticks: "Zigarren weglassen, von denen weniger da sind als",
+  menuScore: "Unsere Wertung",
 } satisfies Translated<typeof en>;
 
 export const same: string[] = ["editorHumidor", "nowMinutes", "nowHours"];

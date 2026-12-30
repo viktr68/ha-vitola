@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: de frisheid maakt je mond weer schoon",
     "own_this": "{kind}: gemiddeld {score} bij je {count} smokes van deze sigaar",
     "own_alike": "{kind}: gemiddeld {score} bij je {count} smokes van sigaren die erop lijken"
+  },
+  "guest": {
+    "title": "De sigaren van vanavond"
   }
 }

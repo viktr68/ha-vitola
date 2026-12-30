@@ -144,6 +144,11 @@ export default {
     "Eén sigaar uit je voorraad voor vanavond, met waar hij ligt en waarom; de hele dag dezelfde, met “Een andere” en “Rook deze”.",
   listSmokeName: "Vitola eentje roken",
   listSmokeText: "Een korte lijst van je voorraad, elk met een knop “Rook” die “Noteer smoke” voor die sigaar opent.",
+  listMenuName: "Vitola gastenkaart",
+  listMenuText: "De sigaren van vanavond zoals je gasten ze zien, voor een tablet die bij Home Assistant is ingelogd.",
+  menuNothing: "Er staat nu niets op de kaart.",
+  menuMinSticks: "Laat sigaren weg waarvan er minder zijn dan",
+  menuScore: "Onze score",
 } satisfies Translated<typeof en>;
 
 export const same: string[] = [

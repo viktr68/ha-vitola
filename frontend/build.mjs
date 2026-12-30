@@ -46,6 +46,18 @@ await Promise.all(
 // A language that was removed leaves no file behind.
 for (const file of readdirSync(`${outdir}languages`)) if (!(file.replace(/\.js$/, "") in hashes)) rmSync(`${outdir}languages/${file}`);
 
+// The guest page's bundle (SPEC §13.6): one plain script that guest.py writes into the page, every language inside,
+// for the browsers in older TVs too.
+const guest = {
+  ...options,
+  entryPoints: [`${here}src/vitola-guest.ts`],
+  outdir,
+  format: "iife",
+  target: ["chrome60", "safari11", "firefox60"],
+  // Safari before 14.1 has it but for a corner nothing here comes near; esbuild can't translate it.
+  supported: { destructuring: true },
+  define: { globalThis: "window" },
+};
 const bundles = {
   ...options,
   entryPoints: [`${here}src/vitola-panel.ts`, `${here}src/vitola-card.ts`],
@@ -53,5 +65,5 @@ const bundles = {
   // In a fixed order, so the same source always builds the same bundle.
   define: { __LANGUAGE_FILES__: JSON.stringify(Object.fromEntries(Object.entries(hashes).sort())) },
 };
-if (watch) await (await context(bundles)).watch();
-else await build(bundles);
+if (watch) for (const one of [bundles, guest]) await (await context(one)).watch();
+else await Promise.all([build(bundles), build(guest)]);

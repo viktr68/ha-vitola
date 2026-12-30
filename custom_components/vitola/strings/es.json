@@ -416,5 +416,8 @@
     "fresh_clears": "{kind}: su frescura limpia el paladar",
     "own_this": "{kind}: {score} en promedio en tus {count} fumadas de este puro",
     "own_alike": "{kind}: {score} en promedio en tus {count} fumadas de puros parecidos"
+  },
+  "guest": {
+    "title": "Los puros de esta noche"
   }
 }

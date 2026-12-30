@@ -164,6 +164,14 @@ export class VitolaCigarFields extends LitElement {
           }}
         />
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          .checked=${this.values.off_menu ?? false}
+          @change=${(e: Event) => this.set("off_menu", (e.target as HTMLInputElement).checked)}
+        />
+        ${t("guestHost.offMenu")}
+      </label>
       ${this.renderRating()}
       ${goalField(
         t("cigarForm.restGoal"),

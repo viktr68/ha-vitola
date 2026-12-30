@@ -26,6 +26,7 @@ import "./pick-view";
 import "./labels-view";
 import "./place-form";
 import "./print-view";
+import "./guest-view";
 import "./purchase-form";
 import "./purchase-edit-form";
 import "./review-form";
@@ -58,6 +59,7 @@ const SHARED_VIEWS = new Set<Route["view"]>([
   "supply-form",
   "import-csv",
   "blind-form",
+  "guest",
 ]);
 
 interface PanelRoute {
@@ -179,6 +181,8 @@ class VitolaPanel extends LitElement {
       }
       case "print":
         return t("panel.print");
+      case "guest":
+        return t("guestHost.title");
       case "share":
         return t("panel.share");
       case "year":
@@ -346,6 +350,8 @@ class VitolaPanel extends LitElement {
         return html`<vitola-pick-view .hass=${this.hass} .index=${index}></vitola-pick-view>`;
       case "print":
         return html`<vitola-print-view .hass=${this.hass} .index=${index}></vitola-print-view>`;
+      case "guest":
+        return html`<vitola-guest-view .hass=${this.hass} .index=${index}></vitola-guest-view>`;
       case "share":
         return html`<vitola-share-view .hass=${this.hass} .index=${index} .reviewId=${route.reviewId} .cigarId=${route.cigarId}></vitola-share-view>`;
       case "count":

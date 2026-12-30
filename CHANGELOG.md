@@ -21,7 +21,13 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **Stats** counts pairings by kind of drink, with the average score, and shows how each kind scored by the cigar's strength and by light, medium and dark wrappers.
 - **Tonight's pick** can say what to drink with it: switch on "What goes with it" in the card's "Show" section.
 - **For automations:** the action `vitola.suggest_pairing`. The journal CSV has a new column, `pairing_kind`, which the import reads back.
-- No storage change.
+- **The guest page: tonight's cigars on a TV and on your guests' own phones.** Humidors → "Guest page", pick the humidors and how long, and start it. Guests scan the code and see the menu: no app, no account, no Home Assistant login. It follows your stock, so a cigar drops off the menu within seconds of its last stick being smoked.
+- **"Help me choose"** on that page asks how long they have, how strong and what they are drinking, or surprises them. It is worked out on their phone and nothing is sent back.
+- **On a TV:** open the short address the panel shows, and type the TV's code in Vitola. The large view has the QR code in the corner.
+- **Guests only look, and only see the menu.** Never counts, prices, stores, places, dates, notes, reviews or names. "Our score" is off unless you switch it on, and a cigar marked "Not on the guest menu" stays off it.
+- **It ends** when you end it, or by itself after 3, 6, 12 or 24 hours (12 unless you change it), and the link is dead from then on. It works only at home unless an admin allows the remote address in Settings. Many guest Wi-Fi networks can't reach Home Assistant, so try the link on yours first.
+- **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
+- **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
 
 ## 0.22.0
 
