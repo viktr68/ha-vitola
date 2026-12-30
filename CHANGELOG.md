@@ -2,7 +2,7 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.24.0
 
 - **The guest page: tonight's cigars on a TV and on your guests' own phones.** Humidors → "Guest page", pick the humidors and how long, and start it. Guests scan the code and see the menu: no app, no account, no Home Assistant login. It follows your stock, so a cigar drops off the menu within seconds of its last stick being smoked.
 - **"Help me choose"** on that page asks how long they have, how strong and what they are drinking, or surprises them. It is worked out on their phone and nothing is sent back.
@@ -12,10 +12,10 @@ Each version here is a GitHub release whose tag equals the `version` in `custom_
 - **If you use your own proxy or tunnel,** make sure it passes on the visitor's address. Otherwise everyone looks as if they were at home, and a guest page meant for home only can be opened from the internet by whoever has the link. Settings now says so under "Allow the guest page on the remote address".
 - **New card, Vitola guest menu** (`custom:vitola-menu-card`): the same menu on a tablet that is signed in to Home Assistant.
 - **Two new kinds of drink for "What goes with a cigar": sour and alcohol-free cocktail.** A daiquiri, whiskey sour or margarita is now a sour, no longer a strong cocktail. "Virgin Mojito", "Mocktail" or "Alcohol-free gin and tonic" is an alcohol-free cocktail, and "Non-alcoholic IPA" an alcohol-free beer. Drinks already on your list keep their kind; change it in Settings → Drinks if you like.
-- **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
 - **Numbers, dates and times follow your Home Assistant profile.** Pick a 24-hour clock, a number format, a date format or the home's time zone in your profile, and Vitola's screens and cards now use it too, each person their own. Before, only the language counted. Pick a date format and full dates are in digits ("14/9/2025"); without one they stay as they were.
-- **Decimals in your language:** humidity, temperature, scores and lengths said "68.4 %" also in Swedish, Spanish, German, French, Dutch and Italian. Now "68,4 %".
+- **Decimals in your language:** humidity, temperature, scores and lengths had a decimal point in every language. Swedish, German, French, Dutch, Italian and Spain's Spanish now have a comma, such as "68,4 %" in German; Latin American Spanish keeps the point.
 - **English percentages have no space, everywhere.** "More like this" and "Something like…" said "62 % alike", and a humidity pack was "Boveda 69 %"; now "62% alike" and "Boveda 69%". A supply you already saved keeps its name.
+- **Storage changes** from 1.4 to 1.5, by itself on the first start: cigars get "Not on the guest menu". Make a backup before updating if you may want to go back to an older version.
 
 ## 0.23.0
 

@@ -1,7 +1,7 @@
 # Vitola — spec
 
 **Vitola: cigar humidor & tasting journal for Home Assistant.**
-Status: v0.7, 2026-12-30. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.23.0** (pausing alerts §13.2, Recovery §13.1: how fast the humidity is back after the door closes, pairing kinds and the pairing guide §13.3, cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.5 (1.4 in 0.23.0). Built since, not released: the guest page, its first step (the menu and a picker on a TV, a tablet and guests' phones, §13.6). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Designed and not built: the guest page's later steps (§13.6) and pairing with what can be made in Swizzle (§13.7; its two new kinds of drink, sour and alcohol-free cocktail, are built and not released). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
+Status: v0.7, 2026-12-30. Owner: viktr68. Everything decided so far is built: Phases 0–7 through batch C, released through **0.24.0** (the guest page's first step: the menu and a picker on a TV, a tablet and guests' phones §13.6, two new kinds of drink §13.7, numbers, dates and times by the user's profile §6c, pausing alerts §13.2, Recovery §13.1: how fast the humidity is back after the door closes, pairing kinds and the pairing guide §13.3, cigar lengths in mm or inches Q3, folding, searching and boxes on the dashboard cards §9a, search and foldable shelves §9, a box kept in its box §4, faster with thousands of cigars, a switch for each part of a dashboard card §9a, less repeated text, eight languages, one file per language §6c, published ratings with their history and score badges §9m, three more cards and links on every card §9a, larger photos). English (US and UK), Swedish, Spanish, German, French, Dutch and Italian, storage schema 1.5 (1.4 in 0.23.0). Not built: the two "maybe" features (§12.18 budget, §12.19 milestones), the lookup provider (§8, waits for a named source) and a Cigarino preset (§8a, waits for a real export file). Still short proposals: §13.4 the Habanos box date, §13.5 Mushroom and Bubble Card recipes. Designed and not built: the guest page's later steps (§13.6) and pairing with what can be made in Swizzle (§13.7; its two new kinds of drink, sour and alcohol-free cocktail, are in 0.24.0). Next is a stretch of real use before 1.0; what is still to be seen in real use is listed under §10. No questions are open (§11, all settled 2026-12-17). This file is still the thing to mark up.
 
 ---
 
@@ -1389,7 +1389,7 @@ Neither has a way for another integration to plug in: Mushroom's cards and chips
 - **A recipes page in the docs,** copy and paste: a chips row (humidity that turns red on the alert, sticks, ready to smoke, now smoking), a humidor row, a Bubble button with sub-buttons that opens a pop-up holding `custom:vitola-humidor-card`, taps that open Vitola's pages (§9f's paths). Each recipe says which version it was tested with, since both projects change their options. Generic entity ids only.
 - Later, if asked for: a Bubble Card module of Vitola styles for its module store.
 
-### 13.6 The guest page: the menu and a picker on a TV, a tablet and guests' own phones [asked 2026-12-30; both rule changes allowed 2026-12-30; first step built 2026-12-30, not released; the later steps are not]
+### 13.6 The guest page: the menu and a picker on a TV, a tablet and guests' own phones [asked 2026-12-30; both rule changes allowed 2026-12-30; first step built 2026-12-30, released in 0.24.0; the later steps are not]
 
 Tonight's cigars on a TV or tablet, and on the guests' own phones: scan a code, see the menu, get help choosing. No app, no account, no Home Assistant login.
 
@@ -1462,7 +1462,7 @@ Where the rules above left a choice, or the building showed something:
 **To decide:**
 - Whether the picker's drink question, with Swizzle live, puts tonight's drinks on top of the plain kinds. A later step that linking the two pages (above) makes possible; the maintainer has not asked for it. Swizzle would offer plain facts about a drink (its name, families, main ingredient, strength) and Vitola would turn them into its own kinds, so a change to the kinds never needs a Swizzle release.
 
-### 13.7 Pairing with what you can make in Swizzle [asked 2026-12-30; designed; the two new kinds built 2026-12-30, not released; the rest not built]
+### 13.7 Pairing with what you can make in Swizzle [asked 2026-12-30; designed; the two new kinds built 2026-12-30, released in 0.24.0; the rest not built]
 "Goes with" (§13.3) says which kinds of drink suit a cigar. With Swizzle, the drinks app beside Vitola, on the same Home Assistant, it also names the ones that can be had tonight: "You can make: Old Fashioned, Boulevardier", "You have: Zacapa 23". The guide still decides what fits; Swizzle only says what is there.
 
 **Rules.**
@@ -1544,7 +1544,7 @@ entries:
 - **Settings → Drinks:** "Use what Swizzle can make", a household setting, on by default, shown only when Swizzle is there.
 
 **Order of building.**
-1. **The two kinds, and the words that tell them.** Vitola alone. *Built 2026-12-30, not released.*
+1. **The two kinds, and the words that tell them.** Vitola alone. *Built 2026-12-30, released in 0.24.0.*
 2. **The rest, built against a made-up `swizzle.what_can_i_make`** in the tests and the demo. Tests: no Swizzle, a slow one, a failing one, broken entries and an empty answer all give today's suggestions; nothing from Swizzle is in the store, the export or the guest page.
 3. **Released once it has been tried with the real one.** That needs Swizzle's drinks (its phase 2), its matching (phase 3) and the action, which is in phase 5 there and could come with phase 3. The fields above have to go into Swizzle's spec first.
 

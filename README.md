@@ -4,7 +4,7 @@
 
 Vitola keeps track of the cigars you own and where each one is (humidor, shelf, compartment, how many, how long they have rested). It also keeps a journal of every smoke: when and where, indoor or outdoor, the conditions at the time, flavors by third, scores and photos. Because it runs inside Home Assistant, it reads your humidor's humidity and temperature sensors, and the weather during a smoke, so you don't have to type them in.
 
-> **Status: before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, and dashboard cards. In English (US and UK), Swedish, Spanish, German, French, Dutch and Italian. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
+> **Status: before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, dashboard cards, and a guest page with tonight's menu. In English (US and UK), Swedish, Spanish, German, French, Dutch and Italian. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
@@ -16,7 +16,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
   <img src="docs/screenshots/live-smoke.jpg" alt="A live smoke: the time since lit, and flavors for each third" width="200">
   <img src="docs/screenshots/climate.jpg" alt="A humidor's climate: humidity and temperature over 30 days" width="200">
   <br>
-  <img src="docs/screenshots/cards.jpg" alt="The seven dashboard cards" width="800">
+  <img src="docs/screenshots/cards.jpg" alt="Seven of the eight dashboard cards" width="800">
 </p>
 
 ## What it does
@@ -32,7 +32,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **What should I smoke?**: a picker on the Humidors screen suggests sticks from your stock by the time you have, strength, humidor, readiness, your past scores or how alike they are to a cigar you pick, says why and where each one is, and opens Log a smoke from a suggestion. `vitola.suggest_smoke` returns the same suggestions to automations and voice.
 - **Journal**: smoke a stick and review it in one go, or review one you had somewhere else. Where and when, indoor or outdoor, drink, cut and light, construction, flavors by third from a flavor wheel (plus your own tags), score, would buy again, favorites and photos from the phone camera. The cigar page and each review show their photos large across the top; swipe for the rest, tap to open one whole.
 - **Live smoke**: tap Start smoke on a stick and a timer runs while it burns, on any device and through a restart. Mark the second and final thirds, note flavors as you go, add photos, then Finish: it is saved to the journal with the conditions averaged over the whole smoke, and the review opens for the rest. Cancel puts the stick back.
-- **What goes with it**: each cigar's page suggests three kinds of drink and says why, from its strength, flavors and wrapper, always one of them without alcohol (or all, with a switch in Settings). What you have scored well with that cigar yourself comes first. The guide is Vitola's own: nothing is fetched and no AI is used. Vitola remembers what kind each of your drinks is, and Stats shows how each kind scored with which cigars.
+- **What goes with it**: each cigar's page suggests three kinds of drink and says why, from its strength, flavors and wrapper, always one of them without alcohol (or all, with a switch in Settings). What you have scored well with that cigar yourself comes first. The guide is Vitola's own: nothing is fetched and no AI is used. Vitola works out what kind each of your drinks is from its name and remembers it (change it in Settings → Drinks), and Stats shows how each kind scored with which cigars.
 - **Conditions filled in for you**: for smokes at home, the temperature and humidity of the room, or outdoors the weather entity's temperature, humidity, wind, gusts and dew point, read for the time the smoke started (from history, so a review written the next day still gets them). Away from home, outdoors, the weather for that hour from [Open-Meteo](https://open-meteo.com/) if you turn it on. Plus how humid the humidor was over the 7 days before.
 - **Smoking with others**: log an evening once (place, time, conditions) with everyone's stick. Household members add their own reviews from their own phones; guests are remembered names, a stick you give them leaves stock as given away, and their verdict can be jotted without counting in any average. The journal shows the evening as one entry with everyone side by side, and the cigar page shows each person's average.
 - **Stats** with graphs: your collection by brand, country, wrapper, strength and shape; smokes and scores per month; your most-used flavors; spend and best value; how long your stock has rested. Worked out from your own records, at purchase price, with currencies kept apart.
@@ -56,6 +56,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 - **Actions** for automations and voice: `vitola.add_purchase`, `vitola.move`, `vitola.smoke`, `vitola.log_review`, `vitola.scan_band`, `vitola.add_to_wishlist`, `vitola.remove_from_wishlist`, `vitola.start_smoke`, `vitola.finish_smoke`, `vitola.cancel_smoke`, `vitola.pause_alerts`, `vitola.resume_alerts`, `vitola.suggest_pairing`.
 - **Ask Assist** about your humidor, by voice or text (see below).
 - **English (US and UK), Swedish, Spanish, German, French, Dutch and Italian**: the panel, the cards, the print list, shared images, entities and errors follow the language you picked in your Home Assistant profile. Spanish is Latin American and serves both of Home Assistant's Spanish choices. All but English and Swedish are new: Assist still answers in English in them, and corrections from cigar smokers who speak them are welcome as issues. Other languages fall back to English.
+- **Your number, date and time settings**: the panel and the cards also follow the number format, 12 or 24-hour clock, date format and time zone in your Home Assistant profile, so each person in the household sees their own.
 
 ## Dashboard cards
 
@@ -275,7 +276,7 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-The panel is TypeScript + Lit in `frontend/`, built into one file that is committed (the Marketplace installs straight from the repo):
+The panel is TypeScript + Lit in `frontend/`, built into files that are committed (the Marketplace installs straight from the repo):
 
 ```bash
 cd frontend && npm ci && npm run build && npm test
@@ -283,7 +284,7 @@ cd frontend && npm ci && npm run build && npm test
 
 `npm test` checks the panel's QR encoder against codes made by the Python `qrcode` library (`frontend/test/make_qr_fixtures.py` makes the fixtures).
 
-CI runs the HACS action, hassfest, the tests and a check that the committed panel bundle matches the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
+CI runs the HACS action, hassfest, the tests and a check that the committed panel files match the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
 
 The screenshots use made-up brands and a local demo instance.
 
