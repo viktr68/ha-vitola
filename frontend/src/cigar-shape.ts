@@ -184,8 +184,8 @@ export function samplePoints(from: number, to: number, n = 140): number[] {
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /** The outline between x0 and x1 (the whole cigar by default), as an SVG path, top edge then bottom. */
-export function outlinePath(pr: Profile, x0 = 0, x1 = pr.length, scale = 1): string {
-  const xs = samplePoints(x0, x1, x1 - x0 < pr.length / 3 ? 40 : 140);
+export function outlinePath(pr: Profile, x0 = 0, x1 = pr.length, scale = 1, points = samplePoints(x0, x1, x1 - x0 < pr.length / 3 ? 40 : 140)): string {
+  const xs = [...points];
   const top = xs.map((x) => `${f(x)},${f(-pr.radiusAt(x) * scale)}`);
   const bottom = xs.reverse().map((x) => `${f(x)},${f(pr.radiusAt(x) * scale)}`);
   return `M${top.join("L")}L${bottom.join("L")}Z`;
@@ -275,6 +275,8 @@ export interface SvgOptions {
   palette?: "theme" | "print";
   /** The size in words; with none the drawing is hidden from screen readers. */
   label?: string;
+  /** Standing on its foot, in a box of its own (standingBox) instead of the frame; lit from the left. */
+  standing?: boolean;
   /** Where the leaf strips are served; without it the wrapper is its flat colour. Never used in print. */
   leaf?: string;
 }
@@ -320,6 +322,17 @@ export function viewBox(c: Drawable, frame: number): { x: number; y: number; wid
   return { x: -VIEW_LEFT, y: -above, width: frame + VIEW_LEFT + VIEW_RIGHT, height: above + R + 1.5 };
 }
 
+/** The box a standing cigar is drawn in, in mm: its foot on the bottom edge, room for a pigtail or flag. */
+export function standingBox(c: Drawable): { width: number; height: number } {
+  return { width: diameterMm(c.ring_gauge) + 8, height: c.length_mm + VIEW_RIGHT + 0.1 };
+}
+
+/** Pixels per millimetre for cigars standing together: 1.1, or less when the longest would be over 280 px. */
+export function standingScale(cigars: (CigarSize | null | undefined)[]): number {
+  const longest = Math.max(0, ...cigars.filter(drawable).map((c) => c.length_mm));
+  return longest * 1.1 > 280 ? 280 / longest : 1.1;
+}
+
 /** The whole drawing as an SVG element (a string). Empty when the cigar has no usable size. */
 export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   if (!drawable(c)) return "";
@@ -339,8 +352,10 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   const parts: string[] = [];
   const path = (d: string, style: string) => parts.push(`<path d="${d}" style="${style}"/>`);
 
+  const points = print ? undefined : keyPoints(pr, 0, L);
+  const outline = outlinePath(pr, 0, L, 1, points);
   // Body: the wrapper's colour, and the leaf over it (the colour shows until the leaf has loaded).
-  path(outlinePath(pr), `fill:${fill}`);
+  path(outline, `fill:${fill}`);
   if (o.leaf && !print) {
     const clip = `vitola-leaf-${++drawings}`;
     const href = esc(`${o.leaf}/${LEAVES[shadeIndex]}.webp`);
@@ -350,7 +365,7 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
       // A hair longer than its step, so no gap shows where one strip meets the next.
       strips.push(`<image href="${href}" x="${f(x)}" y="${f(-height / 2)}" width="${f(LEAF_LENGTH + 0.2)}" height="${f(height)}" preserveAspectRatio="none"/>`);
     }
-    parts.push(`<clipPath id="${clip}"><path d="${outlinePath(pr)}"/></clipPath><g clip-path="url(#${clip})">${strips.join("")}</g>`);
+    parts.push(`<clipPath id="${clip}"><path d="${outline}"/></clipPath><g clip-path="url(#${clip})">${strips.join("")}</g>`);
   }
   // Volume. On paper only a soft highlight on top and a shadow underneath; else after the band, over everything.
   const x0 = Math.min(0.6, L / 20);
@@ -402,14 +417,13 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   }
 
   if (!print) {
-    const points = keyPoints(pr, 0, L);
     for (const [a, b, opacity] of SHADOWS) path(stripPath(pr, 0, L, a, b, points), `fill:#000;fill-opacity:${opacity}`);
     for (const [a, b, opacity] of LIGHTS) path(stripPath(pr, 0, L, a, b, points), `fill:#fff;fill-opacity:${opacity}`);
   }
 
   // The outline on top of everything, so the edge stays crisp.
-  path(outlinePath(pr), `fill:none;stroke:${line};stroke-opacity:${lineOpacity};stroke-width:${f(sw)};stroke-linejoin:round`);
-  if (pr.openFoot) {
+  path(outline, `fill:none;stroke:${line};stroke-opacity:${lineOpacity};stroke-width:${f(sw)};stroke-linejoin:round`);
+  if (pr.openFoot && !o.standing) {
     // The cut foot, its face just showing.
     const r = pr.radiusAt(0);
     parts.push(`<ellipse cx="0" cy="0" rx="${f(Math.min(0.16 * r, 1.4))}" ry="${f(r)}" style="fill:${fill};stroke:${line};stroke-opacity:${lineOpacity};stroke-width:${f(sw)}"/>`);
@@ -448,5 +462,9 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   }
 
   const aria = o.label ? `role="img" aria-label="${esc(o.label)}"` : `aria-hidden="true"`;
+  if (o.standing) {
+    const box = standingBox(c);
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="cigar-svg" viewBox="${f(-box.width / 2)} ${f(0.1 - box.height)} ${f(box.width)} ${f(box.height)}" ${aria}><g transform="rotate(-90)">${parts.join("")}</g></svg>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" class="cigar-svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.width)} ${f(vb.height)}" ${aria}>${parts.join("")}</svg>`;
 }

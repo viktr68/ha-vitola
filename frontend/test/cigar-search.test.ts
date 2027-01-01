@@ -44,6 +44,11 @@ test("folds are saved per user, and a broken or blocked store folds nothing", ()
     saveFolded(one, "u1");
     assert.deepEqual([...readFolded("u1")], [key]);
     assert.deepEqual([...readFolded("u2")], []);
+    // Which shelves stand side by side is kept apart from the folds.
+    assert.deepEqual([...readFolded("u1", "standing")], []);
+    saveFolded(toggled(new Set(), foldKey("h1", "Lower")), "u1", "standing");
+    assert.deepEqual([...readFolded("u1", "standing")], [foldKey("h1", "Lower")]);
+    assert.deepEqual([...readFolded("u1")], [key]);
     store.set("vitola.folded.u1", "{oops");
     assert.equal(readFolded("u1").size, 0);
     Object.defineProperty(g, "localStorage", { configurable: true, get: () => { throw new Error("blocked"); } });

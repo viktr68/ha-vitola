@@ -16,6 +16,8 @@ import {
   printGrey,
   profile,
   rulerTicks,
+  standingBox,
+  standingScale,
   viewBox,
   wrapperShade,
   type Drawable,
@@ -262,6 +264,21 @@ test("the leaf covers the whole cigar, from a spot of its own", () => {
       assert.ok(to >= length);
     }
   }
+});
+
+test("standing cigars share one scale, foot on the shelf", () => {
+  const robusto = cigar("robusto", 127, 50);
+  const lancero = cigar("lancero", 190.5, 38);
+  assert.equal(standingScale([robusto, lancero, null, { length_mm: null }]), 1.1);
+  near(standingScale([robusto, cigar("other", 400, 60)]) * 400, 280);
+  assert.equal(standingScale([]), 1.1);
+  near(standingBox(lancero).height - standingBox(robusto).height, 63.5);
+  near(standingBox(robusto).width, diameterMm(50) + 8);
+  const svg = cigarSvg(robusto, { standing: true, leaf: "/l" });
+  const [, , y, , height] = svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/)!.map(Number);
+  near(y + height, 0.1, 0.02); // the foot, at 0, is at the bottom
+  assert.match(svg, /<g transform="rotate\(-90\)">/);
+  assert.doesNotMatch(svg, /<ellipse/); // the cut foot is under it
 });
 
 test("there is a leaf strip for every shade, small enough to ship", () => {

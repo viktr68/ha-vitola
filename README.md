@@ -23,7 +23,7 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 ## What it does
 
-- **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed. A box can stay in its box on the shelf, shelves fold, and a search box finds a cigar.
+- **Humidors** with their humidity and temperature sensors, a target range, shelves (each optionally split into compartments), and when the Boveda packs were last changed. A box can stay in its box on the shelf, a shelf can show its cigars side by side at one scale, shelves fold, and a search box finds a cigar.
 - **Purchases**, a whole order at a time: the store, order number and dates once, then each cigar in it. Paste the product link and the store fills in; pick or add the cigar; box, packs or singles; price per stick; put the sticks on one or more shelves, or mark some given away (bought two packs and handed one to a friend).
 - **Where every stick is**: smoke one, move some, give some away (and to whom), or fix a count after a hand count. For each purchase, sticks in humidors + smoked + given away + written off always equals what you bought.
 - **Stock count**: stand at the humidor with your phone and go shelf by shelf, ticking what is right and correcting what is not. Nothing changes until you review the differences and say what happened to each (smoked without a review, given away, moved, lost). The latest count can be undone.

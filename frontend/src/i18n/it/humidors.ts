@@ -46,6 +46,8 @@ export default {
   search: "Cerca un sigaro",
   foldAll: "Comprimi tutto",
   unfoldAll: "Espandi tutto",
+  sideBySide: "Fianco a fianco",
+  asList: "Elenco",
   noMatch: "Nessun sigaro in scorta corrisponde.",
   cigars: "Sigari",
   addHere: "Aggiungi sigari qui",

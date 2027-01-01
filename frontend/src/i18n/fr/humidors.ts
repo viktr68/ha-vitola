@@ -46,6 +46,8 @@ export default {
   search: "Chercher un cigare",
   foldAll: "Tout replier",
   unfoldAll: "Tout déplier",
+  sideBySide: "Côte à côte",
+  asList: "Liste",
   noMatch: "Aucun cigare en stock ne correspond.",
   cigars: "Cigares",
   addHere: "Ajouter des cigares ici",

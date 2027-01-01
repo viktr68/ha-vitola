@@ -46,6 +46,8 @@ export default {
   search: "Buscar un puro",
   foldAll: "Contraer todo",
   unfoldAll: "Expandir todo",
+  sideBySide: "Lado a lado",
+  asList: "Lista",
   noMatch: "Ningún puro en existencia coincide.",
   cigars: "Puros",
   addHere: "Agregar puros aquí",

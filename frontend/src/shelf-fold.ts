@@ -1,23 +1,27 @@
-// Which shelves are folded on the Humidors screen (SPEC §9, screen 1), kept in this browser per user.
+// Which shelves are folded, and which stand side by side (§9l), on the Humidors screen (SPEC §9, screen 1),
+// kept in this browser per user.
 
 import type { ShelfLayout } from "./layout";
 
 export const foldKey = (humidorId: string, shelf: string): string => `${humidorId}|${shelf}`;
 
-const storeKey = (userId?: string) => `vitola.folded.${userId ?? "anyone"}`;
+/** What is kept: the folded shelves, or those shown side by side. */
+export type ShelfChoice = "folded" | "standing";
 
-export function readFolded(userId?: string): Set<string> {
+const storeKey = (userId: string | undefined, what: ShelfChoice) => `vitola.${what}.${userId ?? "anyone"}`;
+
+export function readFolded(userId?: string, what: ShelfChoice = "folded"): Set<string> {
   try {
-    const saved = JSON.parse(localStorage.getItem(storeKey(userId)) ?? "[]");
+    const saved = JSON.parse(localStorage.getItem(storeKey(userId, what)) ?? "[]");
     return new Set(Array.isArray(saved) ? saved.filter((k) => typeof k === "string") : []);
   } catch {
     return new Set();
   }
 }
 
-export function saveFolded(folded: Set<string>, userId?: string): void {
+export function saveFolded(folded: Set<string>, userId?: string, what: ShelfChoice = "folded"): void {
   try {
-    localStorage.setItem(storeKey(userId), JSON.stringify([...folded]));
+    localStorage.setItem(storeKey(userId, what), JSON.stringify([...folded]));
   } catch {
     /* storage full or blocked: the fold still works until the page is left */
   }

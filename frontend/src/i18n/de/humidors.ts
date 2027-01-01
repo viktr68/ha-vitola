@@ -50,6 +50,8 @@ export default {
   search: "Zigarre suchen",
   foldAll: "Alle einklappen",
   unfoldAll: "Alle ausklappen",
+  sideBySide: "Nebeneinander",
+  asList: "Liste",
   noMatch: "Keine Zigarre im Bestand passt dazu.",
   cigars: "Zigarren",
   addHere: "Zigarren hier hinzufügen",

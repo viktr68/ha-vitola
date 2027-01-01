@@ -45,6 +45,8 @@ export default {
   search: "Find a cigar",
   foldAll: "Fold all",
   unfoldAll: "Unfold all",
+  sideBySide: "Side by side",
+  asList: "List",
   noMatch: "No cigar in stock matches.",
   cigars: "Cigars",
   addHere: "Add cigars here",

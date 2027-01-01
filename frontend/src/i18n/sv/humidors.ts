@@ -46,6 +46,8 @@ export default {
   search: "Hitta en cigarr",
   foldAll: "Fäll ihop alla",
   unfoldAll: "Fäll ut alla",
+  sideBySide: "Sida vid sida",
+  asList: "Lista",
   noMatch: "Ingen cigarr i lager matchar.",
   cigars: "Cigarrer",
   addHere: "Lägg till cigarrer här",

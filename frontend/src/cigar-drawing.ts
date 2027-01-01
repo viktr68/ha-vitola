@@ -14,7 +14,7 @@ import { cigarName, enumLabel, round, sizeText, t, usesInches } from "./format";
 import { shared } from "./styles";
 
 /** The wrapper leaf strips, served with the panel (PANEL_STATIC_URL in const.py). */
-const LEAF_URL = "/vitola_static/leaf";
+export const LEAF_URL = "/vitola_static/leaf";
 
 /** The size in words, for screen readers: "Robusto drawn to scale, 5 inches long, ring gauge 50, box-pressed". */
 export function sizeWords(hass: Hass, settings: Settings, c: CigarSize): string {

@@ -49,6 +49,8 @@ export default {
   search: "Zoek een sigaar",
   foldAll: "Alles inklappen",
   unfoldAll: "Alles uitklappen",
+  sideBySide: "Naast elkaar",
+  asList: "Lijst",
   noMatch: "Geen sigaar op voorraad komt overeen.",
   cigars: "Sigaren",
   addHere: "Voeg hier sigaren toe",
