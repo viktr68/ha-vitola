@@ -159,10 +159,14 @@ async def test_nothing_private_is_in_the_answer(house, page, visitor, show_score
     ):
         assert not [k for k in keys - {"country", *KINDS} if word in k.lower()], word
     assert SECRET.lower() not in text.lower()
-    assert str(NUMBER) not in text
-    assert "1987" not in text and "137" not in text
     # Whose ids: the menu's cigars and their pictures, nobody else's.
     allowed = {house["full"], house["mild"], house["last"], house["band"]}
+    # Random ids and the link's random code can hold any digits by chance, so the numbers are looked for in the rest.
+    plain = text
+    for random in (*allowed, data["link"]):
+        plain = plain.replace(random, "")
+    for number in (str(NUMBER), "1987", "137"):
+        assert number not in plain, number
     every = {i for name, records in house["manager"].data.items() if isinstance(records, dict) for i in records if len(i) == 32}
     assert {i for i in every if i in text} == allowed
     if not show_score:
