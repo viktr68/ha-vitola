@@ -6,6 +6,8 @@ Vitola keeps track of the cigars you own and where each one is (humidor, shelf, 
 
 > **Status: before 1.0.** Humidors with shelves and compartments, cigars, purchases and where every stick is; a tasting journal with flavors by third, photos, and the conditions of each smoke from Home Assistant (and Open-Meteo away from home, if you turn it on); stats, climate history, live smokes, blind tastings, imports and exports, notification blueprints, Assist, dashboard cards, and a guest page with tonight's menu. In English (US and UK), Swedish, Spanish, German, French, Dutch and Italian. 1.0 comes after a stretch of real use. See [CHANGELOG.md](CHANGELOG.md) for what each release added and [SPEC.md](SPEC.md) for the plan.
 
+*A "vitola" is a cigar's size and shape, so other cigar apps and websites use the name too. This one, Vitola for Home Assistant, is not affiliated with any of them.*
+
 <p>
   <img src="docs/screenshots/humidors.jpg" alt="Humidors: live humidity and temperature, sticks per shelf and compartment" width="200">
   <img src="docs/screenshots/cigar.jpg" alt="A cigar: drawn to scale, its pace, and where its sticks are and how long they have rested" width="200">
@@ -287,6 +289,8 @@ cd frontend && npm ci && npm run build && npm test
 CI runs the HACS action, hassfest, the tests and a check that the committed panel files match the source, on every push. A release's tag must equal the `version` in `custom_components/vitola/manifest.json` (no leading `v`); see [CHANGELOG.md](CHANGELOG.md).
 
 The screenshots use made-up brands and a local demo instance.
+
+The wrapper leaf in the cigar drawings (`custom_components/vitola/frontend/leaf/`) was made with Google Gemini, an AI image generator, and cut to size by `tools/leaf/make_leaves.py`. Google's terms don't allow using images its AI made to train AI models.
 
 ## License
 

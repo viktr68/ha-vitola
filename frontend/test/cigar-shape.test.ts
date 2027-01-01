@@ -1,15 +1,18 @@
 // Drawn to scale (SPEC §9l): the geometry behind the drawing. Run: npm test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import {
   FRAME_MM,
+  LEAVES,
+  SHADES,
   bandSpan,
   cigarSvg,
   diameterMm,
   drawable,
   frameFor,
   kindOf,
+  leafStart,
   printGrey,
   profile,
   rulerTicks,
@@ -225,6 +228,47 @@ test("the SVG carries its label, caps and nothing from outside", () => {
   const print = cigarSvg(cigar("robusto", 127, 50, { wrapper: "Maduro" }), { palette: "print" });
   assert.doesNotMatch(print, /currentColor|#c9a227/);
   assert.match(cigarSvg(cigar("robusto", 127, 50)), /currentColor/);
+});
+
+test("the leaf fills the drawing only where it is asked for, and never in print", () => {
+  const c = cigar("robusto", 127, 50, { wrapper: "Colorado Maduro" });
+  const svg = cigarSvg(c, { leaf: "/vitola_static/leaf" });
+  assert.match(svg, /<image href="\/vitola_static\/leaf\/colorado-maduro\.webp"/);
+  // The flat colour is under it, for while it loads; the size is the same with and without.
+  assert.ok(svg.indexOf("fill:#6c4126") < svg.indexOf("<image"));
+  assert.equal(svg.match(/viewBox="[^"]*"/)![0], cigarSvg(c).match(/viewBox="[^"]*"/)![0]);
+  assert.doesNotMatch(cigarSvg(c), /<image|url\(/);
+  assert.equal(cigarSvg(c, { palette: "print", leaf: "/vitola_static/leaf" }), cigarSvg(c, { palette: "print" }));
+  // Two drawings on one page each have their own clip.
+  const id = (s: string) => s.match(/clipPath id="([^"]+)"/)![1];
+  assert.notEqual(id(svg), id(cigarSvg(c, { leaf: "/vitola_static/leaf" })));
+});
+
+test("the leaf covers the whole cigar, from a spot of its own", () => {
+  assert.equal(leafStart(undefined), 0);
+  assert.equal(leafStart("a1"), leafStart("a1"));
+  assert.notEqual(leafStart("a1"), leafStart("b7"));
+  for (const id of ["", "a1", "b7", "0f9c2d3e"]) {
+    for (const [length, ring] of [[90, 26], [190, 38], [235, 47], [600, 140]]) {
+      const svg = cigarSvg(cigar("toro", length, ring, { id }), { leaf: "/l" });
+      const strips = [...svg.matchAll(/<image [^>]*x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+      let to = strips[0][0];
+      assert.ok(to <= 0);
+      for (const [x, y, width, height] of strips) {
+        assert.ok(x <= to, "no gap between strips");
+        assert.ok(height + 0.01 >= diameterMm(ring) && Math.abs(y + height / 2) < 0.02);
+        to = x + width;
+      }
+      assert.ok(to >= length);
+    }
+  }
+});
+
+test("there is a leaf strip for every shade, small enough to ship", () => {
+  const folder = new URL("../../custom_components/vitola/frontend/leaf/", import.meta.url);
+  assert.equal(LEAVES.length, SHADES.length);
+  assert.deepEqual(readdirSync(folder).sort(), LEAVES.map((name) => `${name}.webp`).sort());
+  assert.ok(LEAVES.reduce((sum, name) => sum + statSync(new URL(`${name}.webp`, folder)).size, 0) < 300_000);
 });
 
 test("every shape draws a closed outline with finite numbers", () => {

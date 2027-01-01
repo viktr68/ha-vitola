@@ -37,6 +37,15 @@ async def test_setup_adds_card_to_dashboards(hass: HomeAssistant, loaded_entry) 
     assert len(url.split("?v=")[1]) == 12
 
 
+async def test_leaf_strips_are_served(hass: HomeAssistant, loaded_entry, hass_client_no_auth) -> None:
+    """The cigar drawing's pictures load like the panel's own files (SPEC §9l)."""
+    client = await hass_client_no_auth()
+    response = await client.get("/vitola_static/leaf/colorado-maduro.webp")
+    assert response.status == 200
+    body = await response.read()
+    assert body[:4] == b"RIFF" and body[8:12] == b"WEBP"
+
+
 async def test_unload_removes_panel(hass: HomeAssistant, loaded_entry) -> None:
     assert await hass.config_entries.async_unload(loaded_entry.entry_id)
     await hass.async_block_till_done()

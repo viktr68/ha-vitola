@@ -13,6 +13,9 @@ import { FRAME_MM, VIEW_LEFT, VIEW_RIGHT, cigarSvg, drawable, frameFor, rulerTic
 import { cigarName, enumLabel, round, sizeText, t, usesInches } from "./format";
 import { shared } from "./styles";
 
+/** The wrapper leaf strips, served with the panel (PANEL_STATIC_URL in const.py). */
+const LEAF_URL = "/vitola_static/leaf";
+
 /** The size in words, for screen readers: "Robusto drawn to scale, 5 inches long, ring gauge 50, box-pressed". */
 export function sizeWords(hass: Hass, settings: Settings, c: CigarSize): string {
   if (!drawable(c)) return "";
@@ -49,7 +52,7 @@ export class VitolaCigarDrawing extends LitElement {
     if (!drawable(c)) return this.hint ? html`<p class="muted hint">${t("scale.hint")}</p>` : nothing;
     const frame = Math.max(this.frame ?? FRAME_MM, c.length_mm);
     const total = frame + VIEW_LEFT + VIEW_RIGHT;
-    const svg = cigarSvg(c, { frame, label: sizeWords(this.hass, this.settings, c) });
+    const svg = cigarSvg(c, { frame, label: sizeWords(this.hass, this.settings, c), leaf: LEAF_URL });
     return html`<div class="drawing">
       ${unsafeHTML(svg)}
       ${this.ruler

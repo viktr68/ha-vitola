@@ -14,6 +14,8 @@ export interface CigarSize {
   box_pressed?: boolean | null;
   cap?: string | null;
   wrapper?: string | null;
+  /** Picks where on the leaf strip it starts, so two cigars of one shade differ. */
+  id?: string | null;
 }
 
 /** A cigar that has what a drawing needs. */
@@ -190,8 +192,8 @@ export function outlinePath(pr: Profile, x0 = 0, x1 = pr.length, scale = 1): str
 }
 
 /** A strip along the body between two fractions of the radius (a highlight or a shadow). */
-function stripPath(pr: Profile, x0: number, x1: number, a: number, b: number): string {
-  const xs = samplePoints(x0, x1, 100);
+function stripPath(pr: Profile, x0: number, x1: number, a: number, b: number, points = samplePoints(x0, x1, 100)): string {
+  const xs = [...points];
   const one = xs.map((x) => `${f(x)},${f(pr.radiusAt(x) * a)}`);
   const two = xs.reverse().map((x) => `${f(x)},${f(pr.radiusAt(x) * b)}`);
   return `M${one.join("L")}L${two.join("L")}Z`;
@@ -219,6 +221,11 @@ export function bandSpan(pr: Profile): [number, number] | null {
 
 // Wrapper shades, light to dark. Real tobacco colours: they read on light and dark themes alike.
 export const SHADES = ["#7d8c4a", "#cfa66b", "#b07a44", "#8d5a2f", "#6c4126", "#4b2d1b", "#2f1d13"];
+/** The leaf strip of each shade: <name>.webp, made by tools/leaf/make_leaves.py. */
+export const LEAVES = ["candela", "claro", "colorado-claro", "colorado", "colorado-maduro", "maduro", "oscuro"];
+/** What a strip shows, in mm. It repeats end to end without a seam. */
+const LEAF_LENGTH = 210;
+const LEAF_HEIGHT = 30;
 /** The neutral middle, for a wrapper that names no shade. */
 export const NEUTRAL_SHADE = shades.neutral;
 
@@ -268,7 +275,40 @@ export interface SvgOptions {
   palette?: "theme" | "print";
   /** The size in words; with none the drawing is hidden from screen readers. */
   label?: string;
+  /** Where the leaf strips are served; without it the wrapper is its flat colour. Never used in print. */
+  leaf?: string;
 }
+
+/** Where a cigar starts on its leaf strip, in mm: always the same for one id. */
+export function leafStart(id: string | null | undefined): number {
+  let h = 0;
+  for (const ch of id ?? "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % LEAF_LENGTH;
+}
+
+/** As few points as the outline needs (within 0.03 mm), for the layers that repeat it. */
+function keyPoints(pr: Profile, x0: number, x1: number): number[] {
+  const xs = samplePoints(x0, x1);
+  const keep = [xs[0]];
+  let from = 0;
+  for (let to = 2; to < xs.length; to++) {
+    const [a, b] = [xs[from], xs[to]];
+    const [ra, rb] = [pr.radiusAt(a), pr.radiusAt(b)];
+    const fits = xs.slice(from + 1, to).every((x) => Math.abs(ra + ((rb - ra) * (x - a)) / (b - a) - pr.radiusAt(x)) <= 0.03);
+    if (!fits) keep.push(xs[(from = to - 1)]);
+  }
+  return [...keep, xs[xs.length - 1]];
+}
+
+// The roundness, lit from above: layers over one another, each between two fractions of the radius, so the
+// light fades without an edge. [from, to, opacity].
+const SHADOWS: [number, number, number][] = [
+  ...[0.1, 0.25, 0.38, 0.5, 0.61, 0.71, 0.8, 0.88, 0.95].map((a): [number, number, number] => [a, 1, 0.085]),
+  ...[-0.74, -0.83, -0.9, -0.96].map((b): [number, number, number] => [-1, b, 0.08]),
+];
+const LIGHTS: [number, number, number][] = [0.3, 0.23, 0.16, 0.09].map((w) => [-0.45 - w, -0.45 + w, 0.035]);
+
+let drawings = 0;
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -288,21 +328,37 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   const pr = profile(c);
   const L = pr.length;
   const R = pr.radius;
-  const shade = SHADES[wrapperShade(c.wrapper).index];
+  const shadeIndex = wrapperShade(c.wrapper).index;
+  const shade = SHADES[shadeIndex];
   const fill = print ? printGrey(shade) : shade;
   const line = print ? "#000" : "currentColor";
-  const lineOpacity = print ? 1 : 0.6;
+  // The darkest wrappers need more of an edge to show on a dark theme.
+  const lineOpacity = print ? 1 : shadeIndex >= 5 ? 0.6 : 0.45;
   const sw = clamp(0.06 * R, 0.25, 0.5);
   const vb = viewBox(c, frame);
   const parts: string[] = [];
   const path = (d: string, style: string) => parts.push(`<path d="${d}" style="${style}"/>`);
 
-  // Body, then volume: a soft highlight on top, a shadow underneath.
+  // Body: the wrapper's colour, and the leaf over it (the colour shows until the leaf has loaded).
   path(outlinePath(pr), `fill:${fill}`);
+  if (o.leaf && !print) {
+    const clip = `vitola-leaf-${++drawings}`;
+    const href = esc(`${o.leaf}/${LEAVES[shadeIndex]}.webp`);
+    const height = Math.max(LEAF_HEIGHT, 2 * R);
+    const strips: string[] = [];
+    for (let x = -leafStart(c.id); x < L; x += LEAF_LENGTH) {
+      // A hair longer than its step, so no gap shows where one strip meets the next.
+      strips.push(`<image href="${href}" x="${f(x)}" y="${f(-height / 2)}" width="${f(LEAF_LENGTH + 0.2)}" height="${f(height)}" preserveAspectRatio="none"/>`);
+    }
+    parts.push(`<clipPath id="${clip}"><path d="${outlinePath(pr)}"/></clipPath><g clip-path="url(#${clip})">${strips.join("")}</g>`);
+  }
+  // Volume. On paper only a soft highlight on top and a shadow underneath; else after the band, over everything.
   const x0 = Math.min(0.6, L / 20);
   const x1 = pr.openHead ? L - 0.6 : L - 0.4;
-  path(stripPath(pr, x0, x1, -0.68, -0.28), `fill:#fff;fill-opacity:${print ? 0.35 : 0.17}`);
-  path(stripPath(pr, x0, x1, 0.5, 0.96), `fill:#000;fill-opacity:${print ? 0.08 : 0.16}`);
+  if (print) {
+    path(stripPath(pr, x0, x1, -0.68, -0.28), "fill:#fff;fill-opacity:0.35");
+    path(stripPath(pr, x0, x1, 0.5, 0.96), "fill:#000;fill-opacity:0.08");
+  }
 
   if (pr.kind === "culebra") {
     // A braided hint: three strands winding along the body.
@@ -321,8 +377,16 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
   if (band) {
     const [b0, b1] = band;
     const w = b1 - b0;
-    path(outlinePath(pr, b0, b1, 1.01), print ? "fill:#fff;stroke:#000;stroke-width:0.3" : "fill:#c9a227;stroke:#8a6a17;stroke-width:0.3");
-    path(outlinePath(pr, b0 + w * 0.32, b1 - w * 0.32, 1.01), print ? "fill:#555" : "fill:#8f1f1f");
+    if (print) {
+      path(outlinePath(pr, b0, b1, 1.01), "fill:#fff;stroke:#000;stroke-width:0.3");
+      path(outlinePath(pr, b0 + w * 0.32, b1 - w * 0.32, 1.01), "fill:#555");
+    } else {
+      // Gold, red, and a fine gold line near each edge of the red; a thin shadow where the band ends.
+      path(outlinePath(pr, b0 - 0.35, b1 + 0.35), "fill:#000;fill-opacity:0.35");
+      path(outlinePath(pr, b0, b1, 1.01), "fill:#dcb64f");
+      path(outlinePath(pr, b0 + w * 0.16, b1 - w * 0.16, 1.01), "fill:#8f1f1f");
+      for (const x of [b0 + w * 0.24, b1 - w * 0.29]) path(outlinePath(pr, x, x + w * 0.05, 1.01), "fill:#dcb64f");
+    }
   }
 
   if (c.cap === "sweet_tip" && !pr.openHead) {
@@ -337,13 +401,25 @@ export function cigarSvg(c: CigarSize, o: SvgOptions = {}): string {
     }
   }
 
+  if (!print) {
+    const points = keyPoints(pr, 0, L);
+    for (const [a, b, opacity] of SHADOWS) path(stripPath(pr, 0, L, a, b, points), `fill:#000;fill-opacity:${opacity}`);
+    for (const [a, b, opacity] of LIGHTS) path(stripPath(pr, 0, L, a, b, points), `fill:#fff;fill-opacity:${opacity}`);
+  }
+
   // The outline on top of everything, so the edge stays crisp.
   path(outlinePath(pr), `fill:none;stroke:${line};stroke-opacity:${lineOpacity};stroke-width:${f(sw)};stroke-linejoin:round`);
   if (pr.openFoot) {
     // The cut foot, its face just showing.
     const r = pr.radiusAt(0);
     parts.push(`<ellipse cx="0" cy="0" rx="${f(Math.min(0.16 * r, 1.4))}" ry="${f(r)}" style="fill:${fill};stroke:${line};stroke-opacity:${lineOpacity};stroke-width:${f(sw)}"/>`);
-    parts.push(`<ellipse cx="0" cy="0" rx="${f(Math.min(0.16 * r, 1.4))}" ry="${f(r)}" style="fill:#fff;fill-opacity:0.25"/>`);
+    const rx = Math.min(0.16 * r, 1.4);
+    if (print) parts.push(`<ellipse cx="0" cy="0" rx="${f(rx)}" ry="${f(r)}" style="fill:#fff;fill-opacity:0.25"/>`);
+    else {
+      // The filler inside the wrapper, with a hint of its folds.
+      parts.push(`<ellipse cx="0" cy="0" rx="${f(rx * 0.8)}" ry="${f(r * 0.9)}" style="fill:#8a6039"/>`);
+      for (const q of [0.62, 0.34]) parts.push(`<ellipse cx="0" cy="0" rx="${f(rx * q)}" ry="${f(r * q)}" style="fill:none;stroke:#3b2115;stroke-opacity:0.5;stroke-width:0.35"/>`);
+    }
   }
   if (pr.openHead) {
     const r = pr.radiusAt(L);

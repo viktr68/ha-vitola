@@ -2,6 +2,11 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
+## Unreleased
+
+- **Cigars drawn to scale now look like cigars.** The drawing on the cigar page, in the cigar form, in "Compare sizes" and in "What should I smoke?" is filled with real-looking wrapper leaf in seven shades, from candela to oscuro, with rounder shading, a finer band and a foot that shows the filler. The sizes are as exact as before. The guest page has the new shading without the leaf; the print list is unchanged.
+- The leaf pictures were made with Google Gemini and come with Vitola (about 200 KB); nothing is fetched from the internet.
+
 ## 0.24.1
 
 - **Graphs that count smokes or sticks have only whole numbers on their axis.** Smokes per month could read 0, 1, 1 when no month had more than one smoke, or 0, 3, 5 with the 3 drawn too low.
