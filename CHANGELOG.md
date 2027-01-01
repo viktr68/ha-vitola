@@ -2,11 +2,12 @@
 
 Each version here is a GitHub release whose tag equals the `version` in `custom_components/vitola/manifest.json` (no leading `v`).
 
-## Unreleased
+## 0.25.0
 
 - **Cigars drawn to scale now look like cigars.** The drawing on the cigar page, in the cigar form, in "Compare sizes" and in "What should I smoke?" is filled with real-looking wrapper leaf in seven shades, from candela to oscuro, with rounder shading, a finer band and a foot that shows the filler. The sizes are as exact as before. The guest page has the new shading without the leaf; the print list is unchanged.
 - **See a shelf side by side.** On the Humidors screen, tap "Side by side" next to a shelf's name and its cigars stand in a row, all at the same scale, with how many you have of each. Tap a cigar to open it, or "List" to go back. Vitola remembers your choice for each shelf in that browser.
 - The leaf pictures were made with Google Gemini and come with Vitola (about 200 KB); nothing is fetched from the internet.
+- No storage change since 0.24.0. Updating needs nothing else.
 
 ## 0.24.1
 
