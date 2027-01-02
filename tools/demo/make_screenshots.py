@@ -308,7 +308,19 @@ async def start_smoke(ha: HA, ids: dict) -> str:
     return s["id"]
 
 
-def shoot(base: str, out: Path, shots: list[dict], language: str = "en") -> None:
+async def start_guest_page(ha: HA) -> str:
+    """The guest page, running; returns the path of its large view. The QR code gets Home Assistant's usual
+    address, so a picture never shows the address of the computer it was made on."""
+    await ha.call("config/core/update", internal_url="http://homeassistant.local:8123")
+    await ha.call("vitola/guest_page/start")
+    async with ha.s.get(ha.base + "/api/vitola/guest_link", headers=ha.h) as r:
+        r.raise_for_status()
+        return "/api/" + (await r.json())["large"].split("/api/", 1)[1]
+
+
+def shoot(base: str, out: Path, shots: list[dict], language: str = "en", only: list[str] | None = None) -> None:
+    if not (shots := [s for s in shots if not only or s["name"] in only]):
+        return
     (WORK / "shots.json").write_text(json.dumps(shots))
     subprocess.run(["node", str(HERE / "shoot.mjs"), base, str(WORK / "auth.json"), str(out), str(WORK / "shots.json"), str(WORK), language], check=True)
 
@@ -318,6 +330,7 @@ async def main() -> None:
     parser.add_argument("--out", type=Path, default=REPO / "docs" / "screenshots")
     parser.add_argument("--port", type=int, default=8125)
     parser.add_argument("--language", default="en", help="show the demo in this Home Assistant language (e.g. sv, es-419) to check a translation; clicks that look for English text are skipped")
+    parser.add_argument("--only", nargs="+", metavar="NAME", help="take only these screenshots, e.g. --only shelf guest-tv")
     parser.add_argument("--keep", action="store_true", help="leave the demo running afterwards (Ctrl+C stops it)")
     args = parser.parse_args()
     base = f"http://127.0.0.1:{args.port}"
@@ -355,12 +368,18 @@ async def main() -> None:
                 {"name": "stats", "path": "/vitola/stats", "js": scroll % "Smoking"},
                 {"name": "climate", "path": "/vitola/humidor/" + ids["humidors"]["cab"] + "/climate", "js": "byText('30 days').click();", "after": 3000},
                 {"name": "pick", "path": "/vitola/pick", "js": "byText('About an hour').click(); await wait(1500); " + scroll % "Something like…"},
-            ], args.language)
+            ], args.language, args.only)
             session = await start_smoke(ha, ids)
             shoot(base, args.out, [
                 {"name": "live-smoke", "path": "/vitola/smoke/" + session},
                 {"name": "cards", "path": "/cigar-lounge/cigars", "width": 1440, "height": 860, "wait": 7000},
-            ], args.language)
+            ], args.language, args.only)
+            # Last, because "Side by side" is remembered and the guest page's address changes a setting.
+            shoot(base, args.out, [
+                {"name": "shelf", "path": "/vitola", "js": "for (let i=0;i<40&&!byText('Side by side');i++) await wait(500); for (let i=0;i<2;i++) { all().filter(e=>e.childElementCount===0&&e.textContent.trim()==='Side by side')[1].click(); await wait(800); } "
+                                                          "const m=byText('Middle'); m.style.scrollMarginTop='120px'; m.scrollIntoView({block:'start'});"},
+                {"name": "guest-tv", "path": await start_guest_page(ha), "width": 1280, "height": 720},
+            ], args.language, args.only)
         print(f"Screenshots are in {args.out}")
         if args.keep:
             print(f"The demo is running at {base}. It has no password to type: open it with the tokens in tools/demo/.work/auth.json, or stop with Ctrl+C.")

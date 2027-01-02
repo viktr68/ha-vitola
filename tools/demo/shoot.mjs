@@ -4,7 +4,6 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 const [BASE, authPath, outDir, shotsPath, workDir, LANGUAGE = "en"] = process.argv.slice(2);
-const PORT = 9333;
 const auth = JSON.parse(fs.readFileSync(authPath));
 const shots = JSON.parse(fs.readFileSync(shotsPath));
 const PRELUDE = "const all=(root=document,out=[])=>{for(const el of root.querySelectorAll('*')){out.push(el);if(el.shadowRoot)all(el.shadowRoot,out);}return out;};const byText=(t)=>all().find(e=>e.childElementCount===0&&e.textContent.trim()===t);const wait=(ms)=>new Promise(r=>setTimeout(r,ms));";
@@ -13,10 +12,11 @@ const r = await fetch(BASE + "/auth/token", { method: "POST", body: new URLSearc
 const tok = await r.json();
 const tokens = { ...tok, refresh_token: auth.refresh_token, hassUrl: BASE, clientId: BASE + "/", expires: Date.now() + tok.expires_in * 1000 };
 const profile = fs.mkdtempSync(workDir + "/chrome-");
-const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
 try {
   let target;
-  for (let i = 0; i < 40 && !target; i++) { await sleep(250); try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === "page"); } catch {} }
+  // Chrome picks a free port and writes it in its profile, so two runs at once never drive each other's pages.
+  for (let i = 0; i < 80 && !target; i++) { await sleep(250); try { const port = fs.readFileSync(profile + "/DevToolsActivePort", "utf8").split("\n")[0]; target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"); } catch {} }
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((res) => (ws.onopen = res));
   let id = 0; const waiting = new Map();
